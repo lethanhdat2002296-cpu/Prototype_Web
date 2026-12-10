@@ -867,7 +867,7 @@ document.querySelector('#requirements-button').addEventListener('click',()=>{let
       item.append(el('p', c.text));
       if (c.action === 'replace') item.append(el('p', `Suggested US text: ${c.proposal}`));
       if (c.action === 'moveUp') item.append(el('p', 'Suggested change: move this US up one position.'));
-      if (c.status === 'pending' && c.action !== 'comment') {
+      if (state.approvalEnabled && c.status === 'pending' && c.action !== 'comment') {
         const admin = el('input');admin.type = 'password';admin.placeholder = 'Approval key';admin.autocomplete = 'off';
         const approve = el('button', 'Approve & apply', 'approve');approve.type = 'button';
         approve.addEventListener('click', async () => {
@@ -894,17 +894,17 @@ document.querySelector('#requirements-button').addEventListener('click',()=>{let
     const proposal = el('textarea');proposal.rows = 3;proposal.maxLength = 3000;proposal.placeholder = 'Write the complete new US text';
     const proposalLabel = el('label', 'Replacement US text', 'proposal');proposalLabel.append(proposal);proposalLabel.hidden = true;
     action.addEventListener('change', () => { proposalLabel.hidden = action.value !== 'replace';proposal.required = !proposalLabel.hidden; });
-    const key = el('input');key.type = 'password';key.required = true;key.placeholder = 'Feedback key';key.autocomplete = 'off';
     const send = el('button', 'Save feedback');send.type = 'submit';
     const status = el('small', '', 'review-feedback-error');status.setAttribute('role', 'status');
     const label = (caption, control) => { const l = el('label', caption);l.append(control);return l; };
-    form.append(label('Name', author), label('Feedback', text), label('Suggested action', action), proposalLabel,
-      label('Feedback key', key), send, status);
+    form.append(label('Name', author), label('Feedback', text));
+    if (state.approvalEnabled) form.append(label('Suggested action', action), proposalLabel);
+    form.append(send, status);
     form.addEventListener('submit', async event => {
       event.preventDefault();send.disabled = true;status.textContent = 'Saving to Git…';
       try {
         await request({ operation: 'comment', module: moduleName, story: story.heading, author: author.value,
-          text: text.value, action: action.value, proposal: proposal.value, key: key.value });
+          text: text.value, action: action.value, proposal: proposal.value });
         await refresh();
       } catch (error) { status.textContent = error.message;send.disabled = false; }
     });
@@ -936,7 +936,7 @@ document.querySelector('#requirements-button').addEventListener('click',()=>{let
         });
         body.append(section);
       }
-    } catch (error) { note.textContent = error.message + ' Configure GitHub token and review keys on Vercel to enable it.'; }
+    } catch (error) { note.textContent = error.message; }
   }
   button.addEventListener('click', () => { queueMicrotask(renderFeedback); });
 })();

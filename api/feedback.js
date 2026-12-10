@@ -54,13 +54,14 @@ async function commit(change, message) {
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  if (!process.env.GITHUB_TOKEN || !process.env.REVIEW_WRITE_KEY || !process.env.REVIEW_ADMIN_KEY) {
+  const approvalKey = process.env.REVIEW_ADMIN_KEY;
+  if (!process.env.GITHUB_TOKEN) {
     return res.status(503).json({ error: 'Feedback is not configured on this deployment.' });
   }
   try {
     if (req.method === 'GET') {
       const { data } = await read();
-      return res.status(200).json(data);
+      return res.status(200).json({ ...data, approvalEnabled: Boolean(approvalKey) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
     const input = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
@@ -71,10 +72,12 @@ module.exports = async (req, res) => {
     }
     const storyKey = `${moduleName}:${story}`;
     if (input.operation === 'comment') {
-      if (!sameSecret(process.env.REVIEW_WRITE_KEY, input.key)) return res.status(403).json({ error: 'Invalid feedback key.' });
       const author = String(input.author || '').trim(), text = String(input.text || '').trim();
       const proposal = String(input.proposal || '').trim();
       const action = ['comment', 'replace', 'moveUp'].includes(input.action) ? input.action : 'comment';
+      if (!approvalKey && action !== 'comment') {
+        return res.status(400).json({ error: 'Only comments are available on this deployment.' });
+      }
       if (!author || author.length > 80 || !text || text.length > 2000 || proposal.length > 3000 || (action === 'replace' && !proposal)) {
         return res.status(400).json({ error: 'Enter your name, feedback, and replacement text when applicable.' });
       }
@@ -83,7 +86,7 @@ module.exports = async (req, res) => {
       return res.status(201).json(output.result);
     }
     if (input.operation === 'approve') {
-      if (!sameSecret(process.env.REVIEW_ADMIN_KEY, input.key)) return res.status(403).json({ error: 'Invalid approval key.' });
+      if (!sameSecret(approvalKey, input.key)) return res.status(403).json({ error: 'Invalid approval key.' });
       const id = String(input.id || '');
       let notFound = false;
       const output = await commit(data => {

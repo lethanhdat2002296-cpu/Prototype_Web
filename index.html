@@ -16,7 +16,8 @@ body{font:400 14px/21px InterM,Inter,Arial,sans-serif;color:#404040;background:#
 .pane{background:#FAFAFA;height:calc(100vh - 241px);min-height:600px}.placeholder{border-color:#E5E5E5}
 @media(max-width:900px){.app{grid-template-columns:200px minmax(0,1fr)}.side{padding:0 5px}.setup-tabs{display:flex}.head h1{font-size:26px}.topline .search{width:180px}}
 @media(max-width:700px){.app{display:block}.side{display:none}.topline{height:45px}.topline .search{width:130px}.topline .top-actions{display:none}.head{padding:15px}.toolbar{padding:4px 15px 9px}.pane{height:75vh;min-height:510px}.demo-role-strip{margin:0 15px 8px}}
-</style><style>.requirements-trigger{min-height:32px;border:1px solid #E5E5E5;border-radius:6px;background:#fff;color:#B31D3A;font-weight:600;padding:5px 11px;cursor:pointer}.requirements-trigger:hover{background:#FEF2F2}#requirements-dialog{position:fixed;left:auto;right:0;top:0;bottom:0;margin:0;width:min(780px,96vw);max-width:96vw;height:100vh;max-height:100vh;border:0;border-left:1px solid #E5E5E5;background:#fff;padding:0;box-shadow:-12px 0 36px #0002;color:#404040;font:13px/1.55 InterM,Arial,sans-serif}#requirements-dialog::backdrop{background:#15171980}.requirements-head{display:flex;align-items:start;justify-content:space-between;gap:14px;padding:18px 21px;border-bottom:1px solid #E5E5E5}.requirements-head h2{font-size:18px;margin:0 0 3px}.requirements-head p{font-size:12px;color:#737373;margin:0}.requirements-head button{font-size:25px;line-height:1;background:none;border:0;color:#737373;cursor:pointer}.requirements-body{height:calc(100vh - 86px);overflow:auto;padding:18px 21px 30px}.requirements-source-link{display:inline-block;margin-bottom:14px;color:#B31D3A}.requirements-story{border:1px solid #E5E5E5;border-radius:6px;background:#fff;margin-bottom:12px;padding:12px 15px}.requirements-story h3{font-size:14px;margin:0 0 9px}.requirements-group{margin:11px 0 14px}.requirements-group h4{margin:0 0 6px;font-size:12px;color:#B31D3A}.requirements-group p{margin:0 0 5px;white-space:pre-wrap;overflow-wrap:anywhere}.requirements-group p.requirement-code{font-weight:700;margin-top:10px}</style></head><body><div class="app"><aside class="side"><div class="identity"><span class="logo" aria-hidden="true">✿</span><div><strong>BeeHive</strong><small>BUSYBEES VN</small></div></div><button class="utility">♧ &nbsp; Notifications <i>3</i></button><button class="utility">☑ &nbsp; My approvals <i>12</i></button><div class="aside-group">Navigation</div><button class="navitem group">Dashboard <span style="float:right">›</span></button><button class="navitem group">Enquiry &amp; Enrolment <span style="float:right">›</span></button><button class="navitem group">Children &amp; Family <span style="float:right">›</span></button><button class="navitem group">Daily operations <span style="float:right">›</span></button><button class="navitem group">Fees &amp; Payments <span style="float:right">›</span></button><button class="navitem group">Reports <span style="float:right">›</span></button><button class="navitem group active">Learning <span style="float:right">⌄</span></button><button class="navitem sub active">Setup</button><button class="navitem group">Administration <span style="float:right">›</span></button></aside><div class="workspace"><div class="topline"><span style="color:#737373;font-size:18px" aria-hidden="true">☷</span><span class="crumb">Learning <span style="padding:0 4px">/</span> <strong>Setup</strong></span><span class="search">⌕ &nbsp; Search <small style="float:right;background:#F5F5F5;padding:0 6px;border-radius:4px">⌘ K</small></span><span class="top-actions"><span aria-hidden="true">♧</span><span aria-hidden="true">♙</span><span class="avatar">HQ</span></span></div><div class="head"><div class="head-main"><span class="head-icon">☷</span><div><h1>Setup</h1><p>What Curriculum sets once and every centre works from.</p></div></div><nav class="setup-tabs" aria-label="Learning setup"><button data-pane="academic" disabled>Academic year &amp; terms</button><button data-pane="scales" class="current">Rating scales</button><button data-pane="checklists">Checklist templates</button><button data-pane="portfolio" disabled>Portfolio layouts</button><button data-pane="calendar">Release calendar</button></nav></div><div class="toolbar"><h2 id="section-heading">Rating scales</h2><div class="controls"><button type="button" id="requirements-button" class="requirements-trigger">US · FR · BR · VAL</button><input id="demo-date" type="hidden"></div></div><div class="demo-role-strip"><span>Demo only – not part of the product</span><label>Role <select id="role"><option value="hq">HQ Curriculum</option><option value="admin">HQ Admin</option><option value="cd">Centre Director</option><option value="teacher">Teacher</option></select></label></div><iframe class="pane" id="checklists" title="Checklist templates" srcdoc="&lt;!doctype html&gt;
+</style><style>.requirements-trigger{min-height:32px;border:1px solid #E5E5E5;border-radius:6px;background:#fff;color:#B31D3A;font-weight:600;padding:5px 11px;cursor:pointer}.requirements-trigger:hover{background:#FEF2F2}#requirements-dialog{position:fixed;left:auto;right:0;top:0;bottom:0;margin:0;width:min(780px,96vw);max-width:96vw;height:100vh;max-height:100vh;border:0;border-left:1px solid #E5E5E5;background:#fff;padding:0;box-shadow:-12px 0 36px #0002;color:#404040;font:13px/1.55 InterM,Arial,sans-serif}#requirements-dialog::backdrop{background:#15171980}.requirements-head{display:flex;align-items:start;justify-content:space-between;gap:14px;padding:18px 21px;border-bottom:1px solid #E5E5E5}.requirements-head h2{font-size:18px;margin:0 0 3px}.requirements-head p{font-size:12px;color:#737373;margin:0}.requirements-head button{font-size:25px;line-height:1;background:none;border:0;color:#737373;cursor:pointer}.requirements-body{height:calc(100vh - 86px);overflow:auto;padding:18px 21px 30px}.requirements-source-link{display:inline-block;margin-bottom:14px;color:#B31D3A}.requirements-story{border:1px solid #E5E5E5;border-radius:6px;background:#fff;margin-bottom:12px;padding:12px 15px}.requirements-story h3{font-size:14px;margin:0 0 9px}.requirements-group{margin:11px 0 14px}.requirements-group h4{margin:0 0 6px;font-size:12px;color:#B31D3A}.requirements-group p{margin:0 0 5px;white-space:pre-wrap;overflow-wrap:anywhere}.requirements-group p.requirement-code{font-weight:700;margin-top:10px}</style><style>.review-feedback{margin-top:18px;border-top:1px solid #e5e5e5;padding-top:15px}.review-feedback summary{cursor:pointer;color:#b31d3a;font-weight:600}.review-feedback-list{display:grid;gap:9px;margin:13px 0}.review-feedback-item{padding:10px 12px;border:1px solid #ededed;border-radius:6px;background:#fafafa}.review-feedback-item p{white-space:pre-line;margin:4px 0}.review-feedback-item small{color:#737373}.review-feedback-item .pending{color:#9a6a05}.review-feedback-item .applied{color:#247a54}.review-feedback form{display:grid;gap:10px}.review-feedback label{display:grid;gap:4px;font-weight:600}.review-feedback input,.review-feedback textarea,.review-feedback select{width:100%;border:1px solid #d4d4d4;border-radius:6px;padding:8px;background:#fff}.review-feedback button{width:max-content;border:1px solid #e6344a;border-radius:6px;background:#e6344a;color:#fff;font-weight:600;padding:7px 12px;cursor:pointer}.review-feedback button:disabled{opacity:.55;cursor:default}.review-feedback .approve{background:#fff;color:#b31d3a;margin-top:8px}.review-feedback-note{margin:10px 0;padding:9px 11px;background:#fff6e7;border:1px solid #f1dfbe;border-radius:6px}.review-feedback-error{color:#a62b3d}.review-feedback .proposal[hidden]{display:none}
+</style></head><body><div class="app"><aside class="side"><div class="identity"><span class="logo" aria-hidden="true">✿</span><div><strong>BeeHive</strong><small>BUSYBEES VN</small></div></div><button class="utility">♧ &nbsp; Notifications <i>3</i></button><button class="utility">☑ &nbsp; My approvals <i>12</i></button><div class="aside-group">Navigation</div><button class="navitem group">Dashboard <span style="float:right">›</span></button><button class="navitem group">Enquiry &amp; Enrolment <span style="float:right">›</span></button><button class="navitem group">Children &amp; Family <span style="float:right">›</span></button><button class="navitem group">Daily operations <span style="float:right">›</span></button><button class="navitem group">Fees &amp; Payments <span style="float:right">›</span></button><button class="navitem group">Reports <span style="float:right">›</span></button><button class="navitem group active">Learning <span style="float:right">⌄</span></button><button class="navitem sub active">Setup</button><button class="navitem group">Administration <span style="float:right">›</span></button></aside><div class="workspace"><div class="topline"><span style="color:#737373;font-size:18px" aria-hidden="true">☷</span><span class="crumb">Learning <span style="padding:0 4px">/</span> <strong>Setup</strong></span><span class="search">⌕ &nbsp; Search <small style="float:right;background:#F5F5F5;padding:0 6px;border-radius:4px">⌘ K</small></span><span class="top-actions"><span aria-hidden="true">♧</span><span aria-hidden="true">♙</span><span class="avatar">HQ</span></span></div><div class="head"><div class="head-main"><span class="head-icon">☷</span><div><h1>Setup</h1><p>What Curriculum sets once and every centre works from.</p></div></div><nav class="setup-tabs" aria-label="Learning setup"><button data-pane="academic" disabled>Academic year &amp; terms</button><button data-pane="scales" class="current">Rating scales</button><button data-pane="checklists">Checklist templates</button><button data-pane="portfolio" disabled>Portfolio layouts</button><button data-pane="calendar">Release calendar</button></nav></div><div class="toolbar"><h2 id="section-heading">Rating scales</h2><div class="controls"><button type="button" id="requirements-button" class="requirements-trigger">US · FR · BR · VAL</button><input id="demo-date" type="hidden"></div></div><div class="demo-role-strip"><span>Demo only – not part of the product</span><label>Role <select id="role"><option value="hq">HQ Curriculum</option><option value="admin">HQ Admin</option><option value="cd">Centre Director</option><option value="teacher">Teacher</option></select></label></div><iframe class="pane" id="checklists" title="Checklist templates" srcdoc="&lt;!doctype html&gt;
 &lt;html lang=&quot;vi&quot;&gt;
 &lt;head&gt;&lt;meta charset=&quot;UTF-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;
 &lt;title&gt;BBA-114 · Checklist Templates&lt;/title&gt;
@@ -831,4 +832,113 @@ const sourceRequirements={"checklists": {"title": "[FRS] BBA-114-3.4.4.01_Checkl
 const requirementDialog=document.querySelector('#requirements-dialog');
 const asText=(tag,content,className='')=>{const node=document.createElement(tag);node.textContent=content;if(className)node.className=className;return node};
 document.querySelector('#requirements-button').addEventListener('click',()=>{let key=active==='checklists'?'checklists':active==='calendar'?'calendar':'scales';const data=sourceRequirements[key],container=document.querySelector('#requirements-body');container.replaceChildren();document.querySelector('#requirements-title').textContent='US · FR · BR · VAL — '+({'checklists':'Checklist templates','scales':'Rating scales','calendar':'Release calendar'}[key]);document.querySelector('#requirements-source').textContent=data.title;const link=document.createElement('a');link.href=data.url;link.target='_blank';link.rel='noopener noreferrer';link.className='requirements-source-link';link.textContent='Open original document ↗';container.append(link);for(const story of data.stories){const section=document.createElement('section');section.className='requirements-story';section.append(asText('h3',story.heading));for(const type of ['US','FR','BR','VAL']){if(!story[type]?.length)continue;const group=document.createElement('div');group.className='requirements-group';group.append(asText('h4',type));for(const paragraph of story[type])group.append(asText('p',paragraph,/^(US|FR|BR|VAL)-\d{3}$/.test(paragraph)?'requirement-code':''));section.append(group)}container.append(section)}requirementDialog.showModal()});document.querySelector('#requirements-close').addEventListener('click',()=>requirementDialog.close());
+</script><script>
+(() => {
+  'use strict';
+  const button = document.querySelector('#requirements-button');
+  const body = document.querySelector('#requirements-body');
+  const API = '/api/feedback';
+  const el = (tag, text, className) => {
+    const node = document.createElement(tag);
+    if (text != null) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+  };
+
+  async function request(payload) {
+    const response = await fetch(API, payload ? {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    } : { cache: 'no-store' });
+    const result = await response.json();
+    if (!response.ok) throw Error(result.error || 'Feedback service is unavailable.');
+    return result;
+  }
+
+  function buildPanel(moduleName, story, section, state, refresh) {
+    const comments = state.comments.filter(x => x.module === moduleName && x.story === story.heading);
+    const details = el('details', null, 'review-feedback');
+    details.append(el('summary', `Feedback (${comments.length})`));
+    const list = el('div', null, 'review-feedback-list');
+    comments.forEach(c => {
+      const item = el('div', null, 'review-feedback-item');
+      item.append(el('strong', c.author), el('small', ` · ${new Date(c.at).toLocaleString()} · ${c.status}`, c.status));
+      item.append(el('p', c.text));
+      if (c.action === 'replace') item.append(el('p', `Suggested US text: ${c.proposal}`));
+      if (c.action === 'moveUp') item.append(el('p', 'Suggested change: move this US up one position.'));
+      if (c.status === 'pending' && c.action !== 'comment') {
+        const admin = el('input');admin.type = 'password';admin.placeholder = 'Approval key';admin.autocomplete = 'off';
+        const approve = el('button', 'Approve & apply', 'approve');approve.type = 'button';
+        approve.addEventListener('click', async () => {
+          approve.disabled = true;
+          try {
+            await request({ operation: 'approve', module: moduleName, story: story.heading, id: c.id, key: admin.value,
+              storyOrder: sourceRequirements[moduleName].stories.map(s => s.heading) });
+            await refresh();
+          } catch (error) { status.textContent = error.message; approve.disabled = false; }
+        });
+        item.append(admin, approve);
+      }
+      list.append(item);
+    });
+    if (!comments.length) list.append(el('small', 'No feedback yet.'));
+    details.append(list);
+    const form = el('form');
+    const author = el('input');author.required = true;author.maxLength = 80;author.placeholder = 'Your name';
+    const text = el('textarea');text.required = true;text.maxLength = 2000;text.rows = 3;text.placeholder = 'What should change?';
+    const action = el('select');
+    [['comment', 'Comment only'], ['replace', 'Replace US text'], ['moveUp', 'Move this US up']].forEach(([value, label]) => {
+      const option = el('option', label);option.value = value;action.append(option);
+    });
+    const proposal = el('textarea');proposal.rows = 3;proposal.maxLength = 3000;proposal.placeholder = 'Write the complete new US text';
+    const proposalLabel = el('label', 'Replacement US text', 'proposal');proposalLabel.append(proposal);proposalLabel.hidden = true;
+    action.addEventListener('change', () => { proposalLabel.hidden = action.value !== 'replace';proposal.required = !proposalLabel.hidden; });
+    const key = el('input');key.type = 'password';key.required = true;key.placeholder = 'Feedback key';key.autocomplete = 'off';
+    const send = el('button', 'Save feedback');send.type = 'submit';
+    const status = el('small', '', 'review-feedback-error');status.setAttribute('role', 'status');
+    const label = (caption, control) => { const l = el('label', caption);l.append(control);return l; };
+    form.append(label('Name', author), label('Feedback', text), label('Suggested action', action), proposalLabel,
+      label('Feedback key', key), send, status);
+    form.addEventListener('submit', async event => {
+      event.preventDefault();send.disabled = true;status.textContent = 'Saving to Git…';
+      try {
+        await request({ operation: 'comment', module: moduleName, story: story.heading, author: author.value,
+          text: text.value, action: action.value, proposal: proposal.value, key: key.value });
+        await refresh();
+      } catch (error) { status.textContent = error.message;send.disabled = false; }
+    });
+    details.append(form);section.append(details);
+  }
+
+  async function renderFeedback() {
+    const moduleName = active === 'checklists' ? 'checklists' : active === 'calendar' ? 'calendar' : 'scales';
+    const stories = sourceRequirements[moduleName].stories;
+    const sections = [...body.querySelectorAll('.requirements-story')];
+    const note = el('p', 'Loading feedback…', 'review-feedback-note');
+    body.insertBefore(note, sections[0] || null);
+    try {
+      const state = await request();
+      if (moduleName !== (active === 'checklists' ? 'checklists' : active === 'calendar' ? 'calendar' : 'scales')) return;
+      note.remove();
+      const ordered = state.order[moduleName] || [];
+      const byHeading = new Map(stories.map((story, i) => [story.heading, { story, section: sections[i] }]));
+      const headings = [...ordered.filter(h => byHeading.has(h)), ...stories.map(x => x.heading).filter(h => !ordered.includes(h))];
+      for (const heading of headings) {
+        const { story, section } = byHeading.get(heading);
+        section.querySelector('.review-feedback')?.remove();
+        const replacement = state.overrides[`${moduleName}:${heading}`];
+        const group = [...section.querySelectorAll('.requirements-group')].find(x => x.querySelector('h4')?.textContent === 'US');
+        if (replacement && group?.querySelector('p')) group.querySelector('p').textContent = replacement;
+        buildPanel(moduleName, story, section, state, () => {
+          document.querySelector('#requirements-button').click();
+          return Promise.resolve();
+        });
+        body.append(section);
+      }
+    } catch (error) { note.textContent = error.message + ' Configure GitHub token and review keys on Vercel to enable it.'; }
+  }
+  button.addEventListener('click', () => { queueMicrotask(renderFeedback); });
+})();
+
 </script></body></html>

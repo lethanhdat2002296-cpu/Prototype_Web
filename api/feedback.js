@@ -4,7 +4,7 @@ const OWNER = 'lethanhdat2002296-cpu';
 const REPO = 'Prototype_Web';
 const PATH = 'review-feedback.json';
 const GH = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${PATH}`;
-const MODULES = new Set(['checklists', 'scales', 'calendar']);
+const MODULES = new Set(['checklists', 'scales', 'calendar', 'portfolio']);
 const empty = () => ({ comments: [], overrides: {}, order: {} });
 
 function sameSecret(actual, supplied) {

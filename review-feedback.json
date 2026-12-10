@@ -1,5 +1,17 @@
 {
-  "comments": [],
+  "comments": [
+    {
+      "id": "032beb56-c3d6-468f-9732-0705b06fbe46",
+      "module": "scales",
+      "story": "6.3 BBA-115: US-003 - Cấu hình hiển thị tiêu đề báo cáo phụ huynh",
+      "author": "Toàn",
+      "text": "Thay đổi thông tin BAC",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-10T05:01:12.233Z"
+    }
+  ],
   "overrides": {},
   "order": {}
 }

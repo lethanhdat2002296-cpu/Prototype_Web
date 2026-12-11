@@ -856,14 +856,53 @@ const samplePages = [
   {title:&#x27;Summary&#x27;,text:&#x27;{teacher_comment}\n\n{teacher} · {centre_director}\n{approval_date}&#x27;}
 ];
 const approvedAt=&#x27;2026-12-02T03:00:00.000Z&#x27;;
+// Fixed demo data covering the BBA-116 FRS v0.6 cases:
+// in use (draft or submitted portfolio) blocks delete, file replacement and class removal;
+// no portfolio or a cancelled portfolio does not.
 const seedLayouts = [
-  [&#x27;milestone&#x27;,&#x27;Small Wonder&#x27;,&#x27;Milestone book&#x27;,&#x27;Learning milestones and selected work.&#x27;],
-  [&#x27;journal&#x27;,&#x27;Small Wonder&#x27;,&#x27;Term journal&#x27;,&#x27;Learning observations across the term.&#x27;],
-  [&#x27;bilingual&#x27;,&#x27;Small Wonder&#x27;,&#x27;Bilingual double page&#x27;,&#x27;Paired English and Chinese learning pages.&#x27;],
-  [&#x27;agape&#x27;,&#x27;Agape&#x27;,&#x27;Learning journey&#x27;,&#x27;Learning observations and child reflections.&#x27;],
-  [&#x27;odyssey&#x27;,&#x27;Odyssey&#x27;,&#x27;Discovery portfolio&#x27;,&#x27;Project work and classroom discoveries.&#x27;],
-  [&#x27;schoolhouse&#x27;,&#x27;The Schoolhouse&#x27;,&#x27;Term portfolio&#x27;,&#x27;A term overview and work samples.&#x27;],
-  [&#x27;brighton&#x27;,&#x27;Brighton&#x27;,&#x27;Growth journal&#x27;,&#x27;Development milestones and teacher reflections.&#x27;]
+  [&#x27;milestone&#x27;,&#x27;Small Wonder&#x27;,&#x27;Milestone book&#x27;,&#x27;Milestone book.pdf&#x27;,[&#x27;sw-sunbeams&#x27;,&#x27;sw-bumblebees&#x27;]],
+  [&#x27;journal&#x27;,&#x27;Small Wonder&#x27;,&#x27;Term journal&#x27;,&#x27;Term journal.pdf&#x27;,[&#x27;sw-meadow&#x27;]],
+  [&#x27;bilingual&#x27;,&#x27;Small Wonder&#x27;,&#x27;Bilingual double page&#x27;,&#x27;Bilingual double page.pdf&#x27;,[]],
+  [&#x27;agape&#x27;,&#x27;Agape&#x27;,&#x27;Learning journey&#x27;,&#x27;Learning journey.pdf&#x27;,[&#x27;ag-seedlings&#x27;,&#x27;ag-saplings&#x27;]],
+  [&#x27;odyssey&#x27;,&#x27;Odyssey&#x27;,&#x27;Discovery portfolio&#x27;,&#x27;Discovery portfolio.pdf&#x27;,[&#x27;od-explorers&#x27;]],
+  [&#x27;schoolhouse&#x27;,&#x27;The Schoolhouse&#x27;,&#x27;Term portfolio&#x27;,&#x27;Term portfolio.pdf&#x27;,[]],
+  [&#x27;brighton&#x27;,&#x27;Brighton&#x27;,&#x27;Growth journal&#x27;,&#x27;Growth journal.pdf&#x27;,[&#x27;br-stars&#x27;,&#x27;br-comets&#x27;]]
+];
+// Portfolio status per class: &#x27;&#x27; no portfolio yet; Draft and Submitted mean the class is using its template.
+const seedClasses = [
+  [&#x27;sw-sunbeams&#x27;,&#x27;Sunbeams&#x27;,&#x27;N2&#x27;,&#x27;Small Wonder&#x27;,&#x27;Tampines&#x27;,&#x27;Submitted&#x27;],
+  [&#x27;sw-bumblebees&#x27;,&#x27;Bumblebees&#x27;,&#x27;K1&#x27;,&#x27;Small Wonder&#x27;,&#x27;Tampines&#x27;,&#x27;Submitted&#x27;],
+  [&#x27;sw-meadow&#x27;,&#x27;Meadow&#x27;,&#x27;K2&#x27;,&#x27;Small Wonder&#x27;,&#x27;Tampines&#x27;,&#x27;&#x27;],
+  [&#x27;sw-fireflies&#x27;,&#x27;Fireflies&#x27;,&#x27;N1&#x27;,&#x27;Small Wonder&#x27;,&#x27;Tampines&#x27;,&#x27;&#x27;],
+  [&#x27;sw-rainbows&#x27;,&#x27;Rainbows&#x27;,&#x27;K1&#x27;,&#x27;Small Wonder&#x27;,&#x27;Punggol&#x27;,&#x27;&#x27;],
+  [&#x27;sw-explorers&#x27;,&#x27;Little Explorers&#x27;,&#x27;N2&#x27;,&#x27;Small Wonder&#x27;,&#x27;Punggol&#x27;,&#x27;&#x27;],
+  [&#x27;ag-seedlings&#x27;,&#x27;Seedlings&#x27;,&#x27;N1&#x27;,&#x27;Agape&#x27;,&#x27;Agape Little Uni&#x27;,&#x27;Cancelled&#x27;],
+  [&#x27;ag-saplings&#x27;,&#x27;Saplings&#x27;,&#x27;K1&#x27;,&#x27;Agape&#x27;,&#x27;Agape Little Uni&#x27;,&#x27;&#x27;],
+  [&#x27;ag-blossoms&#x27;,&#x27;Blossoms&#x27;,&#x27;K2&#x27;,&#x27;Agape&#x27;,&#x27;Agape Little Uni&#x27;,&#x27;&#x27;],
+  [&#x27;od-explorers&#x27;,&#x27;Explorers&#x27;,&#x27;N2&#x27;,&#x27;Odyssey&#x27;,&#x27;Still Road&#x27;,&#x27;Draft&#x27;],
+  [&#x27;od-voyagers&#x27;,&#x27;Voyagers&#x27;,&#x27;K1&#x27;,&#x27;Odyssey&#x27;,&#x27;Still Road&#x27;,&#x27;&#x27;],
+  [&#x27;od-pioneers&#x27;,&#x27;Pioneers&#x27;,&#x27;K2&#x27;,&#x27;Odyssey&#x27;,&#x27;Still Road&#x27;,&#x27;&#x27;],
+  [&#x27;sh-robins&#x27;,&#x27;Robins&#x27;,&#x27;N2&#x27;,&#x27;The Schoolhouse&#x27;,&#x27;Katong&#x27;,&#x27;&#x27;],
+  [&#x27;sh-owls&#x27;,&#x27;Owls&#x27;,&#x27;K1&#x27;,&#x27;The Schoolhouse&#x27;,&#x27;Katong&#x27;,&#x27;&#x27;],
+  [&#x27;sh-foxes&#x27;,&#x27;Foxes&#x27;,&#x27;K2&#x27;,&#x27;The Schoolhouse&#x27;,&#x27;Katong&#x27;,&#x27;&#x27;],
+  [&#x27;br-stars&#x27;,&#x27;Stars&#x27;,&#x27;N1&#x27;,&#x27;Brighton&#x27;,&#x27;Brighton Central&#x27;,&#x27;&#x27;],
+  [&#x27;br-comets&#x27;,&#x27;Comets&#x27;,&#x27;K1&#x27;,&#x27;Brighton&#x27;,&#x27;Brighton Central&#x27;,&#x27;Submitted&#x27;],
+  [&#x27;br-galaxies&#x27;,&#x27;Galaxies&#x27;,&#x27;K2&#x27;,&#x27;Brighton&#x27;,&#x27;Brighton Central&#x27;,&#x27;&#x27;]
+];
+const seedHistory = [
+  [&#x27;2026-12-11T11:30:00+07:00&#x27;,&#x27;Minh Tran&#x27;,&#x27;HQ Curriculum&#x27;,&#x27;milestone&#x27;,&#x27;Milestone book&#x27;,&#x27;Small Wonder&#x27;,&#x27;Add classes&#x27;,&#x27;Sunbeams, Bumblebees&#x27;],
+  [&#x27;2026-12-11T11:00:00+07:00&#x27;,&#x27;Minh Tran&#x27;,&#x27;HQ Curriculum&#x27;,&#x27;milestone&#x27;,&#x27;Milestone book&#x27;,&#x27;Small Wonder&#x27;,&#x27;Edit template&#x27;,&#x27;Name · Milestones → Milestone book&#x27;],
+  [&#x27;2026-12-11T10:00:00+07:00&#x27;,&#x27;Priya Rao&#x27;,&#x27;HQ Curriculum&#x27;,&#x27;milestone&#x27;,&#x27;Milestone book&#x27;,&#x27;Small Wonder&#x27;,&#x27;Create template&#x27;,&#x27;File · Milestone book.pdf&#x27;],
+  [&#x27;2026-12-01T09:20:00+07:00&#x27;,&#x27;Implementation team&#x27;,&#x27;HQ Admin&#x27;,&#x27;brighton&#x27;,&#x27;Growth journal&#x27;,&#x27;Brighton&#x27;,&#x27;Add classes&#x27;,&#x27;Stars, Comets&#x27;],
+  [&#x27;2026-12-01T09:18:00+07:00&#x27;,&#x27;Implementation team&#x27;,&#x27;HQ Admin&#x27;,&#x27;odyssey&#x27;,&#x27;Discovery portfolio&#x27;,&#x27;Odyssey&#x27;,&#x27;Add classes&#x27;,&#x27;Explorers&#x27;],
+  [&#x27;2026-12-01T09:16:00+07:00&#x27;,&#x27;Implementation team&#x27;,&#x27;HQ Admin&#x27;,&#x27;agape&#x27;,&#x27;Learning journey&#x27;,&#x27;Agape&#x27;,&#x27;Add classes&#x27;,&#x27;Seedlings, Saplings&#x27;],
+  [&#x27;2026-12-01T09:14:00+07:00&#x27;,&#x27;Implementation team&#x27;,&#x27;HQ Admin&#x27;,&#x27;journal&#x27;,&#x27;Term journal&#x27;,&#x27;Small Wonder&#x27;,&#x27;Add classes&#x27;,&#x27;Meadow&#x27;],
+  [&#x27;2026-12-01T09:10:00+07:00&#x27;,&#x27;Implementation team&#x27;,&#x27;HQ Admin&#x27;,&#x27;brighton&#x27;,&#x27;Growth journal&#x27;,&#x27;Brighton&#x27;,&#x27;Create template&#x27;,&#x27;File · Growth journal.pdf&#x27;],
+  [&#x27;2026-12-01T09:08:00+07:00&#x27;,&#x27;Implementation team&#x27;,&#x27;HQ Admin&#x27;,&#x27;schoolhouse&#x27;,&#x27;Term portfolio&#x27;,&#x27;The Schoolhouse&#x27;,&#x27;Create template&#x27;,&#x27;File · Term portfolio.pdf&#x27;],
+  [&#x27;2026-12-01T09:06:00+07:00&#x27;,&#x27;Implementation team&#x27;,&#x27;HQ Admin&#x27;,&#x27;odyssey&#x27;,&#x27;Discovery portfolio&#x27;,&#x27;Odyssey&#x27;,&#x27;Create template&#x27;,&#x27;File · Discovery portfolio.pdf&#x27;],
+  [&#x27;2026-12-01T09:04:00+07:00&#x27;,&#x27;Implementation team&#x27;,&#x27;HQ Admin&#x27;,&#x27;agape&#x27;,&#x27;Learning journey&#x27;,&#x27;Agape&#x27;,&#x27;Create template&#x27;,&#x27;File · Learning journey.pdf&#x27;],
+  [&#x27;2026-12-01T09:02:00+07:00&#x27;,&#x27;Implementation team&#x27;,&#x27;HQ Admin&#x27;,&#x27;bilingual&#x27;,&#x27;Bilingual double page&#x27;,&#x27;Small Wonder&#x27;,&#x27;Create template&#x27;,&#x27;File · Bilingual double page.pdf&#x27;],
+  [&#x27;2026-12-01T09:00:00+07:00&#x27;,&#x27;Implementation team&#x27;,&#x27;HQ Admin&#x27;,&#x27;journal&#x27;,&#x27;Term journal&#x27;,&#x27;Small Wonder&#x27;,&#x27;Create template&#x27;,&#x27;File · Term journal.pdf&#x27;]
 ];
 const $=id=&gt;document.getElementById(id);
 const esc=value=&gt;String(value??&#x27;&#x27;).replace(/[&amp;&lt;&gt;&quot;&#x27;]/g,c=&gt;({&#x27;&amp;&#x27;:&#x27;&amp;amp;&#x27;,&#x27;&lt;&#x27;:&#x27;&amp;lt;&#x27;,&#x27;&gt;&#x27;:&#x27;&amp;gt;&#x27;,&#x27;&quot;&#x27;:&#x27;&amp;quot;&#x27;,&quot;&#x27;&quot;:&#x27;&amp;#39;&#x27;}[c]));
@@ -871,15 +910,17 @@ const edit=()=&gt;[&#x27;hq&#x27;,&#x27;admin&#x27;].includes($(&#x27;role&#x27;
 const actor=()=&gt;$(&#x27;role&#x27;).selectedOptions[0].text;
 const layoutBy=id=&gt;db.layouts.find(item=&gt;item.id===id);
 const date=(value,withTime=false)=&gt;value?new Intl.DateTimeFormat(&#x27;en-GB&#x27;,{dateStyle:&#x27;medium&#x27;,...(withTime?{timeStyle:&#x27;short&#x27;}:{})}).format(new Date(value)):&#x27;—&#x27;;
-const centres=[&#x27;Tampines&#x27;,&#x27;Agape Little Uni&#x27;,&#x27;Still Road&#x27;,&#x27;Katong&#x27;,&#x27;Brighton Central&#x27;];
-const classes=brands.flatMap((brand,i)=&gt;[&#x27;N1 Butterflies&#x27;,&#x27;N2 Daisies&#x27;,&#x27;K1 Sunflowers&#x27;,&#x27;K1 Tulips&#x27;,&#x27;K2 Orchids&#x27;,&#x27;K2 Lilies&#x27;].map((name,j)=&gt;({id:i+&#x27;-&#x27;+j,name,brand,centre:centres[i]})));
+const classes=seedClasses.map(([id,name,level,brand,centre,portfolio])=&gt;({id,name,level,brand,centre,portfolio}));
 const classBy=id=&gt;classes.find(c=&gt;c.id===id);
-const oldKey=&#x27;bba116-portfolio-layouts-v1&#x27;;
+const inUse=id=&gt;[&#x27;Draft&#x27;,&#x27;Submitted&#x27;].includes(classBy(id)?.portfolio);
+const portfolioLabel=id=&gt;({Draft:&#x27;Draft portfolio&#x27;,Submitted:&#x27;Submitted portfolio&#x27;,Cancelled:&#x27;Portfolio cancelled&#x27;})[classBy(id)?.portfolio]||&#x27;No portfolio&#x27;;
+const usedBy=r=&gt;r.classes.filter(inUse);
+const usage=ids=&gt;ids.map(id=&gt;classBy(id).name+&#x27; (&#x27;+portfolioLabel(id).toLowerCase()+&#x27;)&#x27;).join(&#x27;, &#x27;);
+const stateKey=&#x27;state-frs-v0.6&#x27;;
 function initial(){
-  let old;
-  try{old=JSON.parse(localStorage.getItem(oldKey))}catch{}
-  const layouts=old?.layouts||seedLayouts.map(([id,brand,name])=&gt;({id,brand,name,pages:samplePages}));
-  return {rev:0,history:old?.history||[],layouts:layouts.map(r=&gt;({...r,filename:r.filename||r.name+&#x27;.json&#x27;,classes:({milestone:[&#x27;0-2&#x27;,&#x27;0-4&#x27;],journal:[&#x27;0-1&#x27;],agape:[&#x27;1-0&#x27;]})[r.id]||[]}))};
+  return {rev:0,
+   history:seedHistory.map(([at,name,role,id,layout,b,action,detail])=&gt;({id,name:layout,brand:b,action,detail,by:name+&#x27; · &#x27;+role,at:new Date(at).toISOString()})),
+   layouts:seedLayouts.map(([id,b,name,filename,assigned])=&gt;({id,brand:b,name,filename,pages:samplePages,classes:assigned.slice()}))};
 }
 let db=initial(),storeDB,selected=&#x27;&#x27;,tab=&#x27;list&#x27;,brand=&#x27;&#x27;,notice=&#x27;&#x27;;
 function start(){
@@ -888,7 +929,7 @@ function start(){
  request.onerror=()=&gt;{notice=&#x27;Storage unavailable. Changes will last for this session only.&#x27;;render()};
  request.onsuccess=()=&gt;{
   storeDB=request.result;
-  const read=storeDB.transaction(&#x27;portfolio&#x27;).objectStore(&#x27;portfolio&#x27;).get(&#x27;state&#x27;);
+  const read=storeDB.transaction(&#x27;portfolio&#x27;).objectStore(&#x27;portfolio&#x27;).get(stateKey);
   read.onsuccess=()=&gt;{db=read.result||initial();render()};
  };
 }
@@ -899,12 +940,12 @@ function save(record,action,detail,remove=false){
  finish(action+&#x27; · &#x27;+record.name+&#x27; — saved.&#x27;+(!storeDB?&#x27; Session only.&#x27;:&#x27;&#x27;))};
  if(!storeDB)return done();
  return new Promise((resolve,reject)=&gt;{
- const tx=storeDB.transaction(&#x27;portfolio&#x27;,&#x27;readwrite&#x27;),s=tx.objectStore(&#x27;portfolio&#x27;),get=s.get(&#x27;state&#x27;);
+ const tx=storeDB.transaction(&#x27;portfolio&#x27;,&#x27;readwrite&#x27;),s=tx.objectStore(&#x27;portfolio&#x27;),get=s.get(stateKey);
  tx.onabort=()=&gt;reject(Error(&#x27;Could not save. Reload the page and try again.&#x27;));
  tx.oncomplete=()=&gt;{done();resolve()};
  get.onsuccess=()=&gt;{
  if((get.result?.rev||0)!==db.rev){tx.abort();return}
- s.put(next,&#x27;state&#x27;);
+ s.put(next,stateKey);
  };
  });
 }
@@ -953,9 +994,10 @@ function listing(){
 }
 function details(r){
  if(tab===&#x27;history&#x27;)return history(r);
- if(tab===&#x27;classes&#x27;)return panel(&#x27;Assigned classes&#x27;,wrap(&#x27;Only available classes from &#x27;+esc(r.brand)+&#x27; can be assigned. Each class can use one template.&#x27;)+
- table([&#x27;Centre&#x27;,&#x27;Class&#x27;,&#x27;Actions&#x27;],r.classes.map(id=&gt;[esc(classBy(id).centre),esc(classBy(id).name),rowActions(id,classBy(id).name,edit()?btn(&#x27;Edit&#x27;,&#x27;swap&#x27;,&#x27;&#x27;,id)+btn(&#x27;Remove&#x27;,&#x27;remove&#x27;,&#x27;danger-btn&#x27;,id):&#x27;&#x27;)]),&#x27;No classes assigned.&#x27;),edit()?btn(&#x27;＋ Add classes&#x27;,&#x27;assign&#x27;,&#x27;primary&#x27;):&#x27;&#x27;);
- return panel(&#x27;Template details&#x27;,wrap(info([[&#x27;Brand&#x27;,r.brand],[&#x27;Layout template name&#x27;,r.name],[&#x27;File&#x27;,r.filename],[&#x27;Assigned classes&#x27;,r.classes.length]]))+
+ if(tab===&#x27;classes&#x27;)return panel(&#x27;Assigned classes&#x27;,wrap(&#x27;Only available classes from &#x27;+esc(r.brand)+&#x27; can be assigned. Each class can use one template. A class with a draft or submitted portfolio is using this template and cannot be removed.&#x27;)+
+ table([&#x27;Class&#x27;,&#x27;Level&#x27;,&#x27;Centre&#x27;,&#x27;Portfolio&#x27;,&#x27;Actions&#x27;],r.classes.map(id=&gt;[esc(classBy(id).name),esc(classBy(id).level),esc(classBy(id).centre),esc(portfolioLabel(id)),rowActions(id,classBy(id).name,edit()?btn(&#x27;Edit&#x27;,&#x27;swap&#x27;,&#x27;&#x27;,id)+btn(&#x27;Remove&#x27;,&#x27;remove&#x27;,&#x27;danger-btn&#x27;,id):&#x27;&#x27;)]),&#x27;No classes assigned.&#x27;),edit()?btn(&#x27;＋ Add classes&#x27;,&#x27;assign&#x27;,&#x27;primary&#x27;):&#x27;&#x27;);
+ const used=usedBy(r);
+ return panel(&#x27;Template details&#x27;,wrap(info([[&#x27;Brand&#x27;,r.brand],[&#x27;Layout template name&#x27;,r.name],[&#x27;File&#x27;,r.filename],[&#x27;Assigned classes&#x27;,r.classes.length],[&#x27;In use by&#x27;,used.length?usage(used):&#x27;None&#x27;]]))+
  wrap(&#x27;&lt;div class=&quot;buttons&quot;&gt;&#x27;+(r.pages?btn(&#x27;Preview&#x27;,&#x27;preview&#x27;):&#x27;&#x27;)+btn(&#x27;Download file&#x27;,&#x27;download&#x27;)+&#x27;&lt;/div&gt;&#x27;),edit()?btn(&#x27;Edit&#x27;,&#x27;edit&#x27;,&#x27;primary&#x27;):&#x27;&#x27;);
 }
 function render(){
@@ -963,7 +1005,7 @@ function render(){
  if(!tabs[tab])tab=Object.keys(tabs)[0];
  $(&#x27;app&#x27;).innerHTML=&#x27;&lt;p class=&quot;crumb&quot;&gt;Learning / Setup / Portfolio layouts&#x27;+(r?&#x27; / &#x27;+esc(r.name):&#x27;&#x27;)+&#x27;&lt;/p&gt;&#x27;+
  (r?btn(&#x27;← Back to layout templates&#x27;,&#x27;back&#x27;,&#x27;link&#x27;):&#x27;&#x27;)+
- &#x27;&lt;div class=&quot;head&quot;&gt;&lt;h1&gt;&#x27;+esc(r?r.name:&#x27;Portfolio layouts&#x27;)+&#x27;&lt;/h1&gt;&#x27;+(!r&amp;&amp;edit()&amp;&amp;tab===&#x27;list&#x27;?btn(&#x27;＋ Add layout template&#x27;,&#x27;create&#x27;,&#x27;primary&#x27;):&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;+
+ &#x27;&lt;div class=&quot;head&quot;&gt;&lt;h1&gt;&#x27;+esc(r?r.name:&#x27;Portfolio layouts&#x27;)+&#x27;&lt;/h1&gt;&lt;div class=&quot;buttons&quot;&gt;&#x27;+(!r?btn(&#x27;Reset demo data&#x27;,&#x27;reset&#x27;,&#x27;link&#x27;):&#x27;&#x27;)+(!r&amp;&amp;edit()&amp;&amp;tab===&#x27;list&#x27;?btn(&#x27;＋ Add layout template&#x27;,&#x27;create&#x27;,&#x27;primary&#x27;):&#x27;&#x27;)+&#x27;&lt;/div&gt;&lt;/div&gt;&#x27;+
  &#x27;&lt;nav class=&quot;rating-tabs&quot;&gt;&#x27;+Object.entries(tabs).map(([key,label])=&gt;btn(label,&#x27;tab&#x27;,tab===key?&#x27;active&#x27;:&#x27;&#x27;,key)).join(&#x27;&#x27;)+&#x27;&lt;/nav&gt;&#x27;+
  &#x27;&lt;div class=&quot;notice&quot; role=&quot;status&quot;&gt;&#x27;+esc(notice)+&#x27;&lt;/div&gt;&#x27;+(r?details(r):listing());
  if(!r&amp;&amp;tab===&#x27;list&#x27;)document.querySelectorAll(&#x27;tbody tr&#x27;).forEach(row=&gt;{
@@ -989,14 +1031,6 @@ function openModal(title, fields, submit, action, wide=false){
   modal.showModal();
 }
 function finish(message){if($(&#x27;modal&#x27;).open)$(&#x27;modal&#x27;).close();notice=message;render()}
-function templatePages(filename,source){
-  if(/\.txt$/i.test(filename))return [{title:&#x27;Cover&#x27;,text:source.trim()}];
-  if(!/\.json$/i.test(filename))throw Error(&#x27;Unsupported file format. Choose a .txt or .json template.&#x27;);
-  let parsed;
-  try{parsed=JSON.parse(source)}catch{throw Error(&#x27;The .json template is invalid.&#x27;)}
-  if(!Array.isArray(parsed.pages)||!parsed.pages.length||!parsed.pages.every(p=&gt;typeof p?.title===&#x27;string&#x27;&amp;&amp;typeof p?.text===&#x27;string&#x27;&amp;&amp;p.text.trim()))throw Error(&#x27;The template needs a pages list with a title and text for each page.&#x27;);
-  return parsed.pages.map(({title,text})=&gt;({title,text}));
-}
 function preview(record){
   const renderText=value=&gt;esc(value.replace(/\{([^{}]+)\}/g,(token,key)=&gt;key===&#x27;brand&#x27;?record.brand:samples[key]??token));
   openModal(&#x27;Preview · &#x27;+record.name,&#x27;&lt;small&gt;Sample student data&lt;/small&gt;&lt;div class=&quot;preview-pages&quot;&gt;&#x27;+record.pages.map(p=&gt;
@@ -1006,26 +1040,44 @@ function editor(r){
  openModal(r?&#x27;Edit layout template&#x27;:&#x27;Add layout template&#x27;,
  &#x27;&lt;label&gt;Brand *&lt;select required id=&quot;brand&quot; &#x27;+(r?&#x27;disabled&#x27;:&#x27;&#x27;)+&#x27;&gt;&#x27;+brandOptions(r?.brand||brand,&#x27;Select brand&#x27;)+&#x27;&lt;/select&gt;&lt;/label&gt;&#x27;+
  &#x27;&lt;label&gt;Layout template name *&lt;input required id=&quot;name&quot; value=&quot;&#x27;+esc(r?.name)+&#x27;&quot;&gt;&lt;/label&gt;&#x27;+
- &#x27;&lt;label&gt;&#x27;+(r?&#x27;Replace file&#x27;:&#x27;File *&#x27;)+&#x27;&lt;input id=&quot;file&quot; type=&quot;file&quot; &#x27;+(r?&#x27;&#x27;:&#x27;required&#x27;)+&#x27;&gt;&lt;small&gt;&#x27;+(r?&#x27;Current file · &#x27;+esc(r.filename)+&#x27;. Leave empty to keep it.&#x27;:&#x27;Attach one template file.&#x27;)+&#x27;&lt;/small&gt;&lt;/label&gt;&#x27;+
+ &#x27;&lt;label&gt;&#x27;+(r?&#x27;Replace file&#x27;:&#x27;File *&#x27;)+&#x27;&lt;input id=&quot;file&quot; type=&quot;file&quot; accept=&quot;.pdf,.doc,.docx&quot; &#x27;+(r?&#x27;&#x27;:&#x27;required&#x27;)+&#x27;&gt;&lt;small&gt;&#x27;+(r?&#x27;Current file · &#x27;+esc(r.filename)+&#x27;. Leave empty to keep it.&#x27;:&#x27;Attach one PDF or Word file.&#x27;)+&#x27; Refer to Template_guide_BBA-116.pdf for page size, page order and data frames.&lt;/small&gt;&lt;/label&gt;&#x27;+
+ (r&amp;&amp;usedBy(r).length?&#x27;&lt;div class=&quot;note&quot;&gt;The file cannot be replaced while classes are using this template: &#x27;+esc(usage(usedBy(r)))+&#x27;. The name can still be changed.&lt;/div&gt;&#x27;:&#x27;&#x27;)+
  &#x27;&lt;div class=&quot;note neutral&quot;&gt;Demo only. Files stay in this browser. Production imports are handled by the development team.&lt;/div&gt;&#x27;,
  &#x27;Save&#x27;,async()=&gt;{
  const form=$(&#x27;modal-form&#x27;),name=$(&#x27;name&#x27;).value.trim(),b=r?.brand||$(&#x27;brand&#x27;).value,files=$(&#x27;file&#x27;).files,file=files[0];
- if(!brands.includes(b)||!name)throw Error(&#x27;Select a brand and enter a layout template name.&#x27;);
- if((!r&amp;&amp;!file)||files.length&gt;1)throw Error(&#x27;Attach exactly one template file.&#x27;);
+ const missing=[[!brands.includes(b),&#x27;brand&#x27;,&#x27;Brand&#x27;],[!name,&#x27;name&#x27;,&#x27;Layout template name&#x27;],[!r&amp;&amp;!file,&#x27;file&#x27;,&#x27;File&#x27;]].filter(x=&gt;x[0]);
+ [&#x27;brand&#x27;,&#x27;name&#x27;,&#x27;file&#x27;].forEach(id=&gt;$(id).removeAttribute(&#x27;aria-invalid&#x27;));
+ missing.forEach(([,id])=&gt;$(id).setAttribute(&#x27;aria-invalid&#x27;,&#x27;true&#x27;));
+ if(missing.length)throw Error(&#x27;Complete the required fields: &#x27;+missing.map(x=&gt;x[2]).join(&#x27;, &#x27;)+&#x27;.&#x27;);
+ if(files.length&gt;1)throw Error(&#x27;Attach exactly one template file.&#x27;);
+ if(file&amp;&amp;!/\.(pdf|docx?)$/i.test(file.name)){$(&#x27;file&#x27;).setAttribute(&#x27;aria-invalid&#x27;,&#x27;true&#x27;);throw Error(&#x27;Only PDF or Word files are accepted.&#x27;)}
  if(file&amp;&amp;!file.size)throw Error(&#x27;Choose a non-empty file.&#x27;);
+ if(r&amp;&amp;file&amp;&amp;usedBy(r).length)throw Error(&#x27;This template is being used by &#x27;+usage(usedBy(r))+&#x27;. The file cannot be replaced.&#x27;);
  if(r&amp;&amp;!file&amp;&amp;name===r.name)throw Error(&#x27;Change the name or replace the file before saving.&#x27;);
  const record={...(r||{id:crypto.randomUUID(),classes:[]}),name,brand:b},changes=[];
  if(r&amp;&amp;r.name!==name)changes.push(&#x27;Name · &#x27;+r.name+&#x27; → &#x27;+name);
  if(file){
  record.file=file;record.filename=file.name;record.pages=null;
- if(/\.(json|txt)$/i.test(file.name)&amp;&amp;file.size&lt;1000000){
- try{record.pages=templatePages(file.name,await file.text())}catch{}
- }
  changes.push(r?&#x27;Replaced file · &#x27;+r.filename+&#x27; → &#x27;+file.name:&#x27;File · &#x27;+file.name);
  }
  if(edit()&amp;&amp;$(&#x27;modal&#x27;).open&amp;&amp;$(&#x27;modal-form&#x27;)===form)return save(record,r?&#x27;Edit template&#x27;:&#x27;Create template&#x27;,changes.join(&#x27; · &#x27;));
  });
 }
+function demoPdf(r){
+ const text=s=&gt;s.replace(/[^\x20-\x7e]/g,&#x27;-&#x27;).replace(/[\\()]/g,&#x27;\\$&amp;&#x27;);
+ const lines=[&#x27;Demo layout template&#x27;,&#x27;Brand: &#x27;+r.brand,&#x27;Template: &#x27;+r.name,&#x27;Refer to Template_guide_BBA-116.pdf&#x27;];
+ const stream=&#x27;BT /F1 16 Tf 72 760 Td 22 TL &#x27;+lines.map(l=&gt;&#x27;(&#x27;+text(l)+&#x27;) Tj T*&#x27;).join(&#x27; &#x27;)+&#x27; ET&#x27;;
+ const objs=[&#x27;&lt;&lt; /Type /Catalog /Pages 2 0 R &gt;&gt;&#x27;,&#x27;&lt;&lt; /Type /Pages /Kids [3 0 R] /Count 1 &gt;&gt;&#x27;,&#x27;&lt;&lt; /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources &lt;&lt; /Font &lt;&lt; /F1 5 0 R &gt;&gt; &gt;&gt; /Contents 4 0 R &gt;&gt;&#x27;,&#x27;&lt;&lt; /Length &#x27;+stream.length+&#x27; &gt;&gt;\nstream\n&#x27;+stream+&#x27;\nendstream&#x27;,&#x27;&lt;&lt; /Type /Font /Subtype /Type1 /BaseFont /Helvetica &gt;&gt;&#x27;];
+ let out=&#x27;%PDF-1.4\n&#x27;;const at=[];
+ objs.forEach((o,i)=&gt;{at.push(out.length);out+=(i+1)+&#x27; 0 obj\n&#x27;+o+&#x27;\nendobj\n&#x27;});
+ const xref=out.length;
+ out+=&#x27;xref\n0 &#x27;+(objs.length+1)+&#x27;\n0000000000 65535 f \n&#x27;+at.map(n=&gt;String(n).padStart(10,&#x27;0&#x27;)+&#x27; 00000 n \n&#x27;).join(&#x27;&#x27;)+&#x27;trailer\n&lt;&lt; /Size &#x27;+(objs.length+1)+&#x27; /Root 1 0 R &gt;&gt;\nstartxref\n&#x27;+xref+&#x27;\n%%EOF&#x27;;
+ return new Blob([out],{type:&#x27;application/pdf&#x27;});
+}
+function blocked(title,message){
+ openModal(title,&#x27;&lt;div class=&quot;note&quot;&gt;&#x27;+esc(message)+&#x27;&lt;/div&gt;&#x27;,null,null);
+}
+const classInUse=(r,id)=&gt;&#x27;This class is using &#x27;+r.name+&#x27;: &#x27;+usage([id])+&#x27;. A class with a portfolio made from this template cannot be removed. Cancel the portfolio on the Portfolios screen first.&#x27;;
 function available(r){
  const assigned=new Set(db.layouts.filter(x=&gt;x.brand===r.brand).flatMap(x=&gt;x.classes));
  return classes.filter(c=&gt;c.brand===r.brand&amp;&amp;!assigned.has(c.id));
@@ -1035,15 +1087,13 @@ function assign(r,old){
  const desc=(old?&#x27;Replace &#x27;+esc(classBy(old).name)+&#x27; with another class.&#x27;:&#x27;Select at least one class.&#x27;)+&#x27; Only unassigned classes from &#x27;+esc(r.brand)+&#x27; are shown.&#x27;;
  const chosen=()=&gt;Array.from($(&#x27;modal&#x27;).querySelectorAll(&#x27;input:checked&#x27;),el=&gt;el.value);
  openModal(old?&#x27;Edit class assignment&#x27;:&#x27;Add classes&#x27;,&#x27;&lt;div&gt;&#x27;+desc+&#x27;&lt;/div&gt;&lt;div class=&quot;choices&quot;&gt;&#x27;+
- (free.map(c=&gt;&#x27;&lt;label&gt;&lt;input name=&quot;class&quot; type=&quot;&#x27;+(old?&#x27;radio&#x27;:&#x27;checkbox&#x27;)+&#x27;&quot; value=&quot;&#x27;+c.id+&#x27;&quot;&gt;&#x27;+esc(c.name)+&#x27;&lt;small&gt;&#x27;+esc(c.centre)+&#x27;&lt;/small&gt;&lt;/label&gt;&#x27;).join(&#x27;&#x27;)||&#x27;&lt;p&gt;No available classes for this brand.&lt;/p&gt;&#x27;)+&#x27;&lt;/div&gt;&#x27;,
+ (free.map(c=&gt;&#x27;&lt;label&gt;&lt;input name=&quot;class&quot; type=&quot;&#x27;+(old?&#x27;radio&#x27;:&#x27;checkbox&#x27;)+&#x27;&quot; value=&quot;&#x27;+c.id+&#x27;&quot;&gt;&#x27;+esc(c.name)+&#x27;&lt;small&gt;&#x27;+esc(c.level)+&#x27; · &#x27;+esc(c.centre)+&#x27;&lt;/small&gt;&lt;/label&gt;&#x27;).join(&#x27;&#x27;)||&#x27;&lt;p&gt;No available classes for this brand.&lt;/p&gt;&#x27;)+&#x27;&lt;/div&gt;&#x27;,
  &#x27;Save&#x27;,()=&gt;{
  const ids=chosen();
- if(!ids.length||old&amp;&amp;ids.length!==1||ids.some(id=&gt;!available(r).some(c=&gt;c.id===id)))throw Error(&#x27;Select an available class.&#x27;);
+ if(!ids.length)throw Error(&#x27;Select at least one class.&#x27;);
+ if(old&amp;&amp;ids.length!==1||ids.some(id=&gt;!available(r).some(c=&gt;c.id===id)))throw Error(&#x27;Select an available class.&#x27;);
  return save({...r,classes:old?r.classes.map(id=&gt;id===old?ids[0]:id):r.classes.concat(ids)},old?&#x27;Edit class&#x27;:&#x27;Add classes&#x27;,(old?classBy(old).name+&#x27; → &#x27;:&#x27;&#x27;)+names(ids));
  });
- const submit=$(&#x27;modal&#x27;).querySelector(&#x27;[type=submit]&#x27;);
- submit.disabled=true;
- $(&#x27;modal-form&#x27;).onchange=()=&gt;submit.disabled=!chosen().length;
 }
 document.addEventListener(&#x27;click&#x27;,e=&gt;{
  const button=e.target.closest(&#x27;[data-action]&#x27;);if(!button)return;
@@ -1055,18 +1105,25 @@ document.addEventListener(&#x27;click&#x27;,e=&gt;{
  if(action===&#x27;view&#x27;){selected=id;tab=&#x27;details&#x27;;return render()}
  if(action===&#x27;back&#x27;){selected=&#x27;&#x27;;tab=&#x27;list&#x27;;return render()}
  if(action===&#x27;preview&#x27;)return preview(r);
+ if(action===&#x27;reset&#x27;)return openModal(&#x27;Reset demo data&#x27;,&#x27;&lt;div&gt;Restore the fixed demo templates, classes and history? Changes made in this browser will be lost.&lt;/div&gt;&#x27;,&#x27;Reset&#x27;,()=&gt;new Promise(resolve=&gt;{
+ const fresh=initial(),done=()=&gt;{db=fresh;brand=&#x27;&#x27;;finish(&#x27;Demo data restored.&#x27;);resolve()};
+ if(!storeDB)return done();
+ const tx=storeDB.transaction(&#x27;portfolio&#x27;,&#x27;readwrite&#x27;);tx.objectStore(&#x27;portfolio&#x27;).delete(stateKey);tx.oncomplete=done;
+ }));
  if(action===&#x27;download&#x27;){
- const a=document.createElement(&#x27;a&#x27;);a.href=URL.createObjectURL(r.file||new Blob([JSON.stringify({pages:r.pages},null,2)],{type:&#x27;application/json&#x27;}));a.download=r.filename;a.click();setTimeout(()=&gt;URL.revokeObjectURL(a.href),30000);return;
+ const a=document.createElement(&#x27;a&#x27;);a.href=URL.createObjectURL(r.file||demoPdf(r));a.download=r.filename;a.click();setTimeout(()=&gt;URL.revokeObjectURL(a.href),30000);return;
  }
  if(!edit())return;
  if(action===&#x27;create&#x27;)editor();
  if(action===&#x27;edit&#x27;)editor(r);
  if(action===&#x27;assign&#x27;)assign(r);
+ if((action===&#x27;swap&#x27;||action===&#x27;remove&#x27;)&amp;&amp;inUse(id))return blocked(action===&#x27;swap&#x27;?&#x27;Edit class assignment&#x27;:&#x27;Remove class&#x27;,classInUse(r,id));
  if(action===&#x27;swap&#x27;)assign(r,id);
  if(action===&#x27;remove&#x27;)openModal(&#x27;Remove class&#x27;,&#x27;Remove &#x27;+esc(classBy(id).name)+&#x27; from &#x27;+esc(r.name)+&#x27;? This class will be available for another template.&#x27;,&#x27;Remove&#x27;,()=&gt;save({...r,classes:r.classes.filter(x=&gt;x!==id)},&#x27;Remove class&#x27;,classBy(id).name));
  if(action===&#x27;delete&#x27;){
  const target=layoutBy(id);
- openModal(&#x27;Delete layout template&#x27;,&#x27;&lt;div&gt;Delete &lt;strong&gt;&#x27;+esc(target.name)+&#x27;&lt;/strong&gt; from &#x27;+esc(target.brand)+&#x27;?&#x27;+(target.classes.length?&#x27; This will remove these assignments too — &#x27;+esc(names(target.classes))+&#x27;.&#x27;:&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;,&#x27;Delete&#x27;,()=&gt;save(target,&#x27;Delete template&#x27;,target.filename+(target.classes.length?&#x27; · Removed classes · &#x27;+names(target.classes):&#x27;&#x27;),true));
+ if(usedBy(target).length)return blocked(&#x27;Delete layout template&#x27;,&#x27;This template is being used by &#x27;+usage(usedBy(target))+&#x27; and cannot be deleted. Cancel the submitted portfolios on the Portfolios screen first.&#x27;);
+ openModal(&#x27;Delete layout template&#x27;,&#x27;&lt;div&gt;Delete &lt;strong&gt;&#x27;+esc(target.name)+&#x27;&lt;/strong&gt; from &#x27;+esc(target.brand)+&#x27;?&#x27;+(target.classes.length?&#x27; These classes will return to having no template — &#x27;+esc(names(target.classes))+&#x27;.&#x27;:&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;,&#x27;Delete&#x27;,()=&gt;save(target,&#x27;Delete template&#x27;,target.filename+(target.classes.length?&#x27; · Removed classes · &#x27;+names(target.classes):&#x27;&#x27;),true));
  }
 });
 document.addEventListener(&#x27;change&#x27;,e=&gt;{

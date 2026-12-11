@@ -10,6 +10,21 @@
       "action": "comment",
       "status": "pending",
       "at": "2026-12-10T05:01:12.233Z"
+    },
+    {
+      "id": "6e284c71-a50f-42ae-befc-12057a314729",
+      "module": "scales",
+      "story": "6.2 BBA-115: US-002 - Chi tiết thang chấm và lịch sử thao tác",
+      "author": "chưa đúng ý nghĩa",
+      "text": "mục này thể hiện: What a parent sees\nchỉ có 3 trường hợp:\n- Đã dạy nhưng chưa đạt\n- Chưa dạy\n- Dạy nhưng chưa đánh giá\n\nChỗ này là cấu hình phụ huynh sẽ nhìn thấy câu gì khi rơi vào 3 trường hợp này.\n\n=> nếu em đưa vào scale brand thì bắt buộc giáo viên phải chọn. Nhưng trường hợp đã dạy nhưng chưa đánh giá thì nó xét là domain đó - object đó không được đánh dấu là chưa dạy mà cũng chưa được đánh giá (chọn mức đánh giá) => hiểu là đã daỵ mà chưa đánh giá.\n=> đến thời điểm báo cáo những cái đó sẽ tự hiển thị theo cấu hình chứ không cần phải vào từng cái chọn là đã dạy nhưng chưa đánh giá.",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-11T15:00:59.456Z",
+      "anchor": {
+        "start": 3104,
+        "quote": "BR-010"
+      }
     }
   ],
   "overrides": {},

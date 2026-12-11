@@ -930,6 +930,10 @@ function history(r){
  const rows=db.history.filter(h=&gt;r?h.id===r.id:!brand||brand===h.brand);
  return panel(&#x27;History&#x27;,table([&#x27;Date &amp; time&#x27;,&#x27;User&#x27;,&#x27;Brand&#x27;,&#x27;Layout template&#x27;,&#x27;Action&#x27;,&#x27;Changes&#x27;],rows.map(h=&gt;[date(h.at,true),esc(h.by),esc(h.brand),esc(h.name||layoutBy(h.id)?.name||&#x27;—&#x27;),esc(h.action),esc(h.detail)]),&#x27;No changes recorded.&#x27;));
 }
+function rowActions(id,label,items){
+ if(!items)return &#x27;—&#x27;;
+ return &#x27;&lt;button type=&quot;button&quot; class=&quot;btn more&quot; aria-label=&quot;Actions for &#x27;+esc(label)+&#x27;&quot; popovertarget=&quot;actions-&#x27;+esc(id)+&#x27;&quot;&gt;⋯&lt;/button&gt;&lt;div class=&quot;actions-popup&quot; id=&quot;actions-&#x27;+esc(id)+&#x27;&quot; popover&gt;&#x27;+items+&#x27;&lt;/div&gt;&#x27;;
+}
 function positionActions(menu){
  const box=menu.previousElementSibling.getBoundingClientRect();
  menu.style.left=Math.max(4,Math.min(innerWidth-menu.offsetWidth-4,box.right-menu.offsetWidth))+&#x27;px&#x27;;
@@ -945,12 +949,12 @@ function listing(){
  const filters=&#x27;&lt;div class=&quot;rating-filters&quot;&gt;&lt;label&gt;Brand&lt;select id=&quot;layout-brand&quot;&gt;&#x27;+brandOptions(brand,&#x27;All brands&#x27;)+&#x27;&lt;/select&gt;&lt;/label&gt;&lt;/div&gt;&#x27;;
  if(tab===&#x27;history&#x27;)return filters+history();
  const records=db.layouts.filter(r=&gt;!brand||brand===r.brand);
- return panel(&#x27;Layout templates&#x27;,filters+table([&#x27;Brand&#x27;,&#x27;Layout template name&#x27;,&#x27;File&#x27;,&#x27;Classes&#x27;,&#x27;Actions&#x27;],records.map(r=&gt;[esc(r.brand),btn(r.name,&#x27;view&#x27;,&#x27;link&#x27;,r.id),esc(r.filename),String(r.classes.length),&#x27;&lt;button type=&quot;button&quot; class=&quot;btn more&quot; aria-label=&quot;Actions for &#x27;+esc(r.name)+&#x27;&quot; popovertarget=&quot;actions-&#x27;+esc(r.id)+&#x27;&quot;&gt;⋯&lt;/button&gt;&lt;div class=&quot;actions-popup&quot; id=&quot;actions-&#x27;+esc(r.id)+&#x27;&quot; popover&gt;&#x27;+btn(&#x27;View&#x27;,&#x27;view&#x27;,&#x27;&#x27;,r.id)+(edit()?btn(&#x27;Delete&#x27;,&#x27;delete&#x27;,&#x27;danger-btn&#x27;,r.id):&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;]),&#x27;No templates for this brand.&#x27;));
+ return panel(&#x27;Layout templates&#x27;,filters+table([&#x27;Brand&#x27;,&#x27;Layout template name&#x27;,&#x27;File&#x27;,&#x27;Classes&#x27;,&#x27;Actions&#x27;],records.map(r=&gt;[esc(r.brand),btn(r.name,&#x27;view&#x27;,&#x27;link&#x27;,r.id),esc(r.filename),String(r.classes.length),rowActions(r.id,r.name,btn(&#x27;View&#x27;,&#x27;view&#x27;,&#x27;&#x27;,r.id)+(edit()?btn(&#x27;Delete&#x27;,&#x27;delete&#x27;,&#x27;danger-btn&#x27;,r.id):&#x27;&#x27;))]),&#x27;No templates for this brand.&#x27;));
 }
 function details(r){
  if(tab===&#x27;history&#x27;)return history(r);
  if(tab===&#x27;classes&#x27;)return panel(&#x27;Assigned classes&#x27;,wrap(&#x27;Only available classes from &#x27;+esc(r.brand)+&#x27; can be assigned. Each class can use one template.&#x27;)+
- table([&#x27;Centre&#x27;,&#x27;Class&#x27;,&#x27;Actions&#x27;],r.classes.map(id=&gt;[esc(classBy(id).centre),esc(classBy(id).name),edit()?btn(&#x27;Edit&#x27;,&#x27;swap&#x27;,&#x27;small&#x27;,id)+&#x27; &#x27;+btn(&#x27;Remove&#x27;,&#x27;remove&#x27;,&#x27;small danger-btn&#x27;,id):&#x27;—&#x27;]),&#x27;No classes assigned.&#x27;),edit()?btn(&#x27;＋ Add classes&#x27;,&#x27;assign&#x27;,&#x27;primary&#x27;):&#x27;&#x27;);
+ table([&#x27;Centre&#x27;,&#x27;Class&#x27;,&#x27;Actions&#x27;],r.classes.map(id=&gt;[esc(classBy(id).centre),esc(classBy(id).name),rowActions(id,classBy(id).name,edit()?btn(&#x27;Edit&#x27;,&#x27;swap&#x27;,&#x27;&#x27;,id)+btn(&#x27;Remove&#x27;,&#x27;remove&#x27;,&#x27;danger-btn&#x27;,id):&#x27;&#x27;)]),&#x27;No classes assigned.&#x27;),edit()?btn(&#x27;＋ Add classes&#x27;,&#x27;assign&#x27;,&#x27;primary&#x27;):&#x27;&#x27;);
  return panel(&#x27;Template details&#x27;,wrap(info([[&#x27;Brand&#x27;,r.brand],[&#x27;Layout template name&#x27;,r.name],[&#x27;File&#x27;,r.filename],[&#x27;Assigned classes&#x27;,r.classes.length]]))+
  wrap(&#x27;&lt;div class=&quot;buttons&quot;&gt;&#x27;+(r.pages?btn(&#x27;Preview&#x27;,&#x27;preview&#x27;):&#x27;&#x27;)+btn(&#x27;Download file&#x27;,&#x27;download&#x27;)+&#x27;&lt;/div&gt;&#x27;),edit()?btn(&#x27;Edit&#x27;,&#x27;edit&#x27;,&#x27;primary&#x27;):&#x27;&#x27;);
 }
@@ -1044,6 +1048,7 @@ function assign(r,old){
 document.addEventListener(&#x27;click&#x27;,e=&gt;{
  const button=e.target.closest(&#x27;[data-action]&#x27;);if(!button)return;
  const {action,id}=button.dataset,r=current();
+ if(button.closest(&#x27;.actions-popup&#x27;))closeActions();
  notice=&#x27;&#x27;;
  if(action===&#x27;close&#x27;)return $(&#x27;modal&#x27;).close();
  if(action===&#x27;tab&#x27;){tab=id;return render()}
@@ -1059,7 +1064,7 @@ document.addEventListener(&#x27;click&#x27;,e=&gt;{
  if(action===&#x27;assign&#x27;)assign(r);
  if(action===&#x27;swap&#x27;)assign(r,id);
  if(action===&#x27;remove&#x27;)openModal(&#x27;Remove class&#x27;,&#x27;Remove &#x27;+esc(classBy(id).name)+&#x27; from &#x27;+esc(r.name)+&#x27;? This class will be available for another template.&#x27;,&#x27;Remove&#x27;,()=&gt;save({...r,classes:r.classes.filter(x=&gt;x!==id)},&#x27;Remove class&#x27;,classBy(id).name));
- if(action===&#x27;delete&#x27;){closeActions();
+ if(action===&#x27;delete&#x27;){
  const target=layoutBy(id);
  openModal(&#x27;Delete layout template&#x27;,&#x27;&lt;div&gt;Delete &lt;strong&gt;&#x27;+esc(target.name)+&#x27;&lt;/strong&gt; from &#x27;+esc(target.brand)+&#x27;?&#x27;+(target.classes.length?&#x27; This will remove these assignments too — &#x27;+esc(names(target.classes))+&#x27;.&#x27;:&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;,&#x27;Delete&#x27;,()=&gt;save(target,&#x27;Delete template&#x27;,target.filename+(target.classes.length?&#x27; · Removed classes · &#x27;+names(target.classes):&#x27;&#x27;),true));
  }

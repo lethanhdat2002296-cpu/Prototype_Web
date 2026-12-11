@@ -126,6 +126,21 @@ body>*:not(#printout){display:none!important}body,html{margin:0!important;paddin
 .frame[data-key=activity_name]{align-items:flex-end;padding-bottom:1px}
 .frame[data-key=teacher_comment]{align-items:flex-start}
 @media(max-width:780px){.navitem.sub{padding:9px 20px}.app .workspace{min-width:0}.filters label{flex:1}.filters select{min-width:115px!important}}
+</style><style>
+.source,.feedback{background:#fff5ee;border:1px solid #fae4cf;color:#804929;padding:10px;border-radius:8px;overflow-wrap:anywhere}.feedback{margin:6px 0}
+.source small,.assessment select,.assessment textarea{display:block;margin-top:7px;width:100%}
+.assessment{border-bottom:1px solid #eee;padding-bottom:12px;overflow-wrap:anywhere}
+.assessment label{font-weight:500;line-height:1.5}.assessment summary{cursor:pointer;font-size:12px;color:#737373;margin-top:7px}
+.assessment select,.assessment textarea,#findGoal{background:white;border:1px solid #d8d8d8;color:#333;border-radius:6px;padding:8px;font:inherit}
+.assessment select:focus{outline:2px solid #e6344a}.assessment select:disabled{background:#f7f7f7}
+.stage .ratingRow{cursor:pointer}.stage .ratingRow:hover{outline:2px solid #df4257}.ratingRow>span:last-child{width:120px}
+.goalset{border:1px solid #eee;margin:14px 0;border-radius:8px}.goalset legend{font-weight:bold}.goalset .choice{margin:8px 0;align-items:start}.choice[hidden]{display:none}
+#findGoal{width:100%}.dialogBody .tools{position:sticky;bottom:0;background:white;padding:10px 0}
+.extra{background:#fcf9ef;border:12px solid #385b42;color:#284633}
+.book{padding:48px 63px}.book>b{font-size:16px;letter-spacing:2px}.book h2{font:600 36px/1.2 Georgia,serif;color:#345428;margin:24px 0;border-bottom:2px solid #becaa9;padding-bottom:20px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.book section{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.38}.book section b{display:block;font-size:18px;line-height:48px;color:#6c5433}.book footer{position:absolute;bottom:42px;left:64px;font-size:16px}
+.Returned,.Recalled{color:#92400e;background:#fff0d8}
+.fields,.assessment{min-width:0}.fields>*{min-width:0}.fields{grid-template-columns:minmax(0,1fr)}.tile .line span{overflow-wrap:anywhere}
 </style></head><body><div class="app"><aside class="side"><div class="identity"><span class="logo" aria-hidden="true">✿</span><div><strong>BeeHive</strong><small>BUSYBEES VN</small></div></div><button class="utility">♧ &nbsp; Notifications <i>3</i></button><button class="utility">☑ &nbsp; My approvals <i>12</i></button><div class="aside-group">Navigation</div><button class="navitem group">Dashboard <span style="float:right">›</span></button><button class="navitem group">Enquiry &amp; Enrolment <span style="float:right">›</span></button><button class="navitem group">Children &amp; Family <span style="float:right">›</span></button><button class="navitem group">Daily operations <span style="float:right">›</span></button><button class="navitem group">Fees &amp; Payments <span style="float:right">›</span></button><button class="navitem group">Reports <span style="float:right">›</span></button><button class="navitem group active">Learning <span style="float:right">⌄</span></button><button class="navitem sub" onclick="location.href='./'">Setup</button><button class="navitem sub active">Portfolios</button><button class="navitem group">Administration <span style="float:right">›</span></button></aside><div class="workspace"><div class="topline"><span style="color:#737373;font-size:18px" aria-hidden="true">☷</span><span class="crumb">Learning <span style="padding:0 4px">/</span> <strong>Portfolios</strong></span><span class="search">⌕ &nbsp; Search <small style="float:right;background:#F5F5F5;padding:0 6px;border-radius:4px">⌘ K</small></span><span class="top-actions"><span aria-hidden="true">♧</span><span aria-hidden="true">♙</span><span class="avatar">HQ</span></span></div><div id="titlebar" class="head"><div class="head-main"><span class="head-icon">▤</span><div><h1>Portfolios</h1><p>View each child’s learning journey and prepare portfolios for families.</p></div></div></div>
 <div class="demo-role-strip"><span>Demo only – not part of the product</span><label>Role <select id="role"><option>Teacher</option><option>Centre Director</option><option>HQ Curriculum</option></select></label><span id="saved" role="status"></span></div>
 <main id="root"></main></div></div>
@@ -181,41 +196,174 @@ body>*:not(#printout){display:none!important}body,html{margin:0!important;paddin
 const $=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s)),root=$('#root'),popup=$('#popup');
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const classroom={Brand:tpl.brand,Centre:'Tampines',Class:'K2 Sunbeams',Term:'2026 Semester 1',template:tpl.name};
-const reports={
-'Social Emotional Competencies':[
-'Identifies feelings and describes what helps when feeling upset.',
-'Shows care when a friend needs help.',
-'Waits for a turn during a small group activity.',
-'Works with peers to solve a problem during play.',
-'Follows familiar classroom routines independently.',
-'Talks about a personal strength or a new skill.'],
-'Numeracy':[
-'Counts a group of objects using one number word for each object.',
-'Compares two sets and explains which has more or fewer items.',
-'Recognises and continues a repeating pattern.',
-'Describes the position of objects using everyday language.',
-'Combines two small groups of objects and finds the total.'],
-'Language and Literacy':[
-'Listens to a story, identifies the main characters and describes how their actions affect the sequence of events.',
-'Retells a familiar story in order, using details from the illustrations to describe what happened at the beginning, in the middle and at the end.',
-'Expresses an idea in complete sentences and provides a reason or a relevant example when speaking to a small group of friends.',
-'Asks questions about unfamiliar words in a story and uses clues from pictures and conversations to explain their meaning.',
-'Recognises that print carries meaning and follows the words on a page from left to right while sharing a familiar book.',
-'Identifies the first sound in a spoken word and suggests other words beginning with the same sound during a group game.',
-'Uses drawings, familiar letters and words to record an observation and explains the intended message to a teacher or friend.',
-'Takes turns in a conversation, listens to another point of view and responds with a question or comment that relates to the topic.']};
-const domains=[...Object.keys(reports),'Aesthetics and Creative Expression','Discovery of the World','Health, Safety and Motor Skills Development'];
-const people=['Ethan Lim','Chloe Tan','Ryan Koh'],ratings=['','Not Yet','Developing','Proficient'];
+
+// Keep each child's scores tied to a checklist revision, never to row positions in a newer version.
+const demoChecklist={"id":19,"family":19,"name":"K2 Development Checklist","brand":"Small Wonder","level":"K2","language":"English","year":2026,"version":1,"status":"Published","goals":[["Social Emotional Competencies","","Identifies feelings and describes what helps when feeling upset."],["Social Emotional Competencies","","Shows care when a friend needs help."],["Social Emotional Competencies","","Waits for a turn during a small group activity."],["Social Emotional Competencies","","Works with peers to solve a problem during play."],["Social Emotional Competencies","","Follows familiar classroom routines independently."],["Social Emotional Competencies","","Talks about a personal strength or a new skill."],["Numeracy","","Counts a group of objects using one number word for each object."],["Numeracy","","Compares two sets and explains which has more or fewer items."],["Numeracy","","Recognises and continues a repeating pattern."],["Numeracy","","Describes the position of objects using everyday language."],["Numeracy","","Combines two small groups of objects and finds the total."],["Language and Literacy","","Listens to a story, identifies the main characters and describes how their actions affect the sequence of events."],["Language and Literacy","","Retells a familiar story in order, using details from the illustrations to describe what happened at the beginning, in the middle and at the end."],["Language and Literacy","","Expresses an idea in complete sentences and provides a reason or a relevant example when speaking to a small group of friends."],["Language and Literacy","","Asks questions about unfamiliar words in a story and uses clues from pictures and conversations to explain their meaning."],["Language and Literacy","","Recognises that print carries meaning and follows the words on a page from left to right while sharing a familiar book."],["Language and Literacy","","Identifies the first sound in a spoken word and suggests other words beginning with the same sound during a group game."],["Language and Literacy","","Uses drawings, familiar letters and words to record an observation and explains the intended message to a teacher or friend."],["Language and Literacy","","Takes turns in a conversation, listens to another point of view and responds with a question or comment that relates to the topic."]],"publication":{"n":1,"effective":"2026-01-01","total":19,"actor":"HQ Curriculum"},"centreScope":{"all":false,"selected":["Small Wonder Tampines"]}};
+function readSetup(key){try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
+function currentSetup(){
+ const db=readSetup('bba114-checklists-v03-demo')||{};
+ const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Singapore',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const day=db.demoDate>today?db.demoDate:today;
+ const dated=t=>t.publication.effective||t.publication.day?.split('/').reverse().join('-')||'';
+ const candidates=(db.templates||[]).filter(t=>t.brand===classroom.Brand&&t.level==='K2'&&t.language==='English'&&+t.year===2026&&t.publication);
+ if(!candidates.length)candidates.push(demoChecklist);
+ let template=candidates.filter(t=>dated(t)&&dated(t)<=day).sort((a,b)=>dated(b).localeCompare(dated(a))||b.version-a.version)[0];
+ const scope=template?.centreScope||db.assignments?.[template?.family];
+ if(!scope?.all&&!(scope?.selected||template?.publication.locations||[]).includes(classroom.Brand+' '+classroom.Centre))template=null;
+ const settings=readSetup('bba115-rating-rules-v3')||readSetup('bba115-rating-rules-v2');
+ const scale=settings?.scales?.find(s=>s.brand==='small-wonder'&&s.centre===classroom.Centre);
+ const config=settings?.configs?.[scale?.id];
+ const levels=scale?.levels?.length?scale.levels:['Beginning','Developing','Proficient'].map(name=>({name}));
+ return {template,levels,show:!!config?.show,options:config?.options||[]}
+}
+let setup,goals=[],levels=[],domains=[],ratings=[];
+const legacySetup={template:demoChecklist,levels:['Not Yet','Developing','Proficient'].map(name=>({name})),show:true,options:[]};
+function connect(){
+ doc.summary??={};doc.about??={};doc.contact??={};doc.notes??={};doc.inserts??=[];
+ setup=doc.checklist||(['Submitted','Published'].includes(doc.status)?legacySetup:currentSetup());
+ goals=setup.template?.goals||[];
+ levels=setup.levels;
+ ratings=['Not rated',...levels.map(l=>l.name)];
+ domains=[...new Set(goals.map(g=>g[0]))];
+ doc.assessment??={};
+ if(!doc.migrated){
+  const counters=new Map();
+  for(const g of demoChecklist.goals){
+   const i=counters.get(g[0])||0;counters.set(g[0],i+1);
+   const score=doc.status==='Not started'?0:doc.scores?.[g[0]]?.[i]||0;
+   if(score&&setup.template?.id===19)doc.assessment[JSON.stringify(g)]=score
+  }
+  doc.migrated=true
+ }
+ doc.works.forEach(w=>w.objectives??=[])
+}
+function score(g){return doc.assessment[JSON.stringify(g)]||0}
+function included(n){const l=levels[n-1];return n?(!l?.skip||setup.options.some(o=>o.levelId===l.id)):setup.show}
+function countRatings(){return goals.filter(g=>score(g)).length}
+function reportFields(pg){
+ const t=setup.template;
+ const disabled=editable()?'':' disabled';
+ const n=goals.filter(g=>g[0]===pg.data.domain_name);
+ return '<div class="source"><strong>'+esc(t.name)+' · v'+t.version+'</strong><small>'+esc(pg.data.domain_name)+' · <span id="done">'+n.filter(g=>score(g)).length+'</span> / '+n.length+' assessed</small></div>'+
+ pg.rows.map(r=>'<div class="assessment"><label for="grade'+r.idx+'"><b>'+(r.i+1)+'.</b> '+esc(r.text)+'</label><select id="grade'+r.idx+'" data-grade="'+r.idx+'"'+disabled+'>'+ratings.map((s,j)=>'<option value="'+j+'"'+(r.level===j?' selected':'')+'>'+esc(s)+'</option>').join('')+'</select><details'+(doc.notes[JSON.stringify(goals[r.idx])]?' open':'')+'><summary>Teacher note · internal</summary><textarea aria-label="Teacher note '+(r.i+1)+'" rows="2" data-note="'+r.idx+'"'+disabled+'>'+esc(doc.notes[JSON.stringify(goals[r.idx])])+'</textarea></details></div>').join('')
+}
+function reportPages(parent=false){
+ const result=[];
+ for(const domain of domains){
+ let pg,y,part=0,i=-1;
+ const row=table.row;
+ goals.forEach((g,idx)=>{
+ if(g[0]!==domain)return;
+ i++;
+ const level=score(g);
+ if(parent&&!included(level))return;
+ const text=g[2];
+ const h=Math.max(row.minHeight,height(text,row.textWidth,row.font,row.lineHeight)+row.padding*2);
+ if(!pg||y+h>table.maxBottom){
+ y=table.y;part++;pg={type:'progress_report',name:domain+(part>1?' ('+part+')':''),data:{domain_name:domain},rows:[]};result.push(pg)
+ }
+ pg.rows.push({text,i,h,y,idx,level});y+=h
+ })
+ }
+ return result
+}
+function paginate(parent=false){
+ pages=[{type:'cover',name:'Cover',data:doc.cover},{type:'about',name:'About Me',data:doc.about}];
+ doc.works.forEach((w,i)=>{
+  pages.push({type:'work_sample',name:'Work Sample '+(i+1),data:w,work:i});
+  pages.push({type:'reflection',name:'Reflection '+(i+1),data:w,work:i})
+ });
+ doc.inserts.forEach((d,i)=>pages.push({type:'insert',name:'Imported page '+(i+1),data:d,insert:i}));
+ pages.push({type:'summary',name:'Summary Report',data:doc.summary},...reportPages(parent),{type:'contact',name:'Back cover',data:doc.contact})
+}
+function parentBook(width){
+ const previous=pages;
+ try{paginate(true);return pages.map((_,i)=>paper(i,width)).join('')}finally{pages=previous}
+}
+function mark(n,mini=false){
+ const l=levels[n-1];
+ if(!l)return '<small>Not rated</small>';
+ if(l.symbol)return '<span style="overflow-wrap:anywhere">'+esc(l.symbol.repeat(Math.min(10,+l.repeat||1)))+'</span>';
+ if(levels.length===3&&!l.skip)return icons(n,mini);
+ return mini?'':'<span style="font-size:14px;line-height:1.2;overflow-wrap:anywhere">'+esc(l.display||l.name)+'</span>'
+}
+function legend(){return levels.map((l,i)=>l.skip?'':mark(i+1,true)+esc(l.display||l.name)).reverse().join(' ')}
+
+const noChecklist='No published K2 English checklist assigned to Small Wonder Tampines for 2026.';
+function objectivePicker(){
+ const w=pages[active].data;
+ if(!editable()||!w.objectives)return;
+ modal('Choose learning objectives','<p>'+esc(setup.template?.name||noChecklist)+'</p><input id="findGoal" placeholder="Search objectives" aria-label="Search objectives">'+domains.map(name=>'<fieldset class="goalset"><legend>'+esc(name)+'</legend>'+goals.map((g,i)=>g[0]===name?'<label class="choice"><input type="checkbox" data-goal="'+i+'" '+(w.objectives.includes(JSON.stringify(g))?'checked':'')+'>'+esc(g[1]?g[1]+' · '+g[2]:g[2])+'</label>':'').join('')+'</fieldset>').join('')+'<div class="tools">'+btn('Cancel','close')+btn('Use objectives','use','primary')+'</div>');
+ $('#findGoal').oninput=e=>all('.goalset .choice').forEach(l=>l.hidden=!l.textContent.toLowerCase().includes(e.target.value.trim().toLowerCase()))
+}
+function objectives(w){
+ return (w.objectives||[]).map(k=>goals.find(g=>JSON.stringify(g)===k)?.[2]).filter(Boolean).join(' • ')
+}
+function extras(pg,field){
+ if(pg.type==='about')return '<strong>'+esc(doc.name)+' · K2</strong><small>Small Wonder · Tampines · 2026</small>'+field('age','Age')+field('height','Height (cm)','number')+field('weight','Weight (kg)','number')+field('intro','About me','area',6);
+ if(pg.type==='contact')return field('address','Centre address','area')+field('phone','Phone')+field('email','Email','email')+field('closing','Closing message','area');
+ if(pg.type==='reflection')return field('idea','What is the child’s idea?','area',5)+field('teacher_comment','Teacher’s comments','area',6)+field('future','Future learning possibilities','area',5);
+ if(pg.type==='insert')return '<p>Imported page · A4</p>';
+ return '<div class="source">'+esc(setup.template?setup.template.name+' · v'+setup.template.version:noChecklist)+'<small>'+countRatings()+' / '+goals.length+' assessed</small></div>'+field('strengths','Strengths','area',5)+field('next','Next steps','area',5)+field('remarks','Teacher’s summary','area',6)
+}
+function supplement(pg,width,editing,i){
+ const d=pg.data;
+ const content=pg.type==='about'?[['My class',doc.name+' · K2 Sunbeams · Tampines'],['See how I have grown',[d.age&&d.age+' years',d.height&&d.height+' cm',d.weight&&d.weight+' kg'].filter(Boolean).join('   ·   '),'height'],['About me',d.intro,'intro']]:
+ pg.type==='reflection'?[['Teacher',d.teacher],['Learning objectives',objectives(d)],['Activity description',d.description,'description'],['Child’s idea',d.idea,'idea'],['Teacher’s comments',d.teacher_comment,'teacher_comment'],['Future learning',d.future,'future']]:
+ pg.type==='contact'?[['Small Wonder · Tampines',d.address,'address'],['Contact us',[d.phone,d.email].filter(Boolean).join('   ·   '),'phone'],['A note for our families',d.closing,'closing']]:
+ [['Strengths',d.strengths,'strengths'],['Next steps',d.next,'next'],['Teacher’s summary',d.remarks,'remarks']];
+ let size=22,h;
+ do{h=content.reduce((sum,[label,body])=>sum+48+height(body||'—',650,size,size*1.38),0);if(h<=805||size===12)break;size--}while(true);
+ return '<div class="sheet" style="width:'+width+'px;height:'+1128*width/800+'px"><div class="paper extra" style="transform:scale('+width/800+')">'+(pg.type==='insert'?'<img src="'+esc(d.src)+'" style="width:100%;height:100%;object-fit:contain">':'<div class="book"><b>SMALL WONDER &nbsp; / &nbsp; '+esc(doc.name)+'</b><h2>'+esc(pg.type==='reflection'?pg.name+' · '+(d.activity_name||'Child’s comment'):pg.type==='contact'?'Contact Us':pg.name)+'</h2><div style="max-height:812px;overflow:hidden">'+content.map(([label,body,key])=>'<section data-key="'+(key||'')+'" style="font-size:'+size+'px"><b>'+label+'</b>'+esc(body||'—')+'</section>').join('')+'</div>'+(editing&&h>805?'<span class="alert">Shorten the text to fit this page.</span>':'')+'<footer>2026 Semester 1 &nbsp; · &nbsp; '+(i+1)+'</footer></div>')+'</div></div>'
+}
+function selectRating(e){
+ const t=e.target,pg=pages[active];
+ if(!doc||!editable()||!pg.rows)return;
+ if(t.dataset.note!=null){doc.notes[JSON.stringify(goals[+t.dataset.note])]=t.value;changed(pg.name+' · teacher note');return}
+ if(t.dataset.grade==null)return;
+ const idx=+t.dataset.grade,r=pg.rows.find(row=>row.idx===idx),before=r.level;
+ doc.assessment[JSON.stringify(goals[idx])]=r.level=+t.value;
+ $('#done').textContent=goals.filter(g=>g[0]===pg.data.domain_name&&score(g)).length;
+ update(pg.name+' · '+r.text+' · '+ratings[before]+' → '+ratings[r.level])
+}
+root.addEventListener('input',selectRating);
+root.addEventListener('click',e=>{
+ const row=e.target.closest('.stage [data-grade-row]');
+ if(!row||!editable())return;
+ const sel=$('#grade'+row.dataset.gradeRow);
+ sel.focus({preventScroll:true});sel.scrollIntoView({block:'center',behavior:'smooth'})
+});
+function review(action){
+ if(role!=='Centre Director'||doc.status!==(action==='return'?'Submitted':'Published'))return;
+ const label=action==='return'?'Return to teacher':'Recall portfolio';
+ modal(label,'<label class="fld">Reason<textarea id="reason" rows="4" required></textarea></label><div class="tools">'+btn('Cancel','close')+btn(label,'reason-ok','primary')+'</div>');
+ $('[data-act=reason-ok]').onclick=()=>{
+ const reason=$('#reason').value.trim();if(!reason){$('#reason').value='';$('#reason').reportValidity();return}
+ popup.close();save();doc.status=action==='return'?'Returned':'Recalled';doc.feedback=reason;changed(label+' · '+reason);save();editor()
+ }
+}
+function importPage(){
+ const input=document.createElement('input');input.type='file';input.accept='image/png,image/jpeg,image/webp';
+ const target=doc;
+ input.onchange=async()=>{
+ try{
+ const bitmap=await createImageBitmap(input.files[0]);if(doc!==target||!editable()){bitmap.close();return}
+ const c=document.createElement('canvas'),s=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));c.width=bitmap.width*s;c.height=bitmap.height*s;c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close();
+ const page={src:c.toDataURL('image/jpeg',.88)};doc.inserts.push(page);paginate();active=pages.findIndex(p=>p.data===page);changed('Imported page');editor()
+ }catch{modal('Unable to import','Choose a PNG, JPEG or WebP image.')}
+ };input.click()
+}
+const people=['Ethan Lim','Chloe Tan','Ryan Koh'];
 const sample=()=>({id:crypto.randomUUID(),activity_name:'',activity_date:'',developmental_areas:[],learning_outcomes:'',teacher_comment:'',child_voice:''});
-const example={...sample(),activity_name:'Leaf Butterfly Collage',activity_date:'2026-08-14',developmental_areas:[domains[3]],learning_outcomes:'Uses natural materials to create a simple artwork and describes the colours used.',teacher_comment:'Ethan chose two large leaves for the upper wings and two smaller leaves for the lower wings. He turned the leaves several times before gluing them down. When a friend asked about the colours, Ethan pointed out the different shades of green and brown. He then added a twig for the body and drew two curved antennae.',child_voice:'I made the wings with big leaves and small leaves!'};
+const example={...sample(),activity_name:'Leaf Butterfly Collage',activity_date:'2026-08-14',developmental_areas:['Aesthetics and Creative Expression'],learning_outcomes:'Uses natural materials to create a simple artwork and describes the colours used.',teacher_comment:'Ethan chose two large leaves for the upper wings and two smaller leaves for the lower wings. He turned the leaves several times before gluing them down. When a friend asked about the colours, Ethan pointed out the different shades of green and brown. He then added a twig for the body and drew two curved antennae.',child_voice:'I made the wings with big leaves and small leaves!'};
 const storage=i=>'beehive.smallwonder.portfolio.v1.'+i;
 let portfolios=people.map((name,i)=>{
  let saved;try{saved=JSON.parse(localStorage.getItem(storage(i)))}catch{}
- return saved||{name,status:['Draft','Not started','Submitted'][i],cover:{academic_year:'2026',level:'K2',semester:'1',child_name:name,brand_name:tpl.brand},works:i===0?[example]:[],history:[],scores:Object.fromEntries(Object.entries(reports).map(([d,rows])=>[d,rows.map(()=>1+Math.floor(Math.random()*3))]))}
+ return saved||{name,status:['Draft','Not started','Submitted'][i],cover:{academic_year:'2026',level:'K2',semester:'1',child_name:name,brand_name:tpl.brand},works:i===0?[example]:[],history:[],scores:{"Social Emotional Competencies":[3,1,2,2,3,3],"Numeracy":[3,1,2,2,3],"Language and Literacy":[3,1,2,2,3,3,3,1]}}
 });
 portfolios.forEach((p,i)=>{try{if(!localStorage.getItem(storage(i)))localStorage.setItem(storage(i),JSON.stringify(p))}catch{}});
 let role=$('#role').value,index=-1,doc,pages=[],active=0,frames=false,dirty=new Set(),timer,dragged=null;
-const editable=()=>role==='Centre Director'?doc.status!=='Published':role==='Teacher'&&['Not started','Draft'].includes(doc.status);
+const editable=()=>role==='Centre Director'?doc.status!=='Published':role==='Teacher'&&['Not started','Draft','Returned','Recalled'].includes(doc.status);
 const when=t=>t?new Date(t).toLocaleString('en-GB',{dateStyle:'medium',timeStyle:'short'}):'—';
 const tag=s=>'<span class="tag '+s.replace(' ','')+'">'+s+'</span>';
 const btn=(label,action,cls='',id='')=>'<button type="button" class="'+cls+'" data-act="'+action+'" data-id="'+id+'">'+esc(label)+'</button>';
@@ -229,6 +377,7 @@ document.addEventListener('toggle',e=>{
  m.style.top=(r.bottom+m.offsetHeight+6>innerHeight?r.top-m.offsetHeight-3:r.bottom+3)+'px'
 },true);
 function changed(label){
+ if(setup.template)doc.checklist??=setup;
  if(doc.status==='Not started')doc.status='Draft';
  if($('#status'))$('#status').innerHTML=tag(doc.status);
  dirty.add(label);$('#saved').textContent='Saving…';clearTimeout(timer);timer=setTimeout(save,850)
@@ -243,7 +392,7 @@ function save(){
 window.addEventListener('pagehide',save);
 function list(){
  save();doc=null;index=-1;$('#titlebar').hidden=false;$('#saved').textContent='';
- root.innerHTML='<section class="card"><div class="bar"><h2>Child portfolios</h2><span class="subtle">3 children</span></div><div class="filters">'+Object.entries(classroom).slice(0,4).map(([k,v])=>'<label>'+k+'<select aria-label="'+k+'"><option value="">All '+(k==='Class'?'classes':k.toLowerCase()+'s')+'</option><option selected>'+v+'</option></select></label>').join('')+btn('Clear filters','clear')+'</div><div class="scroller"><table><thead><tr>'+['Child','Class','Template','Status','Last edited','Actions'].map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody></tbody></table></div></section>';
+ root.innerHTML='<section class="card"><div class="bar"><h2>Child portfolios</h2><span class="subtle">'+portfolios.filter(p=>p.status==='Published').length+' / '+people.length+' published · '+portfolios.filter(p=>p.status==='Submitted').length+' awaiting review</span></div><div class="filters">'+Object.entries(classroom).slice(0,4).map(([k,v])=>'<label>'+k+'<select aria-label="'+k+'"><option value="">All '+(k==='Class'?'classes':k.toLowerCase()+'s')+'</option><option selected>'+v+'</option></select></label>').join('')+btn('Clear filters','clear')+'</div><div class="scroller"><table><thead><tr>'+['Child','Class','Template','Status','Last edited','Actions'].map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody></tbody></table></div></section>';
  rows()
 }
 function rows(){
@@ -254,20 +403,6 @@ const pt=tpl.pageTypes,table=pt.progress_report.frames[2],measure=$('#measure');
 function height(text,w,font,line,bold=false){
  measure.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;width:'+w+'px;font-size:'+font+'px;line-height:'+line+'px;font-weight:'+(bold?700:400);
  measure.textContent=text;return measure.offsetHeight
-}
-function paginate(){
- pages=[{type:'cover',name:'Cover',data:doc.cover},...doc.works.map((w,i)=>({type:'work_sample',name:'Work Sample '+(i+1),data:w}))];
- for(const [domain,items] of Object.entries(reports)){
- let pg,y,part=0;
- const row=table.row;
- items.forEach((text,i)=>{
- const h=Math.max(row.minHeight,height(text,row.textWidth,row.font,row.lineHeight)+row.padding*2);
- if(!pg||y+h>table.maxBottom){
- y=table.y;part++;pg={type:'progress_report',name:domain+(part>1?' ('+part+')':''),data:{domain_name:domain},rows:[]};pages.push(pg)
- }
- pg.rows.push({text,i,h,y,level:doc.scores[domain][i]});y+=h
- })
- }
 }
 const box=f=>'left:'+f.x+'px;top:'+f.y+'px;width:'+f.w+'px;height:'+(f.h||f.maxBottom-f.y)+'px;';
 function icons(n,mini=false){
@@ -319,10 +454,11 @@ function value(f,d,i){
 }
 function paper(i,width,editing=false){
  const pg=pages[i],kind=pt[pg.type],d=pg.data,scale=width/800;
+ if(!kind)return supplement(pg,width,editing,i);
  const content=kind.frames.map(f=>{
  if(f.type==='image')return picture(f,d[f.key],editing&&editable());
- if(f.type==='legend')return '<div data-key="'+f.key+'" class="legend guide" style="'+box(f)+'font-size:11px">'+[3,2,1].map(n=>icons(n,true)+(n===3?'proficient':ratings[n])).join('')+'</div>';
- if(f.type==='table')return '<div class="guide" data-key="'+f.key+'" style="position:absolute;'+box(f)+'">'+pg.rows.map(r=>'<div class="ratingRow" style="width:100%;top:'+(r.y-f.y)+'px;height:'+r.h+'px;background:'+f.row.zebra[r.i%2]+';padding:'+f.row.padding+'px;color:'+f.row.color+';font-size:'+f.row.font+'px;line-height:'+f.row.lineHeight+'px"><span style="width:'+f.row.textWidth+'px">'+esc(r.text)+'</span><span style="position:absolute;left:'+(f.rating.x-f.x)+'px">'+icons(r.level)+'</span></div>').join('')+'</div>';
+ if(f.type==='legend')return '<div data-key="'+f.key+'" class="legend guide" style="'+box(f)+'font-size:11px">'+legend()+'</div>';
+ if(f.type==='table')return '<div class="guide" data-key="'+f.key+'" style="position:absolute;'+box(f)+'">'+pg.rows.map(r=>'<div class="ratingRow" data-grade-row="'+r.idx+'" style="width:100%;top:'+(r.y-f.y)+'px;height:'+r.h+'px;background:'+f.row.zebra[r.i%2]+';padding:'+f.row.padding+'px;color:'+f.row.color+';font-size:'+f.row.font+'px;line-height:'+f.row.lineHeight+'px"><span style="width:'+f.row.textWidth+'px">'+esc(r.text)+'</span><span style="position:absolute;left:'+(f.rating.x-f.x)+'px">'+mark(r.level)+'</span></div>').join('')+'</div>';
  const txt=value(f,d,i),m=fit(f,txt);
  return '<div class="frame" data-key="'+f.key+'" style="'+box(f)+'color:'+f.color+';font-weight:'+(f.bold?700:400)+';font-size:'+m.size+'px;text-align:'+f.align+';line-height:'+m.line+'px"><div class="copy" style="'+(f.key==='activity_name'?'white-space:nowrap;flex:none;transform-origin:left center;transform:scaleX('+m.ratio+');width:'+(100/m.ratio)+'%;text-shadow:0 1px 3px #103b1d;':'')+'max-height:'+Math.min(f.h,(f.lines||1000)*m.line)+'px">'+esc(txt)+'</div>'+(m.overflow&&editing&&editable()?'<span class="warn">Text is too long for this box</span>':'')+'</div>'
  }).join('');
@@ -338,26 +474,27 @@ function fields(){
  const p=d[k];
  return '<div class="fld">'+label+(editable()?'<input type="file" aria-label="'+label+'" accept="image/png,image/jpeg,image/webp" id="'+k+'"><small>Drag the photo on the page to reposition it.</small>':'')+(p?'<label>Zoom <span id="pct">'+p.zoom+'%</span><input type="range" min="100" max="300" aria-label="Zoom" id="zoom" value="'+p.zoom+'"'+disabled+'></label>'+(p.low?'<small class="alert">Low resolution – may print blurry</small>':'')+(editable()?btn('Remove photo','clear-photo','link'):''):'')+'<small role="alert" id="fileError"></small></div>'
  }
- if(pg.rows)return '<p class="subtle">Ratings come from the progress report</p><strong>'+esc(pg.data.domain_name)+'</strong>'+pg.rows.map(r=>'<div>'+esc(r.text)+'<br><small>'+ratings[r.level]+'</small></div>').join('');
+ if(pg.rows)return reportFields(pg);
+ if(!pt[pg.type])return extras(pg,field);
  if(pg.type==='cover')return field('academic_year','Academic year')+field('level','Level')+field('semester','Semester')+upload('child_photo','Child photo')+field('child_name','Child name','text',0,true)+field('brand_name','Brand','text',0,true);
- return field('activity_name','Activity name')+field('activity_date','Date','date')+upload('photo_1','Photo')+'<div id="developmental_areas"><strong>Developmental areas</strong>'+domains.map(x=>'<label class="choice"><input type="checkbox" value="'+x+'"'+(d.developmental_areas.includes(x)?' checked':'')+disabled+'>'+x+'</label>').join('')+'</div>'+field('learning_outcomes','Learning outcomes','area')+field('teacher_comment',"Teacher’s comment",'area',6)+'<small id="count"></small>'+field('child_voice',"Child’s voice",'area')
+ return field('activity_name','Activity name')+field('activity_date','Date','date')+field('teacher','Teacher')+field('description','Activity description','area')+(editable()&&goals.length?btn('Choose objectives','pick','link'):'')+'<small>'+esc(goals.length?objectives(d)||'No objectives selected':noChecklist)+'</small>'+upload('photo_1','Photo')+'<div id="developmental_areas"><strong>Developmental areas</strong>'+[...new Set([...domains,...d.developmental_areas])].map(x=>'<label class="choice"><input type="checkbox" value="'+esc(x)+'"'+(d.developmental_areas.includes(x)?' checked':'')+disabled+'>'+esc(x)+'</label>').join('')+'</div>'+field('learning_outcomes','Learning outcomes','area')+field('teacher_comment',"Teacher’s comment",'area',6)+'<small id="count"></small>'+field('child_voice',"Child’s voice",'area')
 }
 function thumb(i){return paper(i,96)}
 function editor(){
  const pg=pages[active];
  $('#titlebar').hidden=true;
- root.innerHTML='<div class="line"><div>'+btn('← Portfolios','list','link')+'<div class="line"><h2>'+doc.name+'</h2><span class="subtle">'+classroom.Class+' · '+classroom.Term+'</span><span id="status">'+tag(doc.status)+'</span></div></div><div class="tools">'+btn('Version history','history','link')+btn('Preview','preview')+btn('Export PDF','print')+(role==='Teacher'&&editable()?btn('Submit to director','submit','primary'):role==='Centre Director'&&doc.status==='Submitted'?btn('Approve','approve','primary'):'')+'</div></div>'+
- '<div class="editor"><section class="card pages"><div class="bar"><h3>Pages ('+pages.length+')</h3>'+(editable()?btn('+ Add work sample','add','add'):'')+'</div>'+pages.map((p,i)=>{
+ root.innerHTML='<div class="line"><div>'+btn('← Portfolios','list','link')+'<div class="line"><h2>'+doc.name+'</h2><span class="subtle">'+classroom.Class+' · '+classroom.Term+'</span><span id="status">'+tag(doc.status)+'</span></div></div><div class="tools">'+(editable()?btn('Import image page','import'):'')+btn('Version history','history','link')+btn('Preview','preview')+btn('Export PDF','print')+(role==='Teacher'&&editable()?btn('Submit to director','submit','primary'):role==='Centre Director'&&doc.status==='Submitted'?btn('Return','return')+btn('Approve','approve','primary'):role==='Centre Director'&&doc.status==='Published'?btn('Recall','recall'):'')+'</div></div>'+
+ (doc.feedback?'<div class="feedback">'+esc(doc.feedback)+'</div>':'')+(!goals.length?'<div class="feedback">'+noChecklist+'</div>':'')+'<div class="editor"><section class="card pages"><div class="bar"><h3>Pages ('+pages.length+')</h3>'+(editable()?btn('+ Add work sample','add','add'):'')+'</div>'+pages.map((p,i)=>{
  let can=editable()&&p.type==='work_sample';
- return '<div class="tile '+(i===active?'selected':'')+'" data-page="'+i+'" draggable="'+can+'"><button class="thumb" aria-label="'+p.name+'" data-act="page" data-id="'+i+'">'+thumb(i)+'</button><div class="line"><span>'+p.name+'</span>'+(can?menu(p.name,'w'+i,(i>1?btn('Move up','up','',i):'')+(i<doc.works.length?btn('Move down','down','',i):'')+btn('Remove','remove','danger',i)):'')+'</div></div>'
- }).join('')+'</section><section class="card viewer"><div class="bar"><strong>'+pg.name+'</strong><label><input type="checkbox" id="guides" '+(frames?'checked':'')+'> Show frames</label><span class="subtle">'+(active+1)+' / '+pages.length+'</span></div><div class="stage"></div></section><section class="card props"><div class="bar"><h3>Fields</h3><small>'+(!editable()||pg.rows?'Read only':'Auto-save')+'</small></div><div class="fields">'+fields()+'</div></section></div>';
+ return '<div class="tile '+(i===active?'selected':'')+'" data-page="'+i+'" draggable="'+can+'"><button class="thumb" aria-label="'+esc(p.name)+'" data-act="page" data-id="'+i+'">'+thumb(i)+'</button><div class="line"><span>'+esc(p.name)+'</span>'+(can?menu(p.name,'w'+i,(p.work>0?btn('Move up','up','',i):'')+(p.work+1<doc.works.length?btn('Move down','down','',i):'')+btn('Remove','remove','danger',i)):editable()&&p.type==='insert'?menu(p.name,'i'+i,btn('Remove','discard-page','danger',i)):'')+'</div></div>'
+ }).join('')+'</section><section class="card viewer"><div class="bar"><strong>'+esc(pg.name)+'</strong><label><input type="checkbox" id="guides" '+(frames?'checked':'')+'> Show frames</label><span class="subtle">'+(active+1)+' / '+pages.length+'</span></div><div class="stage"></div></section><section class="card props"><div class="bar"><h3>Fields</h3><small>'+(!editable()?'Read only':'Auto-save')+'</small></div><div class="fields">'+fields()+'</div></section></div>';
  canvas();const tile=$('.tile.selected'),panel=$('.pages');panel.scrollTop=tile.getBoundingClientRect().top-panel.getBoundingClientRect().top-100;if(innerWidth<=780)panel.scrollLeft=tile.offsetLeft-145;
 }
 function canvas(){
  if(!doc||!$('.stage'))return;
  const stage=$('.stage'),width=Math.max(100,Math.min(800,stage.clientWidth-28));
  stage.classList.toggle('outline',frames);stage.innerHTML=paper(active,width,true);
- if($('#count')){
+ if($('#count')&&$('.stage [data-key=teacher_comment]')){
  const sz=parseFloat($('.stage [data-key=teacher_comment]').style.fontSize);
  $('#count').textContent=$('#teacher_comment').value.length+' characters'+(sz<19?' · Text reduced to '+sz+' px':'')
  }
@@ -369,16 +506,17 @@ function modal(title,body,preview=false){
  popup.showModal();popup.scrollTop=0
 }
 function previewPages(){
- $('.dialogBody').innerHTML=pages.map((_,i)=>paper(i,Math.min(800,$('.dialogBody').clientWidth-38))).join('')
+ $('.dialogBody').innerHTML=parentBook(Math.min(800,$('.dialogBody').clientWidth-38))
 }
 function printBook(){
- save();$('#printout').innerHTML=pages.map((_,i)=>paper(i,800)).join('');
+ save();$('#printout').innerHTML=parentBook(800);
  Promise.all(all('#printout img').map(img=>img.decode().catch(()=>{})).concat(Object.values(assets).map(src=>{let img=new Image();img.src=src;return img.decode()}))).then(()=>window.print())
 }
 window.addEventListener('afterprint',()=>$('#printout').replaceChildren());
 function move(from,to){
- if(!editable()||from===to||from<1||to<1||to>doc.works.length||from>doc.works.length)return;
- doc.works.splice(to-1,0,doc.works.splice(from-1,1)[0]);active=to;paginate();changed('Moved Work Sample '+from+' to '+to);editor()
+ const a=pages[from]?.work,b=pages[to]?.work;
+ if(!editable()||a==null||b==null||a===b)return;
+ doc.works.splice(b,0,doc.works.splice(a,1)[0]);active=2+2*b;paginate();changed('Moved Work Sample '+(a+1)+' to '+(b+1));editor()
 }
 function confirmAction(title,body,label,fn){
  modal(title,'<p>'+esc(body)+'</p><div class="tools">'+btn('Cancel','close')+btn(label,'confirm','primary')+'</div>');
@@ -398,24 +536,36 @@ document.addEventListener('click',e=>{
  const id=+action.dataset.id;
  action.closest('[popover]')?.hidePopover();
  switch(action.dataset.act){
+ case 'pick':objectivePicker();break;
+ case 'use':if(editable()){
+ const w=pages[active].data,selected=all('[data-goal]:checked').map(el=>goals[+el.dataset.goal]);
+ const old=objectives(w);
+ w.objectives=selected.map(g=>JSON.stringify(g));
+ w.developmental_areas=[...new Set(selected.map(g=>g[0]))];
+ if(!w.learning_outcomes||w.learning_outcomes===old)w.learning_outcomes=objectives(w);
+ popup.close();changed(pages[active].name+' · learning objectives');editor()
+ }break;
+ case 'import':if(editable())importPage();break;
+ case 'discard-page':if(editable())confirmAction('Remove imported page?',pages[id].name,'Remove',()=>{doc.inserts.splice(pages[id].insert,1);paginate();active=Math.min(id,pages.length-1);changed('Removed imported page');editor()});break;
+ case 'return':case 'recall':review(action.dataset.act);break;
  case 'clear':all('.filters select').forEach(s=>s.value='');rows();break;
- case 'open':index=id;doc=portfolios[id];active=0;paginate();editor();break;
+ case 'open':index=id;doc=portfolios[id];connect();active=0;paginate();editor();break;
  case 'list':list();break;
  case 'page':save();active=id;editor();break;
  case 'close':popup.close();break;
  case 'history':save();modal('Version history',doc.history.map(h=>'<div class="history"><div class="line"><strong>'+esc(h.by)+'</strong><small>'+when(h.at)+'</small></div>'+esc(h.what)+'</div>').join('')||'No changes saved yet.');break;
  case 'preview':save();modal(doc.name+' · Portfolio preview','',true);previewPages();break;
  case 'print':printBook();break;
- case 'add':if(editable()){save();active=doc.works.push(sample());paginate();changed('Added Work Sample '+active);editor()}break;
- case 'up':move(id,id-1);break;
- case 'down':move(id,id+1);break;
- case 'remove':if(editable())confirmAction('Remove work sample?','Remove '+(doc.works[id-1].activity_name||'Work Sample '+id)+' from this portfolio?','Remove',()=>{
- save();const last=pages[active].data;doc.works.splice(id-1,1);paginate();active=pages.findIndex(p=>p.data===last);if(active<0)active=Math.min(id,pages.length-1);changed('Removed Work Sample '+id);editor()
+ case 'add':if(editable()){save();active=2*doc.works.push({...sample(),objectives:[]});paginate();changed('Added Work Sample '+active);editor()}break;
+ case 'up':move(id,id-2);break;
+ case 'down':move(id,id+2);break;
+ case 'remove':if(editable())confirmAction('Remove work sample?','Remove '+(pages[id].data.activity_name||pages[id].name)+' from this portfolio?','Remove',()=>{
+ save();const last=pages[active];const removed=pages[id].name;doc.works.splice(pages[id].work,1);paginate();active=pages.findIndex(p=>p.data===last.data&&p.type===last.type);if(active<0)active=Math.min(id,pages.length-1);changed('Removed '+removed);editor()
  });break;
  case 'clear-photo':delete pages[active].data[active?'photo_1':'child_photo'];changed('Removed photo · '+pages[active].name);editor();break;
  case 'submit':case 'approve':{
  const submit=action.dataset.act==='submit';
- confirmAction(submit?'Submit to director?':'Approve portfolio?',submit?'Teachers cannot edit this portfolio after submission.':'This will mark the portfolio as published in the demo.',submit?'Submit':'Approve',()=>{save();doc.status=submit?'Submitted':'Published';changed(submit?'Submitted to director':'Approved and published');save();editor()});break}
+ confirmAction(submit?'Submit to director?':'Approve portfolio?',submit?'Teachers cannot edit this portfolio after submission.':'This will mark the portfolio as published in the demo.',submit?'Submit':'Approve',()=>{save();doc.feedback='';doc.status=submit?'Submitted':'Published';changed(submit?'Submitted to director':'Approved and published');save();editor()});break}
  }
 });
 root.addEventListener('input',e=>{

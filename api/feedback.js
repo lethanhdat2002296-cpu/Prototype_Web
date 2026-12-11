@@ -67,7 +67,8 @@ module.exports = async (req, res) => {
     const input = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
     const moduleName = String(input.module || '');
     const story = String(input.story || '');
-    if (!MODULES.has(moduleName) || !/^\d+\.\d+ .*US-\d{3}/.test(story) || story.length > 240) {
+    const overview = ['purpose','scope'].includes(story);
+    if (!MODULES.has(moduleName) || (!overview && !/^\d+\.\d+ .*US-\d{3}/.test(story)) || story.length > 240) {
       return res.status(400).json({ error: 'Invalid requirement.' });
     }
     const storyKey = `${moduleName}:${story}`;
@@ -75,14 +76,20 @@ module.exports = async (req, res) => {
       const author = String(input.author || '').trim(), text = String(input.text || '').trim();
       const proposal = String(input.proposal || '').trim();
       const action = ['comment', 'replace', 'moveUp'].includes(input.action) ? input.action : 'comment';
-      if (!approvalKey && action !== 'comment') {
+      if ((!approvalKey || overview) && action !== 'comment') {
         return res.status(400).json({ error: 'Only comments are available on this deployment.' });
       }
       if (!author || author.length > 80 || !text || text.length > 2000 || proposal.length > 3000 || (action === 'replace' && !proposal)) {
         return res.status(400).json({ error: 'Enter your name, feedback, and replacement text when applicable.' });
       }
+      const anchor = input.anchor;
+      if (anchor !== undefined && (!Number.isSafeInteger(anchor?.start) || anchor.start < 0 ||
+          typeof anchor.quote !== 'string' || !anchor.quote.trim() || anchor.quote.length > 12000)) {
+        return res.status(400).json({ error: 'Select a valid passage of up to 12,000 characters.' });
+      }
       const entry = { id: crypto.randomUUID(), module: moduleName, story, author, text, proposal, action, status: 'pending', at: new Date().toISOString() };
-      const output = await commit(data => { data.comments.push(entry); return entry; }, `Review feedback: ${moduleName} ${story.match(/US-\d{3}/)[0]}`);
+      if (anchor) entry.anchor = {start:anchor.start,quote:anchor.quote};
+      const output = await commit(data => { data.comments.push(entry); return entry; }, `Review feedback: ${moduleName} ${overview ? story : story.match(/US-\d{3}/)[0]}`);
       return res.status(201).json(output.result);
     }
     if (input.operation === 'approve') {

@@ -12,3 +12,7 @@ Use Rating Scales as the reference for new and revised screens. Keep existing En
 ## Before delivery
 
 Exercise both parent and child tables with editable and read-only roles. Check that actions are hidden initially, only one menu opens, the last row is reachable, outside click and Escape dismiss it, and each command targets the correct row. Test confirmation, cancel, saved changes and history where applicable. Verify deployment when publishing.
+
+## Deployment
+
+The site is deployed by Vercel from `main` (https://prototypeweb-six.vercel.app/). After a change is tested, push it to `main` without asking, wait until the live site serves the new files, and check the changed screen there. Create a `backup/...` branch before removing or reverting work.

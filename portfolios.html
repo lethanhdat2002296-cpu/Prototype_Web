@@ -237,12 +237,34 @@ function sourceLabel(){
  return '<div class="origin"><strong>Checklist templates</strong><br>'+ (checklist().sources.map(esc).join('<br>')||'No published checklist matches '+esc(doc.cover.brand_name)+' · '+esc(doc.cover.level)+' · '+esc(doc.cover.academic_year)+'. Your saved content is preserved. Check the cover or publish and assign a matching template in Setup.')+(compatible?'<p>The Sunbeams checklist is available for N2.</p>'+btn('Use N2 checklist','alignLevel'):'')+'</div>'
 }
 function picker(){
- const w=pages[active].data,rows=checklist().rows;
- modal('Choose objectives',sourceLabel()+'<input class="findGoal" placeholder="Search objectives" aria-label="Search objectives">'+Object.entries(Object.groupBy(rows,r=>r.domain)).map(([domain,group])=>'<section class="groupGoal"><h3>'+esc(domain)+'</h3>'+group.map(r=>'<label class="choice"><input type="checkbox" data-goal="'+rows.indexOf(r)+'" '+(w.keys?.includes(r.key)?'checked':'')+'>'+esc([r.sub,r.text].filter(Boolean).join(' · '))+'</label>').join('')+'</section>').join('')+'<div class="tools pickfoot">'+btn('Cancel','close')+btn('Apply objectives','applyGoals','primary')+'</div>');
+ const page=pages[active],w=page.data,rows=checklist().rows;
+ const choices=page.rows?rows.filter(r=>r.domain===w.domain_name):rows;
+ const selected=r=>page.rows?included(r):w.keys?.includes(r.key);
+ modal(page.rows?'Choose objectives · '+w.domain_name:'Choose objectives',sourceLabel()+(page.rows?'<p>Only selected objectives appear in this report. Hidden ratings and observations are kept.</p>':'')+'<input class="findGoal" placeholder="Search objectives" aria-label="Search objectives">'+Object.entries(Object.groupBy(choices,r=>r.domain)).map(([domain,group])=>'<section class="groupGoal"><h3>'+esc(domain)+'</h3>'+group.map(r=>'<label class="choice"><input type="checkbox" data-goal="'+rows.indexOf(r)+'" '+(selected(r)?'checked':'')+'>'+esc([r.sub,r.text].filter(Boolean).join(' · '))+'</label>').join('')+'</section>').join('')+'<div class="tools pickfoot">'+btn('Cancel','close')+btn('Apply objectives','applyGoals','primary')+'</div>');
+ if(page.rows){
+ const footer=$('.pickfoot'),boxes=all('[data-goal]');
+ const count=document.createElement('small');
+ count.setAttribute('aria-live','polite');
+ const updateCount=()=>count.textContent=boxes.filter(b=>b.checked).length+' of '+boxes.length+' selected';
+ for(const label of ['Select all','Clear all']){
+ const button=document.createElement('button');button.textContent=label;
+ button.onclick=()=>{boxes.forEach(b=>b.checked=label==='Select all');updateCount()};
+ footer.append(button)
+ }
+ footer.append(count);boxes.forEach(b=>b.onchange=updateCount);updateCount()
+ }
  $('.findGoal').oninput=e=>all('.groupGoal').forEach(g=>{for(const l of g.querySelectorAll('label'))l.style.display=(g.querySelector('h3').textContent+' '+l.textContent).toLowerCase().includes(e.target.value.toLowerCase())?'':'none';g.hidden=![...g.querySelectorAll('label')].some(l=>l.style.display!=='none')})
 }
 function applyGoals(){
  const w=pages[active].data,sel=all('[data-goal]:checked').map(i=>checklist().rows[i.dataset.goal]);
+ if(pages[active].rows){
+ const domain=w.domain_name,hidden=new Set(doc.hiddenObjectives);
+ for(const r of checklist().rows.filter(r=>r.domain===domain)){
+ if(sel.includes(r))hidden.delete(r.key);else hidden.add(r.key)
+ }
+ doc.hiddenObjectives=[...hidden];popup.close();
+ changed(domain+' · Selected '+sel.length+' report objectives');refreshBook();save();return
+ }
  const old=w.autoOutcome;
  w.keys=sel.map(r=>r.key);w.developmental_areas=[...new Set(sel.map(r=>r.domain))];
  w.autoOutcome=sel.map(r=>r.text).join('\n');
@@ -252,8 +274,11 @@ function applyGoals(){
 function goalFields(w){
  return sourceLabel()+'<div id="developmental_areas"><strong>Developmental areas</strong><p>'+esc(w.developmental_areas.join(', ')||'Choose objectives to set areas')+'</p>'+ (w.keys||[]).map(k=>'<div class="goal">'+esc(JSON.parse(k).slice(1).filter(Boolean).join(' · '))+'</div>').join('')+(editable()?btn('Choose objectives','goals'):'')+'</div>'
 }
+function included(row){return !doc.hiddenObjectives?.includes(row.key)}
 function assessment(pg,disabled){
- return sourceLabel()+'<h3>'+esc(pg.data.domain_name)+'</h3>'+pg.rows.map(r=>'<div class="goal"><label class="fld">'+esc(r.text)+'<select data-mark="'+r.idx+'" '+disabled+'>'+ratings.map((label,n)=>'<option value="'+n+'" '+(n===r.level?'selected':'')+'>'+label+'</option>').join('')+'</select></label><label class="fld">Observation<textarea maxlength="500" rows="2" data-note="'+r.idx+'" '+disabled+'>'+esc(doc.notes[r.key])+'</textarea></label></div>').join('')
+ const domain=checklist().rows.filter(r=>r.domain===pg.data.domain_name);
+ const controls='<small>'+domain.filter(included).length+' of '+domain.length+' objectives selected</small>'+(editable()?btn('Choose objectives','goals','primary'):'')+(pg.rows.length?'':'<p>No objectives selected. This page is excluded from Preview and PDF.</p>');
+ return sourceLabel()+'<h3>'+esc(pg.data.domain_name)+'</h3>'+controls+pg.rows.map(r=>'<div class="goal"><label class="fld">'+esc(r.text)+'<select data-mark="'+r.idx+'" '+disabled+'>'+ratings.map((label,n)=>'<option value="'+n+'" '+(n===r.level?'selected':'')+'>'+label+'</option>').join('')+'</select></label><label class="fld">Observation<textarea maxlength="500" rows="2" data-note="'+r.idx+'" '+disabled+'>'+esc(doc.notes[r.key])+'</textarea></label></div>').join('')
 }
 function rowText(r){return [r.sub,r.text].filter(Boolean).join(' · ')+(doc.notes[r.key]?'\n'+doc.notes[r.key]:'')}
 function assessmentPages(){
@@ -261,7 +286,9 @@ function assessmentPages(){
  for(const [domain,items] of Object.entries(Object.groupBy(rows,r=>r.domain))){
  let pg,y,part=0;
  const row=table.row;
- items.forEach((r,i)=>{
+ const visible=items.filter(included);
+ if(!visible.length)pages.push({type:'progress_report',name:domain,data:{domain_name:domain},rows:[]});
+ visible.forEach((r,i)=>{
  const text=rowText(r),h=Math.max(row.minHeight,height(text,row.textWidth,row.font,row.lineHeight)+row.padding*2);
  if(!pg||y+h>table.maxBottom){
  y=table.y;part++;pg={type:'progress_report',name:domain+(part>1?' ('+part+')':''),data:{domain_name:domain},rows:[]};pages.push(pg)
@@ -279,8 +306,9 @@ function sendBack(recall){
  modal(title,'<label class="fld">Reason<textarea rows="4" required id="reason"></textarea></label><div class="tools">'+btn('Cancel','close')+btn(title,'backToDraft','primary')+'</div>')
 }
 function refreshBook(){
- const pg=pages[active],key=pg.rows?.[0].key;paginate();
- active=Math.max(0,pages.findIndex(p=>key?p.rows?.some(r=>r.key===key):p.data===pg.data));editor()
+ const pg=pages[active],key=pg.rows?.[0]?.key;paginate();
+ const match=pages.findIndex(p=>key?p.rows?.some(r=>r.key===key):p.data===pg.data);
+ active=match>=0?match:Math.max(0,pages.findIndex(p=>p.rows&&p.data.domain_name===pg.data.domain_name));editor()
 }
 
 
@@ -477,9 +505,10 @@ function modal(title,body,preview=false){
  popup.showModal();popup.scrollTop=0
 }
 function familyPages(width){
- const current=pages[active];paginate();active=Math.max(0,pages.findIndex(p=>current.rows?p.rows?.some(r=>r.key===current.rows[0].key):p.data===current.data));
+ const current=pages[active];paginate();active=Math.max(0,pages.findIndex(p=>current.rows?(current.rows.length?p.rows?.some(r=>r.key===current.rows[0].key):p.rows&&p.data.domain_name===current.data.domain_name):p.data===current.data));
  let html='';
  pages.forEach((p,i)=>{
+ if(p.rows&&!p.rows.length)return;
  html+=paper(i,width);
  if(p.type!=='work_sample')return;
  const w=p.data,parts=[['Teacher',w.teacher],['Learning objectives',(w.keys||[]).map(k=>JSON.parse(k).slice(1).filter(Boolean).join(' · ')).join('\n')],['Activity description',w.description],['Future learning possibilities',w.future]];
@@ -627,6 +656,6 @@ root.addEventListener('focusin',e=>{
 });
 document.addEventListener('scroll',e=>{if(e.target!==popup)$('.actions:popover-open')?.hidePopover()},true);
 function canEditCurrent(){return role==='Centre Director'?doc.status!=='Published':role==='Teacher'&&['Not started','Draft','Returned','Recalled'].includes(doc.status)}
-window.addEventListener('storage',e=>{if(doc&&!doc.frozen&&e.key==='bba114-checklists-v03-demo'){sync(doc);refreshBook()}});
+window.addEventListener('storage',e=>{if(doc&&!doc.frozen&&e.key==='bba114-checklists-v03-demo'){if(popup.open&&$('.findGoal'))popup.close();sync(doc);refreshBook()}});
 $('.avatar').textContent='T';list();
 </script></body></html>

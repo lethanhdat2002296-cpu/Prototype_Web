@@ -513,6 +513,8 @@ function familyPages(width){
  if(p.type!=='work_sample')return;
  const w=p.data,parts=[['Teacher',w.teacher],['Learning objectives',(w.keys||[]).map(k=>JSON.parse(k).slice(1).filter(Boolean).join(' · ')).join('\n')],['Activity description',w.description],['Future learning possibilities',w.future]];
  for(const f of pt.work_sample.frames)if(f.type==='text'&&w[f.key]&&fit(f,value(f,w,i)).overflow)parts.push([f.key.replaceAll('_',' '),value(f,w,i)]);
+ // Skip the Learning story sheet when it would only hold the teacher's name and objectives.
+ if(!parts.slice(2).some(([,v])=>String(v||'').trim()))return;
  let body='',space=850;
  function flush(){
  if(!body)return;

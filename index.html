@@ -834,7 +834,7 @@ dialog::backdrop{background:#191b1e77}dialog.preview{width:min(790px,calc(100% -
 .danger-btn{color:var(--accent-dark)}.error-msg{margin:0;color:#b31d3a;font-weight:600}.error-msg:empty{display:none}
 .preview-pages{display:grid;gap:16px;background:#f4f2f0;padding:17px}.page{padding:26px;background:white;border:1px solid #e8e1da;border-radius:4px;min-height:130px}.page h3{margin:0 0 12px;color:#84434a;font-size:18px}.page p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 .notice{color:#276346;margin:0 0 10px}.notice:empty{display:none}
-&lt;/style&gt;&lt;/head&gt;
+.clickable{cursor:pointer}.clickable:hover,.choices label:hover{background:#fff7f8}.choices label{display:flex;gap:10px;align-items:center;padding:12px;border-bottom:1px solid var(--line)}.choices input{width:16px;height:16px;accent-color:var(--accent)}.choices small{margin-left:auto}.choices{max-height:42vh;overflow:auto}.modal-footer{position:sticky;bottom:0;background:white}td,h1,.btn,.modal-body{overflow-wrap:anywhere}.rating-tabs .btn{border-radius:0}.head{margin-top:8px}.modal-body label,.modal-body&gt;*{min-width:0}&lt;/style&gt;&lt;/head&gt;
 &lt;body&gt;&lt;select id=&quot;role&quot; hidden aria-label=&quot;Demo role&quot;&gt;&lt;option value=&quot;hq&quot;&gt;HQ Curriculum&lt;/option&gt;&lt;option value=&quot;admin&quot;&gt;HQ Admin&lt;/option&gt;&lt;option value=&quot;cd&quot;&gt;Centre Director&lt;/option&gt;&lt;option value=&quot;teacher&quot;&gt;Teacher&lt;/option&gt;&lt;/select&gt;
 &lt;main class=&quot;main&quot; id=&quot;app&quot;&gt;&lt;/main&gt;&lt;dialog id=&quot;modal&quot; aria-labelledby=&quot;modal-title&quot;&gt;&lt;/dialog&gt;
 &lt;script&gt;
@@ -865,25 +865,48 @@ const seedLayouts = [
   [&#x27;schoolhouse&#x27;,&#x27;The Schoolhouse&#x27;,&#x27;Term portfolio&#x27;,&#x27;A term overview and work samples.&#x27;],
   [&#x27;brighton&#x27;,&#x27;Brighton&#x27;,&#x27;Growth journal&#x27;,&#x27;Development milestones and teacher reflections.&#x27;]
 ];
-const seed={layouts:seedLayouts.map(([id,brand,name,description])=&gt;({id,brand,name,description,status:&#x27;published&#x27;,approvedAt,pages:samplePages})), configs:[{id:&#x27;agape-config&#x27;,brand:&#x27;Agape&#x27;,layoutId:&#x27;agape&#x27;,by:&#x27;HQ Curriculum&#x27;,at:approvedAt}],history:[]};
-const storage=&#x27;bba116-portfolio-layouts-v1&#x27;;
-let db;
-try{db=JSON.parse(localStorage.getItem(storage))||seed}catch{db=seed}
 const $=id=&gt;document.getElementById(id);
 const esc=value=&gt;String(value??&#x27;&#x27;).replace(/[&amp;&lt;&gt;&quot;&#x27;]/g,c=&gt;({&#x27;&amp;&#x27;:&#x27;&amp;amp;&#x27;,&#x27;&lt;&#x27;:&#x27;&amp;lt;&#x27;,&#x27;&gt;&#x27;:&#x27;&amp;gt;&#x27;,&#x27;&quot;&#x27;:&#x27;&amp;quot;&#x27;,&quot;&#x27;&quot;:&#x27;&amp;#39;&#x27;}[c]));
 const edit=()=&gt;[&#x27;hq&#x27;,&#x27;admin&#x27;].includes($(&#x27;role&#x27;).value);
 const actor=()=&gt;$(&#x27;role&#x27;).selectedOptions[0].text;
 const layoutBy=id=&gt;db.layouts.find(item=&gt;item.id===id);
-const configBy=id=&gt;db.configs.find(item=&gt;item.id===id);
 const date=(value,withTime=false)=&gt;value?new Intl.DateTimeFormat(&#x27;en-GB&#x27;,{dateStyle:&#x27;medium&#x27;,...(withTime?{timeStyle:&#x27;short&#x27;}:{})}).format(new Date(value)):&#x27;—&#x27;;
-let tab=&#x27;layouts&#x27;, brand=brands[0], configBrand=&#x27;&#x27;, historyType=&#x27;&#x27;, historyBrand=&#x27;&#x27;, selected=null, notice=&#x27;&#x27;;
-function persist(){
-  try{localStorage.setItem(storage,JSON.stringify(db))}
-  catch{notice=&#x27;Changes are available for this session only.&#x27;}
+const centres=[&#x27;Tampines&#x27;,&#x27;Agape Little Uni&#x27;,&#x27;Still Road&#x27;,&#x27;Katong&#x27;,&#x27;Brighton Central&#x27;];
+const classes=brands.flatMap((brand,i)=&gt;[&#x27;N1 Butterflies&#x27;,&#x27;N2 Daisies&#x27;,&#x27;K1 Sunflowers&#x27;,&#x27;K1 Tulips&#x27;,&#x27;K2 Orchids&#x27;,&#x27;K2 Lilies&#x27;].map((name,j)=&gt;({id:i+&#x27;-&#x27;+j,name,brand,centre:centres[i]})));
+const classBy=id=&gt;classes.find(c=&gt;c.id===id);
+const oldKey=&#x27;bba116-portfolio-layouts-v1&#x27;;
+function initial(){
+  let old;
+  try{old=JSON.parse(localStorage.getItem(oldKey))}catch{}
+  const layouts=old?.layouts||seedLayouts.map(([id,brand,name])=&gt;({id,brand,name,pages:samplePages}));
+  return {rev:0,history:old?.history||[],layouts:layouts.map(r=&gt;({...r,filename:r.filename||r.name+&#x27;.json&#x27;,classes:({milestone:[&#x27;0-2&#x27;,&#x27;0-4&#x27;],journal:[&#x27;0-1&#x27;],agape:[&#x27;1-0&#x27;]})[r.id]||[]}))};
 }
-function log(type, record, action, detail){
-  db.history.unshift({type,id:record.id,brand:record.brand,action,detail,by:actor(),at:new Date().toISOString()});
-  persist();
+let db=initial(),storeDB,selected=&#x27;&#x27;,tab=&#x27;list&#x27;,brand=&#x27;&#x27;,notice=&#x27;&#x27;;
+function start(){
+ const request=indexedDB.open(&#x27;bba116-class-templates&#x27;,1);
+ request.onupgradeneeded=()=&gt;request.result.createObjectStore(&#x27;portfolio&#x27;);
+ request.onerror=()=&gt;{notice=&#x27;Storage unavailable. Changes will last for this session only.&#x27;;render()};
+ request.onsuccess=()=&gt;{
+  storeDB=request.result;
+  const read=storeDB.transaction(&#x27;portfolio&#x27;).objectStore(&#x27;portfolio&#x27;).get(&#x27;state&#x27;);
+  read.onsuccess=()=&gt;{db=read.result||initial();render()};
+ };
+}
+function save(record,action,detail,remove=false){
+ const next={rev:db.rev+1,layouts:db.layouts.filter(x=&gt;x.id!==record.id),history:[{id:record.id,name:record.name,brand:record.brand,action,detail,by:actor(),at:new Date().toISOString()},...db.history]};
+ if(!remove)next.layouts.splice(Math.max(0,db.layouts.findIndex(x=&gt;x.id===record.id)),0,record);
+ const done=()=&gt;{db=next;if(remove)selected=&#x27;&#x27;;if(action===&#x27;Create template&#x27;)brand=record.brand;
+ finish(action+&#x27; · &#x27;+record.name+&#x27; — saved.&#x27;+(!storeDB?&#x27; Session only.&#x27;:&#x27;&#x27;))};
+ if(!storeDB)return done();
+ return new Promise((resolve,reject)=&gt;{
+ const tx=storeDB.transaction(&#x27;portfolio&#x27;,&#x27;readwrite&#x27;),s=tx.objectStore(&#x27;portfolio&#x27;),get=s.get(&#x27;state&#x27;);
+ tx.onabort=()=&gt;reject(Error(&#x27;Could not save. Reload the page and try again.&#x27;));
+ tx.oncomplete=()=&gt;{done();resolve()};
+ get.onsuccess=()=&gt;{
+ if((get.result?.rev||0)!==db.rev){tx.abort();return}
+ s.put(next,&#x27;state&#x27;);
+ };
+ });
 }
 function btn(label,action,kind=&#x27;&#x27;,id=&#x27;&#x27;){
   return &#x27;&lt;button type=&quot;button&quot; class=&quot;btn &#x27;+kind+&#x27;&quot; data-action=&quot;&#x27;+action+&#x27;&quot; data-id=&quot;&#x27;+esc(id)+&#x27;&quot;&gt;&#x27;+esc(label)+&#x27;&lt;/button&gt;&#x27;;
@@ -892,8 +915,6 @@ function options(items,value){
   return items.map(([id,label])=&gt;&#x27;&lt;option value=&quot;&#x27;+esc(id)+&#x27;&quot;&#x27;+(id===value?&#x27; selected&#x27;:&#x27;&#x27;)+&#x27;&gt;&#x27;+esc(label)+&#x27;&lt;/option&gt;&#x27;).join(&#x27;&#x27;);
 }
 const brandOptions=(value,empty)=&gt;options([...(empty?[[&#x27;&#x27;,empty]]:[]),...brands.map(b=&gt;[b,b])],value);
-const tabLabel={layouts:&#x27;Layouts&#x27;,configs:&#x27;Brand configurations&#x27;,history:&#x27;History&#x27;};
-const badge=x=&gt;&#x27;&lt;span class=&quot;badge &#x27;+x.status+&#x27;&quot;&gt;&#x27;+(x.status===&#x27;published&#x27;?&#x27;Published&#x27;:&#x27;Pending approval&#x27;)+&#x27;&lt;/span&gt;&#x27;;
 const info=entries=&gt;&#x27;&lt;dl class=&quot;info&quot;&gt;&#x27;+entries.map(([key,value])=&gt;&#x27;&lt;div&gt;&lt;dt&gt;&#x27;+esc(key)+&#x27;&lt;/dt&gt;&lt;dd&gt;&#x27;+esc(value)+&#x27;&lt;/dd&gt;&lt;/div&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/dl&gt;&#x27;;
 function table(headers,rows,empty){
   return &#x27;&lt;div class=&quot;scroll&quot;&gt;&lt;table&gt;&lt;thead&gt;&lt;tr&gt;&#x27;+headers.map(x=&gt;&#x27;&lt;th scope=&quot;col&quot;&gt;&#x27;+esc(x)+&#x27;&lt;/th&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/tr&gt;&lt;/thead&gt;&lt;tbody&gt;&#x27;+
@@ -902,46 +923,37 @@ function table(headers,rows,empty){
 function panel(title,body,actions=&#x27;&#x27;){
   return &#x27;&lt;section class=&quot;panel&quot;&gt;&lt;div class=&quot;panel-head&quot;&gt;&lt;h2&gt;&#x27;+esc(title)+&#x27;&lt;/h2&gt;&lt;div class=&quot;buttons&quot;&gt;&#x27;+actions+&#x27;&lt;/div&gt;&lt;/div&gt;&#x27;+body+&#x27;&lt;/section&gt;&#x27;;
 }
-function viewAction(item){
-  return &#x27;&lt;details class=&quot;menu&quot;&gt;&lt;summary aria-label=&quot;Actions for &#x27;+esc(item.name||item.brand)+&#x27;&quot;&gt;⋯&lt;/summary&gt;&lt;div class=&quot;options&quot;&gt;&#x27;+btn(&#x27;View&#x27;,&#x27;view&#x27;,&#x27;&#x27;,item.id)+&#x27;&lt;/div&gt;&lt;/details&gt;&#x27;;
+const current=()=&gt;layoutBy(selected);
+const names=ids=&gt;ids.map(id=&gt;classBy(id)?.name).join(&#x27;, &#x27;);
+const wrap=body=&gt;&#x27;&lt;div class=&quot;panel-body&quot;&gt;&#x27;+body+&#x27;&lt;/div&gt;&#x27;;
+function history(r){
+ const rows=db.history.filter(h=&gt;r?h.id===r.id:!brand||brand===h.brand);
+ return panel(&#x27;History&#x27;,table([&#x27;Date &amp; time&#x27;,&#x27;User&#x27;,&#x27;Brand&#x27;,&#x27;Layout template&#x27;,&#x27;Action&#x27;,&#x27;Changes&#x27;],rows.map(h=&gt;[date(h.at,true),esc(h.by),esc(h.brand),esc(h.name||layoutBy(h.id)?.name||&#x27;—&#x27;),esc(h.action),esc(h.detail)]),&#x27;No changes recorded.&#x27;));
 }
 function listing(){
-  if(tab===&#x27;history&#x27;){
-    const filters=&#x27;&lt;div class=&quot;rating-filters&quot;&gt;&lt;label&gt;Object&lt;select id=&quot;history-type&quot;&gt;&#x27;+options([[&#x27;&#x27;,&#x27;All objects&#x27;],[&#x27;Layout&#x27;,&#x27;Layout&#x27;],[&#x27;Brand configuration&#x27;,&#x27;Brand configuration&#x27;]],historyType)+&#x27;&lt;/select&gt;&lt;/label&gt;&lt;label&gt;Brand&lt;select id=&quot;history-brand&quot;&gt;&#x27;+brandOptions(historyBrand,&#x27;All brands&#x27;)+&#x27;&lt;/select&gt;&lt;/label&gt;&#x27;+btn(&#x27;Clear filters&#x27;,&#x27;clear-history&#x27;)+&#x27;&lt;/div&gt;&#x27;;
-    return panel(&#x27;History&#x27;,filters+historyTable(db.history.filter(x=&gt;(!historyType||x.type===historyType)&amp;&amp;(!historyBrand||x.brand===historyBrand))));
-  }
-  if(tab===&#x27;layouts&#x27;){
-    const filters=&#x27;&lt;div class=&quot;rating-filters&quot;&gt;&lt;label&gt;Brand&lt;select id=&quot;layout-brand&quot;&gt;&#x27;+brandOptions(brand)+&#x27;&lt;/select&gt;&lt;/label&gt;&lt;/div&gt;&#x27;;
-    const rows=db.layouts.filter(x=&gt;x.brand===brand).map(x=&gt;[esc(x.name),esc(x.description||&#x27;—&#x27;),badge(x),esc(date(x.approvedAt)),viewAction(x)]);
-    return panel(&#x27;Portfolio layouts&#x27;,filters+table([&#x27;Layout name&#x27;,&#x27;Description&#x27;,&#x27;Status&#x27;,&#x27;Approved on&#x27;,&#x27;Actions&#x27;],rows,&#x27;No layouts for this Brand.&#x27;));
-  }
-  const filters=&#x27;&lt;div class=&quot;rating-filters&quot;&gt;&lt;label&gt;Brand&lt;select id=&quot;config-filter&quot;&gt;&#x27;+brandOptions(configBrand,&#x27;All brands&#x27;)+&#x27;&lt;/select&gt;&lt;/label&gt;&#x27;+btn(&#x27;Clear filters&#x27;,&#x27;clear-config&#x27;)+&#x27;&lt;/div&gt;&#x27;;
-  const rows=db.configs.filter(x=&gt;!configBrand||x.brand===configBrand).map(x=&gt;[esc(x.brand),esc(layoutBy(x.layoutId)?.name||&#x27;—&#x27;),esc(x.by),esc(date(x.at)),viewAction(x)]);
-  return panel(&#x27;Brand configurations&#x27;,filters+table([&#x27;Brand&#x27;,&#x27;Portfolio layout&#x27;,&#x27;Created by&#x27;,&#x27;Created on&#x27;,&#x27;Actions&#x27;],rows,&#x27;No brand configurations found.&#x27;));
+ const filters=&#x27;&lt;div class=&quot;rating-filters&quot;&gt;&lt;label&gt;Brand&lt;select id=&quot;layout-brand&quot;&gt;&#x27;+brandOptions(brand,&#x27;All brands&#x27;)+&#x27;&lt;/select&gt;&lt;/label&gt;&lt;/div&gt;&#x27;;
+ if(tab===&#x27;history&#x27;)return filters+history();
+ const records=db.layouts.filter(r=&gt;!brand||brand===r.brand);
+ return panel(&#x27;Layout templates&#x27;,filters+table([&#x27;Brand&#x27;,&#x27;Layout template name&#x27;,&#x27;File&#x27;,&#x27;Classes&#x27;,&#x27;Actions&#x27;],records.map(r=&gt;[esc(r.brand),btn(r.name,&#x27;view&#x27;,&#x27;link&#x27;,r.id),esc(r.filename),String(r.classes.length),&#x27;&lt;div class=&quot;row&quot;&gt;&#x27;+btn(&#x27;View&#x27;,&#x27;view&#x27;,&#x27;small&#x27;,r.id)+(edit()?btn(&#x27;Delete&#x27;,&#x27;delete&#x27;,&#x27;small danger-btn&#x27;,r.id):&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;]),&#x27;No templates for this brand.&#x27;));
 }
-function historyTable(entries){
-  return table([&#x27;Action&#x27;,&#x27;Object&#x27;,&#x27;Brand&#x27;,&#x27;Details&#x27;,&#x27;By&#x27;,&#x27;When&#x27;],entries.map(x=&gt;[x.action,x.type,x.brand,x.detail,x.by,date(x.at,true)].map(esc)),&#x27;No changes yet.&#x27;);
+function details(r){
+ if(tab===&#x27;history&#x27;)return history(r);
+ if(tab===&#x27;classes&#x27;)return panel(&#x27;Assigned classes&#x27;,wrap(&#x27;Only available classes from &#x27;+esc(r.brand)+&#x27; can be assigned. Each class can use one template.&#x27;)+
+ table([&#x27;Centre&#x27;,&#x27;Class&#x27;,&#x27;Actions&#x27;],r.classes.map(id=&gt;[esc(classBy(id).centre),esc(classBy(id).name),edit()?btn(&#x27;Edit&#x27;,&#x27;swap&#x27;,&#x27;small&#x27;,id)+&#x27; &#x27;+btn(&#x27;Remove&#x27;,&#x27;remove&#x27;,&#x27;small danger-btn&#x27;,id):&#x27;—&#x27;]),&#x27;No classes assigned.&#x27;),edit()?btn(&#x27;＋ Add classes&#x27;,&#x27;assign&#x27;,&#x27;primary&#x27;):&#x27;&#x27;);
+ return panel(&#x27;Template details&#x27;,wrap(info([[&#x27;Brand&#x27;,r.brand],[&#x27;Layout template name&#x27;,r.name],[&#x27;File&#x27;,r.filename],[&#x27;Assigned classes&#x27;,r.classes.length]]))+
+ wrap(&#x27;&lt;div class=&quot;buttons&quot;&gt;&#x27;+(r.pages?btn(&#x27;Preview&#x27;,&#x27;preview&#x27;):&#x27;&#x27;)+btn(&#x27;Download file&#x27;,&#x27;download&#x27;)+&#x27;&lt;/div&gt;&#x27;),edit()?btn(&#x27;Edit&#x27;,&#x27;edit&#x27;,&#x27;primary&#x27;):&#x27;&#x27;);
 }
-function details(record){
-  let body,actions=&#x27;&#x27;;
-  if(tab===&#x27;layouts&#x27;){
-    body=info([[&#x27;Brand&#x27;,record.brand],[&#x27;Layout name&#x27;,record.name],[&#x27;Description&#x27;,record.description||&#x27;—&#x27;],[&#x27;Status&#x27;,record.status===&#x27;published&#x27;?&#x27;Published&#x27;:&#x27;Pending approval&#x27;],[&#x27;Approved on&#x27;,date(record.approvedAt)]]);
-    actions=btn(&#x27;Preview&#x27;,&#x27;preview&#x27;)+(edit()&amp;&amp;record.status===&#x27;pending&#x27;?btn(&#x27;Approve &amp; publish&#x27;,&#x27;approve&#x27;,&#x27;primary&#x27;):&#x27;&#x27;);
-  }else{
-    body=info([[&#x27;Brand&#x27;,record.brand],[&#x27;Portfolio layout&#x27;,layoutBy(record.layoutId)?.name||&#x27;—&#x27;],[&#x27;Created by&#x27;,record.by],[&#x27;Created on&#x27;,date(record.at)]]);
-    actions=edit()?btn(&#x27;Delete&#x27;,&#x27;delete&#x27;,&#x27;danger-btn&#x27;)+btn(&#x27;Edit&#x27;,&#x27;edit&#x27;,&#x27;primary&#x27;):&#x27;&#x27;;
-  }
-  return &#x27;&lt;div class=&quot;detail&quot;&gt;&#x27;+btn(&#x27;← Back to &#x27;+tabLabel[tab].toLowerCase(),&#x27;back&#x27;,&#x27;quiet&#x27;)+
-    panel(tab===&#x27;layouts&#x27;?&#x27;Layout details&#x27;:&#x27;Configuration details&#x27;,&#x27;&lt;div class=&quot;panel-body&quot;&gt;&#x27;+body+&#x27;&lt;/div&gt;&#x27;,actions)+
-    panel(&#x27;History&#x27;,historyTable(db.history.filter(x=&gt;x.id===record.id)))+&#x27;&lt;/div&gt;&#x27;;
-}
-function current(){return tab===&#x27;layouts&#x27;?layoutBy(selected):configBy(selected)}
 function render(){
-  const record=current();
-  const action=!selected&amp;&amp;edit()?(tab===&#x27;layouts&#x27;?btn(&#x27;＋ Import layout&#x27;,&#x27;import&#x27;,&#x27;primary&#x27;):tab===&#x27;configs&#x27;?btn(&#x27;＋ Create new&#x27;,&#x27;create&#x27;,&#x27;primary&#x27;):&#x27;&#x27;):&#x27;&#x27;;
-  $(&#x27;app&#x27;).innerHTML=&#x27;&lt;p class=&quot;crumb&quot;&gt;Learning / Setup / Portfolio layouts&lt;/p&gt;&lt;div class=&quot;head&quot;&gt;&lt;h1&gt;Portfolio layouts&lt;/h1&gt;&#x27;+action+&#x27;&lt;/div&gt;&#x27;+
-    &#x27;&lt;nav class=&quot;rating-tabs&quot; aria-label=&quot;Portfolio sections&quot;&gt;&#x27;+Object.entries(tabLabel).map(([id,label])=&gt;&#x27;&lt;button type=&quot;button&quot; data-action=&quot;tab&quot; data-id=&quot;&#x27;+id+&#x27;&quot; class=&quot;&#x27;+(tab===id?&#x27;active&#x27;:&#x27;&#x27;)+&#x27;&quot;&gt;&#x27;+label+&#x27;&lt;/button&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/nav&gt;&#x27;+
-    &#x27;&lt;p class=&quot;notice&quot; role=&quot;status&quot;&gt;&#x27;+esc(notice)+&#x27;&lt;/p&gt;&#x27;+(selected&amp;&amp;record?details(record):listing());
+ const r=current(),tabs=r?{details:&#x27;Details&#x27;,classes:&#x27;Classes (&#x27;+r.classes.length+&#x27;)&#x27;,history:&#x27;History&#x27;}:{list:&#x27;Layout templates&#x27;,history:&#x27;History&#x27;};
+ if(!tabs[tab])tab=Object.keys(tabs)[0];
+ $(&#x27;app&#x27;).innerHTML=&#x27;&lt;p class=&quot;crumb&quot;&gt;Learning / Setup / Portfolio layouts&#x27;+(r?&#x27; / &#x27;+esc(r.name):&#x27;&#x27;)+&#x27;&lt;/p&gt;&#x27;+
+ (r?btn(&#x27;← Back to layout templates&#x27;,&#x27;back&#x27;,&#x27;link&#x27;):&#x27;&#x27;)+
+ &#x27;&lt;div class=&quot;head&quot;&gt;&lt;h1&gt;&#x27;+esc(r?r.name:&#x27;Portfolio layouts&#x27;)+&#x27;&lt;/h1&gt;&#x27;+(!r&amp;&amp;edit()&amp;&amp;tab===&#x27;list&#x27;?btn(&#x27;＋ Add layout template&#x27;,&#x27;create&#x27;,&#x27;primary&#x27;):&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;+
+ &#x27;&lt;nav class=&quot;rating-tabs&quot;&gt;&#x27;+Object.entries(tabs).map(([key,label])=&gt;btn(label,&#x27;tab&#x27;,tab===key?&#x27;active&#x27;:&#x27;&#x27;,key)).join(&#x27;&#x27;)+&#x27;&lt;/nav&gt;&#x27;+
+ &#x27;&lt;div class=&quot;notice&quot; role=&quot;status&quot;&gt;&#x27;+esc(notice)+&#x27;&lt;/div&gt;&#x27;+(r?details(r):listing());
+ if(!r&amp;&amp;tab===&#x27;list&#x27;)document.querySelectorAll(&#x27;tbody tr&#x27;).forEach(row=&gt;{
+ const v=row.querySelector(&#x27;[data-action=view]&#x27;);if(v){row.className=&#x27;clickable&#x27;;row.onclick=e=&gt;{if(!e.target.closest(&#x27;button&#x27;))v.click()}}
+ });
 }
 function openModal(title, fields, submit, action, wide=false){
   const modal=$(&#x27;modal&#x27;);
@@ -962,34 +974,6 @@ function openModal(title, fields, submit, action, wide=false){
   modal.showModal();
 }
 function finish(message){if($(&#x27;modal&#x27;).open)$(&#x27;modal&#x27;).close();notice=message;render()}
-function fillLayoutOptions(value=&#x27;&#x27;){
-  const b=$(&#x27;form-brand&#x27;).value;
-  const published=db.layouts.filter(x=&gt;x.brand===b&amp;&amp;x.status===&#x27;published&#x27;);
-  $(&#x27;form-layout&#x27;).disabled=!published.length;
-  $(&#x27;form-layout&#x27;).innerHTML=options([[&#x27;&#x27;,!b?&#x27;Select a Brand first&#x27;:published.length?&#x27;Select a published layout&#x27;:&#x27;No published layouts&#x27;],...published.map(x=&gt;[x.id,x.name])],value);
-}
-function configurationEditor(existing){
-  openModal(existing?&#x27;Edit brand configuration&#x27;:&#x27;Create brand configuration&#x27;,
-    &#x27;&lt;label&gt;Brand *&lt;select id=&quot;form-brand&quot;&#x27;+(existing?&#x27; disabled&#x27;:&#x27;&#x27;)+&#x27;&gt;&#x27;+brandOptions(existing?.brand||&#x27;&#x27;,&#x27;Select a Brand&#x27;)+&#x27;&lt;/select&gt;&lt;/label&gt;&#x27;+
-    &#x27;&lt;label&gt;Portfolio layout *&lt;select id=&quot;form-layout&quot;&gt;&lt;/select&gt;&lt;small&gt;Only published layouts for this Brand can be selected.&lt;/small&gt;&lt;/label&gt;&#x27;,
-    &#x27;Save&#x27;,()=&gt;{
-      if(!edit())return;
-      const b=$(&#x27;form-brand&#x27;).value, layout=layoutBy($(&#x27;form-layout&#x27;).value);
-      if(!b)throw Error(&#x27;Select a Brand.&#x27;);
-      if(db.configs.some(x=&gt;x.brand===b&amp;&amp;x.id!==existing?.id))throw Error(&#x27;This Brand already has a configuration.&#x27;);
-      if(!layout||layout.brand!==b||layout.status!==&#x27;published&#x27;)throw Error(&#x27;Select a published layout for this Brand.&#x27;);
-      if(existing){
-        const previous=layoutBy(existing.layoutId)?.name;
-        if(existing.layoutId!==layout.id){existing.layoutId=layout.id;log(&#x27;Brand configuration&#x27;,existing,&#x27;Edit&#x27;,previous+&#x27; → &#x27;+layout.name)}
-      }else{
-        const record={id:crypto.randomUUID(),brand:b,layoutId:layout.id,by:actor(),at:new Date().toISOString()};
-        db.configs.push(record);log(&#x27;Brand configuration&#x27;,record,&#x27;Create&#x27;,layout.name);selected=record.id;
-      }
-      finish(&#x27;Configuration saved.&#x27;);
-    });
-  fillLayoutOptions(existing?.layoutId);
-  $(&#x27;form-brand&#x27;).addEventListener(&#x27;change&#x27;,()=&gt;fillLayoutOptions());
-}
 function templatePages(filename,source){
   if(/\.txt$/i.test(filename))return [{title:&#x27;Cover&#x27;,text:source.trim()}];
   if(!/\.json$/i.test(filename))throw Error(&#x27;Unsupported file format. Choose a .txt or .json template.&#x27;);
@@ -998,80 +982,82 @@ function templatePages(filename,source){
   if(!Array.isArray(parsed.pages)||!parsed.pages.length||!parsed.pages.every(p=&gt;typeof p?.title===&#x27;string&#x27;&amp;&amp;typeof p?.text===&#x27;string&#x27;&amp;&amp;p.text.trim()))throw Error(&#x27;The template needs a pages list with a title and text for each page.&#x27;);
   return parsed.pages.map(({title,text})=&gt;({title,text}));
 }
-function importLayout(){
-  const targetBrand=brand;
-  openModal(&#x27;Import portfolio layout&#x27;,
-    &#x27;&lt;label&gt;Brand&lt;input value=&quot;&#x27;+esc(targetBrand)+&#x27;&quot; readonly&gt;&lt;/label&gt;&lt;label&gt;Layout name *&lt;input id=&quot;import-name&quot; maxlength=&quot;120&quot;&gt;&lt;/label&gt;&#x27;+
-    &#x27;&lt;label&gt;Description&lt;textarea id=&quot;import-description&quot; rows=&quot;2&quot; maxlength=&quot;300&quot;&gt;&lt;/textarea&gt;&lt;/label&gt;&#x27;+
-    &#x27;&lt;label&gt;Template file *&lt;input type=&quot;file&quot; id=&quot;template-file&quot; accept=&quot;.txt,.json&quot;&gt;&lt;small&gt;Demo format: .txt or .json, up to 64 KB.&lt;/small&gt;&lt;/label&gt;&#x27;+
-    &#x27;&lt;div&gt;&#x27;+btn(&#x27;Download sample template&#x27;,&#x27;sample&#x27;,&#x27;quiet&#x27;)+&#x27;&lt;/div&gt;&#x27;,
-    &#x27;Import&#x27;,async()=&gt;{
-      if(!edit())return;
-      const form=$(&#x27;modal-form&#x27;);
-      const name=$(&#x27;import-name&#x27;).value.trim(), description=$(&#x27;import-description&#x27;).value.trim(), file=$(&#x27;template-file&#x27;).files[0];
-      if(!name||!file)throw Error(&#x27;Enter a layout name and select a template file.&#x27;);
-      if(file.size&gt;65536)throw Error(&#x27;The template exceeds 64 KB.&#x27;);
-      const pages=templatePages(file.name,await file.text());
-      if(!pages.some(p=&gt;p.text.trim()))throw Error(&#x27;The template is empty.&#x27;);
-      const unknown=[...new Set(pages.flatMap(p=&gt;[...(p.title+&#x27;\n&#x27;+p.text).matchAll(/\{([^{}]+)\}/g)].filter(m=&gt;!Object.hasOwn(samples,m[1])).map(m=&gt;m[0])))];
-      if(unknown.length)throw Error(&#x27;Unsupported variable: &#x27;+unknown.join(&#x27;, &#x27;));
-      if(!edit()||!$(&#x27;modal&#x27;).open||$(&#x27;modal-form&#x27;)!==form)return;
-      const record={id:crypto.randomUUID(),brand:targetBrand,name,description,pages,status:&#x27;pending&#x27;,approvedAt:null};
-      db.layouts.push(record);log(&#x27;Layout&#x27;,record,&#x27;Import&#x27;,name);finish(&#x27;Layout imported. Pending approval.&#x27;);
-    });
-}
 function preview(record){
   const renderText=value=&gt;esc(value.replace(/\{([^{}]+)\}/g,(token,key)=&gt;key===&#x27;brand&#x27;?record.brand:samples[key]??token));
   openModal(&#x27;Preview · &#x27;+record.name,&#x27;&lt;small&gt;Sample student data&lt;/small&gt;&lt;div class=&quot;preview-pages&quot;&gt;&#x27;+record.pages.map(p=&gt;
     &#x27;&lt;section class=&quot;page&quot;&gt;&lt;h3&gt;&#x27;+renderText(p.title)+&#x27;&lt;/h3&gt;&lt;p&gt;&#x27;+renderText(p.text)+&#x27;&lt;/p&gt;&lt;/section&gt;&#x27;).join(&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;,null,null,true);
 }
-document.addEventListener(&#x27;click&#x27;,event=&gt;{
-  const el=event.target.closest(&#x27;[data-action]&#x27;);
-  if(!el)return;
-  const {action,id}=el.dataset;
-  const record=current();
-  switch(action){
-    case &#x27;tab&#x27;:tab=id;selected=null;notice=&#x27;&#x27;;render();break;
-    case &#x27;view&#x27;:selected=id;notice=&#x27;&#x27;;render();break;
-    case &#x27;back&#x27;:selected=null;notice=&#x27;&#x27;;render();break;
-    case &#x27;clear-history&#x27;:historyType=&#x27;&#x27;;historyBrand=&#x27;&#x27;;render();break;
-    case &#x27;clear-config&#x27;:configBrand=&#x27;&#x27;;render();break;
-    case &#x27;import&#x27;:if(edit())importLayout();break;
-    case &#x27;create&#x27;:if(edit())configurationEditor(null);break;
-    case &#x27;edit&#x27;:if(edit()&amp;&amp;record)configurationEditor(record);break;
-    case &#x27;preview&#x27;:if(record)preview(record);break;
-    case &#x27;approve&#x27;:
-      if(!edit()||record?.status!==&#x27;pending&#x27;)break;
-      openModal(&#x27;Approve and publish layout&#x27;,&#x27;&lt;p&gt;Publish &lt;strong&gt;&#x27;+esc(record.name)+&#x27;&lt;/strong&gt; so it can be selected for &#x27;+esc(record.brand)+&#x27;?&lt;/p&gt;&#x27;,&#x27;Approve &amp; publish&#x27;,()=&gt;{
-        if(!edit()||record.status!==&#x27;pending&#x27;)return;
-        record.status=&#x27;published&#x27;;record.approvedAt=new Date().toISOString();
-        log(&#x27;Layout&#x27;,record,&#x27;Approve &amp; publish&#x27;,record.name);finish(&#x27;Layout published.&#x27;);
-      });break;
-    case &#x27;delete&#x27;:
-      if(!edit()||!record)break;
-      openModal(&#x27;Delete brand configuration&#x27;,&#x27;&lt;p&gt;Remove the portfolio layout configuration for &lt;strong&gt;&#x27;+esc(record.brand)+&#x27;&lt;/strong&gt;?&lt;/p&gt;&#x27;,&#x27;Delete&#x27;,()=&gt;{
-        if(!edit())return;
-        db.configs=db.configs.filter(x=&gt;x.id!==record.id);
-        log(&#x27;Brand configuration&#x27;,record,&#x27;Delete&#x27;,layoutBy(record.layoutId)?.name||&#x27;&#x27;);
-        selected=null;finish(&#x27;Configuration deleted.&#x27;);
-      });break;
-    case &#x27;close&#x27;:$(&#x27;modal&#x27;).close();break;
-    case &#x27;sample&#x27;:{
-      const url=URL.createObjectURL(new Blob([JSON.stringify({pages:samplePages},null,2)],{type:&#x27;application/json&#x27;}));
-      const link=document.createElement(&#x27;a&#x27;);link.href=url;link.download=&#x27;portfolio-layout-sample.json&#x27;;link.click();
-      setTimeout(()=&gt;URL.revokeObjectURL(url),1000);break;
-    }
-  }
+function editor(r){
+ openModal(r?&#x27;Edit layout template&#x27;:&#x27;Add layout template&#x27;,
+ &#x27;&lt;label&gt;Brand *&lt;select required id=&quot;brand&quot; &#x27;+(r?&#x27;disabled&#x27;:&#x27;&#x27;)+&#x27;&gt;&#x27;+brandOptions(r?.brand||brand,&#x27;Select brand&#x27;)+&#x27;&lt;/select&gt;&lt;/label&gt;&#x27;+
+ &#x27;&lt;label&gt;Layout template name *&lt;input required id=&quot;name&quot; value=&quot;&#x27;+esc(r?.name)+&#x27;&quot;&gt;&lt;/label&gt;&#x27;+
+ &#x27;&lt;label&gt;&#x27;+(r?&#x27;Replace file&#x27;:&#x27;File *&#x27;)+&#x27;&lt;input id=&quot;file&quot; type=&quot;file&quot; &#x27;+(r?&#x27;&#x27;:&#x27;required&#x27;)+&#x27;&gt;&lt;small&gt;&#x27;+(r?&#x27;Current file · &#x27;+esc(r.filename)+&#x27;. Leave empty to keep it.&#x27;:&#x27;Attach one template file.&#x27;)+&#x27;&lt;/small&gt;&lt;/label&gt;&#x27;+
+ &#x27;&lt;div class=&quot;note neutral&quot;&gt;Demo only. Files stay in this browser. Production imports are handled by the development team.&lt;/div&gt;&#x27;,
+ &#x27;Save&#x27;,async()=&gt;{
+ const form=$(&#x27;modal-form&#x27;),name=$(&#x27;name&#x27;).value.trim(),b=r?.brand||$(&#x27;brand&#x27;).value,files=$(&#x27;file&#x27;).files,file=files[0];
+ if(!brands.includes(b)||!name)throw Error(&#x27;Select a brand and enter a layout template name.&#x27;);
+ if((!r&amp;&amp;!file)||files.length&gt;1)throw Error(&#x27;Attach exactly one template file.&#x27;);
+ if(file&amp;&amp;!file.size)throw Error(&#x27;Choose a non-empty file.&#x27;);
+ if(r&amp;&amp;!file&amp;&amp;name===r.name)throw Error(&#x27;Change the name or replace the file before saving.&#x27;);
+ const record={...(r||{id:crypto.randomUUID(),classes:[]}),name,brand:b},changes=[];
+ if(r&amp;&amp;r.name!==name)changes.push(&#x27;Name · &#x27;+r.name+&#x27; → &#x27;+name);
+ if(file){
+ record.file=file;record.filename=file.name;record.pages=null;
+ if(/\.(json|txt)$/i.test(file.name)&amp;&amp;file.size&lt;1000000){
+ try{record.pages=templatePages(file.name,await file.text())}catch{}
+ }
+ changes.push(r?&#x27;Replaced file · &#x27;+r.filename+&#x27; → &#x27;+file.name:&#x27;File · &#x27;+file.name);
+ }
+ if(edit()&amp;&amp;$(&#x27;modal&#x27;).open&amp;&amp;$(&#x27;modal-form&#x27;)===form)return save(record,r?&#x27;Edit template&#x27;:&#x27;Create template&#x27;,changes.join(&#x27; · &#x27;));
+ });
+}
+function available(r){
+ const assigned=new Set(db.layouts.filter(x=&gt;x.brand===r.brand).flatMap(x=&gt;x.classes));
+ return classes.filter(c=&gt;c.brand===r.brand&amp;&amp;!assigned.has(c.id));
+}
+function assign(r,old){
+ const free=available(r);
+ const desc=(old?&#x27;Replace &#x27;+esc(classBy(old).name)+&#x27; with another class.&#x27;:&#x27;Select at least one class.&#x27;)+&#x27; Only unassigned classes from &#x27;+esc(r.brand)+&#x27; are shown.&#x27;;
+ const chosen=()=&gt;Array.from($(&#x27;modal&#x27;).querySelectorAll(&#x27;input:checked&#x27;),el=&gt;el.value);
+ openModal(old?&#x27;Edit class assignment&#x27;:&#x27;Add classes&#x27;,&#x27;&lt;div&gt;&#x27;+desc+&#x27;&lt;/div&gt;&lt;div class=&quot;choices&quot;&gt;&#x27;+
+ (free.map(c=&gt;&#x27;&lt;label&gt;&lt;input name=&quot;class&quot; type=&quot;&#x27;+(old?&#x27;radio&#x27;:&#x27;checkbox&#x27;)+&#x27;&quot; value=&quot;&#x27;+c.id+&#x27;&quot;&gt;&#x27;+esc(c.name)+&#x27;&lt;small&gt;&#x27;+esc(c.centre)+&#x27;&lt;/small&gt;&lt;/label&gt;&#x27;).join(&#x27;&#x27;)||&#x27;&lt;p&gt;No available classes for this brand.&lt;/p&gt;&#x27;)+&#x27;&lt;/div&gt;&#x27;,
+ &#x27;Save&#x27;,()=&gt;{
+ const ids=chosen();
+ if(!ids.length||old&amp;&amp;ids.length!==1||ids.some(id=&gt;!available(r).some(c=&gt;c.id===id)))throw Error(&#x27;Select an available class.&#x27;);
+ return save({...r,classes:old?r.classes.map(id=&gt;id===old?ids[0]:id):r.classes.concat(ids)},old?&#x27;Edit class&#x27;:&#x27;Add classes&#x27;,(old?classBy(old).name+&#x27; → &#x27;:&#x27;&#x27;)+names(ids));
+ });
+ const submit=$(&#x27;modal&#x27;).querySelector(&#x27;[type=submit]&#x27;);
+ submit.disabled=true;
+ $(&#x27;modal-form&#x27;).onchange=()=&gt;submit.disabled=!chosen().length;
+}
+document.addEventListener(&#x27;click&#x27;,e=&gt;{
+ const button=e.target.closest(&#x27;[data-action]&#x27;);if(!button)return;
+ const {action,id}=button.dataset,r=current();
+ notice=&#x27;&#x27;;
+ if(action===&#x27;close&#x27;)return $(&#x27;modal&#x27;).close();
+ if(action===&#x27;tab&#x27;){tab=id;return render()}
+ if(action===&#x27;view&#x27;){selected=id;tab=&#x27;details&#x27;;return render()}
+ if(action===&#x27;back&#x27;){selected=&#x27;&#x27;;tab=&#x27;list&#x27;;return render()}
+ if(action===&#x27;preview&#x27;)return preview(r);
+ if(action===&#x27;download&#x27;){
+ const a=document.createElement(&#x27;a&#x27;);a.href=URL.createObjectURL(r.file||new Blob([JSON.stringify({pages:r.pages},null,2)],{type:&#x27;application/json&#x27;}));a.download=r.filename;a.click();setTimeout(()=&gt;URL.revokeObjectURL(a.href),30000);return;
+ }
+ if(!edit())return;
+ if(action===&#x27;create&#x27;)editor();
+ if(action===&#x27;edit&#x27;)editor(r);
+ if(action===&#x27;assign&#x27;)assign(r);
+ if(action===&#x27;swap&#x27;)assign(r,id);
+ if(action===&#x27;remove&#x27;)openModal(&#x27;Remove class&#x27;,&#x27;Remove &#x27;+esc(classBy(id).name)+&#x27; from &#x27;+esc(r.name)+&#x27;? This class will be available for another template.&#x27;,&#x27;Remove&#x27;,()=&gt;save({...r,classes:r.classes.filter(x=&gt;x!==id)},&#x27;Remove class&#x27;,classBy(id).name));
+ if(action===&#x27;delete&#x27;){
+ const target=layoutBy(id);
+ openModal(&#x27;Delete layout template&#x27;,&#x27;&lt;div&gt;Delete &lt;strong&gt;&#x27;+esc(target.name)+&#x27;&lt;/strong&gt; from &#x27;+esc(target.brand)+&#x27;?&#x27;+(target.classes.length?&#x27; This will remove these assignments too — &#x27;+esc(names(target.classes))+&#x27;.&#x27;:&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;,&#x27;Delete&#x27;,()=&gt;save(target,&#x27;Delete template&#x27;,target.filename+(target.classes.length?&#x27; · Removed classes · &#x27;+names(target.classes):&#x27;&#x27;),true));
+ }
 });
-document.addEventListener(&#x27;change&#x27;,event=&gt;{
-  const {id,value}=event.target;
-  if(id===&#x27;role&#x27;){if($(&#x27;modal&#x27;).open)$(&#x27;modal&#x27;).close();render()}
-  if(id===&#x27;layout-brand&#x27;){brand=value;render()}
-  if(id===&#x27;config-filter&#x27;){configBrand=value;render()}
-  if(id===&#x27;history-type&#x27;){historyType=value;render()}
-  if(id===&#x27;history-brand&#x27;){historyBrand=value;render()}
+document.addEventListener(&#x27;change&#x27;,e=&gt;{
+ if(e.target.id===&#x27;role&#x27;){if($(&#x27;modal&#x27;).open)$(&#x27;modal&#x27;).close();render()}
+ if(e.target.id===&#x27;layout-brand&#x27;){brand=e.target.value;notice=&#x27;&#x27;;render()}
 });
-render();
+start();
 &lt;/script&gt;&lt;/body&gt;&lt;/html&gt;"></iframe>
 <iframe class="pane" id="calendar" title="Release calendar" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;en&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;title&gt;Release calendar&lt;/title&gt;&lt;style&gt;
 :root{font:13px/1.45 Arial,system-ui,sans-serif;color:#30343a;background:#fafafa;--pink:#d83a60;--line:#e6e6e9}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer}.rail,.top{display:none}.main{padding:0 22px 35px}.head{display:flex;align-items:start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:15px}h1{font-size:19px;letter-spacing:-.02em;margin:0}h2{font-size:15px;margin:0}.muted{color:#777d81;font-size:12px;margin:3px 0 0}.crumb{font-size:11px;color:#797f83;margin-bottom:7px}.back{background:none;border:0;padding:4px 0;color:#be3156;margin-bottom:8px}.panel{background:#fff;border:1px solid var(--line);border-radius:7px;box-shadow:0 1px 5px #12121208;margin-bottom:15px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:14px 16px;border-bottom:1px solid #eee}.btn{border:1px solid #dde0e2;border-radius:6px;padding:7px 11px;background:#fff;color:#373d41;min-height:32px}.btn:hover{background:#fff2f5}.btn.primary{background:var(--pink);border-color:var(--pink);color:#fff}.btn.primary:hover{background:#b82d4f}.btn.link{border:0;background:none;color:#ba3054;padding:3px;text-align:left}.filters{padding:14px 16px;display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:10px}.field{display:grid;gap:5px;font-size:11px;font-weight:650;color:#63696d}.field select,.field input{width:100%;padding:8px;border:1px solid #d9dfe0;border-radius:6px;background:#fff;color:#333;min-height:35px}.field [aria-invalid=true]{border-color:#b62f4e;background:#fff6f7}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;min-width:720px}th,td{padding:11px 14px;border-bottom:1px solid #eeeeef;vertical-align:middle}th{font-size:11px;color:#626970;background:#fbfbfc}tr:last-child td{border-bottom:0}.pill{display:inline-block;border-radius:12px;padding:3px 8px;background:#f0f1f3;color:#656a6f;font-size:11px;font-weight:700}.pill.released{background:#eaf6ec;color:#386d4b}.actions{white-space:nowrap}.menu{display:inline-block;position:relative}.menu summary{list-style:none;border:1px solid #e1e3e4;border-radius:5px;width:30px;height:30px;display:grid;place-items:center;font-size:20px;cursor:pointer}.menu summary::-webkit-details-marker{display:none}.menu[open] .options{position:absolute;right:0;top:33px;background:white;border:1px solid #e5e5e6;box-shadow:0 8px 22px #2222;border-radius:7px;min-width:145px;z-index:10;padding:4px}.options button{display:block;width:100%;border:0;background:#fff;text-align:left;padding:7px;border-radius:4px;white-space:nowrap}.options button:hover{background:#fff1f4}.options .danger{color:#aa3150}.notice{background:#fff8eb;border:1px solid #f1dca9;border-radius:6px;padding:10px 12px;color:#795c29;font-size:12px;margin:12px 16px}.notice:empty{display:none}.tabs{display:flex;gap:5px;margin-bottom:14px;border-bottom:1px solid #e6e6e9}.tabs button{background:none;border:0;padding:9px 12px;color:#7b8084;font-weight:700}.tabs button.current{color:#bd3456;border-bottom:2px solid #d83a60}.empty{padding:23px;color:#70777b}.detail-meta{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:14px 16px}.detail-meta span{display:block;font-size:11px;color:#8a8f92}.detail-meta strong{font-size:13px}.group{background:#f7f8f9;color:#6b7074;font-weight:700}.inline-note{font-size:11px;color:#7b8184}.status{font-size:12px;color:#2e7653;margin:0 0 12px;font-weight:700}.status:empty{display:none}.modal{border:1px solid #dedfe1;border-radius:9px;padding:20px;width:min(460px,calc(100vw - 28px));color:#30343a}.modal::backdrop{background:#161a1e77}.form{display:grid;gap:13px}.form h2{font-size:17px}.foot{display:flex;justify-content:end;gap:8px;margin-top:5px}.error{font-size:11px;color:#ad314b;margin:0}.error:empty{display:none}.history-filter{margin-left:auto}.history-meta{font-size:11px;color:#7c8386}.detail-link{display:inline-block;margin:10px 16px;color:#bb3156;font-size:12px;text-decoration:none}@media(max-width:800px){.filters,.detail-meta{grid-template-columns:repeat(2,1fr)}.main{padding:0 12px 25px}}

@@ -834,7 +834,7 @@ dialog::backdrop{background:#191b1e77}dialog.preview{width:min(790px,calc(100% -
 .danger-btn{color:var(--accent-dark)}.error-msg{margin:0;color:#b31d3a;font-weight:600}.error-msg:empty{display:none}
 .preview-pages{display:grid;gap:16px;background:#f4f2f0;padding:17px}.page{padding:26px;background:white;border:1px solid #e8e1da;border-radius:4px;min-height:130px}.page h3{margin:0 0 12px;color:#84434a;font-size:18px}.page p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 .notice{color:#276346;margin:0 0 10px}.notice:empty{display:none}
-.clickable{cursor:pointer}.clickable:hover,.choices label:hover{background:#fff7f8}.choices label{display:flex;gap:10px;align-items:center;padding:12px;border-bottom:1px solid var(--line)}.choices input{width:16px;height:16px;accent-color:var(--accent)}.choices small{margin-left:auto}.choices{max-height:42vh;overflow:auto}.modal-footer{position:sticky;bottom:0;background:white}td,h1,.btn,.modal-body{overflow-wrap:anywhere}.rating-tabs .btn{border-radius:0}.head{margin-top:8px}.modal-body label,.modal-body&gt;*{min-width:0}&lt;/style&gt;&lt;/head&gt;
+.btn.more{display:grid;place-items:center;width:34px;height:34px;font-size:20px;line-height:1;padding:0;color:#666}.actions-popup{position:fixed;inset:auto;margin:0;padding:4px;width:138px;background:white;border:1px solid var(--line);border-radius:7px;box-shadow:0 6px 18px #0002}.actions-popup .btn{display:block;width:100%;border:0;text-align:left;padding:9px 12px}.actions-popup .btn:hover,.actions-popup .btn:focus-visible{background:#fff1f4}.clickable{cursor:pointer}.clickable:hover,.choices label:hover{background:#fff7f8}.choices label{display:flex;gap:10px;align-items:center;padding:12px;border-bottom:1px solid var(--line)}.choices input{width:16px;height:16px;accent-color:var(--accent)}.choices small{margin-left:auto}.choices{max-height:42vh;overflow:auto}.modal-footer{position:sticky;bottom:0;background:white}td,h1,.btn,.modal-body{overflow-wrap:anywhere}.rating-tabs .btn{border-radius:0}.head{margin-top:8px}.modal-body label,.modal-body&gt;*{min-width:0}&lt;/style&gt;&lt;/head&gt;
 &lt;body&gt;&lt;select id=&quot;role&quot; hidden aria-label=&quot;Demo role&quot;&gt;&lt;option value=&quot;hq&quot;&gt;HQ Curriculum&lt;/option&gt;&lt;option value=&quot;admin&quot;&gt;HQ Admin&lt;/option&gt;&lt;option value=&quot;cd&quot;&gt;Centre Director&lt;/option&gt;&lt;option value=&quot;teacher&quot;&gt;Teacher&lt;/option&gt;&lt;/select&gt;
 &lt;main class=&quot;main&quot; id=&quot;app&quot;&gt;&lt;/main&gt;&lt;dialog id=&quot;modal&quot; aria-labelledby=&quot;modal-title&quot;&gt;&lt;/dialog&gt;
 &lt;script&gt;
@@ -930,11 +930,22 @@ function history(r){
  const rows=db.history.filter(h=&gt;r?h.id===r.id:!brand||brand===h.brand);
  return panel(&#x27;History&#x27;,table([&#x27;Date &amp; time&#x27;,&#x27;User&#x27;,&#x27;Brand&#x27;,&#x27;Layout template&#x27;,&#x27;Action&#x27;,&#x27;Changes&#x27;],rows.map(h=&gt;[date(h.at,true),esc(h.by),esc(h.brand),esc(h.name||layoutBy(h.id)?.name||&#x27;—&#x27;),esc(h.action),esc(h.detail)]),&#x27;No changes recorded.&#x27;));
 }
+function positionActions(menu){
+ const box=menu.previousElementSibling.getBoundingClientRect();
+ menu.style.left=Math.max(4,Math.min(innerWidth-menu.offsetWidth-4,box.right-menu.offsetWidth))+&#x27;px&#x27;;
+ menu.style.top=Math.max(4,box.bottom+menu.offsetHeight+8&gt;innerHeight?box.top-menu.offsetHeight-4:box.bottom+4)+&#x27;px&#x27;;
+}
+document.addEventListener(&#x27;toggle&#x27;,e=&gt;{
+ if(e.target.matches(&#x27;.actions-popup:popover-open&#x27;))positionActions(e.target);
+},true);
+function closeActions(){document.querySelector(&#x27;.actions-popup:popover-open&#x27;)?.hidePopover()}
+document.addEventListener(&#x27;scroll&#x27;,closeActions,true);
+window.addEventListener(&#x27;resize&#x27;,closeActions);
 function listing(){
  const filters=&#x27;&lt;div class=&quot;rating-filters&quot;&gt;&lt;label&gt;Brand&lt;select id=&quot;layout-brand&quot;&gt;&#x27;+brandOptions(brand,&#x27;All brands&#x27;)+&#x27;&lt;/select&gt;&lt;/label&gt;&lt;/div&gt;&#x27;;
  if(tab===&#x27;history&#x27;)return filters+history();
  const records=db.layouts.filter(r=&gt;!brand||brand===r.brand);
- return panel(&#x27;Layout templates&#x27;,filters+table([&#x27;Brand&#x27;,&#x27;Layout template name&#x27;,&#x27;File&#x27;,&#x27;Classes&#x27;,&#x27;Actions&#x27;],records.map(r=&gt;[esc(r.brand),btn(r.name,&#x27;view&#x27;,&#x27;link&#x27;,r.id),esc(r.filename),String(r.classes.length),&#x27;&lt;div class=&quot;row&quot;&gt;&#x27;+btn(&#x27;View&#x27;,&#x27;view&#x27;,&#x27;small&#x27;,r.id)+(edit()?btn(&#x27;Delete&#x27;,&#x27;delete&#x27;,&#x27;small danger-btn&#x27;,r.id):&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;]),&#x27;No templates for this brand.&#x27;));
+ return panel(&#x27;Layout templates&#x27;,filters+table([&#x27;Brand&#x27;,&#x27;Layout template name&#x27;,&#x27;File&#x27;,&#x27;Classes&#x27;,&#x27;Actions&#x27;],records.map(r=&gt;[esc(r.brand),btn(r.name,&#x27;view&#x27;,&#x27;link&#x27;,r.id),esc(r.filename),String(r.classes.length),&#x27;&lt;button type=&quot;button&quot; class=&quot;btn more&quot; aria-label=&quot;Actions for &#x27;+esc(r.name)+&#x27;&quot; popovertarget=&quot;actions-&#x27;+esc(r.id)+&#x27;&quot;&gt;⋯&lt;/button&gt;&lt;div class=&quot;actions-popup&quot; id=&quot;actions-&#x27;+esc(r.id)+&#x27;&quot; popover&gt;&#x27;+btn(&#x27;View&#x27;,&#x27;view&#x27;,&#x27;&#x27;,r.id)+(edit()?btn(&#x27;Delete&#x27;,&#x27;delete&#x27;,&#x27;danger-btn&#x27;,r.id):&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;]),&#x27;No templates for this brand.&#x27;));
 }
 function details(r){
  if(tab===&#x27;history&#x27;)return history(r);
@@ -952,7 +963,7 @@ function render(){
  &#x27;&lt;nav class=&quot;rating-tabs&quot;&gt;&#x27;+Object.entries(tabs).map(([key,label])=&gt;btn(label,&#x27;tab&#x27;,tab===key?&#x27;active&#x27;:&#x27;&#x27;,key)).join(&#x27;&#x27;)+&#x27;&lt;/nav&gt;&#x27;+
  &#x27;&lt;div class=&quot;notice&quot; role=&quot;status&quot;&gt;&#x27;+esc(notice)+&#x27;&lt;/div&gt;&#x27;+(r?details(r):listing());
  if(!r&amp;&amp;tab===&#x27;list&#x27;)document.querySelectorAll(&#x27;tbody tr&#x27;).forEach(row=&gt;{
- const v=row.querySelector(&#x27;[data-action=view]&#x27;);if(v){row.className=&#x27;clickable&#x27;;row.onclick=e=&gt;{if(!e.target.closest(&#x27;button&#x27;))v.click()}}
+ const v=row.querySelector(&#x27;[data-action=view]&#x27;);if(v){row.className=&#x27;clickable&#x27;;row.onclick=e=&gt;{if(!e.target.closest(&#x27;button,.actions-popup&#x27;))v.click()}}
  });
 }
 function openModal(title, fields, submit, action, wide=false){
@@ -1048,7 +1059,7 @@ document.addEventListener(&#x27;click&#x27;,e=&gt;{
  if(action===&#x27;assign&#x27;)assign(r);
  if(action===&#x27;swap&#x27;)assign(r,id);
  if(action===&#x27;remove&#x27;)openModal(&#x27;Remove class&#x27;,&#x27;Remove &#x27;+esc(classBy(id).name)+&#x27; from &#x27;+esc(r.name)+&#x27;? This class will be available for another template.&#x27;,&#x27;Remove&#x27;,()=&gt;save({...r,classes:r.classes.filter(x=&gt;x!==id)},&#x27;Remove class&#x27;,classBy(id).name));
- if(action===&#x27;delete&#x27;){
+ if(action===&#x27;delete&#x27;){closeActions();
  const target=layoutBy(id);
  openModal(&#x27;Delete layout template&#x27;,&#x27;&lt;div&gt;Delete &lt;strong&gt;&#x27;+esc(target.name)+&#x27;&lt;/strong&gt; from &#x27;+esc(target.brand)+&#x27;?&#x27;+(target.classes.length?&#x27; This will remove these assignments too — &#x27;+esc(names(target.classes))+&#x27;.&#x27;:&#x27;&#x27;)+&#x27;&lt;/div&gt;&#x27;,&#x27;Delete&#x27;,()=&gt;save(target,&#x27;Delete template&#x27;,target.filename+(target.classes.length?&#x27; · Removed classes · &#x27;+names(target.classes):&#x27;&#x27;),true));
  }

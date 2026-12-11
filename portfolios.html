@@ -213,7 +213,8 @@ const seed={
 function resolveChecklist(p){
  const db=templateSource(),today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Singapore'}).format(new Date()),date=db.demoDate>today?db.demoDate:today;
  const seen=new Set(),rows=[],sources=[];
- for(const t of db.templates.filter(t=>t.brand===p.cover.brand_name&&t.level===p.cover.level&&+t.year===+p.cover.academic_year&&t.publication?.effective<=date).sort((a,b)=>b.publication.effective.localeCompare(a.publication.effective)||b.version-a.version)){
+ const effective=t=>t.publication?.effective||t.publication?.day?.split('/').reverse().join('-')||'';
+ for(const t of db.templates.filter(t=>t.brand===p.cover.brand_name&&t.level===p.cover.level&&+t.year===+p.cover.academic_year&&effective(t)&&effective(t)<=date).sort((a,b)=>effective(b).localeCompare(effective(a))||b.version-a.version)){
  if(seen.has(t.language))continue;
  seen.add(t.language);
  const scope=t.centreScope||db.assignments?.[t.family]||{selected:t.publication.locations||[]};
@@ -231,7 +232,9 @@ function sync(p){p.current=resolveChecklist(p);p.marks??={};p.notes??={}}
 const people=['Ethan Lim','Chloe Tan','Ryan Koh'],ratings=['Not rated','Not Yet','Developing','Proficient','Not taught yet','Taught but not achieved'];
 const domains=['Literacy','Numeracy','Motor Skills','Literacy'];
 function sourceLabel(){
- return '<div class="origin"><strong>Checklist templates</strong><br>'+ (checklist().sources.map(esc).join('<br>')||'No published checklist for this centre, level and year. Check the cover and Setup. The Sunbeams demo uses N2, 2026.')+'</div>'
+ const missing=!checklist().rows.length;
+ const compatible=missing&&editable()&&doc.cover.level!=='N2'&&resolveChecklist({...doc,cover:{...doc.cover,level:'N2'}}).rows.length;
+ return '<div class="origin"><strong>Checklist templates</strong><br>'+ (checklist().sources.map(esc).join('<br>')||'No published checklist matches '+esc(doc.cover.brand_name)+' · '+esc(doc.cover.level)+' · '+esc(doc.cover.academic_year)+'. Your saved content is preserved. Check the cover or publish and assign a matching template in Setup.')+(compatible?'<p>The Sunbeams checklist is available for N2.</p>'+btn('Use N2 checklist','alignLevel'):'')+'</div>'
 }
 function picker(){
  const w=pages[active].data,rows=checklist().rows;
@@ -338,15 +341,14 @@ function changed(label){
  dirty.add(label);$('#saved').textContent='Saving…';clearTimeout(timer);timer=setTimeout(save,850)
 }
 function save(){
- clearTimeout(timer);if(!dirty.size||!doc)return;
+ clearTimeout(timer);if(!dirty.size||!doc)return true;
  const log={by:role,at:Date.now(),what:Array.from(dirty).join(' · ')};
  doc.history.unshift(log);
- try{localStorage.setItem(storage(index),JSON.stringify(doc));$('#saved').textContent='Saved on this device'}catch{$('#saved').textContent='Storage full · session only'}
- dirty.clear()
+ try{localStorage.setItem(storage(index),JSON.stringify(doc));$('#saved').textContent='Saved on this device';dirty.clear();return true}catch{doc.history.shift();$('#saved').textContent='Could not save · keep this tab open and retry Save';return false}
 }
 window.addEventListener('pagehide',save);
 function list(){
- save();doc=null;index=-1;$('#titlebar').hidden=false;$('#saved').textContent='';
+ if(!save())return;doc=null;index=-1;$('#titlebar').hidden=false;$('#saved').textContent='';
  root.innerHTML='<section class="card"><div class="bar"><h2>Child portfolios</h2><span class="subtle">3 children</span></div><div class="filters">'+Object.entries(classroom).slice(0,4).map(([k,v])=>'<label>'+k+'<select aria-label="'+k+'"><option value="">All '+(k==='Class'?'classes':k.toLowerCase()+'s')+'</option><option selected>'+v+'</option></select></label>').join('')+btn('Clear filters','clear')+'</div><div class="scroller"><table><thead><tr>'+['Child','Class','Template','Status','Last edited','Actions'].map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody></tbody></table></div></section>';
  rows()
 }
@@ -538,7 +540,8 @@ document.addEventListener('click',e=>{
  case 'clear':all('.filters select').forEach(s=>s.value='');rows();break;
  case 'view':case 'open':viewing=action.dataset.act==='view';index=id;doc=portfolios[id];sync(doc);active=0;paginate();if(!viewing&&doc.works.length)active=1;editor();break;
  case 'edit':viewing=false;editor();break;
- case 'saveNow':save();$('#saved').textContent=($('#saved').textContent.includes('Storage full')?$('#saved').textContent:'Saved on this device');break;
+ case 'saveNow':if(save())$('#saved').textContent='Saved on this device';break;
+ case 'alignLevel':if(editable())confirmAction('Use N2 checklist?','Change this portfolio level to N2 and load its published checklist. Work samples, photos and comments will be kept. Previous assessments stay stored under their original objectives.','Use N2',()=>{if(!editable())return;doc.cover.level='N2';sync(doc);changed('Changed level to N2 to match assigned checklist');refreshBook();save()});break;
  case 'goals':if(editable())picker();break;
  case 'applyGoals':if(editable())applyGoals();break;
  case 'return':case 'recall':sendBack(action.dataset.act==='recall');break;
@@ -558,7 +561,7 @@ document.addEventListener('click',e=>{
  case 'remove':if(editable())confirmAction('Remove work sample?','Remove '+(doc.works[id-1].activity_name||'Work Sample '+id)+' from this portfolio?','Remove',()=>{
  save();const last=pages[active].data;doc.works.splice(id-1,1);paginate();active=pages.findIndex(p=>p.data===last);if(active<0)active=Math.min(id,pages.length-1);changed('Removed Work Sample '+id);editor()
  });break;
- case 'clear-photo':delete pages[active].data[active?'photo_1':'child_photo'];changed('Removed photo · '+pages[active].name);editor();break;
+ case 'clear-photo':if(editable()){delete pages[active].data[active?'photo_1':'child_photo'];changed('Removed photo · '+pages[active].name);editor()}break;
  case 'submit':case 'approve':{
  const submit=action.dataset.act==='submit';
  if(!checklist().rows.length||!doc.works.length||doc.works.some(w=>!w.activity_name.trim()||!w.keys?.length||w.keys.some(k=>!checklist().rows.some(r=>r.key===k)))){modal('Check work samples','Add at least one activity with a name and choose current checklist objectives for each work sample.');break}
@@ -594,7 +597,7 @@ root.addEventListener('change',async e=>{
  }catch{if(t.isConnected)$('#fileError').textContent='Choose a valid image file.'}
  }
 });
-$('#role').onchange=e=>{save();viewing=false;role=e.target.value;$('.avatar').textContent=role==='Teacher'?'T':role==='Centre Director'?'CD':'HQ';doc?editor():list()};
+$('#role').onchange=e=>{if(!save()){e.target.value=role;return}viewing=false;role=e.target.value;$('.avatar').textContent=role==='Teacher'?'T':role==='Centre Director'?'CD':'HQ';doc?editor():list()};
 root.addEventListener('dragstart',e=>{
  const tile=e.target.closest('.tile[draggable=true]');if(!tile)return;
  dragged=+tile.dataset.page;e.dataTransfer.setData('text/plain',String(dragged))

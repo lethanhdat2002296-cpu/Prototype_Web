@@ -25,6 +25,21 @@
         "start": 3104,
         "quote": "BR-010"
       }
+    },
+    {
+      "id": "b7f4b77c-06e0-4cdb-9e30-67729fc8ea8b",
+      "module": "mobi-148",
+      "story": "purpose",
+      "author": "a",
+      "text": "â",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-12T02:38:53.382Z",
+      "anchor": {
+        "start": 0,
+        "quote": "Mô tả bối cảnh"
+      }
     }
   ],
   "overrides": {},

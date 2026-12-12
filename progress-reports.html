@@ -32,7 +32,7 @@ dialog{border:1px solid #E5E5E5;border-radius:8px;padding:0;width:min(440px,calc
 <aside class="side"><div class="identity"><span class="logo" aria-hidden="true">✿</span><div><strong>BeeHive</strong><small>BUSYBEES VN</small></div></div>
 <div class="aside-group">Navigation</div><a class="navitem" href="index.html">Learning ⌄</a><a class="navitem sub" href="index.html">Setup</a><a class="navitem sub active" href="progress-reports.html" aria-current="page">Progress reports</a></aside>
 <div><div class="topline"><span>Learning</span>/<strong>Progress reports</strong></div><main>
-<div class="head"><h1>Assessment grid</h1><p>Children down the side, objectives across the top. Objectives come from the published checklist template; ratings and skip options come from the Centre's rating scale.</p></div>
+<div class="head"><h1>Assessment grid</h1><p>Children down the side, objectives across the top. Objectives come from the published checklist template; ratings and skip options come from the Centre's rating scale. Tick Not taught yet on an objective to choose skip options for it instead of ratings.</p></div>
 <section class="card"><div class="filters">
 <label class="field">Class<select id="class"></select></label>
 <label class="field">Assessment period<select id="period"></select></label>
@@ -67,7 +67,7 @@ let data=setup(),store=read(storeKey)||seedStore(),state={classId:'sunbeams',per
 function seedStore(){
  const r={},key='sunbeams|Term 3 · 2026',v=(c,i)=>['Ethan Lim','Noah Tan','Chloe Tan','Mia Wong'][c]+'|1:'+i;
  r[key]={templates:[1,2],cells:{},columns:{}};
- [['sw-developing','sw-developing','sw-developing','sw-developing','sw-developing'],['sw-beginning','sw-developing','sw-beginning','sw-beginning',''],['sw-proficient','sw-developing','sw-proficient','sw-developing','sw-developing'],['sw-developing','sw-absent','','','']].forEach((row,c)=>row.forEach((l,i)=>{if(l)r[key].cells[v(c,i)]=l}));
+ [['sw-developing','sw-developing','sw-developing','sw-developing','sw-developing'],['sw-beginning','sw-developing','sw-beginning','sw-beginning',''],['sw-proficient','sw-developing','sw-proficient','sw-developing','sw-developing'],['sw-developing','sw-beginning','','','']].forEach((row,c)=>row.forEach((l,i)=>{if(l)r[key].cells[v(c,i)]=l}));
  return r;
 }
 const effective=p=>p?.effective||p?.day?.split('/').reverse().join('-')||'';
@@ -118,25 +118,26 @@ function render(){
  else if(!editable)notice='<div class="notice info">'+esc(state.period)+' is '+periodState(term)+'. Ratings are read-only.</div>';
  $('notice').innerHTML=notice;
  if(!templates.length||!sc){$('grid').innerHTML='';return}
- const valueOf=(child,o)=>{const c=rec.columns[o.key];return c?.notTaught?(c.skip||''):rec.cells[child+'|'+o.key]||''};
- const choices=[['','Not rated'],...sc.levels.map(l=>[l.id,l.name]),...sc.skips.map(l=>[l.id,'Skip · '+l.name])];
- const opt=(value)=>choices.map(([v,l])=>'<option value="'+esc(v)+'"'+(v===value?' selected':'')+'>'+esc(l)+'</option>').join('');
+ // Ticked objective (Not taught yet): every child's cell offers only the scale's skip options.
+ // Unticked objective: cells offer only the scale's ordinary levels, never a skip option.
+ const choicesFor=o=>rec.columns[o.key]?.notTaught?sc.skips:sc.levels;
+ const valueOf=(child,o)=>{const v=rec.cells[child+'|'+o.key]||'';return choicesFor(o).some(l=>l.id===v)?v:''};
+ const opt=(o,value)=>'<option value="">'+(rec.columns[o.key]?.notTaught?'Select skip option':'Not rated')+'</option>'+choicesFor(o).map(l=>'<option value="'+esc(l.id)+'"'+(l.id===value?' selected':'')+'>'+esc(l.name)+'</option>').join('');
  const noSkip=!sc.skips.length;
  let head='<tr><th class="child" scope="col">Child</th>'+cols.map(o=>{
   const c=rec.columns[o.key]||{},done=cls.children.filter(ch=>valueOf(ch,o)).length,label=o.text;
   return '<th scope="col" class="'+(c.notTaught?'skipped':'')+'"><div class="subdomain">'+esc(o.sub||o.domain)+'</div><div class="obj">'+esc(o.text)+'</div><div class="count">'+done+'/'+cls.children.length+' done</div><div class="colctl">'+
   '<label class="nottaught'+(noSkip||!editable?' disabled':'')+'" title="'+(noSkip?'No skip options set in Rating scales › Parent report settings':'')+'"><input type="checkbox" data-nottaught="'+o.key+'"'+(c.notTaught?' checked':'')+(noSkip||!editable?' disabled':'')+' aria-label="Not taught yet · '+esc(label)+'">Not taught yet</label>'+
-  (c.notTaught?'<select data-colskip="'+o.key+'" class="'+(c.skip?'':'missing')+'" aria-label="Skip option for '+esc(label)+'"'+(editable?'':' disabled')+'><option value="">Select skip option</option>'+sc.skips.map(l=>'<option value="'+esc(l.id)+'"'+(l.id===c.skip?' selected':'')+'>'+esc(l.name)+'</option>').join('')+'</select>'
-   :'<select data-column="'+o.key+'" aria-label="Set whole column · '+esc(label)+'"'+(editable?'':' disabled')+'><option value="">Set whole column</option>'+choices.slice(1).map(([v,l])=>'<option value="'+esc(v)+'">'+esc(l)+'</option>').join('')+'</select>')+
+  '<select data-column="'+o.key+'" aria-label="Set whole column · '+esc(label)+'"'+(editable?'':' disabled')+'><option value="">Set whole column</option>'+choicesFor(o).map(l=>'<option value="'+esc(l.id)+'">'+esc(l.name)+'</option>').join('')+'</select>'+
   (noSkip?'<span class="hint">No skip options in this rating scale.</span>':'')+'</div></th>'}).join('')+'</tr>';
  let body=cls.children.map(ch=>{
   const done=cols.filter(o=>valueOf(ch,o)).length;
   return '<tr><td class="child"><strong>'+esc(ch)+'</strong><small class="'+(done===cols.length&&cols.length?'done':'')+'">'+(done===cols.length&&cols.length?'✓ ':'')+done+'/'+cols.length+' objectives done</small></td>'+cols.map(o=>{
-   const c=rec.columns[o.key]||{},v=valueOf(ch,o),skip=sc.skips.some(l=>l.id===v);
-   return '<td class="'+(c.notTaught?'skipped':'')+'"><select data-cell="'+esc(ch+'|'+o.key)+'" class="'+(skip?'skip':v?'rated':'')+'" aria-label="Rating for '+esc(ch)+' · '+esc(o.text)+'"'+(editable&&!c.notTaught?'':' disabled')+'>'+(c.notTaught&&!v?'<option>Select skip option above</option>':opt(v))+'</select></td>'}).join('')+'</tr>'}).join('');
+   const c=rec.columns[o.key]||{},v=valueOf(ch,o);
+   return '<td class="'+(c.notTaught?'skipped':'')+'"><select data-cell="'+esc(ch+'|'+o.key)+'" class="'+(c.notTaught?'skip':v?'rated':'')+'" aria-label="'+(c.notTaught?'Skip option':'Rating')+' for '+esc(ch)+' · '+esc(o.text)+'"'+(editable?'':' disabled')+'>'+opt(o,v)+'</select></td>'}).join('')+'</tr>'}).join('');
  $('grid').innerHTML='<table><thead>'+head+'</thead><tbody>'+body+'</tbody></table>';
 }
-function ask(title,text,ok){const d=$('confirm');d.innerHTML='<form class="dlg" method="dialog"><h2>'+esc(title)+'</h2><p>'+esc(text)+'</p><div class="foot"><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="ok">Apply</button></div></form>';d.onclose=()=>{if(d.returnValue==='ok')ok()};d.showModal()}
+function ask(title,text,ok,cancel){const d=$('confirm');d.returnValue='';d.innerHTML='<form class="dlg" method="dialog"><h2>'+esc(title)+'</h2><p>'+esc(text)+'</p><div class="foot"><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="ok">Apply</button></div></form>';d.onclose=()=>{if(d.returnValue==='ok')ok();else cancel?.()};d.showModal()}
 function change(mutator){
  const cls=classes.find(c=>c.id===state.classId),term=terms.find(t=>t[0]+' · 2026'===state.period);
  if(periodState(term)!=='open')return;
@@ -149,8 +150,13 @@ document.addEventListener('change',e=>{
  if(t.id==='period'){state.period=t.value;$('status').textContent='';return render()}
  if(t.id==='domain'){state.domain=t.value;return render()}
  if(d.cell)return change(r=>{if(t.value)r.cells[d.cell]=t.value;else delete r.cells[d.cell]});
- if(d.nottaught)return change(r=>{if(t.checked)r.columns[d.nottaught]={notTaught:true,skip:''};else delete r.columns[d.nottaught]});
- if(d.colskip)return change(r=>{r.columns[d.colskip]={notTaught:true,skip:t.value}});
+ if(d.nottaught){
+  // Switching mode clears the column's choices of the other kind, after confirmation.
+  const key=d.nottaught,cls=classes.find(c=>c.id===state.classId),rec=record(),filled=cls.children.filter(ch=>rec.cells[ch+'|'+key]);
+  const apply=()=>change(r=>{filled.forEach(ch=>delete r.cells[ch+'|'+key]);if(t.checked)r.columns[key]={notTaught:true};else delete r.columns[key]});
+  if(filled.length)return ask(t.checked?'Mark as not taught yet':'Mark as taught',filled.length+' child'+(filled.length>1?'ren have':' has')+(t.checked?' a rating':' a skip option')+' for this objective. '+(t.checked?'Only skip options can be chosen once it is marked Not taught yet, so these ratings will be cleared.':'Only rating levels can be chosen once it is taught, so these skip options will be cleared.'),apply,render);
+  return apply();
+ }
  if(d.column){
   const value=t.value,key=d.column,cls=classes.find(c=>c.id===state.classId),rec=record();
   if(!value)return;

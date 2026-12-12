@@ -1,0 +1,166 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BeeHive · Progress reports</title><style>
+*{box-sizing:border-box}body{margin:0;font:13px/1.45 Inter,Arial,system-ui,sans-serif;color:#404040;background:#FAFAFA}button,select,input{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:244px minmax(0,1fr);min-height:100vh}
+.side{background:#fff;border-right:1px solid #E5E5E5}.identity{display:flex;gap:10px;align-items:center;padding:16px 17px}.logo{width:35px;height:35px;border-radius:8px;background:#E6344A;color:#fff;display:grid;place-items:center;font-size:18px}.identity strong{display:block;font-size:15px}.identity small{color:#737373;letter-spacing:.06em}
+.aside-group{padding:22px 18px 8px;color:#737373;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.navitem{display:block;width:100%;padding:11px 18px;background:none;border:0;text-align:left;color:#404040;font-weight:600;text-decoration:none;font-size:13px}.navitem.sub{padding-left:34px;font-weight:400;color:#565a60}.navitem.sub.active{background:#FEF2F2;color:#B31D3A;font-weight:600;border-radius:6px;margin:0 7px;width:auto}
+.topline{height:49px;background:#fff;border-bottom:1px solid #E5E5E5;display:flex;align-items:center;gap:10px;padding:0 22px;color:#737373}.topline strong{color:#404040}
+main{padding:22px 22px 40px;max-width:1500px}
+.head h1{font-size:22px;margin:0 0 4px}.head p{margin:0;color:#737373}
+.card{background:#fff;border:1px solid #E5E5E5;border-radius:8px}
+.filters{display:grid;grid-template-columns:repeat(3,minmax(180px,1fr));gap:14px;padding:16px;margin-top:16px}
+label.field{display:grid;gap:5px;font-weight:600;font-size:12px}select{height:36px;border:1px solid #D4D4D4;border-radius:6px;background:#fff;padding:0 9px;min-width:0}select:focus,input:focus{outline:2px solid #E6344A33;border-color:#E6344A}
+.chips{display:flex;flex-wrap:wrap;gap:7px;padding:0 16px 14px}.chip{border:1px solid #E5E5E5;border-radius:999px;padding:3px 10px;font-size:12px;color:#525252;background:#fff}.chip b{font-weight:600}
+.notice{margin:14px 0 0;padding:10px 13px;border-radius:7px;background:#FEF2F2;border:1px solid #FDE6E7;color:#7f1d1d}.notice.info{background:#F5F5F5;border-color:#E5E5E5;color:#525252}.notice a{color:#B31D3A}
+.status{color:#15803d;font-size:12px;min-height:18px;margin:10px 2px}
+.grid{margin-top:4px;overflow:auto;max-height:calc(100vh - 290px)}
+table{border-collapse:separate;border-spacing:0;min-width:100%}th,td{border-bottom:1px solid #E5E5E5;padding:10px 12px;vertical-align:top;text-align:left;background:#fff}
+thead th{position:sticky;top:0;z-index:2;background:#FAFAFA;min-width:215px;max-width:260px;font-weight:400}
+th.child,td.child{position:sticky;left:0;z-index:1;min-width:170px;border-right:1px solid #E5E5E5}thead th.child{z-index:3;vertical-align:bottom;font-weight:600}
+.subdomain{color:#E6344A;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}.obj{font-weight:600;margin:3px 0;overflow-wrap:anywhere}.count{color:#737373;font-size:11px}
+.colctl{display:grid;gap:6px;margin-top:8px}.colctl select{height:32px;font-size:12px;width:100%}
+.nottaught{display:flex;gap:7px;align-items:center;font-size:12px;cursor:pointer}.nottaught input{width:16px;height:16px;accent-color:#E6344A;margin:0}.nottaught.disabled{color:#a3a3a3;cursor:not-allowed}
+.colctl select.missing{border-color:#E6344A;background:#FEF2F2}
+td select{width:100%}td select.skip{background:#F5F5F5;color:#525252}td select.rated{border-color:#a3a3a3}
+td.child strong{display:block}td.child small{color:#737373}td.child small.done{color:#15803d}
+th.skipped,td.skipped{background:#FAFAFA}
+.hint{font-size:11px;color:#737373}
+dialog{border:1px solid #E5E5E5;border-radius:8px;padding:0;width:min(440px,calc(100% - 24px))}dialog::backdrop{background:#191b1e77}.dlg{padding:18px}.dlg h2{font-size:16px;margin:0 0 9px}.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.btn{border:1px solid #D4D4D4;background:#fff;border-radius:6px;padding:7px 13px;cursor:pointer}.btn.primary{background:#E6344A;border-color:#E6344A;color:#fff}
+@media(max-width:860px){.app{display:block}.side{display:none}.filters{grid-template-columns:1fr}}
+</style></head><body><div class="app">
+<aside class="side"><div class="identity"><span class="logo" aria-hidden="true">✿</span><div><strong>BeeHive</strong><small>BUSYBEES VN</small></div></div>
+<div class="aside-group">Navigation</div><a class="navitem" href="index.html">Learning ⌄</a><a class="navitem sub" href="index.html">Setup</a><a class="navitem sub active" href="progress-reports.html" aria-current="page">Progress reports</a></aside>
+<div><div class="topline"><span>Learning</span>/<strong>Progress reports</strong></div><main>
+<div class="head"><h1>Assessment grid</h1><p>Children down the side, objectives across the top. Objectives come from the published checklist template; ratings and skip options come from the Centre's rating scale.</p></div>
+<section class="card"><div class="filters">
+<label class="field">Class<select id="class"></select></label>
+<label class="field">Assessment period<select id="period"></select></label>
+<label class="field">Domain<select id="domain"></select></label></div><div class="chips" id="chips"></div></section>
+<div id="notice"></div><p class="status" id="status" role="status"></p>
+<section class="card grid" id="grid"></section>
+<p class="hint">Prototype on sample data. Ratings are saved on this device.</p>
+</main></div></div><dialog id="confirm"></dialog>
+<script>
+'use strict';
+const FALLBACK={"templates":[{"id":1,"family":1,"name":"N2 Development Checklist","brand":"Small Wonder","level":"N2","language":"English","year":2026,"version":3,"status":"Published","goals":[["Literacy","Listening","Follows two-step instructions"],["Literacy","Listening","Identifies familiar sounds"],["Literacy","Speaking","Describes a familiar activity"],["Literacy","Speaking","Retells an event in sequence"],["Literacy","Reading","Recognises familiar letters"],["Numeracy","Counting","Counts up to ten objects"],["Numeracy","Patterns","Continues a two-part pattern"],["Numeracy","Sorting","Sorts objects by colour"],["Numeracy","Comparison","Compares two groups of objects"],["Motor Skills","Gross motor","Balances on one foot"],["Motor Skills","Fine motor","Uses scissors along a line"],["Motor Skills","Fine motor","Copies a simple shape"],["Social-Emotional","","Takes turns in group activities"],["Social-Emotional","","Names a feeling"],["Social-Emotional","","Asks a peer for help"]],"publication":{"n":3,"effective":"2026-01-06","total":15,"actor":"Priya Nair"},"centreScope":{"all":false,"selected":["Small Wonder Tampines","Small Wonder Mountbatten"]}},{"id":5,"family":1,"name":"N2 Development Checklist","brand":"Small Wonder","level":"N2","language":"English","year":2026,"version":4,"status":"Published","goals":[["Literacy","Listening","Follows two-step instructions"],["Literacy","Listening","Identifies familiar sounds"],["Literacy","Speaking","Describes a familiar activity"],["Literacy","Speaking","Retells an event in sequence"],["Literacy","Reading","Recognises familiar letters"],["Numeracy","Counting","Counts up to ten objects"],["Numeracy","Patterns","Continues a two-part pattern"],["Numeracy","Sorting","Sorts objects by colour"],["Numeracy","Comparison","Compares two groups of objects"],["Motor Skills","Gross motor","Balances on one foot"],["Motor Skills","Fine motor","Uses scissors along a line"],["Motor Skills","Fine motor","Copies a simple shape"],["Social-Emotional","","Takes turns in group activities"],["Social-Emotional","","Names a feeling"],["Social-Emotional","","Asks a peer for help"]],"publication":{"n":4,"effective":"2027-03-01","total":15,"actor":"Priya Nair"},"centreScope":{"all":false,"selected":["Small Wonder Tampines","Small Wonder Mountbatten"]}},{"id":6,"family":1,"name":"N2 Development Checklist","brand":"Small Wonder","level":"N2","language":"English","year":2026,"version":2,"status":"Published","goals":[["Literacy","Listening","Follows two-step instructions"],["Literacy","Listening","Identifies familiar sounds"],["Literacy","Speaking","Describes a familiar activity"],["Literacy","Speaking","Retells an event in sequence"],["Literacy","Reading","Recognises familiar letters"],["Numeracy","Counting","Counts up to ten objects"],["Numeracy","Patterns","Continues a two-part pattern"],["Numeracy","Sorting","Sorts objects by colour"],["Numeracy","Comparison","Compares two groups of objects"],["Motor Skills","Gross motor","Balances on one foot"],["Motor Skills","Fine motor","Uses scissors along a line"],["Motor Skills","Fine motor","Copies a simple shape"],["Social-Emotional","","Takes turns in group activities"],["Social-Emotional","","Names a feeling"],["Social-Emotional","","Asks a peer for help"]],"publication":{"n":2,"effective":"2025-12-15","total":15,"actor":"Priya Nair"},"centreScope":{"all":false,"selected":["Small Wonder Tampines","Small Wonder Mountbatten"]}},{"id":2,"family":2,"name":"N2 Chinese Language Checklist","brand":"Small Wonder","level":"N2","language":"Chinese","year":2026,"version":1,"status":"Published","goals":[["Chinese Language","Listening","听懂简单的指令"],["Chinese Language","Speaking","用简单句表达想法"]],"publication":{"n":1,"effective":"2026-01-06","total":2,"actor":"Priya Nair"},"centreScope":{"all":false,"selected":["Small Wonder Tampines"]}},{"id":3,"family":3,"name":"N2 Malay Language Checklist","brand":"Small Wonder","level":"N2","language":"Malay","year":2026,"version":1,"status":"Draft","goals":[["Bahasa Melayu","Mendengar","Memahami arahan mudah"]],"publication":null,"centreScope":{"all":false,"selected":[]}},{"id":4,"family":4,"name":"K1 Early Learning Checklist","brand":"Brighton","level":"K1","language":"English","year":2027,"version":1,"status":"Draft","goals":[["Literacy","Listening","Follows two-step instructions"],["Literacy","Listening","Identifies familiar sounds"],["Literacy","Speaking","Describes a familiar activity"],["Literacy","Speaking","Retells an event in sequence"]],"publication":null,"centreScope":{"all":false,"selected":[]}}],"scales":[{"id":"sw-tampines","brand":"small-wonder","centre":"Tampines","name":"3-point developmental scale","levels":[{"id":"sw-beginning","name":"Beginning","display":"","symbol":"","repeat":"1","skip":false},{"id":"sw-developing","name":"Developing","display":"","symbol":"","repeat":"1","skip":false},{"id":"sw-proficient","name":"Proficient","display":"","symbol":"","repeat":"1","skip":false},{"id":"sw-not-taught","name":"Not taught yet","display":"Not taught this term","symbol":"","repeat":"1","skip":true},{"id":"sw-absent","name":"Absent","display":"Absent during assessment","symbol":"","repeat":"1","skip":true}]},{"id":"agape-uni","brand":"agape","centre":"Agape Little Uni","name":"Agape developmental scale","levels":[{"id":"ag-beginning","name":"Beginning","display":"","symbol":"✿","repeat":"1","skip":false},{"id":"ag-developing","name":"Developing","display":"","symbol":"✿","repeat":"2","skip":false},{"id":"ag-proficient","name":"Proficient","display":"","symbol":"✿","repeat":"3","skip":false}]}],"configs":{"sw-tampines":{"show":false,"options":[{"levelId":"sw-not-taught"},{"levelId":"sw-absent"}]}}};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const classes=[
+ {id:'sunbeams',name:'Sunbeams',level:'N2',brand:'Small Wonder',brandId:'small-wonder',centre:'Tampines',children:['Ethan Lim','Noah Tan','Chloe Tan','Mia Wong']},
+ {id:'daisies',name:'Daisies',level:'N2',brand:'Small Wonder',brandId:'small-wonder',centre:'Tampines',children:['Aiden Koh','Sofia Lee','Ryan Lim']},
+ {id:'willows',name:'Willows',level:'N2',brand:'Small Wonder',brandId:'small-wonder',centre:'Mountbatten',children:['Emma Tan','Lucas Ng']}
+];
+// Term dates follow Academic year & terms (as on Release calendar).
+const terms=[['Term 1','2026-01-02','2026-03-13'],['Term 2','2026-03-23','2026-05-29'],['Term 3','2026-06-29','2026-09-04'],['Term 4','2026-09-14','2026-12-18']];
+const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Singapore',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const periodState=t=>today>t[2]?'closed':today<t[1]?'not started':'open';
+const storeKey='bba-progress-grid-v1';
+function read(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}}
+function setup(){
+ const chk=read('bba114-checklists-v03-demo'),sc=read('bba115-rating-rules-v3')||read('bba115-rating-rules-v2');
+ const templates=(chk?.templates||FALLBACK.templates).map(t=>({...t,centreScope:t.centreScope||chk?.assignments?.[t.family]||{all:false,selected:t.publication?.locations||[]}}));
+ const scales=Array.isArray(sc?.scales)?sc.scales:FALLBACK.scales,configs=Array.isArray(sc?.scales)?sc.configs||{}:FALLBACK.configs;
+ return {templates,scales,configs};
+}
+let data=setup(),store=read(storeKey)||seedStore(),state={classId:'sunbeams',period:'',domain:''};
+function seedStore(){
+ const r={},key='sunbeams|Term 3 · 2026',v=(c,i)=>['Ethan Lim','Noah Tan','Chloe Tan','Mia Wong'][c]+'|1:'+i;
+ r[key]={templates:[1,2],cells:{},columns:{}};
+ [['sw-developing','sw-developing','sw-developing','sw-developing','sw-developing'],['sw-beginning','sw-developing','sw-beginning','sw-beginning',''],['sw-proficient','sw-developing','sw-proficient','sw-developing','sw-developing'],['sw-developing','sw-absent','','','']].forEach((row,c)=>row.forEach((l,i)=>{if(l)r[key].cells[v(c,i)]=l}));
+ return r;
+}
+const effective=p=>p?.effective||p?.day?.split('/').reverse().join('-')||'';
+const keyOf=t=>[t.brand,t.level,t.language,t.year].join('|');
+function templatesFor(cls,term,pinned){
+ if(pinned)return pinned.map(id=>data.templates.find(t=>t.id===id)).filter(Boolean);
+ // Not started yet: use the version published on the day the report starts (today, or the period end if it has passed).
+ const centre=cls.brand+' '+cls.centre,day=today<term[2]?today:term[2],families=new Map();
+ for(const t of data.templates){
+  const from=effective(t.publication);
+  if(t.brand!==cls.brand||t.level!==cls.level||+t.year!==2026||!from||from>day)continue;
+  if(!(t.centreScope?.all||(t.centreScope?.selected||[]).includes(centre)))continue;
+  const best=families.get(keyOf(t));
+  if(!best||from>effective(best.publication)||from===effective(best.publication)&&t.version>best.version)families.set(keyOf(t),t);
+ }
+ return [...families.values()].sort((a,b)=>a.language==='English'?-1:b.language==='English'?1:a.language.localeCompare(b.language));
+}
+function scaleFor(cls){
+ const scale=data.scales.find(s=>s.brand===cls.brandId&&s.centre===cls.centre)||data.scales.find(s=>s.brand===cls.brandId&&!s.centre);
+ if(!scale)return null;
+ const skipIds=new Set((data.configs[scale.id]?.options||[]).map(o=>o.levelId).filter(Boolean));
+ // Levels marked as Skip option are never ordinary ratings; only those added under Parent report settings are offered as skips.
+ return {scale,levels:scale.levels.filter(l=>!l.skip&&!skipIds.has(l.id)),skips:scale.levels.filter(l=>skipIds.has(l.id))};
+}
+const reportKey=()=>state.classId+'|'+state.period;
+const record=()=>store[reportKey()]||{cells:{},columns:{}};
+function persist(rec,templates){
+ rec.templates??=templates.map(t=>t.id); // keep the checklist version once the report has started
+ store[reportKey()]=rec;try{localStorage.setItem(storeKey,JSON.stringify(store))}catch{}
+ $('status').textContent='Saved · '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+}
+function options(sel,list,value){sel.innerHTML=list.map(([v,l])=>'<option value="'+esc(v)+'"'+(v===value?' selected':'')+'>'+esc(l)+'</option>').join('')}
+function render(){
+ const cls=classes.find(c=>c.id===state.classId);
+ options($('class'),classes.map(c=>[c.id,c.level+' · '+c.name+' ('+c.brand+' '+c.centre+')']),state.classId);
+ if(!state.period)state.period=(terms.find(t=>periodState(t)==='open')||terms[terms.length-1])[0]+' · 2026';
+ options($('period'),terms.map(t=>[t[0]+' · 2026',t[0]+' · 2026 ('+periodState(t)+')']),state.period);
+ const term=terms.find(t=>t[0]+' · 2026'===state.period),rec=record(),templates=templatesFor(cls,term,store[reportKey()]?.templates),sc=scaleFor(cls);
+ const objectives=templates.flatMap(t=>t.goals.map((g,i)=>({key:t.id+':'+i,domain:g[0],sub:g[1],text:g[2],template:t})));
+ const domains=[...new Set(objectives.map(o=>o.domain))];
+ if(!domains.includes(state.domain))state.domain=domains[0]||'';
+ options($('domain'),domains.length?domains.map(d=>[d,d]):[['','—']],state.domain);
+ const cols=objectives.filter(o=>o.domain===state.domain),editable=periodState(term)==='open';
+ $('chips').innerHTML=['<b>'+cls.children.length+'</b> children','<b>'+cols.length+'</b> objectives',...templates.map(t=>'Checklist · '+esc(t.name)+' · v'+(t.version||1)),sc?'Rating scale · '+esc(sc.scale.name):''].filter(Boolean).map(x=>'<span class="chip">'+x+'</span>').join('');
+ let notice='';
+ if(!templates.length)notice='<div class="notice">No published checklist template applies to '+esc(cls.level+' · '+cls.brand+' '+cls.centre)+' for this period. Publish one in <a href="index.html">Learning › Setup › Checklist templates</a>.</div>';
+ else if(!sc)notice='<div class="notice">'+esc(cls.brand+' '+cls.centre)+' has no rating scale. Add one in <a href="index.html">Learning › Setup › Rating scales</a> before rating.</div>';
+ else if(!editable)notice='<div class="notice info">'+esc(state.period)+' is '+periodState(term)+'. Ratings are read-only.</div>';
+ $('notice').innerHTML=notice;
+ if(!templates.length||!sc){$('grid').innerHTML='';return}
+ const valueOf=(child,o)=>{const c=rec.columns[o.key];return c?.notTaught?(c.skip||''):rec.cells[child+'|'+o.key]||''};
+ const choices=[['','Not rated'],...sc.levels.map(l=>[l.id,l.name]),...sc.skips.map(l=>[l.id,'Skip · '+l.name])];
+ const opt=(value)=>choices.map(([v,l])=>'<option value="'+esc(v)+'"'+(v===value?' selected':'')+'>'+esc(l)+'</option>').join('');
+ const noSkip=!sc.skips.length;
+ let head='<tr><th class="child" scope="col">Child</th>'+cols.map(o=>{
+  const c=rec.columns[o.key]||{},done=cls.children.filter(ch=>valueOf(ch,o)).length,label=o.text;
+  return '<th scope="col" class="'+(c.notTaught?'skipped':'')+'"><div class="subdomain">'+esc(o.sub||o.domain)+'</div><div class="obj">'+esc(o.text)+'</div><div class="count">'+done+'/'+cls.children.length+' done</div><div class="colctl">'+
+  '<label class="nottaught'+(noSkip||!editable?' disabled':'')+'" title="'+(noSkip?'No skip options set in Rating scales › Parent report settings':'')+'"><input type="checkbox" data-nottaught="'+o.key+'"'+(c.notTaught?' checked':'')+(noSkip||!editable?' disabled':'')+' aria-label="Not taught yet · '+esc(label)+'">Not taught yet</label>'+
+  (c.notTaught?'<select data-colskip="'+o.key+'" class="'+(c.skip?'':'missing')+'" aria-label="Skip option for '+esc(label)+'"'+(editable?'':' disabled')+'><option value="">Select skip option</option>'+sc.skips.map(l=>'<option value="'+esc(l.id)+'"'+(l.id===c.skip?' selected':'')+'>'+esc(l.name)+'</option>').join('')+'</select>'
+   :'<select data-column="'+o.key+'" aria-label="Set whole column · '+esc(label)+'"'+(editable?'':' disabled')+'><option value="">Set whole column</option>'+choices.slice(1).map(([v,l])=>'<option value="'+esc(v)+'">'+esc(l)+'</option>').join('')+'</select>')+
+  (noSkip?'<span class="hint">No skip options in this rating scale.</span>':'')+'</div></th>'}).join('')+'</tr>';
+ let body=cls.children.map(ch=>{
+  const done=cols.filter(o=>valueOf(ch,o)).length;
+  return '<tr><td class="child"><strong>'+esc(ch)+'</strong><small class="'+(done===cols.length&&cols.length?'done':'')+'">'+(done===cols.length&&cols.length?'✓ ':'')+done+'/'+cols.length+' objectives done</small></td>'+cols.map(o=>{
+   const c=rec.columns[o.key]||{},v=valueOf(ch,o),skip=sc.skips.some(l=>l.id===v);
+   return '<td class="'+(c.notTaught?'skipped':'')+'"><select data-cell="'+esc(ch+'|'+o.key)+'" class="'+(skip?'skip':v?'rated':'')+'" aria-label="Rating for '+esc(ch)+' · '+esc(o.text)+'"'+(editable&&!c.notTaught?'':' disabled')+'>'+(c.notTaught&&!v?'<option>Select skip option above</option>':opt(v))+'</select></td>'}).join('')+'</tr>'}).join('');
+ $('grid').innerHTML='<table><thead>'+head+'</thead><tbody>'+body+'</tbody></table>';
+}
+function ask(title,text,ok){const d=$('confirm');d.innerHTML='<form class="dlg" method="dialog"><h2>'+esc(title)+'</h2><p>'+esc(text)+'</p><div class="foot"><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="ok">Apply</button></div></form>';d.onclose=()=>{if(d.returnValue==='ok')ok()};d.showModal()}
+function change(mutator){
+ const cls=classes.find(c=>c.id===state.classId),term=terms.find(t=>t[0]+' · 2026'===state.period);
+ if(periodState(term)!=='open')return;
+ const templates=templatesFor(cls,term,store[reportKey()]?.templates),rec=structuredClone(record());
+ mutator(rec);persist(rec,templates);render();
+}
+document.addEventListener('change',e=>{
+ const t=e.target,d=t.dataset;
+ if(t.id==='class'){state.classId=t.value;state.domain='';$('status').textContent='';return render()}
+ if(t.id==='period'){state.period=t.value;$('status').textContent='';return render()}
+ if(t.id==='domain'){state.domain=t.value;return render()}
+ if(d.cell)return change(r=>{if(t.value)r.cells[d.cell]=t.value;else delete r.cells[d.cell]});
+ if(d.nottaught)return change(r=>{if(t.checked)r.columns[d.nottaught]={notTaught:true,skip:''};else delete r.columns[d.nottaught]});
+ if(d.colskip)return change(r=>{r.columns[d.colskip]={notTaught:true,skip:t.value}});
+ if(d.column){
+  const value=t.value,key=d.column,cls=classes.find(c=>c.id===state.classId),rec=record();
+  if(!value)return;
+  const overwrite=cls.children.filter(ch=>rec.cells[ch+'|'+key]&&rec.cells[ch+'|'+key]!==value).length;
+  const apply=()=>change(r=>cls.children.forEach(ch=>r.cells[ch+'|'+key]=value));
+  if(overwrite)return ask('Set whole column',overwrite+' child'+(overwrite>1?'ren already have':' already has')+' a different rating for this objective. Replace them all?',apply),t.value='';
+  return apply();
+ }
+});
+window.addEventListener('storage',e=>{if(['bba114-checklists-v03-demo','bba115-rating-rules-v3','bba115-rating-rules-v2'].includes(e.key)){data=setup();render()}});
+const q=new URLSearchParams(location.search);if(classes.some(c=>c.id===q.get('classId')))state.classId=q.get('classId');if(terms.some(t=>t[0]+' · 2026'===q.get('period')))state.period=q.get('period');
+render();
+</script></body></html>

@@ -5,6 +5,7 @@ const REPO = 'Prototype_Web';
 const PATH = 'review-feedback.json';
 const GH = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${PATH}`;
 const MODULES = new Set(['checklists', 'scales', 'calendar', 'portfolio']);
+const MOBILE_MODULES = new Set(['145', '146', '148', '149', '150', '151'].map(id => 'mobi-' + id));
 const empty = () => ({ comments: [], overrides: {}, order: {} });
 
 function sameSecret(actual, supplied) {
@@ -68,7 +69,11 @@ module.exports = async (req, res) => {
     const moduleName = String(input.module || '');
     const story = String(input.story || '');
     const overview = ['purpose','scope'].includes(story);
-    if (!MODULES.has(moduleName) || (!overview && !/^\d+\.\d+ .*US-\d{3}/.test(story)) || story.length > 240) {
+    const mobile = MOBILE_MODULES.has(moduleName);
+    const validStory = mobile
+      ? story.match(/^\d+\.\d+ BBA-(\d{3}): US-\d{3}\b/)?.[1] === moduleName.slice(5)
+      : /^\d+\.\d+ .*US-\d{3}/.test(story);
+    if ((!MODULES.has(moduleName) && !mobile) || (!overview && !validStory) || story.length > 240) {
       return res.status(400).json({ error: 'Invalid requirement.' });
     }
     const storyKey = `${moduleName}:${story}`;
@@ -76,7 +81,7 @@ module.exports = async (req, res) => {
       const author = String(input.author || '').trim(), text = String(input.text || '').trim();
       const proposal = String(input.proposal || '').trim();
       const action = ['comment', 'replace', 'moveUp'].includes(input.action) ? input.action : 'comment';
-      if ((!approvalKey || overview) && action !== 'comment') {
+      if ((!approvalKey || overview || mobile) && action !== 'comment') {
         return res.status(400).json({ error: 'Only comments are available on this deployment.' });
       }
       if (!author || author.length > 80 || !text || text.length > 2000 || proposal.length > 3000 || (action === 'replace' && !proposal)) {
@@ -93,6 +98,7 @@ module.exports = async (req, res) => {
       return res.status(201).json(output.result);
     }
     if (input.operation === 'approve') {
+      if (mobile) return res.status(400).json({ error: 'Only comments are available for mobile requirements.' });
       if (!sameSecret(approvalKey, input.key)) return res.status(403).json({ error: 'Invalid approval key.' });
       const id = String(input.id || '');
       let notFound = false;

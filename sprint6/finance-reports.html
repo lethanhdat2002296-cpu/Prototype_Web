@@ -1,0 +1,193 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Finance reports</title>
+<link rel="stylesheet" href="s6.css"><style>
+.report-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 17px;border-bottom:1px solid var(--line)}
+.basis{display:flex;align-items:center;gap:9px}.basis strong{font-size:12px}
+.sub-row td{background:#FAFAFA;font-weight:600}.total-row td{background:#FEF2F2;font-weight:700}
+.fee{background:#fffdf6}
+table.report{min-width:1100px}table.report th,table.report td{padding:8px 10px;font-size:12px;white-space:nowrap}
+.print-head{display:none}
+@media print{.print-head{display:block;margin-bottom:10px}.panel{border:0}}
+</style></head><body>
+<div class="top"><select id="role">
+<option value="finance">HQ Finance</option>
+<option value="hq">HQ Admin</option>
+<option value="cd">Centre Director · Tampines</option>
+</select></div>
+<main id="app" class="main"></main>
+<script src="s6.js"></script><script>
+'use strict';
+const KEY = 's6-finance-reports-v1';
+// Fee categories configured in Payment items (BBA-84), in their configured order.
+const CATEGORIES = ['Tuition', 'Registration', 'Deposit', 'Resource', 'Book', 'Insurance', 'Enrichment', 'Trial', 'Late fee', 'Ad-hoc'];
+const CENTRES = [
+  { name: 'Small Wonder Tampines', entity: [['2000-01', 'Small Wonder Preschools Pte Ltd']] },
+  { name: 'Small Wonder Bukit Timah', entity: [['2000-01', 'Small Wonder Preschools Pte Ltd']] },
+  { name: 'Agape Little Uni', entity: [['2000-01', 'Agape Education Pte Ltd'], ['2026-12', 'Agape Learning Pte Ltd']] }
+];
+const entityFor = (centre, month) => CENTRES.find(c => c.name === centre).entity.filter(([from]) => from <= month).pop()[1];
+const CHILDREN = [
+  ['C-1001', 'Ethan Tan', 'T2112345D', 'Small Wonder Tampines', 'N2 · Sunbeams', 'Enrolled'],
+  ['C-1002', 'Emma Tan', 'T2012345F', 'Small Wonder Tampines', 'K1 · Sunflowers', 'Enrolled'],
+  ['C-1003', 'Mia Wong', 'T2009876A', 'Small Wonder Tampines', 'K1 · Sunflowers', 'Withdrawn'],
+  ['C-1004', 'Noah Lee', 'T2015555G', 'Small Wonder Tampines', 'K1 · Sunflowers', 'Enrolled'],
+  ['C-1005', 'Liam Ng', 'T2111222H', 'Small Wonder Tampines', 'N2 · Sunbeams', 'Enrolled'],
+  ['C-2001', 'Ava Koh', 'T2101122B', 'Small Wonder Bukit Timah', 'K2 · Explorers', 'Enrolled'],
+  ['C-2002', 'Ben Ong', 'T1934567J', 'Small Wonder Bukit Timah', 'K2 · Explorers', 'Enrolled'],
+  ['C-2003', 'Zoe Chua', 'T2145678K', 'Small Wonder Bukit Timah', 'N2 · Rainbows', 'Withdrawn'],
+  ['C-3001', 'Isaac Goh', 'S1234567D', 'Agape Little Uni', 'K1 · Doves', 'Enrolled'],
+  ['C-3002', 'Hannah Lim', 'T2056789L', 'Agape Little Uni', 'K1 · Doves', 'Enrolled'],
+  ['C-3003', 'Ryan Teo', 'T2167890M', 'Agape Little Uni', 'N1 · Lambs', 'Enrolled']
+].map(([id, name, ic, centre, klass, status]) => ({ id, name, ic, centre, klass, status }));
+// Invoices: one per child per month, plus a few one-off ones. Invoice date is the 24th of the month before.
+function buildInvoices() {
+  const out = []; let n = 1;
+  const months = ['2026-10', '2026-11', '2026-12'];
+  const prev = m => { const [y, mo] = m.split('-').map(Number); const d = new Date(y, mo - 2, 24); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-24'; };
+  for (const c of CHILDREN) for (const m of months) {
+    if (c.status === 'Withdrawn' && m > '2026-10') continue;
+    const tuition = c.klass.startsWith('K') ? 1180 : 1320;
+    const lines = [['Tuition', tuition]];
+    if (['C-1001', 'C-1004', 'C-2001', 'C-3002'].includes(c.id)) lines.push(['Enrichment', 120 + (c.id.endsWith('1') ? 20 : 0)]);
+    if (m === '2026-12') lines.push(['Resource', 45]);
+    if (c.id === 'C-1003' && m === '2026-10') lines.push(['Late fee', 30]);
+    out.push({ no: c.centre.split(' ').map(w => w[0]).join('') + '-' + m.replace('-', '') + '-' + String(n++).padStart(4, '0'), child: c.id, centre: c.centre, month: m, date: prev(m), entity: entityFor(c.centre, m), lines });
+  }
+  out.push({ no: 'SWT-REG-202611-0901', child: 'C-1005', centre: 'Small Wonder Tampines', month: '2026-11', date: '2026-11-03', entity: 'Small Wonder Preschools Pte Ltd', lines: [['Registration', 250], ['Deposit', 1180], ['Insurance', 38]] });
+  out.push({ no: 'ALU-ADH-202612-0902', child: 'C-3003', centre: 'Agape Little Uni', month: '2026-12', date: '2026-12-02', entity: 'Agape Learning Pte Ltd', lines: [['Ad-hoc', 60], ['Book', 32.5]] });
+  return out;
+}
+const INVOICES = buildInvoices();
+const REPORTS = [
+  { key: 'transactions', name: 'Transactions (sample)', newLogic: true, desc: 'Invoice lines in the period with one column per fee category.' },
+  { key: 'billing', name: 'Billing summary by child (sample)', newLogic: false, desc: 'Same engine without the Apply New Logic option.' }
+];
+const ROLES = {
+  finance: { label: 'HQ Finance', centres: CENTRES.map(c => c.name), export: true },
+  hq: { label: 'HQ Admin', centres: CENTRES.map(c => c.name), export: true },
+  cd: { label: 'Centre Director · Tampines', centres: ['Small Wonder Tampines'], export: false }
+};
+let log = store(KEY, { exports: [] });
+let role = 'finance', tab = 'report', report = 'transactions';
+const blank = () => ({ q: '', period: '2026-11', type: 'All', classes: [], scope: [], newLogic: false });
+let draft = blank(), ran = null, result = null, errors = {}, message = '', dialog = null;
+const me = () => ROLES[role];
+const rep = () => REPORTS.find(r => r.key === report);
+const childOf = id => CHILDREN.find(c => c.id === id);
+const scopeOptions = () => { const cs = me().centres; const ents = [...new Set(INVOICES.filter(i => cs.includes(i.centre)).map(i => i.entity))]; return cs.map(c => ['centre:' + c, 'Centre · ' + c]).concat(ents.map(e => ['entity:' + e, 'Bill From · ' + e])); };
+const classOptions = () => [...new Set(CHILDREN.filter(c => me().centres.includes(c.centre)).map(c => c.klass))].sort().map(k => [k, k]);
+const basisLabel = f => !rep().newLogic ? 'Invoice period (Invoice for)' : f.newLogic ? 'Invoice period (Invoice for)' : 'Invoice date';
+function run(f) {
+  errors = {};
+  if (!f.period) { errors.period = 'Select a reporting period.'; return null; }
+  const q = f.q.trim().toLowerCase();
+  const inPeriod = i => (rep().newLogic && !f.newLogic) ? i.date.slice(0, 7) === f.period : i.month === f.period;
+  const centresSel = f.scope.filter(s => s.startsWith('centre:')).map(s => s.slice(7)), entsSel = f.scope.filter(s => s.startsWith('entity:')).map(s => s.slice(7));
+  const rows = INVOICES.filter(i => {
+    const c = childOf(i.child);
+    return me().centres.includes(i.centre) && inPeriod(i) &&
+      (!centresSel.length && !entsSel.length || centresSel.includes(i.centre) || entsSel.includes(i.entity)) &&
+      (f.type === 'All' || c.status === f.type) && (!f.classes.length || f.classes.includes(c.klass)) &&
+      (!q || c.name.toLowerCase().includes(q) || c.id.toLowerCase().includes(q) || c.ic.toLowerCase() === q);
+  });
+  const used = CATEGORIES.filter(cat => rows.some(r => r.lines.some(l => l[0] === cat)));
+  return { rows, used, filters: clone(f), report: report, at: new Date().toISOString() };
+}
+const amt = n => n ? Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+const sum = (r, cat) => r.lines.filter(l => l[0] === cat).reduce((s, l) => s + l[1], 0);
+const total = r => r.lines.reduce((s, l) => s + l[1], 0);
+function chips(f) {
+  const list = [['Period', new Date(f.period + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })], ['Student type', f.type], ['Class', f.classes.join(', ') || 'All'], ['Centre / Bill From', f.scope.map(s => s.split(':')[1]).join(', ') || 'All in your scope'], f.q && ['Search', f.q], ['Basis', basisLabel(f)]].filter(Boolean);
+  return '<div class="chips">' + list.map(([k, v]) => '<span class="chip"><strong>' + esc(k) + ':</strong> ' + esc(v) + '</span>').join('') + '</div>';
+}
+function table(res) {
+  if (!res.rows.length) return '<p class="note neutral" style="margin:14px 17px">No data matches the filters.</p>';
+  const groups = [...new Set(res.rows.map(r => r.centre))];
+  const head = '<tr><th>Child name</th><th>Child ID</th><th>IC</th><th>Class</th><th>Bill From</th><th>Invoice no</th><th>Invoice date</th><th>Invoice for</th>' + res.used.map(c => '<th class="num fee">' + esc(c) + '</th>').join('') + '<th class="num">Total</th></tr>';
+  const line = r => { const c = childOf(r.child); return '<tr><td>' + esc(c.name) + '</td><td>' + c.id + '</td><td>' + maskId(c.ic) + '</td><td>' + esc(c.klass) + '</td><td>' + esc(r.entity) + '</td><td>' + r.no + '</td><td>' + fmtDate(r.date) + '</td><td>' + new Date(r.month + '-01T00:00:00').toLocaleDateString('en-GB', { month: 'short', year: 'numeric' }) + '</td>' + res.used.map(cat => '<td class="num fee">' + amt(sum(r, cat)) + '</td>').join('') + '<td class="num"><strong>' + amt(total(r)) + '</strong></td></tr>'; };
+  const subtotal = (label, rows, cls) => '<tr class="' + cls + '"><td colspan="8">' + esc(label) + '</td>' + res.used.map(cat => '<td class="num">' + amt(rows.reduce((s, r) => s + sum(r, cat), 0)) + '</td>').join('') + '<td class="num">' + amt(rows.reduce((s, r) => s + total(r), 0)) + '</td></tr>';
+  return '<div class="scroll" style="overflow:auto"><table class="report"><thead>' + head + '</thead><tbody>' +
+    groups.map(g => { const rs = res.rows.filter(r => r.centre === g); return '<tr class="sub-row"><td colspan="' + (9 + res.used.length) + '">' + esc(g) + '</td></tr>' + rs.map(line).join('') + subtotal('Subtotal · ' + g + ' · ' + rs.length + ' invoices', rs, 'sub-row'); }).join('') +
+    subtotal('Total · ' + res.rows.length + ' invoices', res.rows, 'total-row') + '</tbody></table></div>';
+}
+function ddl(id, title, options, chosen) {
+  return '<details class="ddl" id="' + id + '"><summary>' + esc(chosen.length ? title + ': ' + chosen.length + ' selected' : title + ': All') + '<span>⌄</span></summary><div class="options">' +
+    options.map(([v, l]) => '<label><input type="checkbox" data-multi="' + id + '" value="' + esc(v) + '"' + (chosen.includes(v) ? ' checked' : '') + '>' + esc(l) + '</label>').join('') + '</div></details>';
+}
+function reportView() {
+  const changed = result && JSON.stringify(draft) !== JSON.stringify(result.filters);
+  return '<section class="panel"><div class="report-bar"><label class="field" style="min-width:260px">Report<select id="report">' + REPORTS.map(r => '<option value="' + r.key + '"' + (r.key === report ? ' selected' : '') + '>' + esc(r.name) + '</option>').join('') + '</select></label><span class="muted" style="align-self:end;margin-bottom:9px">' + esc(rep().desc) + '</span></div>' +
+    '<div class="filters"><label>Name / IC / child ID<input id="f-q" value="' + esc(draft.q) + '" placeholder="Search"></label><label>Period*<input id="f-period" type="month" value="' + esc(draft.period) + '" class="' + (errors.period ? 'invalid' : '') + '"><span class="error">' + esc(errors.period || '') + '</span></label>' +
+    '<label>Student type<select id="f-type">' + ['All', 'Enrolled', 'Withdrawn'].map(t => '<option' + (draft.type === t ? ' selected' : '') + '>' + t + '</option>').join('') + '</select></label>' +
+    '<div style="display:grid;gap:4px;font-size:11px;font-weight:600;color:var(--muted)">Class' + ddl('f-classes', 'Class', classOptions(), draft.classes) + '</div>' +
+    '<div style="display:grid;gap:4px;font-size:11px;font-weight:600;color:var(--muted)">Centre / Bill From' + ddl('f-scope', 'Scope', scopeOptions(), draft.scope) + '</div>' + btn('Run report', 'run', '', 'primary') + btn('Clear filters', 'clear') + '</div>' +
+    '<div class="report-bar">' + (rep().newLogic ? '<label class="basis"><span class="switch"><input type="checkbox" id="f-logic"' + (draft.newLogic ? ' checked' : '') + '><span class="track"></span></span><strong>Apply New Logic</strong></label>' : '') +
+    '<span class="muted">Basis in use: <strong>' + esc(basisLabel(result ? result.filters : draft)) + '</strong>' + (rep().newLogic ? ' · Off groups invoices by invoice date, On by invoice period. Exact rule waits for BBA (OQ-01).' : '') + '</span><span style="margin-left:auto"></span>' +
+    (me().export ? btn('Print', 'print', '', '', result ? '' : ' disabled') + btn('Export Summary', 'export', '', '', result ? '' : ' disabled') : '') + '</div>' +
+    (result ? '<div class="panel-body" style="padding-bottom:6px"><div class="print-head"><h2>' + esc(rep().name) + '</h2></div>' + chips(result.filters) + (changed ? '<p class="state warn" style="margin:8px 0 0">Filters changed since the last run. Run the report again, or export to run it with the current filters first.</p>' : '') + '</div>' + table(result) : '<p class="muted" style="padding:14px 17px">Choose filters and run the report.</p>') + '</section>' +
+    '<p class="muted">Fee-type columns follow the categories configured in Payment items and appear only when the period has amounts for them. Data is limited to the centres and legal entities in your scope; ID numbers are masked to the last 4 characters.</p>';
+}
+function categoriesView() {
+  return '<section class="panel"><div class="panel-head"><h2>Fee categories</h2><span class="muted">From Payment items (BBA-84) · read only here</span></div><div class="scroll"><table><thead><tr><th>Order</th><th>Category</th><th>Appears in the current result</th></tr></thead><tbody>' +
+    CATEGORIES.map((c, i) => '<tr><td>' + (i + 1) + '</td><td>' + esc(c) + '</td><td>' + (result ? (result.used.includes(c) ? '<span class="badge ok">Yes</span>' : '<span class="badge off">No data</span>') : '—') + '</td></tr>').join('') + '</tbody></table></div></section>';
+}
+function logView() {
+  const list = log.exports.filter(x => role !== 'cd' || x.by === me().label);
+  return '<section class="panel"><div class="panel-head"><h2>Export log</h2><span class="muted">Newest first</span></div><div class="scroll"><table><thead><tr><th>Report</th><th>Action</th><th>Format</th><th>Filters</th><th>Basis</th><th>By</th><th>When</th></tr></thead><tbody>' +
+    (list.length ? list.map(x => '<tr><td>' + esc(x.report) + '</td><td>' + esc(x.action) + '</td><td>' + esc(x.format) + '</td><td style="max-width:360px">' + esc(x.filters) + '</td><td>' + esc(x.basis) + '</td><td>' + esc(x.by) + '</td><td>' + fmtTime(x.at) + '</td></tr>').join('') : '<tr><td colspan="7" class="empty">No exports yet.</td></tr>') + '</tbody></table></div></section>';
+}
+function exportDialog() {
+  return '<div class="overlay"><section class="dialog narrow" role="dialog" aria-modal="true" aria-labelledby="dlg-title"><div class="dialog-head"><div><h2 id="dlg-title">Export Summary</h2><div class="muted">' + esc(rep().name) + '</div></div>' + btn('×', 'close', '', 'dialog-close', ' aria-label="Close"') + '</div><div class="dialog-body fields">' +
+    '<fieldset class="field" style="border:0;padding:0;margin:0"><span>Format</span><div class="check-list"><label><input type="radio" name="fmt" value="Excel" checked> Excel</label><label><input type="radio" name="fmt" value="CSV"> CSV</label></div></fieldset><p class="muted">The file has the report title, filters, basis, fee-type columns and totals as on screen.</p></div><div class="dialog-foot">' + btn('Cancel', 'close') + btn('Export', 'do-export', '', 'primary') + '</div></section></div>';
+}
+function render() {
+  const openDdl = $('details.ddl[open]')?.id;
+  const tabs = [['report', 'Report'], ['categories', 'Fee categories'], ['log', 'Export log']];
+  const page = '<div class="crumb">Reports / Finance reports</div><div class="head"><div><h1>Finance reports</h1><div class="muted">' + esc(me().label) + ' · ' + esc(me().centres.join(', ')) + '</div></div></div>' +
+    '<nav class="tabs">' + tabs.map(([k, l]) => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (tab === k ? 'active' : '') + '">' + l + '</button>').join('') + '</nav><p class="state" role="status">' + esc(message) + '</p>' +
+    (tab === 'report' ? reportView() : tab === 'categories' ? categoriesView() : logView());
+  $('#app').innerHTML = dialog ? '<div inert>' + page + '</div>' + exportDialog() : page;
+  if (openDdl && !dialog) { const d = document.getElementById(openDdl); if (d) d.open = true; }
+}
+const filterText = f => 'Period ' + f.period + '; Student type ' + f.type + '; Class ' + (f.classes.join(' / ') || 'All') + '; Centre / Bill From ' + (f.scope.map(s => s.split(':')[1]).join(' / ') || 'All in scope') + (f.q ? '; Search ' + f.q : '');
+function ensureFresh() {
+  // VAL-003: run again with the current filters before printing or exporting.
+  if (!result || JSON.stringify(draft) !== JSON.stringify(result.filters)) { const r = run(draft); if (!r) { render(); return false; } result = r; message = 'Report run again with the current filters before export.'; }
+  return true;
+}
+function record(action, format) { log.exports.unshift({ report: rep().name, action, format, filters: filterText(result.filters), basis: basisLabel(result.filters), by: me().label, at: new Date().toISOString() }); save(KEY, log); }
+function exportFile(format) {
+  const res = result, f = res.filters;
+  const header = ['Child name', 'Child ID', 'IC', 'Centre', 'Class', 'Bill From', 'Invoice no', 'Invoice date', 'Invoice for', ...res.used, 'Total'];
+  const body = res.rows.map(r => { const c = childOf(r.child); return [c.name, c.id, maskId(c.ic), r.centre, c.klass, r.entity, r.no, r.date, r.month, ...res.used.map(cat => sum(r, cat).toFixed(2)), total(r).toFixed(2)]; });
+  const totals = ['Total', '', '', '', '', '', '', '', '', ...res.used.map(cat => res.rows.reduce((s, r) => s + sum(r, cat), 0).toFixed(2)), res.rows.reduce((s, r) => s + total(r), 0).toFixed(2)];
+  const meta = [[rep().name], ['Filters', filterText(f)], ['Basis', basisLabel(f)], ['Exported by', me().label + ' · ' + new Date().toLocaleString('en-GB')], []];
+  if (format === 'CSV') { download(report + '-' + f.period + '.csv', csv(meta.concat([header], body, res.rows.length ? [totals] : [['No data matches the filters.']]))); return; }
+  const cell = v => '<td>' + esc(v) + '</td>';
+  const html = '<html><head><meta charset="utf-8"></head><body><table>' + meta.map(r => '<tr>' + r.map(cell).join('') + '</tr>').join('') + '<tr>' + header.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr>' + body.map(r => '<tr>' + r.map(cell).join('') + '</tr>').join('') + (res.rows.length ? '<tr>' + totals.map(v => '<th>' + esc(v) + '</th>').join('') + '</tr>' : '<tr><td>No data matches the filters.</td></tr>') + '</table></body></html>';
+  download(report + '-' + f.period + '.xls', html, 'application/vnd.ms-excel');
+}
+$('#app').addEventListener('click', e => {
+  const el = e.target.closest('[data-action]'); if (!el) return;
+  const a = el.dataset.action;
+  if (a === 'tab') { tab = el.dataset.id; message = ''; render(); return; }
+  if (a === 'run') { const r = run(draft); if (r) { result = r; message = ''; } render(); return; }
+  if (a === 'clear') { draft = blank(); errors = {}; render(); return; }
+  if (a === 'close') { dialog = null; render(); return; }
+  if (a === 'export' && me().export) { if (!ensureFresh()) return; dialog = 'export'; render(); return; }
+  if (a === 'do-export' && me().export) { const fmt = $('input[name=fmt]:checked').value; exportFile(fmt); record('Export Summary', fmt); dialog = null; message = 'Exported ' + rep().name + ' as ' + fmt + '.'; render(); return; }
+  if (a === 'print' && me().export) { if (!ensureFresh()) return; record('Print', 'Print'); render(); setTimeout(() => window.print(), 50); return; }
+});
+$('#app').addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'report') { report = t.value; result = run(draft); message = ''; render(); }
+  if (t.id === 'f-period') { draft.period = t.value; render(); }
+  if (t.id === 'f-type') { draft.type = t.value; render(); }
+  if (t.id === 'f-logic') { draft.newLogic = t.checked; const r = run(draft); if (r) result = r; render(); }
+  if (t.dataset.multi) { const k = t.dataset.multi === 'f-classes' ? 'classes' : 'scope'; draft[k] = t.checked ? [...draft[k], t.value] : draft[k].filter(v => v !== t.value); render(); }
+});
+$('#app').addEventListener('input', e => { if (e.target.id === 'f-q') keepFocus('f-q', () => { draft.q = e.target.value; render(); }); });
+$('#role').addEventListener('change', e => { role = e.target.value; draft = blank(); result = run(draft); message = ''; dialog = null; render(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && dialog) { e.preventDefault(); dialog = null; render(); } });
+result = run(draft);
+render();
+</script></body></html>

@@ -4,7 +4,7 @@ const OWNER = 'lethanhdat2002296-cpu';
 const REPO = 'Prototype_Web';
 const PATH = 'review-feedback.json';
 const MOBILE_REPO = 'Prototype_Mobi';
-const MODULES = new Set(['checklists', 'scales', 'calendar', 'portfolio']);
+const MODULES = new Set(['checklists', 'scales', 'calendar', 'portfolio', 'pickup', 'child', 'visits', 'comms', 'finance']);
 const MOBILE_MODULES = new Set(['145', '146', '148', '149', '150', '151'].map(id => 'mobi-' + id));
 const empty = () => ({ comments: [], overrides: {}, order: {} });
 

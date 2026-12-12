@@ -1,0 +1,282 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Communication settings</title>
+<link rel="stylesheet" href="s6.css"><style>
+.group-row td{background:#FAFAFA;font-weight:600;color:#555}
+.src{font-size:11px;font-weight:600;border-radius:10px;padding:2px 8px;background:#F5F5F5;color:#555}.src.centre{background:#e8f0fb;color:#2b5797}.src.cluster,.src.brand{background:#f1ebfb;color:#5b3aa0}.src.country{background:#e8f6ee;color:#23714a}
+.impact{margin-top:6px}.impact ul{margin:6px 0 0;padding-left:18px}
+.setting-desc{max-width:780px}
+</style></head><body>
+<div class="top"><select id="role">
+<option value="hq">HQ Admin</option>
+<option value="ops">Operations Manager · SG East</option>
+<option value="cd">Centre Director · Small Wonder Tampines</option>
+</select></div>
+<main id="app" class="main"></main>
+<script src="s6.js"></script><script>
+'use strict';
+const KEY = 's6-comms-settings-v1';
+const CENTRES = [
+  { name: 'Small Wonder Tampines', country: 'Singapore', brand: 'Small Wonder', cluster: 'SG East' },
+  { name: 'Small Wonder Bukit Timah', country: 'Singapore', brand: 'Small Wonder', cluster: 'SG Central' },
+  { name: 'Agape Little Uni', country: 'Singapore', brand: 'Agape', cluster: 'SG East' },
+  { name: 'Agape Clementi', country: 'Singapore', brand: 'Agape', cluster: 'SG West' },
+  { name: 'Small Wonder Kuala Lumpur', country: 'Malaysia', brand: 'Small Wonder', cluster: 'MY Central' },
+  { name: 'Agape Petaling Jaya', country: 'Malaysia', brand: 'Agape', cluster: 'MY Central' }
+];
+const LEVELS = [['country', 'Country'], ['brand', 'Brand'], ['cluster', 'Cluster'], ['centre', 'Centre']];
+const ROLES_POST = ['Teacher', 'Centre Director', 'HQ'];
+const GROUPS = ['Routines', 'Fees', 'Messages', 'Announcements', 'Surveys & Consents', 'Approvals'];
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const SETTINGS = [
+  { key: 'post_class', section: 'Who can post', name: 'Who can post class updates', type: 'roles', def: ['Teacher', 'Centre Director'], confirmed: false, used: 'Learning › Class updates', note: 'Waiting for BBA to confirm per country / centre (BBA-545).' },
+  { key: 'post_ann', section: 'Who can post', name: 'Who can post announcements', type: 'roles', def: ['HQ', 'Centre Director'], confirmed: true, used: 'Communication › Announcements', note: 'Linked to the “Create announcement” permission in Roles & permissions.' },
+  { key: 'approve', section: 'Who can post', name: 'Approve class updates before posting', type: 'bool', def: false, confirmed: true, used: 'Learning › Class updates', note: 'When on, a Centre Director or a delegated Senior Teacher approves each class update. Default off in Singapore, on in Malaysia.', centreOnly: true },
+  { key: 'download', section: 'Media sharing', name: 'Parents can download photos', type: 'bool', def: true, confirmed: true, used: 'Parents App › Gallery', note: 'When off, the Parents App hides photo download.' },
+  { key: 'expiry', section: 'Media sharing', name: 'Download link expiry (days)', type: 'number', def: 7, confirmed: true, used: 'Parents App › Gallery', note: 'Applies to downloading several photos or an album.' },
+  { key: 'watermark', section: 'Media sharing', name: 'Watermark on downloaded photos', type: 'bool', def: false, confirmed: false, used: 'Parents App › Gallery', note: 'Watermark content waits for BBA (BBA-545). Off until confirmed.' },
+  { key: 'video_cu', section: 'Media sharing', name: 'Class update video length (minutes)', type: 'number', def: 2, confirmed: true, used: 'Learning › Class updates', note: 'Class updates carry photos and videos only, no audio.' },
+  { key: 'att_mb', section: 'Media sharing', name: 'Message attachment size (MB)', type: 'number', def: 25, confirmed: true, used: 'Communication › Messages', note: 'Per file.' },
+  { key: 'att_video', section: 'Media sharing', name: 'Message attachment video length (minutes)', type: 'number', def: 3, confirmed: true, used: 'Communication › Messages', note: 'Kept separate from the class update limit until BBA decides (OQ-03).' },
+  { key: 'reactions', section: 'Reactions and notifications', name: 'Parent reactions on class updates', type: 'bool', def: true, confirmed: true, used: 'Parents App › Class updates', note: 'Parents can only send a heart. Comments are never available.' },
+  { key: 'hours', section: 'Reactions and notifications', name: 'Operating hours', type: 'hours', def: { days: [0, 1, 2, 3, 4], start: '07:00', end: '19:00' }, confirmed: true, used: 'Notifications, Messages', note: 'Outside these hours, parent messages get the auto-reply and other notifications wait until the next working period.' },
+  { key: 'autoreply', section: 'Reactions and notifications', name: 'Out-of-hours auto-reply', type: 'select', options: ['None', 'Standard out-of-hours reply', 'Holiday reply'], def: 'Standard out-of-hours reply', confirmed: true, used: 'Communication › Messages', note: 'Template sent to parents who message outside operating hours.' },
+  { key: 'groups', section: 'Reactions and notifications', name: 'Notification groups on for new guardians', type: 'groups', def: GROUPS, confirmed: true, used: 'Parents App › Notification settings', note: 'Guardians can still turn each group on or off. Turning a group off stops push only; the item stays in the notification centre.' },
+  { key: 'sa_alert', section: 'Reactions and notifications', name: 'School Admin alert when a teacher messages a parent', type: 'bool', def: false, confirmed: true, used: 'Communication › Messages', note: 'Lets School Admin check the English of teacher messages. Default on in Malaysia, off in Singapore.', centreOnly: true }
+];
+const ROLES = {
+  hq: { label: 'HQ Admin', centres: CENTRES.map(c => c.name), levels: ['country', 'brand', 'cluster', 'centre'], settings: SETTINGS.map(s => s.key), categories: true },
+  ops: { label: 'Operations Manager · SG East', centres: CENTRES.filter(c => c.cluster === 'SG East').map(c => c.name), levels: ['cluster', 'centre'], clusters: ['SG East'], settings: ['approve', 'download', 'expiry', 'reactions', 'hours', 'autoreply'], categories: false },
+  cd: { label: 'Centre Director · Small Wonder Tampines', centres: ['Small Wonder Tampines'], levels: ['centre'], settings: ['approve'], categories: false }
+};
+const now = () => new Date().toISOString();
+function seed() {
+  const at = '2026-11-20T09:00:00';
+  return {
+    values: {
+      approve: { 'country:Malaysia': { value: true, by: 'HQ Admin · Ang Wei', at } },
+      sa_alert: { 'country:Malaysia': { value: true, by: 'HQ Admin · Ang Wei', at } },
+      expiry: { 'country:Singapore': { value: 7, by: 'HQ Admin · Ang Wei', at }, 'centre:Agape Clementi': { value: 3, by: 'HQ Admin · Ang Wei', at: '2026-11-28T14:20:00' } },
+      reactions: { 'brand:Agape': { value: false, by: 'HQ Admin · Ang Wei', at: '2026-11-25T10:00:00' } },
+      hours: { 'centre:Small Wonder Tampines': { value: { days: [0, 1, 2, 3, 4, 5], start: '07:00', end: '19:00' }, by: 'HQ Admin · Ang Wei', at: '2026-12-01T08:00:00' } }
+    },
+    confirmed: {},
+    categories: {
+      announcement: [{ id: 'a1', name: 'Events', active: true, used: true }, { id: 'a2', name: 'Fees', active: true, used: true }, { id: 'a3', name: 'Health & safety', active: true, used: false }, { id: 'a4', name: 'Centre news', active: true, used: true }],
+      inquiry: [{ id: 'i1', name: 'Fees', route: 'School Admin or Centre Director', active: true, used: true }, { id: 'i2', name: 'Birthday', route: 'Homeroom teacher', active: true, used: true }, { id: 'i3', name: 'General', route: 'Centre Director and Centre Admin', active: true, used: true }]
+    },
+    history: [{ setting: 'Download link expiry (days)', scope: 'Centre · Agape Clementi', before: '7', after: '3', by: 'HQ Admin · Ang Wei', at: '2026-11-28T14:20:00' }],
+    next: 10
+  };
+}
+let db = store(KEY, seed());
+let role = 'hq', tab = 'settings', view = 'list', selected = null, q = '', f = { country: '', brand: '', cluster: '', diff: false, unconfirmed: false }, dialog = null, message = '';
+const me = () => ROLES[role];
+const persist = () => save(KEY, db);
+const setting = k => SETTINGS.find(s => s.key === k);
+const centre = n => CENTRES.find(c => c.name === n);
+const canEdit = s => me().settings.includes(s.key);
+const isConfirmed = s => s.confirmed || !!db.confirmed[s.key];
+function show(s, v) {
+  if (s.type === 'bool') return v ? 'On' : 'Off';
+  if (s.type === 'roles' || s.type === 'groups') return v.length ? v.join(', ') : 'None';
+  if (s.type === 'hours') return v.days.map(d => DAYS[d]).join(', ').replace('Mon, Tue, Wed, Thu, Fri, Sat', 'Mon–Sat').replace('Mon, Tue, Wed, Thu, Fri', 'Mon–Fri') + ' ' + v.start + '–' + v.end;
+  return String(v);
+}
+// Default → country → brand → cluster → centre; the lowest level that has a value wins.
+function effective(s, c) {
+  const vals = db.values[s.key] || {};
+  for (const [lvl] of [['centre'], ['cluster'], ['brand'], ['country']]) {
+    const k = lvl + ':' + (lvl === 'centre' ? c.name : c[lvl]);
+    if (vals[k]) return { ...vals[k], source: lvl };
+  }
+  return { value: s.def, source: 'default', by: 'System default', at: '' };
+}
+const differs = (s, c) => JSON.stringify(effective(s, c).value) !== JSON.stringify(s.def);
+function targets(level) {
+  const scoped = CENTRES.filter(c => me().centres.includes(c.name));
+  if (level === 'centre') return scoped.map(c => c.name);
+  if (level === 'cluster' && me().clusters) return me().clusters;
+  return [...new Set(scoped.map(c => c[level]))];
+}
+function affected(s, level, target) {
+  const inScope = CENTRES.filter(c => (level === 'centre' ? c.name : c[level]) === target);
+  const lower = { country: ['brand', 'cluster', 'centre'], brand: ['cluster', 'centre'], cluster: ['centre'], centre: [] }[level];
+  const keep = inScope.filter(c => { const e = effective(s, c); return lower.includes(e.source); });
+  return { change: inScope.filter(c => !keep.includes(c)), keep };
+}
+// ---- Views --------------------------------------------------------------
+function listView() {
+  const rows = SETTINGS.filter(s => !q || s.name.toLowerCase().includes(q.toLowerCase()));
+  const sections = [...new Set(rows.map(s => s.section))];
+  return '<section class="panel"><div class="panel-head"><h2>Communication settings</h2><span class="muted">Values inherit from country → brand → cluster → centre</span></div><div class="filters"><label>Setting<input id="q" value="' + esc(q) + '" placeholder="Search setting name"></label></div>' +
+    '<div class="scroll"><table><thead><tr><th>Setting</th><th>Used by</th><th>Default</th><th>Centres different from default</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
+    (rows.length ? sections.map(sec => '<tr class="group-row"><td colspan="6">' + esc(sec) + '</td></tr>' + rows.filter(s => s.section === sec).map(s => {
+      const mine = CENTRES.filter(c => me().centres.includes(c.name)), n = mine.filter(c => differs(s, c)).length;
+      return '<tr><td>' + esc(s.name) + '</td><td>' + esc(s.used) + '</td><td>' + esc(show(s, s.def)) + '</td><td>' + n + ' of ' + mine.length + '</td><td>' + (isConfirmed(s) ? '<span class="badge ok">Confirmed</span>' : '<span class="badge pending">To confirm</span>') + '</td><td>' + rowMenu(s.name, [['View', 'open', s.key]]) + '</td></tr>';
+    }).join('')).join('') : '<tr><td colspan="6" class="empty">No settings match.</td></tr>') + '</tbody></table></div></section>';
+}
+function detailView() {
+  const s = setting(selected);
+  const rows = CENTRES.filter(c => me().centres.includes(c.name) && (!f.country || c.country === f.country) && (!f.brand || c.brand === f.brand) && (!f.cluster || c.cluster === f.cluster) && (!f.diff || differs(s, c)) && (!f.unconfirmed || (!isConfirmed(s) && effective(s, c).source === 'default')));
+  const opt = (id, lab, key) => '<label>' + lab + '<select id="' + id + '"><option value="">All</option>' + [...new Set(CENTRES.filter(c => me().centres.includes(c.name)).map(c => c[key]))].map(v => '<option' + (f[key] === v ? ' selected' : '') + '>' + esc(v) + '</option>').join('') + '</select></label>';
+  return btn('← Back to settings', 'back', '', 'quiet') + '<div class="head" style="margin-top:6px"><div class="setting-desc"><h1>' + esc(s.name) + '</h1><div class="muted">' + esc(s.used) + ' · Default ' + esc(show(s, s.def)) + ' · ' + (isConfirmed(s) ? 'Confirmed' : 'To confirm') + '</div><p class="muted" style="font-size:12px">' + esc(s.note) + '</p></div><div class="row">' +
+    (canEdit(s) && !isConfirmed(s) && role === 'hq' ? btn('Confirm default', 'confirm-default') : '') + btn('Export', 'export') + (canEdit(s) ? btn('Change value', 'change', '', 'primary') : '') + '</div></div>' +
+    (canEdit(s) ? '' : '<p class="note neutral">You can view this setting. Changes are made by a role that has permission for it.</p>') +
+    '<section class="panel"><div class="panel-head"><h2>Value by centre</h2></div><div class="filters">' + opt('f-country', 'Country', 'country') + opt('f-brand', 'Brand', 'brand') + opt('f-cluster', 'Cluster', 'cluster') +
+    '<label style="align-self:end;display:flex;gap:6px;align-items:center;height:34px;font-weight:400;color:#404040"><input type="checkbox" id="f-diff"' + (f.diff ? ' checked' : '') + '> Different from default</label><label style="align-self:end;display:flex;gap:6px;align-items:center;height:34px;font-weight:400;color:#404040"><input type="checkbox" id="f-unconf"' + (f.unconfirmed ? ' checked' : '') + '> Not confirmed</label>' + btn('Clear filters', 'clear') + '</div>' +
+    '<div class="scroll"><table><thead><tr><th>Centre</th><th>Country</th><th>Brand</th><th>Cluster</th><th>Value</th><th>Source</th><th>Set by</th><th>When</th><th>Actions</th></tr></thead><tbody>' +
+    (rows.length ? rows.map(c => {
+      const e = effective(s, c), own = e.source === 'centre';
+      const items = canEdit(s) && me().levels.includes('centre') ? [[own ? 'Change override' : 'Override for this centre', 'override', c.name], own && ['Remove override', 'remove-override', c.name, true]] : [];
+      return '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.country) + '</td><td>' + esc(c.brand) + '</td><td>' + esc(c.cluster) + '</td><td><strong>' + esc(show(s, e.value)) + '</strong>' + (e.source === 'default' && !isConfirmed(s) ? ' <span class="badge pending">To confirm</span>' : '') + '</td><td><span class="src ' + e.source + '">' + (e.source === 'default' ? 'Default' : e.source[0].toUpperCase() + e.source.slice(1)) + '</span></td><td>' + esc(e.by) + '</td><td>' + (e.at ? fmtTime(e.at) : '—') + '</td><td>' + rowMenu(c.name, items) + '</td></tr>';
+    }).join('') : '<tr><td colspan="9" class="empty">No centres match the filters.</td></tr>') + '</tbody></table></div></section>' +
+    historyTable(db.history.filter(h => h.setting === s.name && visibleHistory(h)), 'History of this setting');
+}
+const visibleHistory = h => role === 'hq' || me().centres.some(n => h.scope.includes(n)) || (me().clusters || []).some(cl => h.scope.includes(cl));
+function historyTable(list, title = 'History') {
+  return '<section class="panel"><div class="panel-head"><h2>' + esc(title) + '</h2><span class="muted">Newest first</span></div><div class="scroll"><table><thead><tr><th>Setting</th><th>Scope</th><th>Old value</th><th>New value</th><th>By</th><th>When</th></tr></thead><tbody>' +
+    (list.length ? list.map(h => '<tr><td>' + esc(h.setting) + '</td><td>' + esc(h.scope) + '</td><td>' + esc(h.before) + '</td><td>' + esc(h.after) + '</td><td>' + esc(h.by) + '</td><td>' + fmtTime(h.at) + '</td></tr>').join('') : '<tr><td colspan="6" class="empty">No changes yet.</td></tr>') + '</tbody></table></div></section>';
+}
+function categoriesView() {
+  const block = (kind, title) => {
+    const list = db.categories[kind];
+    return '<section class="panel"><div class="panel-head"><h2>' + title + '</h2>' + (me().categories ? btn('＋ Add category', 'add-cat', kind, 'primary') : '') + '</div><div class="scroll"><table><thead><tr><th>Category</th>' + (kind === 'inquiry' ? '<th>Goes to</th>' : '') + '<th>Status</th><th>Actions</th></tr></thead><tbody>' +
+      list.map(c => '<tr><td>' + esc(c.name) + '</td>' + (kind === 'inquiry' ? '<td>' + esc(c.route) + '</td>' : '') + '<td>' + (c.active ? '<span class="badge ok">In use</span>' : '<span class="badge off">Inactive</span>') + '</td><td>' +
+        rowMenu(c.name, me().categories ? [['Edit', 'edit-cat', kind + '|' + c.id], c.active ? ['Deactivate', 'toggle-cat', kind + '|' + c.id, true] : ['Reactivate', 'toggle-cat', kind + '|' + c.id]] : []) + '</td></tr>').join('') + '</tbody></table></div></section>';
+  };
+  return (me().categories ? '' : '<p class="note neutral">Categories are managed by HQ Admin.</p>') + block('announcement', 'Announcement categories') + block('inquiry', 'Inquiry categories') + '<p class="muted">A category that has been used cannot be deleted. Deactivate it so it can no longer be chosen; existing items keep it.</p>';
+}
+// ---- Dialogs ------------------------------------------------------------
+const shell = (title, sub, body, foot, cls = '') => '<div class="overlay"><section class="dialog ' + cls + '" role="dialog" aria-modal="true" aria-labelledby="dlg-title"><div class="dialog-head"><div><h2 id="dlg-title">' + esc(title) + '</h2>' + (sub ? '<div class="muted">' + esc(sub) + '</div>' : '') + '</div>' + btn('×', 'close', '', 'dialog-close', ' aria-label="Close"') + '</div><div class="dialog-body">' + body + '</div><div class="dialog-foot">' + foot + '</div></section></div>';
+function valueControl(s, v, err) {
+  const inv = err ? ' invalid' : '';
+  if (s.type === 'bool') return '<label class="switch-row"><span>' + esc(s.name) + '</span><span class="switch"><input type="checkbox" id="v-bool"' + (v ? ' checked' : '') + '><span class="track"></span></span></label>';
+  if (s.type === 'number') return '<label class="field">New value<input id="v-num" inputmode="numeric" value="' + esc(v) + '" class="' + inv + '"></label>';
+  if (s.type === 'select') return '<label class="field">New value<select id="v-sel">' + s.options.map(o => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select></label>';
+  if (s.type === 'roles' || s.type === 'groups') return '<fieldset class="field" style="border:0;padding:0;margin:0"><span>New value</span><div class="check-list' + inv + '">' + (s.type === 'roles' ? ROLES_POST : GROUPS).map(r => '<label><input type="checkbox" data-multi value="' + esc(r) + '"' + (v.includes(r) ? ' checked' : '') + '>' + esc(r) + '</label>').join('') + '</div></fieldset>';
+  if (s.type === 'hours') return '<fieldset class="field" style="border:0;padding:0;margin:0"><span>Days</span><div class="check-list">' + DAYS.map((d, i) => '<label><input type="checkbox" data-day value="' + i + '"' + (v.days.includes(i) ? ' checked' : '') + '>' + d + '</label>').join('') + '</div></fieldset><div class="fields two" style="margin-top:10px"><label class="field">Start<input type="time" id="v-start" value="' + v.start + '" class="' + inv + '"></label><label class="field">End<input type="time" id="v-end" value="' + v.end + '" class="' + inv + '"></label></div>';
+  return '';
+}
+function changeDialog() {
+  const s = setting(selected), d = dialog;
+  const tgts = targets(d.level);
+  if (!tgts.includes(d.target)) d.target = tgts[0] || '';
+  const imp = d.target ? affected(s, d.level, d.target) : { change: [], keep: [] };
+  return shell(d.fixed ? 'Override for ' + d.target : 'Change value', s.name,
+    '<div class="fields">' + (d.fixed ? '' : '<div class="fields two"><label class="field">Apply to<select id="c-level">' + LEVELS.filter(([k]) => me().levels.includes(k)).map(([k, l]) => '<option value="' + k + '"' + (d.level === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label><label class="field">' + LEVELS.find(x => x[0] === d.level)[1] + '<select id="c-target">' + tgts.map(t => '<option' + (t === d.target ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></label></div>') +
+    valueControl(s, d.value, d.error) + '<span class="error" role="alert">' + esc(d.error || '') + '</span>' +
+    '<div class="note neutral impact"><strong>Impact before saving</strong><div>' + imp.change.length + ' centre' + (imp.change.length === 1 ? '' : 's') + ' will use the new value' + (imp.change.length ? ':' : '.') + '</div>' + (imp.change.length ? '<ul>' + imp.change.map(c => '<li>' + esc(c.name) + ' (now ' + esc(show(s, effective(s, c).value)) + ')</li>').join('') + '</ul>' : '') +
+    (imp.keep.length ? '<div style="margin-top:6px">' + imp.keep.length + ' keep their own value set at a lower level:</div><ul>' + imp.keep.map(c => '<li>' + esc(c.name) + ' · ' + esc(show(s, effective(s, c).value)) + ' (' + effective(s, c).source + ')</li>').join('') + '</ul>' : '') + '</div></div>',
+    btn('Cancel', 'close') + btn('Save', 'save-change', '', 'primary'));
+}
+function removeDialog() {
+  const s = setting(selected), c = centre(dialog.centre);
+  const vals = { ...(db.values[s.key] || {}) }; delete vals['centre:' + c.name];
+  const backup = db.values[s.key]; db.values[s.key] = vals; const after = effective(s, c); db.values[s.key] = backup;
+  return shell('Remove override?', s.name + ' · ' + c.name, '<p>' + esc(c.name) + ' will go back to <strong>' + esc(show(s, after.value)) + '</strong>, inherited from ' + (after.source === 'default' ? 'the default' : after.source) + '.</p>', btn('Cancel', 'close') + btn('Remove override', 'confirm-remove', c.name, 'primary'), 'narrow');
+}
+function categoryDialog() {
+  const d = dialog;
+  return shell(d.id ? 'Edit category' : 'Add category', d.kindOf === 'inquiry' ? 'Inquiry category' : 'Announcement category',
+    '<div class="fields"><label class="field">Name*<input id="cat-name" value="' + esc(d.name) + '" class="' + (d.error ? 'invalid' : '') + '"><span class="error">' + esc(d.error || '') + '</span></label>' +
+    (d.kindOf === 'inquiry' ? '<label class="field">Goes to<select id="cat-route">' + ['School Admin or Centre Director', 'Homeroom teacher', 'Centre Director and Centre Admin'].map(r => '<option' + (d.route === r ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></label>' : '') + '</div>',
+    btn('Cancel', 'close') + btn('Save', 'save-cat', '', 'primary'), 'narrow');
+}
+function confirmDefaultDialog() {
+  const s = setting(selected);
+  return shell('Confirm default value?', s.name, '<p>Default: <strong>' + esc(show(s, s.def)) + '</strong>. Centres without their own value stop showing “To confirm”.</p>', btn('Cancel', 'close') + btn('Confirm', 'do-confirm', '', 'primary'), 'narrow');
+}
+function overlay() { if (!dialog) return ''; return ({ change: changeDialog, remove: removeDialog, cat: categoryDialog, confirm: confirmDefaultDialog })[dialog.kind](); }
+function render() {
+  const tabs = [['settings', 'Settings'], ['categories', 'Categories'], ['history', 'History']];
+  const body = tab === 'categories' ? categoriesView() : tab === 'history' ? historyTable(db.history.filter(visibleHistory)) : view === 'detail' ? detailView() : listView();
+  const page = '<div class="crumb">Administration / Settings / Communication' + (view === 'detail' && tab === 'settings' ? ' / ' + esc(setting(selected).name) : '') + '</div><div class="head"><div><h1>Communication settings</h1><div class="muted">' + esc(me().label) + '</div></div></div>' +
+    '<nav class="tabs">' + tabs.map(([k, l]) => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (tab === k ? 'active' : '') + '">' + l + '</button>').join('') + '</nav><p class="state" role="status">' + esc(message) + '</p>' + body;
+  $('#app').innerHTML = dialog ? '<div inert>' + page + '</div>' + overlay() : page;
+}
+// ---- Save ---------------------------------------------------------------
+function validate(s, v) {
+  if (s.type === 'roles' && !v.length) return 'Select at least one role that can post.';
+  if (s.type === 'number' && !(/^\d+$/.test(String(v).trim()) && Number(v) > 0)) return 'Enter a number greater than 0.';
+  if (s.type === 'hours' && (!v.days.length || !v.start || !v.end || v.start >= v.end)) return !v.days.length ? 'Select at least one day.' : 'Start time must be before end time.';
+  return '';
+}
+function openChange(level, target, fixed) {
+  const s = setting(selected), c = target && level === 'centre' ? centre(target) : CENTRES.find(x => me().centres.includes(x.name));
+  dialog = { kind: 'change', level, target, fixed, value: clone(effective(s, c).value), error: '' }; render();
+}
+$('#app').addEventListener('click', e => {
+  const el = e.target.closest('[data-action]'); if (!el) return;
+  const a = el.dataset.action, id = el.dataset.id;
+  if (a === 'tab') { tab = id; message = ''; if (id !== 'settings') view = 'list'; render(); return; }
+  if (a === 'open') { selected = id; view = 'detail'; message = ''; f = { country: '', brand: '', cluster: '', diff: false, unconfirmed: false }; render(); return; }
+  if (a === 'back') { view = 'list'; message = ''; render(); return; }
+  if (a === 'clear') { f = { country: '', brand: '', cluster: '', diff: false, unconfirmed: false }; render(); return; }
+  if (a === 'close') { dialog = null; render(); return; }
+  if (a === 'change' && canEdit(setting(selected))) { const lvl = me().levels[0]; openChange(lvl, targets(lvl)[0], false); return; }
+  if (a === 'override' && canEdit(setting(selected))) { openChange('centre', id, true); return; }
+  if (a === 'save-change') {
+    const s = setting(selected), d = dialog;
+    if (s.type === 'number') d.value = $('#v-num').value.trim();
+    d.error = validate(s, d.value);
+    if (!d.level || !d.target || !me().levels.includes(d.level) || !targets(d.level).includes(d.target)) d.error = 'You do not have permission for this scope.';
+    if (d.error) { render(); return; }
+    const value = s.type === 'number' ? Number(d.value) : d.value, key = d.level + ':' + d.target;
+    const before = db.values[s.key]?.[key]?.value;
+    const prev = before === undefined ? '(inherited)' : show(s, before);
+    db.values[s.key] = { ...(db.values[s.key] || {}), [key]: { value, by: me().label, at: now() } };
+    db.history.unshift({ setting: s.name, scope: LEVELS.find(x => x[0] === d.level)[1] + ' · ' + d.target, before: prev, after: show(s, value), by: me().label, at: now() });
+    persist(); dialog = null; message = 'Saved. ' + s.name + ' for ' + d.target + ' is now ' + show(s, value) + '.'; render(); return;
+  }
+  if (a === 'remove-override') { dialog = { kind: 'remove', centre: id }; render(); return; }
+  if (a === 'confirm-remove') {
+    const s = setting(selected), old = db.values[s.key]['centre:' + id];
+    delete db.values[s.key]['centre:' + id];
+    const after = effective(s, centre(id));
+    db.history.unshift({ setting: s.name, scope: 'Centre · ' + id, before: show(s, old.value), after: show(s, after.value) + ' (inherited)', by: me().label, at: now() });
+    persist(); dialog = null; message = 'Override removed. ' + id + ' now inherits ' + show(s, after.value) + '.'; render(); return;
+  }
+  if (a === 'confirm-default') { dialog = { kind: 'confirm' }; render(); return; }
+  if (a === 'do-confirm') { const s = setting(selected); db.confirmed[s.key] = { by: me().label, at: now() }; db.history.unshift({ setting: s.name, scope: 'Default', before: 'To confirm', after: 'Confirmed · ' + show(s, s.def), by: me().label, at: now() }); persist(); dialog = null; message = 'Default confirmed.'; render(); return; }
+  if (a === 'export') {
+    const s = setting(selected);
+    const rows = CENTRES.filter(c => me().centres.includes(c.name)).map(c => { const v = effective(s, c); return [s.name, c.name, c.country, c.brand, c.cluster, show(s, v.value), v.source, v.by, v.at]; });
+    download('communication-setting-' + s.key + '.csv', csv([['Setting', 'Centre', 'Country', 'Brand', 'Cluster', 'Value', 'Source', 'Set by', 'When']].concat(rows))); message = 'Exported ' + rows.length + ' centres.'; render(); return;
+  }
+  if (a === 'add-cat' && me().categories) { dialog = { kind: 'cat', kindOf: id, name: '', route: 'Centre Director and Centre Admin' }; render(); $('#cat-name').focus(); return; }
+  if (a === 'edit-cat' && me().categories) { const [k, cid] = id.split('|'), c = db.categories[k].find(x => x.id === cid); dialog = { kind: 'cat', kindOf: k, id: cid, name: c.name, route: c.route }; render(); $('#cat-name').focus(); return; }
+  if (a === 'save-cat') {
+    const d = dialog, name = d.name.trim(), list = db.categories[d.kindOf];
+    if (!name) d.error = 'Enter a name.'; else if (list.some(c => c.id !== d.id && c.active && c.name.toLowerCase() === name.toLowerCase())) d.error = 'A category in use already has this name.'; else d.error = '';
+    if (d.error) { render(); return; }
+    if (d.id) { const c = list.find(x => x.id === d.id); db.history.unshift({ setting: 'Category · ' + (d.kindOf === 'inquiry' ? 'Inquiry' : 'Announcement'), scope: 'HQ', before: c.name + (c.route ? ' → ' + c.route : ''), after: name + (d.kindOf === 'inquiry' ? ' → ' + d.route : ''), by: me().label, at: now() }); Object.assign(c, { name, route: d.route }); }
+    else { list.push({ id: 'c' + db.next++, name, route: d.kindOf === 'inquiry' ? d.route : undefined, active: true, used: false }); db.history.unshift({ setting: 'Category · ' + (d.kindOf === 'inquiry' ? 'Inquiry' : 'Announcement'), scope: 'HQ', before: '—', after: name, by: me().label, at: now() }); }
+    persist(); dialog = null; message = 'Category saved.'; render(); return;
+  }
+  if (a === 'toggle-cat' && me().categories) {
+    const [k, cid] = id.split('|'), c = db.categories[k].find(x => x.id === cid);
+    if (!c.active && db.categories[k].some(x => x.active && x.name.toLowerCase() === c.name.toLowerCase())) { message = 'A category in use already has this name.'; render(); return; }
+    c.active = !c.active; db.history.unshift({ setting: 'Category · ' + (k === 'inquiry' ? 'Inquiry' : 'Announcement'), scope: 'HQ', before: c.active ? 'Inactive' : 'In use', after: (c.active ? 'In use' : 'Inactive') + ' · ' + c.name, by: me().label, at: now() });
+    persist(); message = c.name + (c.active ? ' reactivated.' : ' deactivated. It can no longer be chosen for new items.'); render(); return;
+  }
+});
+$('#app').addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'f-country') { f.country = t.value; render(); } if (t.id === 'f-brand') { f.brand = t.value; render(); } if (t.id === 'f-cluster') { f.cluster = t.value; render(); }
+  if (t.id === 'f-diff') { f.diff = t.checked; render(); } if (t.id === 'f-unconf') { f.unconfirmed = t.checked; render(); }
+  if (!dialog) return;
+  const d = dialog;
+  if (t.id === 'c-level') { d.level = t.value; d.target = targets(d.level)[0]; render(); }
+  if (t.id === 'c-target') { d.target = t.value; render(); }
+  if (t.id === 'v-bool') d.value = t.checked;
+  if (t.id === 'v-sel') d.value = t.value;
+  if (t.dataset.multi !== undefined) { d.value = t.checked ? [...d.value, t.value] : d.value.filter(x => x !== t.value); }
+  if (t.dataset.day !== undefined) { const n = Number(t.value); d.value = { ...d.value, days: (t.checked ? [...d.value.days, n] : d.value.days.filter(x => x !== n)).sort() }; }
+  if (t.id === 'v-start') d.value = { ...d.value, start: t.value };
+  if (t.id === 'v-end') d.value = { ...d.value, end: t.value };
+  if (t.id === 'cat-route') d.route = t.value;
+});
+$('#app').addEventListener('input', e => { const t = e.target; if (t.id === 'q') keepFocus('q', () => { q = t.value; render(); }); if (t.id === 'cat-name') dialog.name = t.value; if (t.id === 'v-num') dialog.value = t.value; });
+$('#role').addEventListener('change', e => { role = e.target.value; dialog = null; message = ''; render(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && dialog) { e.preventDefault(); dialog = null; render(); } });
+render();
+</script></body></html>

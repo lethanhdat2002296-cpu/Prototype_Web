@@ -45,6 +45,9 @@ def build(source, pane, label):
                         "const date=frames[id]?.contentDocument?.getElementById('demo-date')")
     page = replace_once(page, """document.querySelector('[data-pane="portfolio"]').click();""",
                         """document.querySelector('[data-pane="portfolio"]')?.click();""")
+    # Sprint 6 screens and the sprint switch belong to the full prototype only.
+    page = re.sub(r'<!--s6-->.*?<!--/s6-->', '', page, flags=re.S)
+    page = re.sub(r'/\*s6\*/.*?/\*/s6\*/', '', page, flags=re.S)
     page = page.replace('</body>', "<script>document.querySelector('[data-pane=\"" + pane + "\"]').click();</script></body>", 1)
     return page
 

@@ -1,0 +1,284 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Child record</title>
+<link rel="stylesheet" href="s6.css"><style>
+.child-head{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.child-head .avatar{width:48px;height:48px;font-size:15px}
+.child-meta{display:flex;gap:6px 14px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:3px}
+.picker{margin-left:auto}.picker select{height:34px;border:1px solid #D4D4D4;border-radius:6px;padding:5px 9px;background:#fff;min-width:220px}
+.day-row{cursor:pointer}.day-row td:first-child{white-space:nowrap}.day-detail td{background:#FCFCFC}
+.flag{display:inline-block;margin-right:4px;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700}
+.flag.late{background:#fff4dd;color:#8a5a00}.flag.fever{background:#fde8eb;color:#a3213b}.flag.void{background:#eee;color:#555}.flag.fix{background:#e8f0fb;color:#2b5797}
+.detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.detail-grid .stat strong{font-size:13px}
+.photo{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:8px;background:#f1f1f1;color:#888;font-size:10px;margin-top:6px}
+.group-row td{background:#FAFAFA;font-weight:600;color:#555}
+.todo{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.todo:last-child{border-bottom:0}
+.feed-item{padding:10px 0;border-bottom:1px solid var(--line)}.feed-item:last-child{border:0}
+.section-gap{display:grid;gap:15px}
+@media(max-width:900px){.detail-grid{grid-template-columns:1fr}.picker{margin-left:0}}
+</style></head><body>
+<div class="top"><select id="role">
+<option value="cd">Centre Director</option>
+<option value="admin">School Admin</option>
+<option value="hqadmin">HQ Admin</option>
+<option value="hqfinance">HQ Finance</option>
+<option value="hqenrol">HQ Enrolment</option>
+<option value="teacher">Teacher · N2 Sunbeams</option>
+<option value="trainer">Enrichment Trainer · Speech &amp; Drama</option>
+</select></div>
+<main id="app" class="main"></main>
+<script src="s6.js"></script><script src="pickup-data.js"></script><script>
+'use strict';
+const TODAY = new Date(new Date().toDateString());
+const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const daysBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
+const ROLES = {
+  cd: { label: 'Centre Director', tabs: ['enrolment', 'enrichment', 'attendance', 'finance', 'communication', 'pickup'] },
+  admin: { label: 'School Admin', tabs: ['enrolment', 'enrichment', 'attendance', 'finance', 'communication', 'pickup'], maskDeposit: true },
+  hqadmin: { label: 'HQ Admin', tabs: ['enrolment', 'enrichment', 'attendance', 'finance', 'communication', 'pickup'] },
+  hqfinance: { label: 'HQ Finance', tabs: ['enrolment', 'enrichment', 'attendance', 'finance', 'communication'] },
+  hqenrol: { label: 'HQ Enrolment', tabs: ['enrolment', 'enrichment', 'attendance', 'communication'] },
+  teacher: { label: 'Teacher · N2 Sunbeams', tabs: ['enrolment', 'enrichment', 'attendance', 'communication', 'pickup'], klass: 'N2 · Sunbeams', teacherName: 'Ms Aisha Rahman' },
+  trainer: { label: 'Enrichment Trainer · Speech & Drama', tabs: ['enrichment'], trainer: 'Mr Daniel Ho' }
+};
+const TAB_LABEL = { enrolment: 'Enrolment', enrichment: 'Enrichment', attendance: 'Attendance', finance: 'Finance', communication: 'Communication', pickup: 'Pickup' };
+
+// ---- Demo children ------------------------------------------------------
+function attendanceFor(seed, { from, lateDays = [], fever = [], leave = [], voided = [], corrected = [], skipMonth = false }) {
+  const out = []; let d = addDays(TODAY, -1), n = 0;
+  while (out.length < 62 && d >= new Date(from)) {
+    const wd = d.getDay();
+    if (wd && wd < 6 && !(skipMonth && d.getMonth() === TODAY.getMonth())) {
+      const key = iso(d), i = n++;
+      const rec = { date: key, status: 'Present', in: '08:' + String(5 + (i * 7) % 40).padStart(2, '0'), out: '17:' + String(10 + (i * 11) % 45).padStart(2, '0'), dropBy: i % 3 ? seed.drop[0] : seed.drop[1], pickBy: i % 4 ? seed.pick[0] : seed.pick[1], temps: [['08:00', '36.' + (4 + i % 5)]] };
+      if (lateDays.includes(i)) { rec.in = '09:2' + (i % 9); rec.late = true; }
+      if (fever.includes(i)) rec.temps.push(['13:05', '37.8']);
+      if (leave.includes(i)) Object.assign(rec, { status: 'On leave', leaveType: i % 2 ? 'Personal' : 'Medical', in: '', out: '', dropBy: '', pickBy: '', temps: [] });
+      if (voided.includes(i)) rec.void = { by: 'Centre Admin · Lim Hui', approved: 'Centre Director · Ms Wong', at: key + 'T10:15:00', reason: 'Wrong child checked in' };
+      if (corrected.includes(i)) rec.fix = { field: 'Check-in', from: '08:40', to: rec.in, by: 'Centre Admin · Lim Hui', at: key + 'T16:30:00', reason: 'Time entered late at the gate' };
+      out.push(rec);
+    }
+    d = addDays(d, -1);
+  }
+  return out;
+}
+const due = n => iso(addDays(TODAY, n));
+const CHILDREN = [
+  { id: 'ethan', name: 'Ethan Tan', ic: 'T2112345D', centre: 'Small Wonder Tampines', country: 'SG', klass: 'N2 · Sunbeams', level: 'N2', citizen: 'Singapore Citizen', status: 'Enrolled',
+    enrol: { programme: 'Full day', enrolled: '2025-11-24', start: '2026-01-05' }, changes: [],
+    enrichment: [
+      { cls: 'Mandarin Explorers', prog: 'Mandarin', sched: 'Tue 15:30–16:15', trainer: 'Ms Chen Li', fee: 30, start: '2026-07-01', end: '', status: 'Active' },
+      { cls: 'Speech & Drama', prog: 'Speech & Drama', sched: 'Thu 15:30–16:30', trainer: 'Mr Daniel Ho', fee: 35, start: '2026-07-01', end: '', status: 'Active' },
+      { cls: 'Art Explorers', prog: 'Art', sched: 'Fri 15:30–16:15', trainer: 'Ms Nur Aini', fee: 28, start: '2026-03-02', end: '2026-11-27', status: 'Left', how: 'Class closed' },
+      { cls: 'Little Chefs', prog: 'Cooking', sched: 'Wed 15:30–16:15', trainer: 'Mr Ravi Kumar', fee: 32, start: '2026-01-14', end: '2026-06-30', status: 'Left', how: 'Removed from the class' }],
+    attendance: { drop: ['Serena Lim (mother)', 'Alvin Tan (father)'], pick: ['Lim Poh Choo (grandmother)', 'Serena Lim (mother)'], opts: { from: '2026-01-05', lateDays: [3, 17], fever: [5], leave: [8, 9], voided: [12], corrected: [1] } },
+    finance: 'ethan', comms: 'ethan', guardians: [['Serena Lim', 'Mother · primary contact', true], ['Alvin Tan', 'Father', true], ['Lim Poh Choo', 'Grandmother', false]] },
+  { id: 'mia', name: 'Mia Wong', ic: 'T2009876A', centre: 'Small Wonder Tampines', country: 'SG', klass: 'K1 · Sunflowers', level: 'K1', citizen: 'Singapore Citizen', status: 'Withdrawn',
+    enrol: { programme: 'Half day', enrolled: '2024-11-02', start: '2025-01-06' },
+    changes: [{ type: 'Withdrawal', date: '2026-06-30', note: 'Family relocated' }, { type: 'Temporary withdrawal', date: '2026-03-02', note: 'Until 2026-03-31 · overseas travel' }],
+    enrichment: [{ cls: 'Speech & Drama', prog: 'Speech & Drama', sched: 'Thu 15:30–16:30', trainer: 'Mr Daniel Ho', fee: 35, start: '2026-01-08', end: '2026-06-30', status: 'Left', how: 'Left the school · enrichment invoices stop after 2026-06-30' }],
+    attendance: null, finance: null, comms: null, guardians: [['Daniel Wong', 'Father · primary contact', true]] },
+  { id: 'chloe', name: 'Chloe Lim', ic: 'T2203456C', centre: 'Small Wonder Tampines', country: 'SG', klass: 'N1 · Bumblebees', level: 'N1', citizen: 'Singapore Citizen', status: 'Enrolled',
+    enrol: { programme: 'Full day', enrolled: '2026-11-11', start: '2027-01-04' }, changes: [], enrichment: [], attendance: null, finance: null, comms: null, guardians: [['Joanne Lim', 'Mother · primary contact', true]] },
+  { id: 'ava', name: 'Ava Koh', ic: 'T2101122B', centre: 'Small Wonder Tampines', country: 'SG', klass: 'N2 · Sunbeams', level: 'N2', citizen: 'Singapore Citizen', status: 'Enrolled',
+    enrol: { programme: 'Full day', enrolled: '2025-10-01', start: '2026-01-05' }, changes: [], enrichment: [],
+    attendance: { drop: ['Melissa Koh (mother)', 'Melissa Koh (mother)'], pick: ['Melissa Koh (mother)', 'Melissa Koh (mother)'], opts: { from: '2026-01-05', skipMonth: true } }, finance: null, comms: null, guardians: [['Melissa Koh', 'Mother · primary contact', true]] },
+  { id: 'baby', name: 'Baby of Joanne Lim', ic: '', centre: 'Small Wonder Tampines', country: 'SG', klass: 'Infant care · Little Sprouts', level: 'Infant', citizen: 'Singapore Citizen', status: 'Enrolled',
+    enrol: { programme: 'Full day', enrolled: '2026-10-20', start: '2027-04-05', expected: '2027-01-15' }, changes: [], enrichment: [], attendance: null, finance: null, comms: null, guardians: [['Joanne Lim', 'Mother · primary contact', true]] },
+  { id: 'adam', name: 'Adam Rahman', ic: '190512-14-5531', centre: 'Small Wonder Kuala Lumpur', country: 'MY', klass: 'K1 · Stars', level: 'K1', citizen: 'Malaysian', status: 'Enrolled',
+    enrol: { programme: 'Full day', enrolled: '2025-12-01', start: '2026-01-05' }, changes: [], enrichment: [],
+    attendance: { drop: ['Farah Rahman (mother)', 'Hafiz Rahman (father)'], pick: ['Farah Rahman (mother)', 'Hafiz Rahman (father)'], opts: { from: '2026-01-05', lateDays: [2] } }, finance: 'adam', comms: null, guardians: [['Farah Rahman', 'Mother · primary contact', true]] }
+];
+for (const c of CHILDREN) if (c.attendance) c.days = attendanceFor(c.attendance, c.attendance.opts);
+const FINANCE = {
+  ethan: { cur: 'SGD', method: 'GIRO', billTo: 'Parent', deposit: { amount: 1180, entity: 'Small Wonder Preschools Pte Ltd', date: '2025-11-24', ref: 'DEP-SW-TAM-0031', remaining: 1180 },
+    invoices: [
+      ['School fees', 'SW-TAM-2026-12-0102', 'Dec 2026', due(3), 'GIRO', 'non-CDA', 'Billed', 655.40, 655.40, false],
+      ['School fees', 'SW-TAM-2026-11-0071', 'Nov 2026', due(-12), 'GIRO CDA', 'CDA', 'Billed', 200.00, 200.00, true],
+      ['School fees', 'SW-TAM-2026-11-0072', 'Nov 2026', due(-12), 'GIRO', 'non-CDA', 'Paid', 655.40, 0, false],
+      ['School fees', 'SW-TAM-2026-10-0041', 'Oct 2026', due(-34), 'GIRO', 'non-CDA', 'Partially paid', 855.40, 137.58, true],
+      ['School fees', 'SW-TAM-2026-09-0012', 'Sep 2026', due(-64), 'GIRO', 'non-CDA', 'Paid', 855.40, 0, false],
+      ['Enrichment', 'SW-TAM-ENR-2026-10-0007', 'Oct 2026', due(-40), 'GIRO', 'non-CDA', 'Paid', 260.00, 0, false],
+      ['Registration', 'SW-TAM-REG-2025-11-0003', 'Nov 2025', '2025-11-30', 'PayNow', 'non-CDA', 'Paid', 250.00, 0, false],
+      ['Ad hoc', 'SW-TAM-ADH-2026-08-0019', 'Aug 2026', '2026-08-31', 'GIRO', 'non-CDA', 'Void', 45.00, 0, false]],
+    reminders: [[due(-20), 'Serena Lim · email and app'], [due(-6), 'Serena Lim, Alvin Tan · email and app']],
+    todos: [['Invoice SW-TAM-2026-10-0041 is 34 days overdue — SGD 137.58', 'Receivables'], ['GIRO CDA deduction for SW-TAM-2026-11-0071 was rejected by OCBC (insufficient funds)', 'GIRO accounts']],
+    giro: [['GIRO CDA', 'OCBC', '501-882-7788', 'CDA-2026-0144', 'e-GIRO', 'Active', true], ['GIRO', 'DBS', '072-311-4021', 'DDA-2025-0981', 'Paper form', 'Active', true]],
+    subsidies: [['Basic subsidy', 300, '2027-06-30', 'ECDA form A', 'ECDA-BS-55120'], ['Additional subsidy', 467, due(18), 'ECDA form B', 'ECDA-AS-80213']],
+    discounts: [['Staff child discount', '50%', 'Monthly', '2026-01-05', '2026-12-31', 'HQ Finance · Ang Wei', ''], ['Second child discount', '5%', 'Monthly', '2026-01-05', '2026-12-31', 'Centre Admin · Lim Hui', 'Only one discount applies to an invoice; the higher one is used.']],
+    schedule: [['Jul 2026', 1710.80, 855.40], ['Aug 2026', 1710.80, 855.40], ['Sep 2026', 1710.80, 855.40], ['Oct 2026', 1710.80, 855.40], ['Nov 2026', 1710.80, 855.40], ['Dec 2026', 1710.80, 855.40]] },
+  adam: { cur: 'MYR', method: 'Bank transfer', billTo: 'Parent', deposit: { amount: 1500, entity: 'Small Wonder Education Sdn Bhd', date: '2025-12-01', ref: 'DEP-SW-KL-0008', remaining: 1500 },
+    invoices: [['School fees', 'SW-KL-2026-12-0044', 'Dec 2026', due(5), 'Bank transfer', '—', 'Billed', 1450, 1450, false], ['School fees', 'SW-KL-2026-11-0040', 'Nov 2026', due(-25), 'Bank transfer', '—', 'Paid', 1450, 0, false]],
+    reminders: [], todos: [], giro: [], subsidies: [], discounts: [], schedule: [['Nov 2026', 1450, 0], ['Dec 2026', 1450, 0]] }
+};
+const daysAgo = n => new Date(Date.now() - n * 864e5).toISOString();
+const COMMS = {
+  ethan: {
+    announcements: [
+      { title: 'Year-end concert', scope: 'Small Wonder Tampines · all parents', sender: 'Centre Director · Ms Wong', date: due(8), status: 'Scheduled', file: false, email: false, read: '—' },
+      { title: 'Field trip to the zoo', scope: 'Every K1 parent in every centre', sender: 'HQ · Communications', date: due(-23), status: 'Sent', file: true, email: true, read: 'Read by Serena Lim' },
+      { title: 'Sports day', scope: 'Small Wonder Tampines · all parents', sender: 'Centre Director · Ms Wong', date: due(-41), status: 'Recalled', file: false, email: false, read: 'Read by Serena Lim, Alvin Tan' }],
+    messages: [
+      { name: 'Sunbeams (N2)', type: 'Class thread', people: 'Serena Lim, Alvin Tan, Ms Aisha Rahman, Ms Priya Nair, Centre Director Ms Wong', last: ['Serena Lim', daysAgo(51), 'Hi teachers, could Ethan bring his own water bottle from next week?'], waiting: 51, teacher: true },
+      { name: 'Bumblebees (N1)', type: 'Class thread', prev: true, people: 'Serena Lim, Alvin Tan, Ms Tan Siew Mei, Centre Director Ms Wong', last: ['Ms Tan Siew Mei', daysAgo(340), 'Thank you for a wonderful year with Ethan!'], teacher: false },
+      { name: 'Sports day volunteers', type: 'Group chat', people: 'Serena Lim, Grace Lee, Ms Aisha Rahman', last: ['Ms Aisha Rahman', daysAgo(6), 'Thanks all, see you at 8am at the field.'], teacher: true },
+      { name: 'Field trip helpers', type: 'Group chat', people: 'Serena Lim, Kelvin Ng, Ms Priya Nair', last: ['Ms Priya Nair', daysAgo(19), 'Bus leaves at 9:00. Sent to Serena Lim only.'], only: 'Serena Lim', teacher: false },
+      { name: 'Ms Wong ↔ Serena Lim', type: 'Private chat (Centre Director – parent)', people: 'Serena Lim, Centre Director Ms Wong', last: ['Centre Director Ms Wong', daysAgo(2), 'Happy to discuss the payment plan on Friday.'], private: true }],
+    inquiries: [{ title: 'Birthday celebration form', type: 'Birthday', routed: 'Homeroom teacher', assignee: 'Ms Aisha Rahman', status: 'In progress', waiting: 3, teacher: 'Ms Aisha Rahman' }],
+    surveys: [
+      { name: 'Zoo trip – who is going?', type: 'Survey', version: 'v1', status: 'Answered', answered: due(-20), answer: 'Going', file: true, linked: 'Field trip to the zoo' },
+      { name: 'Media consent 2026', type: 'Consent', version: 'v2', status: 'Agreed', answered: '2026-01-06', answer: 'Agreed', file: true, linked: '' },
+      { name: 'Swimming lessons consent', type: 'Consent', version: 'v1', status: 'Sent awaiting parent', answered: '', answer: '—', file: false, linked: '' },
+      { name: 'Parent feedback survey', type: 'Survey', version: 'v1', status: 'Not sent', answered: '', answer: '—', file: false, linked: '' }],
+    feed: {
+      'Serena Lim': { needs: [['Pay invoice SW-TAM-2026-10-0041 · SGD 137.58', 'Overdue', 'Fees & Payments'], ['Sign Swimming lessons consent', 'Due ' + fmtDate(due(8)), 'Surveys & consents'], ['Fill in Birthday celebration form', 'Due ' + fmtDate(due(5)), 'Inquiries']],
+        items: [['Announcement', 'Year-end concert (scheduled)'], ['Message', 'Sunbeams (N2): your message is waiting on a reply'], ['Survey', 'Zoo trip – you answered Going'], ['Fees', 'Invoice SW-TAM-2026-12-0102 issued']] },
+      'Alvin Tan': { needs: [['Pay invoice SW-TAM-2026-10-0041 · SGD 137.58', 'Overdue', 'Fees & Payments']], items: [['Announcement', 'Field trip to the zoo'], ['Fees', 'Invoice SW-TAM-2026-12-0102 issued']] } }
+  }
+};
+// ---- State --------------------------------------------------------------
+let role = 'cd', childId = 'ethan', tab = 'enrolment', sub = { enrichment: 'current', comms: 'messages', guardian: '' }, page = 1, size = 20, open = null, message = '';
+const me = () => ROLES[role];
+const child = () => CHILDREN.find(c => c.id === childId);
+function visibleChildren() {
+  if (me().klass) return CHILDREN.filter(c => c.klass === me().klass);
+  if (me().trainer) return CHILDREN; // listed, but only children in the trainer's classes open (VAL-001)
+  if (role === 'cd' || role === 'admin') return CHILDREN.filter(c => c.centre === 'Small Wonder Tampines');
+  return CHILDREN;
+}
+const trainerCanOpen = c => c.enrichment.some(e => e.trainer === me().trainer);
+const go = (screen, detail) => toast('Opens ' + screen + (detail ? ' · ' + detail : '') + ' (owning module).');
+const empty = text => '<div class="empty">' + esc(text) + '</div>';
+// ---- Tabs ---------------------------------------------------------------
+function enrolmentTab(c) {
+  const e = c.enrol;
+  const info = [['Centre', c.centre], ['Level', c.level], ['Class', c.klass], ['Programme', e.programme], ['Enrolment date', fmtDate(e.enrolled)], ['Start date', fmtDate(e.start)], e.expected && ['Expected date of birth', fmtDate(e.expected)], ['Status', '<span class="badge ' + (c.status === 'Enrolled' ? 'ok' : 'off') + '">' + esc(c.status) + '</span>']].filter(Boolean);
+  return '<div class="section-gap"><section class="panel"><div class="panel-head"><h2>Enrolment</h2><button type="button" class="linkish" data-action="go" data-id="Enquiry & Enrolment › Enrolment">Open in Enrolment ›</button></div><div class="panel-body"><dl class="kv">' +
+    info.map(([k, v]) => '<dt>' + k + '</dt><dd>' + (k === 'Status' ? v : esc(v)) + '</dd>').join('') + '</dl></div></section>' +
+    '<section class="panel"><div class="panel-head"><h2>Changes after enrolment</h2><span class="muted">Newest first · recorded in Joining &amp; leaving</span></div>' +
+    (c.changes.length ? '<div class="scroll"><table><thead><tr><th>Change</th><th>Effective date</th><th>Details</th><th>Actions</th></tr></thead><tbody>' + c.changes.map((x, i) => '<tr><td>' + esc(x.type) + '</td><td>' + fmtDate(x.date) + '</td><td>' + esc(x.note) + '</td><td>' + rowMenu(x.type + ' on ' + x.date, [['Open in Joining & leaving', 'go', 'Joining & leaving › ' + x.type]]) + '</td></tr>').join('') + '</tbody></table></div>' : empty('No changes since enrolment.')) + '</section></div>';
+}
+function enrichmentTab(c) {
+  const list = c.enrichment.filter(e => (sub.enrichment === 'current' ? e.status === 'Active' : e.status === 'Left') && (!me().trainer || e.trainer === me().trainer)).sort((a, b) => b.start.localeCompare(a.start));
+  const cur = c.country === 'MY' ? 'MYR' : 'SGD';
+  return '<section class="panel"><div class="panel-head"><h2>Enrichment programmes</h2><div class="segmented" role="group" aria-label="Show">' +
+    [['current', 'Current'], ['past', 'Past']].map(([k, l]) => '<button type="button" data-action="enr" data-id="' + k + '" aria-pressed="' + (sub.enrichment === k) + '">' + l + '</button>').join('') + '</div></div>' +
+    (!c.enrichment.length ? empty('No enrichment programme for this child.') : '<div class="scroll"><table><thead><tr><th>Class name</th><th>Programme</th><th>Schedule</th><th>Trainer</th><th class="num">Fee per session</th><th>Start date</th><th>End date</th><th>Status</th></tr></thead><tbody>' +
+      (list.length ? list.map(e => '<tr><td><button type="button" class="linkish" data-action="go" data-id="Learning › Enrichment › ' + esc(e.cls) + '">' + esc(e.cls) + '</button>' + (e.how ? '<div class="muted">' + esc(e.how) + '</div>' : '') + '</td><td>' + esc(e.prog) + '</td><td>' + esc(e.sched) + '</td><td>' + esc(e.trainer) + '</td><td class="num">' + cur + ' ' + e.fee + '</td><td>' + fmtDate(e.start) + '</td><td>' + (e.end ? fmtDate(e.end) : '—') + '</td><td><span class="badge ' + (e.status === 'Active' ? 'ok' : 'off') + '">' + e.status + '</span></td></tr>').join('') : '<tr><td colspan="8" class="empty">No ' + sub.enrichment + ' enrichment classes.</td></tr>') + '</tbody></table></div>') +
+    '</section><p class="muted">Read only. Enrichment classes and students are managed in Learning › Enrichment.</p>';
+}
+function attendanceTab(c) {
+  const days = c.days || [];
+  const thisMonth = days.filter(d => d.date.slice(0, 7) === iso(TODAY).slice(0, 7) && d.status === 'Present' && !d.void).length;
+  const warn = c.country === 'SG' && c.citizen === 'Singapore Citizen' && c.status === 'Enrolled' && TODAY.getDate() >= 18 && days.length && !thisMonth;
+  const pages = Math.max(1, Math.ceil(days.length / size)); page = Math.min(page, pages);
+  const shown = days.slice((page - 1) * size, page * size);
+  const flags = d => (d.late ? '<span class="flag late">Late</span>' : '') + (d.temps.some(t => Number(t[1]) >= 37.5) ? '<span class="flag fever">Fever</span>' : '') + (d.void ? '<span class="flag void">Voided</span>' : '') + (d.fix ? '<span class="flag fix">Corrected</span>' : '');
+  const detail = d => '<tr class="day-detail"><td colspan="6"><div class="detail-grid">' +
+    (d.status === 'On leave' ? '<div class="stat"><small>On leave</small><strong>' + esc(d.leaveType) + ' leave</strong><small>From an approved leave request</small></div>' :
+      '<div class="stat"><small>Check-in</small><strong>' + esc(d.in) + '</strong><small>Dropped off by ' + esc(d.dropBy) + '</small><span class="photo">Photo</span></div>' +
+      '<div class="stat"><small>Check-out</small><strong>' + esc(d.out) + '</strong><small>Picked up by ' + esc(d.pickBy) + '</small><span class="photo">Photo</span></div>' +
+      '<div class="stat"><small>Temperature</small>' + d.temps.map(t => '<div>' + esc(t[0]) + ' · ' + esc(t[1]) + ' °C ' + (Number(t[1]) >= 37.5 ? '<span class="flag fever">Fever</span>' : '') + '</div>').join('') + '</div>') + '</div>' +
+    (d.void ? '<p class="note neutral" style="margin:10px 0 0">Voided · requested by ' + esc(d.void.by) + ', approved by ' + esc(d.void.approved) + ', ' + fmtTime(d.void.at) + ' · Reason: ' + esc(d.void.reason) + '. Not counted as a day attended.</p>' : '') +
+    (d.fix ? '<p class="note neutral" style="margin:10px 0 0">' + esc(d.fix.field) + ' ' + esc(d.fix.from) + ' → ' + esc(d.fix.to) + ' · by ' + esc(d.fix.by) + ', ' + fmtTime(d.fix.at) + ' · Reason: ' + esc(d.fix.reason) + '</p>' : '') +
+    '<p style="margin:10px 0 0"><button type="button" class="linkish" data-action="go" data-id="Daily operations › Child attendance · ' + esc(c.klass) + ' · ' + d.date + '">Open in Child attendance ›</button></p></td></tr>';
+  return (warn ? '<p class="note warn" role="alert"><strong>No attendance this month.</strong> ' + esc(c.name) + ' has no day attended this month. Singapore citizens are checked from the 18th.</p>' : '') +
+    '<section class="panel"><div class="panel-head"><h2>Attendance history</h2><span class="muted">Centre attendance only · enrichment attendance is kept separately</span></div>' +
+    (!days.length ? empty('No attendance recorded yet.') : '<div class="scroll"><table><thead><tr><th>Date</th><th>Status</th><th>Check-in</th><th>Check-out</th><th>Flags</th><th></th></tr></thead><tbody>' +
+      shown.map(d => '<tr class="day-row" data-action="day" data-id="' + d.date + '"><td' + (d.void ? ' class="strike"' : '') + '>' + fmtDate(d.date) + '</td><td' + (d.void ? ' class="strike"' : '') + '>' + esc(d.status) + (d.leaveType ? ' · ' + esc(d.leaveType) : '') + '</td><td' + (d.void ? ' class="strike"' : '') + '>' + esc(d.in || '—') + '</td><td' + (d.void ? ' class="strike"' : '') + '>' + esc(d.out || '—') + '</td><td>' + flags(d) + '</td><td><button type="button" class="btn small" data-action="day" data-id="' + d.date + '" aria-expanded="' + (open === d.date) + '" aria-label="' + (open === d.date ? 'Hide' : 'Show') + ' details for ' + d.date + '">' + (open === d.date ? 'Hide' : 'Details') + '</button></td></tr>' + (open === d.date ? detail(d) : '')).join('') +
+      '</tbody></table></div><div class="pager"><span>' + ((page - 1) * size + 1) + '-' + Math.min(page * size, days.length) + ' of ' + days.length + '</span><label>Rows <select id="f-size">' + [20, 50, 100].map(n => '<option' + (n === size ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' + btn('‹ Prev', 'page', page - 1, 'small', page <= 1 ? ' disabled' : '') + btn('Next ›', 'page', page + 1, 'small', page >= pages ? ' disabled' : '') + '</div>') + '</section>';
+}
+function financeTab(c) {
+  const f = FINANCE[c.finance];
+  if (!f) return '<section class="panel">' + empty('No billing yet for this child.') + '</section>';
+  const sg = c.country === 'SG', m = n => money(n, f.cur);
+  const outstanding = f.invoices.filter(i => i[8] > 0);
+  const total = outstanding.reduce((s, i) => s + i[8], 0);
+  const deposit = me().maskDeposit ? f.cur + ' •••••' : m(f.deposit.amount);
+  const age = d => { const n = daysBetween(d, iso(TODAY)); return n <= 0 ? 'Not due' : n <= 30 ? '1–30 days' : n <= 60 ? '31–60 days' : n <= 90 ? '61–90 days' : 'Over 90 days'; };
+  const groups = ['School fees', 'Enrichment', 'Registration', 'Ad hoc'].map(g => [g, f.invoices.filter(i => i[0] === g)]).filter(([, l]) => l.length);
+  return '<div class="section-gap"><section class="panel"><div class="panel-head"><h2>How this family pays</h2></div><div class="panel-body grid3">' +
+    [['Payment method', f.method], ['Citizenship used for fees', c.citizen], ['Bill to', f.billTo], ['Deposit held', deposit + ' · ' + f.deposit.entity], ['Outstanding', m(total)]].map(([k, v]) => '<div class="stat"><small>' + k + '</small><strong>' + esc(v) + '</strong></div>').join('') + '</div></section>' +
+    '<section class="panel"><div class="panel-head"><h2>What needs doing</h2></div><div class="panel-body">' + (f.todos.length ? f.todos.map(([t, where]) => '<div class="todo"><span>' + esc(t) + '</span><button type="button" class="linkish" data-action="go" data-id="Fees & Payments › ' + where + '">Open in ' + where + ' ›</button></div>').join('') : '<span class="muted">Nothing needs doing.</span>') + '</div></section>' +
+    '<section class="panel"><div class="panel-head"><h2>Invoices</h2><span class="muted">Newest first</span></div><div class="scroll"><table><thead><tr><th>Invoice</th><th>Month</th><th>Due date</th><th>Payment method</th><th>Account</th><th>Status</th><th class="num">Amount</th><th class="num">Balance</th></tr></thead><tbody>' +
+    groups.map(([g, list]) => '<tr class="group-row"><td colspan="8">' + g + ' · ' + list.length + '</td></tr>' + list.map(i => '<tr><td><button type="button" class="linkish" data-action="go" data-id="Fees & Payments › Invoice ' + i[1] + '">' + i[1] + '</button></td><td>' + i[2] + '</td><td>' + fmtDate(i[3]) + '</td><td>' + i[4] + '</td><td>' + i[5] + '</td><td><span class="badge ' + ({ Paid: 'ok', Void: 'off', 'Partially paid': 'pending', Billed: 'info' }[i[6]] || '') + '">' + i[6] + '</span></td><td class="num">' + m(i[7]) + '</td><td class="num">' + m(i[8]) + '</td></tr>').join('')).join('') + '</tbody></table></div></section>' +
+    '<section class="panel"><div class="panel-head"><div><h2>Outstanding</h2><div class="muted">Total ' + m(total) + '</div></div><button type="button" class="linkish" data-action="go" data-id="Fees & Payments › Receivables">Open in Receivables ›</button></div>' +
+    (outstanding.length ? '<div class="scroll"><table><thead><tr><th>Invoice</th><th>Due date</th><th>Ageing</th><th class="num">Balance</th></tr></thead><tbody>' + outstanding.map(i => '<tr><td>' + i[1] + '</td><td>' + fmtDate(i[3]) + '</td><td>' + age(i[3]) + '</td><td class="num">' + m(i[8]) + '</td></tr>').join('') + '</tbody></table></div>' : empty('Nothing outstanding.')) +
+    (f.reminders.length ? '<div class="panel-body"><h3>Reminders sent</h3>' + f.reminders.map(([d, to]) => '<div class="muted" style="margin-top:5px">' + fmtDate(d) + ' · ' + esc(to) + '</div>').join('') + '</div>' : '') + '</section>' +
+    (sg ? '<section class="panel"><div class="panel-head"><h2>GIRO and CDA accounts</h2><button type="button" class="linkish" data-action="go" data-id="Fees & Payments › GIRO accounts">Open in GIRO accounts ›</button></div><div class="scroll"><table><thead><tr><th>Type</th><th>Bank · account</th><th>DDA reference</th><th>Submitted as</th><th>Status</th><th>Pays by GIRO</th></tr></thead><tbody>' +
+      f.giro.map(g => '<tr><td>' + g[0] + '</td><td>' + g[1] + ' · ' + maskId(g[2].replace(/\D/g, '')) + '</td><td>' + g[3] + '</td><td>' + g[4] + '</td><td><span class="badge ok">' + g[5] + '</span></td><td>' + (g[6] ? 'Yes' : 'No') + '</td></tr>').join('') + '</tbody></table></div></section>' +
+      '<section class="panel"><div class="panel-head"><h2>Subsidies</h2></div><div class="scroll"><table><thead><tr><th>Subsidy</th><th class="num">Per month</th><th>Expires</th><th>ECDA form</th><th>Reference</th></tr></thead><tbody>' +
+      f.subsidies.map(s => { const soon = daysBetween(iso(TODAY), s[2]) <= 30; return '<tr><td>' + s[0] + '</td><td class="num">' + m(s[1]) + '</td><td>' + fmtDate(s[2]) + (soon ? ' <span class="badge pending">Expires soon</span>' : '') + '</td><td>' + s[3] + '</td><td>' + s[4] + '</td></tr>'; }).join('') + '</tbody></table></div></section>' : '') +
+    '<section class="panel"><div class="panel-head"><h2>Discounts</h2></div>' + (f.discounts.length ? '<div class="scroll"><table><thead><tr><th>Discount</th><th>Rate</th><th>Period</th><th>From → to</th><th>Added by</th><th>Applied</th></tr></thead><tbody>' +
+      f.discounts.map(d => '<tr><td>' + d[0] + '</td><td>' + d[1] + '</td><td>' + d[2] + '</td><td>' + fmtDate(d[3]) + ' → ' + fmtDate(d[4]) + '</td><td>' + d[5] + '</td><td>' + (d[6] ? '<span class="badge off">Not applied</span><div class="muted">' + esc(d[6]) + '</div>' : '<span class="badge ok">Applied</span>') + '</td></tr>').join('') + '</tbody></table></div>' : empty('No discounts.')) + '</section>' +
+    '<div class="grid2"><section class="panel"><div class="panel-head"><h2>Deposit</h2><button type="button" class="linkish" data-action="go" data-id="Fees & Payments › Deposits">Open in Deposits ›</button></div><div class="panel-body"><dl class="kv"><dt>Received</dt><dd>' + fmtDate(f.deposit.date) + '</dd><dt>Reference</dt><dd>' + f.deposit.ref + '</dd><dt>Amount</dt><dd>' + deposit + '</dd><dt>Remaining</dt><dd>' + (me().maskDeposit ? f.cur + ' •••••' : m(f.deposit.remaining)) + '</dd></dl></div></section>' +
+    '<section class="panel"><div class="panel-head"><h2>Payment schedule</h2><button type="button" class="linkish" data-action="go" data-id="Fees & Payments › Payment schedule">Open schedule ›</button></div><div class="scroll"><table style="min-width:0"><thead><tr><th>Month</th><th class="num">Fee</th><th class="num">Discount</th><th class="num">To pay</th></tr></thead><tbody>' +
+    f.schedule.map(s => '<tr><td>' + s[0] + '</td><td class="num">' + m(s[1]) + '</td><td class="num">' + m(s[2]) + '</td><td class="num">' + m(s[1] - s[2]) + '</td></tr>').join('') + '</tbody></table></div></section></div></div>';
+}
+function commsTab(c) {
+  const d = COMMS[c.comms] || { announcements: [], messages: [], inquiries: [], surveys: [], feed: {} };
+  const teacher = !!me().klass;
+  const msgs = d.messages.filter(x => !teacher || x.teacher).filter(x => !(teacher && x.private));
+  const inqs = d.inquiries.filter(x => !teacher || x.teacher === me().teacherName).sort((a, b) => b.waiting - a.waiting);
+  const parts = [['announcements', 'Announcements', d.announcements.length], ['messages', 'Messages', msgs.length], ['inquiries', 'Inquiries', inqs.length], ['surveys', 'Surveys & consents', d.surveys.length], ['notifications', 'Notifications']];
+  const seg = '<div class="segmented" role="group" aria-label="Communication">' + parts.map(([k, l, n]) => '<button type="button" data-action="comms" data-id="' + k + '" aria-pressed="' + (sub.comms === k) + '">' + l + (n == null ? '' : ' (' + n + ')') + '</button>').join('') + '</div>';
+  const none = what => '<tr><td colspan="8" class="empty">No ' + what + ' for this child.</td></tr>';
+  let body = '';
+  if (sub.comms === 'announcements') body = '<table><thead><tr><th>Title</th><th>Sent to</th><th>Sender</th><th>Date</th><th>Status</th><th>Parent read</th><th>Actions</th></tr></thead><tbody>' + (d.announcements.length ? d.announcements.map(a => '<tr><td><strong>' + esc(a.title) + '</strong> ' + (a.file ? '<span title="Has attachment" aria-label="Has attachment">📎</span>' : '') + (a.email ? ' <span class="badge info">Also sent by email</span>' : '') + '</td><td>' + esc(a.scope) + '</td><td>' + esc(a.sender) + '</td><td>' + fmtDate(a.date) + '</td><td><span class="badge ' + ({ Sent: 'ok', Scheduled: 'info', Recalled: 'off' }[a.status]) + '">' + a.status + '</span></td><td>' + esc(a.read) + '</td><td>' + rowMenu(a.title, [['Open in Communication', 'go', 'Communication › Announcement · ' + a.title + (a.status === 'Recalled' ? ' (read only)' : '')]]) + '</td></tr>').join('') : none('announcements')) + '</tbody></table>';
+  if (sub.comms === 'messages') body = '<table><thead><tr><th>Conversation</th><th>Type</th><th>People</th><th>Last message</th><th>Actions</th></tr></thead><tbody>' + (msgs.length ? msgs.map(x => '<tr><td><strong>' + esc(x.name) + '</strong>' + (x.prev ? '<div><span class="badge off">Previous class · read only</span></div>' : '') + '</td><td>' + esc(x.type) + '</td><td class="muted" style="font-size:12px">' + esc(x.people) + '</td><td><strong>' + esc(x.last[0]) + '</strong> · ' + fmtTime(x.last[1]) + '<div class="muted">' + esc(x.last[2]) + '</div>' + (x.only ? '<div class="muted">Sent to ' + esc(x.only) + ' only</div>' : '') + (x.waiting ? '<span class="badge pending">Waiting on a reply · ' + x.waiting + ' days</span>' : '') + '</td><td>' + rowMenu(x.name, [['Open in Communication', 'go', 'Communication › ' + x.name]]) + '</td></tr>').join('') : none('messages')) + '</tbody></table>';
+  if (sub.comms === 'inquiries') body = '<table><thead><tr><th>Inquiry</th><th>Type</th><th>Routed to</th><th>Handled by</th><th>Status</th><th>Waiting</th><th>Actions</th></tr></thead><tbody>' + (inqs.length ? inqs.map(x => '<tr><td>' + esc(x.title) + '</td><td>' + esc(x.type) + '</td><td>' + esc(x.routed) + '</td><td>' + esc(x.assignee) + '</td><td><span class="badge pending">' + x.status + '</span></td><td>' + x.waiting + ' days</td><td>' + rowMenu(x.title, [['Open in Communication', 'go', 'Communication › Inquiry · ' + x.title]]) + '</td></tr>').join('') : none('inquiries')) + '</tbody></table>';
+  if (sub.comms === 'surveys') body = '<table><thead><tr><th>Name</th><th>Type</th><th>Version</th><th>Status</th><th>Answered</th><th>Answer for this child</th><th>Linked announcement</th><th>Actions</th></tr></thead><tbody>' + (d.surveys.length ? d.surveys.map(x => '<tr><td>' + esc(x.name) + (x.file ? ' <span aria-label="Has attachment">📎</span>' : '') + '</td><td>' + x.type + '</td><td>' + x.version + '</td><td><span class="badge ' + ({ Answered: 'ok', Agreed: 'ok', Declined: 'bad', 'Not sent': 'off' }[x.status] || 'pending') + '">' + x.status + '</span></td><td>' + (x.answered ? fmtDate(x.answered) : '—') + '</td><td>' + esc(x.answer) + '</td><td>' + esc(x.linked || '—') + '</td><td>' + rowMenu(x.name, [['Open in Communication', 'go', 'Communication › Surveys & consents · ' + x.name]]) + '</td></tr>').join('') : none('surveys or consents')) + '</tbody></table>';
+  if (sub.comms === 'notifications') {
+    const app = c.guardians.filter(g => g[2]), noApp = c.guardians.filter(g => !g[2]);
+    if (!app.some(g => g[0] === sub.guardian)) sub.guardian = app[0]?.[0] || '';
+    const feed = d.feed[sub.guardian] || { needs: [], items: [] };
+    body = '<div class="panel-body"><h3 style="margin-bottom:8px">What one guardian sees</h3><label class="field" style="max-width:320px">Viewing as guardian<select id="guardian">' + app.map(g => '<option value="' + esc(g[0]) + '"' + (g[0] === sub.guardian ? ' selected' : '') + '>' + esc(g[0]) + ' · ' + esc(g[1]) + '</option>').join('') + '</select></label>' +
+      noApp.map(g => '<p class="muted">' + esc(g[0]) + ' has not activated the Parents App.</p>').join('') +
+      '<div class="grid2" style="margin-top:12px"><section class="panel" style="margin:0"><div class="panel-head"><h2>Needs you</h2></div><div class="panel-body">' + (feed.needs.length ? feed.needs.map(([t, when, where]) => '<div class="todo"><span>' + esc(t) + '<div class="muted">' + esc(when) + '</div></span><button type="button" class="linkish" data-action="go" data-id="' + esc(where) + '">Open ›</button></div>').join('') : '<span class="muted">Nothing to do.</span>') + '<p class="muted">A task leaves this list only when it is done, not when it is read.</p></div></section>' +
+      '<section class="panel" style="margin:0"><div class="panel-head"><h2>Feed</h2><span class="muted">Read only</span></div><div class="panel-body">' + (feed.items.length ? feed.items.map(([k, t]) => '<div class="feed-item"><span class="badge">' + esc(k) + '</span> ' + esc(t) + '</div>').join('') : '<span class="muted">Nothing yet.</span>') + '</div></section></div></div>';
+  }
+  return '<section class="panel"><div class="panel-head"><h2>Communication</h2>' + seg + '</div><div class="scroll">' + body + '</div></section><p class="muted">Read only. Replies, new messages and changes are made in Communication.' + (teacher ? ' Teachers see their class threads, group chats they are in and inquiries assigned to them.' : '') + '</p>';
+}
+function pickupTab(c) {
+  const db = loadPickup();
+  const ok = db.requests.filter(r => r.child === c.id && r.status === 'Approved');
+  const hist = db.history.filter(h => db.requests.some(r => r.id === h.req && r.child === c.id));
+  const canHist = !me().klass;
+  return '<section class="panel"><div class="panel-head"><div><h2>Approved pickup people</h2><div class="muted">Only approved people are shown to teachers and offered at check-out.</div></div></div>' +
+    (ok.length ? '<div class="scroll"><table><thead><tr><th>Photo</th><th>Name</th><th>Relationship</th><th>Phone</th><th>Approved</th></tr></thead><tbody>' + ok.map(r => '<tr><td><span class="avatar">' + initials(r.name) + '</span></td><td>' + esc(r.name) + '</td><td>' + esc(r.relation) + '</td><td>' + esc(r.phone) + '</td><td>' + fmtDate(r.decidedAt.slice(0, 10)) + '</td></tr>').join('') + '</tbody></table></div>' : empty('No approved pickup person.')) + '</section>' +
+    (canHist ? '<section class="panel"><div class="panel-head"><h2>Pickup history</h2><span class="muted">Newest first</span></div><div class="scroll"><table><thead><tr><th>Action</th><th>Person</th><th>By</th><th>When</th><th>Reason</th></tr></thead><tbody>' +
+      (hist.length ? hist.map(h => '<tr><td>' + esc(h.action) + '</td><td>' + esc(db.requests.find(r => r.id === h.req).name) + '</td><td>' + esc(h.by) + '</td><td>' + fmtTime(h.at) + '</td><td>' + esc(h.reason || '—') + '</td></tr>').join('') : '<tr><td colspan="5" class="empty">No changes yet.</td></tr>') + '</tbody></table></div></section>' : '');
+}
+// ---- Page ---------------------------------------------------------------
+function render() {
+  const kids = visibleChildren();
+  if (!kids.some(k => k.id === childId)) childId = kids[0].id;
+  const c = child();
+  const blocked = me().trainer && !trainerCanOpen(c);
+  const tabsAllowed = me().tabs;
+  if (!tabsAllowed.includes(tab)) tab = tabsAllowed[0];
+  const picker = '<label class="picker muted">Open record <select id="child">' + kids.map(k => '<option value="' + k.id + '"' + (k.id === childId ? ' selected' : '') + '>' + esc(k.name) + ' · ' + esc(k.klass) + '</option>').join('') + '</select></label>';
+  if (blocked) { $('#app').innerHTML = '<div class="crumb">Children &amp; Family / Child records</div><div class="head"><h1>Child record</h1>' + picker + '</div><section class="panel"><div class="empty" role="alert">You cannot open this child record. ' + esc(c.name) + ' is not in any of your enrichment classes.</div></section>'; return; }
+  $('#app').innerHTML = '<div class="crumb">Children &amp; Family / Child records / ' + esc(c.name) + '</div>' +
+    '<div class="head"><div class="child-head"><span class="avatar">' + initials(c.name) + '</span><div><h1>' + esc(c.name) + '</h1><div class="child-meta"><span>' + esc(c.centre) + '</span><span>' + esc(c.klass) + '</span><span>' + (c.ic ? (c.country === 'MY' ? 'MyKad ' : 'Birth cert. ') + maskId(c.ic) : 'Not born yet') + '</span><span class="badge ' + (c.status === 'Enrolled' ? 'ok' : 'off') + '">' + esc(c.status) + '</span></div></div></div>' + picker + '</div>' +
+    '<nav class="tabs" aria-label="Child record">' + tabsAllowed.map(k => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (tab === k ? 'active' : '') + '">' + TAB_LABEL[k] + '</button>').join('') + '</nav>' +
+    ({ enrolment: enrolmentTab, enrichment: enrichmentTab, attendance: attendanceTab, finance: financeTab, communication: commsTab, pickup: pickupTab }[tab])(c);
+}
+$('#app').addEventListener('click', e => {
+  const el = e.target.closest('[data-action]'); if (!el) return;
+  const a = el.dataset.action, id = el.dataset.id;
+  if (a === 'tab') { tab = id; open = null; page = 1; render(); return; }
+  if (a === 'enr') { sub.enrichment = id; render(); return; }
+  if (a === 'comms') { sub.comms = id; render(); return; }
+  if (a === 'day') { open = open === id ? null : id; render(); $('[data-action="day"][data-id="' + id + '"].btn')?.focus(); return; }
+  if (a === 'page') { page = Number(id); open = null; render(); return; }
+  if (a === 'go') { go(id); return; }
+});
+$('#app').addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'child') { childId = t.value; open = null; page = 1; sub.guardian = ''; render(); }
+  if (t.id === 'f-size') { size = Number(t.value); page = 1; render(); }
+  if (t.id === 'guardian') { sub.guardian = t.value; render(); }
+});
+$('#role').addEventListener('change', e => { role = e.target.value; open = null; render(); });
+window.addEventListener('storage', e => { if (e.key === PICKUP_KEY && tab === 'pickup') render(); });
+render();
+</script></body></html>

@@ -1,0 +1,199 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Authorised pickup</title>
+<link rel="stylesheet" href="s6.css"><style>
+.sel{width:34px}.photo-cell{width:44px}.bulkbar{display:flex;align-items:center;gap:10px}
+</style></head><body>
+<div class="top"><select id="role">
+<option value="cd">Centre Director · Tampines</option>
+<option value="admin">School Admin · Tampines</option>
+<option value="cdbt">Centre Director · Bukit Timah</option>
+<option value="teacher">Teacher · K1 Sunflowers</option>
+</select></div>
+<main id="app" class="main"></main>
+<script src="s6.js"></script><script src="pickup-data.js"></script><script>
+'use strict';
+let db = loadPickup();
+let role = 'cd', tab = 'requests', filter = { centre: '', status: 'Pending', q: '' }, page = 1, size = 20;
+let selected = new Set(), dialog = null, message = '', klass = '';
+const ROLES = {
+  cd: { label: 'Centre Director · Tampines', centres: ['Small Wonder Tampines'], approve: true, export: true },
+  admin: { label: 'School Admin · Tampines', centres: ['Small Wonder Tampines'], approve: true, export: true },
+  cdbt: { label: 'Centre Director · Bukit Timah', centres: ['Small Wonder Bukit Timah'], approve: true, export: true },
+  teacher: { label: 'Teacher · K1 Sunflowers', centres: ['Small Wonder Tampines'], classes: ['K1 · Sunflowers'], approve: false, export: true }
+};
+const me = () => ROLES[role];
+const persist = () => save(PICKUP_KEY, db);
+const inScope = r => { const c = childOf(r.child); return me().centres.includes(c.centre) && (!me().classes || me().classes.includes(c.klass)); };
+const statusBadge = s => '<span class="badge ' + s.toLowerCase() + '">' + esc(s) + '</span>';
+function log(req, action, reason = '') { db.history.unshift({ req, action, by: me().label, at: new Date().toISOString(), reason }); }
+function rows() {
+  const q = filter.q.trim().toLowerCase();
+  return db.requests.filter(r => inScope(r) && (!filter.centre || childOf(r.child).centre === filter.centre) && (!filter.status || r.status === filter.status) &&
+    (!q || [r.name, childOf(r.child).name, r.phone, r.phone.replace(/\s/g, '')].some(v => v.toLowerCase().includes(q))))
+    .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
+}
+function tabs() {
+  const items = me().approve ? [['requests', 'Pickup requests'], ['classes', 'Approved pickup by class'], ['history', 'History']] : [['classes', 'Approved pickup by class']];
+  if (!items.some(([k]) => k === tab)) tab = items[0][0];
+  return '<nav class="tabs">' + items.map(([k, l]) => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (tab === k ? 'active' : '') + '">' + l + '</button>').join('') + '</nav>';
+}
+function requestsView() {
+  const all = rows(), pages = Math.max(1, Math.ceil(all.length / size));
+  page = Math.min(page, pages);
+  const shown = all.slice((page - 1) * size, page * size);
+  const pendingShown = shown.filter(r => r.status === 'Pending');
+  const allChecked = pendingShown.length && pendingShown.every(r => selected.has(r.id));
+  const pendingCount = db.requests.filter(r => inScope(r) && r.status === 'Pending').length;
+  return '<section class="panel"><div class="panel-head"><div><h2>Pickup requests</h2><div class="muted">' + pendingCount + ' waiting for a decision · oldest first</div></div><div class="bulkbar">' +
+    (selected.size ? '<span class="muted">' + selected.size + ' selected</span>' + btn('Approve selected', 'bulk-approve', '', 'primary') : '') + '</div></div>' +
+    '<div class="filters"><label>Centre<select id="f-centre"><option value="">All centres in scope</option>' + me().centres.map(c => '<option' + (filter.centre === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></label>' +
+    '<label>Status<select id="f-status"><option value="">All statuses</option>' + ['Pending', 'Approved', 'Rejected', 'Removed'].map(s => '<option' + (filter.status === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></label>' +
+    '<label>Search<input id="f-q" value="' + esc(filter.q) + '" placeholder="Pickup person, child or phone"></label>' + btn('Clear filters', 'clear') + '</div>' +
+    '<div class="scroll"><table><thead><tr><th class="sel"><input type="checkbox" id="check-all" aria-label="Select all pending requests on this page"' + (allChecked ? ' checked' : '') + (pendingShown.length ? '' : ' disabled') + '></th><th>Child</th><th class="photo-cell">Photo</th><th>Pickup person</th><th>Relationship</th><th>Phone</th><th>Submitted</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
+    (shown.length ? shown.map(r => {
+      const c = childOf(r.child), pend = r.status === 'Pending';
+      return '<tr><td class="sel">' + (pend ? '<input type="checkbox" data-select="' + r.id + '" aria-label="Select ' + esc(r.name) + ' for ' + esc(c.name) + '"' + (selected.has(r.id) ? ' checked' : '') + '>' : '') + '</td><td><strong>' + esc(c.name) + '</strong><div class="muted">' + esc(c.klass) + '</div></td><td><span class="avatar">' + initials(r.name) + '</span></td><td>' + esc(r.name) + '</td><td>' + esc(r.relation) + '</td><td>' + esc(r.phone) + '</td><td>' + fmtTime(r.submittedAt) + '</td><td>' + statusBadge(r.status) + '</td><td>' +
+        rowMenu(r.name + ' for ' + c.name, [['View', 'view', r.id], pend && me().approve && ['Approve', 'approve', r.id], pend && me().approve && ['Reject', 'reject', r.id, true]]) + '</td></tr>';
+    }).join('') : '<tr><td colspan="9" class="empty">No pickup requests match the filters.</td></tr>') + '</tbody></table></div>' +
+    '<div class="pager"><span>' + (all.length ? ((page - 1) * size + 1) + '-' + Math.min(page * size, all.length) + ' of ' + all.length : '0 of 0') + '</span><label>Rows <select id="f-size">' + [20, 50, 100].map(n => '<option' + (n === size ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
+    btn('‹ Prev', 'page', page - 1, 'small', page <= 1 ? ' disabled' : '') + btn('Next ›', 'page', page + 1, 'small', page >= pages ? ' disabled' : '') + '</div></section>' +
+    '<p class="muted">Only approved people appear on the teacher list and at check-out. Pending, rejected and removed people never show to teachers.</p>';
+}
+function classesView() {
+  const classes = [...new Set(PICKUP_CHILDREN.filter(c => me().centres.includes(c.centre) && (!me().classes || me().classes.includes(c.klass))).map(c => c.klass))].sort();
+  if (!classes.includes(klass)) klass = classes[0];
+  const kids = PICKUP_CHILDREN.filter(c => c.klass === klass && me().centres.includes(c.centre));
+  return '<section class="panel"><div class="panel-head"><div><h2>Approved pickup by class</h2><div class="muted">Only approved people. Use this list when releasing children.</div></div>' +
+    (me().export ? btn('Export class list', 'export') : '') + '</div><div class="filters"><label>Class<select id="f-class">' + classes.map(k => '<option' + (k === klass ? ' selected' : '') + '>' + esc(k) + '</option>').join('') + '</select></label></div>' +
+    '<div class="scroll"><table><thead><tr><th>Child</th><th class="photo-cell">Photo</th><th>Approved pickup person</th><th>Relationship</th><th>Phone</th><th>ID</th></tr></thead><tbody>' +
+    kids.map(c => {
+      const ok = db.requests.filter(r => r.child === c.id && r.status === 'Approved');
+      if (!ok.length) return '<tr><td><strong>' + esc(c.name) + '</strong></td><td colspan="5" class="muted">No approved pickup person.</td></tr>';
+      return ok.map((r, i) => '<tr><td>' + (i ? '' : '<strong>' + esc(c.name) + '</strong>') + '</td><td><span class="avatar">' + initials(r.name) + '</span></td><td>' + esc(r.name) + '</td><td>' + esc(r.relation) + '</td><td>' + esc(r.phone) + '</td><td>' + esc(r.idType) + ' ' + maskId(r.idNo) + '</td></tr>').join('');
+    }).join('') + '</tbody></table></div></section>';
+}
+function historyView() {
+  const list = db.history.filter(h => { const r = db.requests.find(x => x.id === h.req); return r ? inScope(r) : h.scope && me().centres.includes(h.scope); });
+  return '<section class="panel"><div class="panel-head"><h2>History</h2><span class="muted">Newest first</span></div><div class="scroll"><table><thead><tr><th>Action</th><th>Pickup person</th><th>Child</th><th>By</th><th>When</th><th>Reason / details</th></tr></thead><tbody>' +
+    (list.length ? list.map(h => { const r = db.requests.find(x => x.id === h.req); return '<tr><td>' + esc(h.action) + '</td><td>' + esc(r?.name || '—') + '</td><td>' + esc(r ? childOf(r.child).name : '—') + '</td><td>' + esc(h.by) + '</td><td>' + fmtTime(h.at) + '</td><td>' + esc(h.reason || '—') + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="empty">No changes yet.</td></tr>') + '</tbody></table></div></section>';
+}
+function detailDialog(r) {
+  const c = childOf(r.child), pend = r.status === 'Pending' && me().approve;
+  const hist = db.history.filter(h => h.req === r.id);
+  return '<div class="overlay"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title"><div class="dialog-head"><div><h2 id="dlg-title">Pickup request</h2><div class="muted">' + esc(c.name) + ' · ' + esc(c.klass) + ' · ' + esc(c.centre) + '</div></div>' + btn('×', 'close', '', 'dialog-close', ' aria-label="Close"') + '</div><div class="dialog-body">' +
+    (dialog.error ? '<p class="state warn" role="alert">' + esc(dialog.error) + '</p>' : '') +
+    '<div class="row" style="align-items:flex-start;gap:18px;margin-bottom:14px"><span class="avatar big" aria-label="Photo of ' + esc(r.name) + '">' + initials(r.name) + '</span><dl class="kv" style="flex:1">' +
+    [['Pickup person', esc(r.name)], ['Relationship', esc(r.relation)], [esc(r.idType), maskId(r.idNo)], ['Phone', esc(r.phone)], ['Status', statusBadge(r.status)], ['Submitted by', 'Parent · ' + esc(c.parent)], ['Submitted', fmtTime(r.submittedAt)],
+      r.decidedBy && ['Decided by', esc(r.decidedBy)], r.decidedAt && ['Decided', fmtTime(r.decidedAt)], r.reason && ['Reason', esc(r.reason)], r.removedAt && ['Removed by parent', fmtTime(r.removedAt)]]
+      .filter(Boolean).map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('') + '</dl></div>' +
+    '<h3 style="margin:6px 0 8px">History</h3><table style="min-width:0"><tbody>' + hist.map(h => '<tr><td>' + esc(h.action) + '</td><td>' + esc(h.by) + '</td><td>' + fmtTime(h.at) + '</td><td>' + esc(h.reason || '') + '</td></tr>').join('') + '</tbody></table>' +
+    '</div><div class="dialog-foot">' + (r.status === 'Pending' || r.status === 'Approved' ? btn('Demo: parent removes this person', 'demo-remove', r.id, 'quiet spacer') : '') + btn('Close', 'close') +
+    (pend ? btn('Reject', 'reject', r.id, 'danger-solid') + btn('Approve', 'approve', r.id, 'primary') : '') + '</div></section></div>';
+}
+function rejectDialog(r) {
+  return '<div class="overlay"><section class="dialog narrow" role="dialog" aria-modal="true" aria-labelledby="dlg-title"><div class="dialog-head"><div><h2 id="dlg-title">Reject pickup request</h2><div class="muted">' + esc(r.name) + ' for ' + esc(childOf(r.child).name) + '</div></div>' + btn('×', 'close', '', 'dialog-close', ' aria-label="Close"') + '</div><div class="dialog-body fields">' +
+    (dialog.error && !dialog.fieldError ? '<p class="state warn" role="alert">' + esc(dialog.error) + '</p>' : '') +
+    '<label class="field">Reason*<textarea id="reject-reason" class="' + (dialog.fieldError ? 'invalid' : '') + '" placeholder="e.g. Photo does not show the face clearly.">' + esc(dialog.reason || '') + '</textarea><span class="error">' + esc(dialog.fieldError || '') + '</span></label>' +
+    '<p class="muted">The parent sees this reason in the Parents App and can send a new request.</p></div><div class="dialog-foot">' + btn('Cancel', 'close') + btn('Reject', 'confirm-reject', r.id, 'primary') + '</div></section></div>';
+}
+function confirmDialog() {
+  const ids = dialog.ids, list = ids.map(id => db.requests.find(r => r.id === id));
+  return '<div class="overlay"><section class="dialog narrow" role="alertdialog" aria-modal="true" aria-labelledby="dlg-title"><div class="dialog-head"><h2 id="dlg-title">' + (ids.length > 1 ? 'Approve ' + ids.length + ' pickup requests?' : 'Approve pickup request?') + '</h2>' + btn('×', 'close', '', 'dialog-close', ' aria-label="Close"') + '</div><div class="dialog-body">' +
+    '<ul style="margin:0 0 10px;padding-left:18px">' + list.map(r => '<li>' + esc(r.name) + ' (' + esc(r.relation) + ') for ' + esc(childOf(r.child).name) + '</li>').join('') + '</ul>' +
+    '<p class="muted">Approved people can pick up straight away and appear on the teacher list and at check-out. Each parent is notified by push and in-app.</p></div><div class="dialog-foot">' + btn('Cancel', 'close') + btn('Approve', 'confirm-approve', '', 'primary') + '</div></section></div>';
+}
+function overlay() {
+  if (!dialog) return '';
+  const r = db.requests.find(x => x.id === dialog.id);
+  if (dialog.kind === 'view') return detailDialog(r);
+  if (dialog.kind === 'reject') return rejectDialog(r);
+  if (dialog.kind === 'approve') return confirmDialog();
+  return '';
+}
+function render() {
+  const page = '<div class="crumb">Children &amp; Family / Authorised pickup</div><div class="head"><div><h1>Authorised pickup</h1><div class="muted">' + esc(me().label) + ' · ' + esc(me().centres.join(', ')) + '</div></div></div>' +
+    tabs() + '<p class="state" role="status">' + esc(message) + '</p>' + (tab === 'requests' ? requestsView() : tab === 'classes' ? classesView() : historyView());
+  $('#app').innerHTML = dialog ? '<div inert>' + page + '</div>' + overlay() : page;
+}
+// Re-read storage before every decision so a request changed elsewhere is not overwritten (VAL-002).
+function fresh(id) { db = loadPickup(); return db.requests.find(r => r.id === id); }
+function decide(ids, status, reason = '') {
+  const done = [], stale = [];
+  db = loadPickup();
+  for (const id of ids) {
+    const r = db.requests.find(x => x.id === id);
+    if (!r || r.status !== 'Pending' || !inScope(r)) { stale.push(r); continue; }
+    Object.assign(r, { status, decidedBy: me().label, decidedAt: new Date().toISOString(), reason });
+    log(r.id, status === 'Approved' ? 'Approved' : 'Rejected', reason);
+    done.push(r);
+  }
+  persist();
+  ids.forEach(id => selected.delete(id));
+  return { done, stale };
+}
+function openView(id, error = '') { dialog = { kind: 'view', id, error }; render(); $('.dialog-close')?.focus(); }
+$('#app').addEventListener('click', e => {
+  const el = e.target.closest('[data-action]'); if (!el) return;
+  const a = el.dataset.action, id = el.dataset.id;
+  if (a === 'tab') { tab = id; message = ''; render(); return; }
+  if (a === 'clear') { filter = { centre: '', status: '', q: '' }; page = 1; render(); return; }
+  if (a === 'page') { page = Number(id); render(); return; }
+  if (a === 'view') { openView(id); return; }
+  if (a === 'close') { const back = dialog?.returnTo; dialog = null; render(); if (back) openView(back); return; }
+  if (a === 'approve' && me().approve) {
+    const r = fresh(id);
+    if (r?.status !== 'Pending') { openView(id, 'This request is no longer pending. Showing its current status.'); return; }
+    dialog = { kind: 'approve', ids: [id], returnTo: dialog?.kind === 'view' ? id : null }; render(); return;
+  }
+  if (a === 'bulk-approve' && me().approve && selected.size) { dialog = { kind: 'approve', ids: [...selected] }; render(); return; }
+  if (a === 'confirm-approve') {
+    const { done, stale } = decide(dialog.ids, 'Approved');
+    dialog = null;
+    message = (done.length ? done.length + ' approved. ' + (done.length > 1 ? 'Each parent was' : 'The parent was') + ' notified by push and in-app.' : '') + (stale.length ? ' ' + stale.length + ' not saved: no longer pending.' : '');
+    render(); return;
+  }
+  if (a === 'reject' && me().approve) {
+    const r = fresh(id);
+    if (r?.status !== 'Pending') { openView(id, 'This request is no longer pending. Showing its current status.'); return; }
+    dialog = { kind: 'reject', id, reason: '', returnTo: dialog?.kind === 'view' ? id : null }; render(); $('#reject-reason').focus(); return;
+  }
+  if (a === 'confirm-reject') {
+    const reason = ($('#reject-reason').value || '').trim();
+    if (!reason) { dialog.reason = ''; dialog.fieldError = 'Enter a reason for rejecting.'; render(); $('#reject-reason').focus(); return; }
+    const { done } = decide([id], 'Rejected', reason);
+    if (!done.length) { dialog = null; openView(id, 'This request is no longer pending. Nothing was saved.'); return; }
+    dialog = null; message = 'Request rejected. The parent was notified with the reason.'; render(); return;
+  }
+  if (a === 'demo-remove') {
+    const r = fresh(id);
+    if (r && (r.status === 'Pending' || r.status === 'Approved')) {
+      r.status = 'Removed'; r.removedAt = new Date().toISOString();
+      db.history.unshift({ req: r.id, action: 'Removed', by: 'Parent · ' + childOf(r.child).parent, at: r.removedAt, reason: '' });
+      persist(); selected.delete(id);
+      message = r.name + ' was removed by the parent. Centre Director and School Admin were notified.';
+    }
+    dialog = null; render(); return;
+  }
+  if (a === 'export' && me().export) {
+    const kids = PICKUP_CHILDREN.filter(c => c.klass === klass && me().centres.includes(c.centre));
+    const data = [['Class', 'Child', 'Pickup person', 'Relationship', 'Phone', 'ID type', 'ID (masked)']];
+    kids.forEach(c => db.requests.filter(r => r.child === c.id && r.status === 'Approved').forEach(r => data.push([klass, c.name, r.name, r.relation, r.phone, r.idType, maskId(r.idNo)])));
+    download('approved-pickup-' + klass.replace(/[^\w]+/g, '-').toLowerCase() + '.csv', csv(data));
+    db.history.unshift({ req: '', scope: me().centres[0], action: 'Exported class list', by: me().label, at: new Date().toISOString(), reason: klass + ' · ' + (data.length - 1) + ' rows' });
+    persist(); message = 'Exported ' + (data.length - 1) + ' approved pickup people for ' + klass + '. ID numbers are masked.'; render(); return;
+  }
+});
+$('#app').addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'f-centre') { filter.centre = t.value; page = 1; render(); }
+  if (t.id === 'f-status') { filter.status = t.value; page = 1; render(); }
+  if (t.id === 'f-size') { size = Number(t.value); page = 1; render(); }
+  if (t.id === 'f-class') { klass = t.value; render(); }
+  if (t.dataset.select) { t.checked ? selected.add(t.dataset.select) : selected.delete(t.dataset.select); render(); }
+  if (t.id === 'check-all') { const ids = $$('[data-select]').map(x => x.dataset.select); ids.forEach(i => t.checked ? selected.add(i) : selected.delete(i)); render(); }
+});
+$('#app').addEventListener('input', e => { if (e.target.id === 'f-q') keepFocus('f-q', () => { filter.q = e.target.value; page = 1; render(); }); if (e.target.id === 'reject-reason') dialog.reason = e.target.value; });
+$('#role').addEventListener('change', e => { role = e.target.value; tab = me().approve ? 'requests' : 'classes'; selected.clear(); dialog = null; message = ''; filter.centre = ''; page = 1; render(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && dialog) { e.preventDefault(); const back = dialog.returnTo; dialog = null; render(); if (back) openView(back); } });
+window.addEventListener('storage', e => { if (e.key === PICKUP_KEY && !dialog) { db = loadPickup(); render(); } });
+render();
+</script></body></html>

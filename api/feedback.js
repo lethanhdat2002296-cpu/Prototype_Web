@@ -3,7 +3,7 @@ const crypto = require('node:crypto');
 const OWNER = 'lethanhdat2002296-cpu';
 const REPO = 'Prototype_Web';
 const PATH = 'review-feedback.json';
-const GH = `https://api.github.com/repos/${OWNER}/${REPO}/contents/${PATH}`;
+const MOBILE_REPO = 'Prototype_Mobi';
 const MODULES = new Set(['checklists', 'scales', 'calendar', 'portfolio']);
 const MOBILE_MODULES = new Set(['145', '146', '148', '149', '150', '151'].map(id => 'mobi-' + id));
 const empty = () => ({ comments: [], overrides: {}, order: {} });
@@ -14,12 +14,12 @@ function sameSecret(actual, supplied) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-async function github(method, body) {
-  const response = await fetch(GH, {
+async function github(repo, method, body) {
+  const response = await fetch(`https://api.github.com/repos/${OWNER}/${repo}/contents/${PATH}`, {
     method,
     headers: {
       Accept: 'application/vnd.github+json',
-      Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
+      Authorization: `Bearer ${(repo === MOBILE_REPO && process.env.MOBILE_GITHUB_TOKEN) || process.env.GITHUB_TOKEN}`,
       'X-GitHub-Api-Version': '2022-11-28',
       'Content-Type': 'application/json'
     },
@@ -29,18 +29,18 @@ async function github(method, body) {
   return response.json();
 }
 
-async function read() {
-  const file = await github('GET');
+async function read(repo) {
+  const file = await github(repo, 'GET');
   const data = JSON.parse(Buffer.from(file.content.replace(/\s/g, ''), 'base64').toString('utf8'));
   return { data: { ...empty(), ...data }, sha: file.sha };
 }
 
-async function commit(change, message) {
+async function commit(repo, change, message) {
   for (let attempt = 0; attempt < 3; attempt++) {
-    const { data, sha } = await read();
+    const { data, sha } = await read(repo);
     const result = change(data);
     try {
-      await github('PUT', {
+      await github(repo, 'PUT', {
         message,
         branch: 'main',
         content: Buffer.from(JSON.stringify(data, null, 2) + '\n').toString('base64'),
@@ -56,13 +56,11 @@ async function commit(change, message) {
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const approvalKey = process.env.REVIEW_ADMIN_KEY;
-  if (!process.env.GITHUB_TOKEN) {
-    return res.status(503).json({ error: 'Feedback is not configured on this deployment.' });
-  }
+  const mobileFeed = req.query?.site === 'mobi';
   try {
     if (req.method === 'GET') {
-      const { data } = await read();
-      return res.status(200).json({ ...data, approvalEnabled: Boolean(approvalKey) });
+      const { data } = await read(mobileFeed ? MOBILE_REPO : REPO);
+      return res.status(200).json({ ...data, approvalEnabled: !mobileFeed && Boolean(approvalKey) });
     }
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
     const input = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
@@ -73,7 +71,7 @@ module.exports = async (req, res) => {
     const validStory = mobile
       ? story.match(/^\d+\.\d+ BBA-(\d{3}): US-\d{3}\b/)?.[1] === moduleName.slice(5)
       : /^\d+\.\d+ .*US-\d{3}/.test(story);
-    if ((!MODULES.has(moduleName) && !mobile) || (!overview && !validStory) || story.length > 240) {
+    if ((!MODULES.has(moduleName) && !mobile) || (mobileFeed && !mobile) || (!overview && !validStory) || story.length > 240) {
       return res.status(400).json({ error: 'Invalid requirement.' });
     }
     const storyKey = `${moduleName}:${story}`;
@@ -94,7 +92,7 @@ module.exports = async (req, res) => {
       }
       const entry = { id: crypto.randomUUID(), module: moduleName, story, author, text, proposal, action, status: 'pending', at: new Date().toISOString() };
       if (anchor) entry.anchor = {start:anchor.start,quote:anchor.quote};
-      const output = await commit(data => { data.comments.push(entry); return entry; }, `Review feedback: ${moduleName} ${overview ? story : story.match(/US-\d{3}/)[0]}`);
+      const output = await commit(mobile ? MOBILE_REPO : REPO, data => { data.comments.push(entry); return entry; }, `Review feedback: ${moduleName} ${overview ? story : story.match(/US-\d{3}/)[0]}`);
       return res.status(201).json(output.result);
     }
     if (input.operation === 'approve') {
@@ -102,7 +100,7 @@ module.exports = async (req, res) => {
       if (!sameSecret(approvalKey, input.key)) return res.status(403).json({ error: 'Invalid approval key.' });
       const id = String(input.id || '');
       let notFound = false;
-      const output = await commit(data => {
+      const output = await commit(REPO, data => {
         const entry = data.comments.find(x => x.id === id && x.module === moduleName && x.story === story && x.status === 'pending');
         if (!entry) { notFound = true; return null; }
         if (entry.action === 'replace') data.overrides[storyKey] = entry.proposal;

@@ -25,6 +25,21 @@
         "start": 3104,
         "quote": "BR-010"
       }
+    },
+    {
+      "id": "432944e3-7663-4d85-99f1-5df19c3e69f9",
+      "module": "finance",
+      "story": "6.3 BBA-187: US-003 - Đổi cơ sở tính bằng Apply New Logic",
+      "author": "Đạt",
+      "text": "Chỗ này mày xem lại giúp tao thử ? Cái Apply New Logic này setup ở đâu ? và nếu setup thì sẽ phải setup như nào , cần các thông tin gì v..v..",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-14T02:22:34.035Z",
+      "anchor": {
+        "start": 4770,
+        "quote": "Đổi cơ sở tính bằng Apply New Logic"
+      }
     }
   ],
   "overrides": {},

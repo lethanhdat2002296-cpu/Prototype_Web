@@ -1,7 +1,7 @@
 // Shared demo data for Visit calendar (FRS-S6-06) and the Holiday catalog (FRS Danh mục Holiday).
 // Both screens read and write the same store, so a Holiday or a cancelled slot shows on both at once.
 'use strict';
-const CAL_KEY = 's6-calendar-v5';
+const CAL_KEY = 's6-calendar-v6';
 const CENTRE_INFO = {
   'Small Wonder Tampines': { country: 'Singapore', brand: 'Small Wonder' },
   'Small Wonder Bukit Timah': { country: 'Singapore', brand: 'Small Wonder' },
@@ -95,14 +95,13 @@ function cancelSlots(db, slots, cause, by) {
     db.slotHistory.unshift({ slot: s.id, action: 'Canceled', note: 'Canceled by ' + cause.kind + ' ' + cause.name, by, at });
   }
 }
-// Restore eligibility (FRS-S6-06 BR-018 / Holiday BR-013). ignore = the event or Holiday being changed.
+// Restore eligibility for slots a Holiday canceled (Holiday BR-013). Events never restore slots (FRS-S6-06 BR-020).
 function restoreBlock(db, s, ignore) {
   if (slotPassed(s)) return 'Giờ của Slot đã qua';
   const sched = SCHEDULES.find(x => x.id === s.scheduleId);
   if (!sched || !sched.active) return 'Visit Slot Schedule không còn Active';
   const otherHoliday = db.holidays.some(h => !(ignore.kind === 'holiday' && h.id === ignore.id) && s.date >= h.from && s.date <= (h.to || h.from) && holidayApplies(h, s.centre));
-  const otherEvent = db.events.some(e => e.status === 'Active' && !(ignore.kind === 'event' && e.id === ignore.id) && e.kind === 'Centre closure' && e.centre === s.centre && s.date >= e.date && s.date <= (e.endDate || e.date));
-  if (otherHoliday || otherEvent) return 'Ngày bị Holiday hoặc sự kiện khác loại trừ';
+  if (otherHoliday) return 'Ngày bị Holiday hoặc sự kiện khác loại trừ';
   if (slotsOn(db, s.date).some(x => x.id !== s.id && x.centre === s.centre && x.start === s.start && x.status === 'Available')) return 'Trùng giờ với Slot khác';
   return '';
 }
@@ -151,6 +150,7 @@ function calendarSeed() {
     H('h14', 'Agape staff retreat', 'Brand', 'Singapore', 'Agape', [], '2027-01-29', '', true, '', hq, '2026-12-01T11:05:00'),
     H('h15', 'Power maintenance', 'Centre', 'Singapore', 'Small Wonder', ['Small Wonder Tampines'], '2026-12-22', '2026-12-23', true, 'Building power shutdown.', 'Centre Director · Small Wonder Tampines', '2026-12-08T14:00:00'),
     H('h16', 'Water supply works', 'Centre', 'Singapore', 'Small Wonder', ['Small Wonder Bukit Timah'], '2026-12-29', '', true, 'PUB works on the block.', hq, '2026-12-10T16:30:00'),
+    H('h18', 'Year-end closure', 'Centre', 'Singapore', 'Small Wonder', ['Small Wonder Bukit Timah'], '2026-12-31', '2027-01-01', true, '', hq, '2026-12-05T10:00:00'),
     H('h17', 'Centre anniversary', 'Centre', 'Singapore', 'Learning Vision', ['Learning Vision Woodlands'], '2027-02-15', '', true, '', hq, '2026-12-02T10:00:00')
   ];
   const holidayHistory = [
@@ -162,36 +162,35 @@ function calendarSeed() {
     { holiday: 'h16', name: 'Water supply works', action: 'Created', field: '', before: '', after: 'Centre · Small Wonder Bukit Timah · 14/12/2026', by: hq, at: '2026-11-28T09:00:00' },
     { holiday: 'h15', name: 'Power maintenance', action: 'Created', field: '', before: '', after: 'Centre · Small Wonder Tampines · 22/12/2026–23/12/2026 · 2 slots canceled', by: 'Centre Director · Small Wonder Tampines', at: '2026-12-08T14:00:00' }
   ];
-  const ev = (id, kind, title, date, endDate, start, end, centre, classes, audience, by, extra = {}) => ({ id, kind, title, date, endDate: endDate || date, start, end, allDay: !start, brand: CENTRE_INFO[centre].brand, centre, classes, audience: kind === 'Internal training' ? 'Staff only' : audience, desc: extra.desc || '', food: !!extra.food, status: 'Active', by, ...(extra.more || {}) });
+  const ev = (id, kind, title, date, endDate, start, end, centre, _classes, audience, by, extra = {}) => ({ id, kind, title, date, endDate: endDate || date, start, end, allDay: !start, brand: CENTRE_INFO[centre].brand, centre, audience: kind === 'Staff training' ? 'Staff only' : audience, desc: extra.desc || '', status: 'Active', by, ...(extra.more || {}) });
   const cdT = 'Centre Director · Tampines', cdB = 'Centre Director · Bukit Timah', cdA = 'Centre Director · Agape Little Uni';
   const events = [
-    // AC-032 example: event A 15/12–17/12 canceled the 14:00 slot on each day.
-    ev('eA', 'Centre closure', 'Kitchen renovation', '2026-12-15', '2026-12-17', '', '', 'Small Wonder Tampines', [], 'Staff and parents', cdT, { desc: 'Event A in AC-032. The 14:00 visit slots on 15, 16 and 17 Dec were canceled.' }),
-    // AC-034 example: event B canceled 2 slots; the 10:00 slot that day was canceled by hand (BBA-65).
-    ev('eB', 'Internal training', 'Staff wellness afternoon', '2026-12-21', '', '13:00', '17:00', 'Small Wonder Tampines', [], 'Staff only', cdT, { desc: 'Event B in AC-034.' }),
-    ev('e1', 'Event', 'K1 birthday celebration – December', day(4), '', '15:00', '16:00', 'Small Wonder Tampines', ['K1 · Sunflowers'], 'Staff and parents', 'Teacher · K1 Sunflowers', { food: true, desc: 'Cake and snacks in class.' }),
+    // AC-036 / AC-037 example: event A 28/12–30/12 canceled the free visit slots on those days ("Không").
+    ev('eA', 'Other', 'Kitchen renovation', '2026-12-28', '2026-12-30', '', '', 'Small Wonder Tampines', [], 'Staff and parents', cdT, { desc: 'Event A in AC-036 / AC-037. Its free visit slots on 28–30 Dec were canceled and stay Canceled.' }),
+    // Event B canceled 2 slots; the 10:00 slot that day was canceled by hand (BBA-65). All stay Canceled.
+    ev('eB', 'Staff training', 'Staff wellness afternoon', '2026-12-21', '', '13:00', '17:00', 'Small Wonder Tampines', [], 'Staff only', cdT, { desc: 'Its 2 canceled visit slots stay Canceled, even if the event is cancelled (BR-020).' }),
+    ev('e1', 'Event', 'K1 birthday celebration – December', day(4), '', '15:00', '16:00', 'Small Wonder Tampines', ['K1 · Sunflowers'], 'Staff and parents', 'Teacher · Tampines', { desc: 'Cake and snacks in class.' }),
     ev('e2', 'Learning journey', 'Botanic Gardens learning journey', day(9), '', '09:00', '12:00', 'Small Wonder Tampines', ['K1 · Sunflowers'], 'Staff and parents', cdT, { desc: 'Bring a hat and water bottle.' }),
-    ev('e3', 'Internal training', 'Staff training – first aid refresher', day(1), '', '17:30', '19:00', 'Small Wonder Tampines', [], 'Staff only', cdT),
-    ev('e4', 'Centre closure', 'Centre closed – staff development day', day(24), '', '', '', 'Small Wonder Tampines', [], 'Staff and parents', cdT),
+    ev('e3', 'Staff training', 'Staff training – first aid refresher', day(1), '', '17:30', '19:00', 'Small Wonder Tampines', [], 'Staff only', cdT),
+    ev('e4', 'Staff training', 'Staff development day', day(24), '', '', '', 'Small Wonder Tampines', [], 'Staff only', cdT),
     ev('e5', 'PTC', 'Parent-teacher conferences', day(2), '', '14:00', '18:00', 'Small Wonder Tampines', ['N2 · Sunbeams'], 'Staff and parents', cdT),
-    ev('e6', 'Event', 'Christmas craft morning', day(3), '', '09:30', '10:30', 'Small Wonder Bukit Timah', ['K2 · Explorers'], 'Staff and parents', cdB, { food: true }),
+    ev('e6', 'Event', 'Christmas craft morning', day(3), '', '09:30', '10:30', 'Small Wonder Bukit Timah', ['K2 · Explorers'], 'Staff and parents', cdB),
     ev('e11', 'Event', 'Year-end concert', day(10), '', '10:00', '12:00', 'Small Wonder Tampines', [], 'Staff and parents', cdT, { desc: 'All classes perform in the hall.' }),
-    ev('e12', 'Centre closure', 'Year-end closure', day(17), day(18), '', '', 'Small Wonder Bukit Timah', [], 'Staff and parents', cdB),
     ev('e13', 'PTC', 'K2 progress meetings', day(15), '', '13:00', '17:00', 'Small Wonder Bukit Timah', ['K2 · Explorers'], 'Staff and parents', cdB),
     ev('e14', 'Learning journey', 'Science Centre visit', day(22), '', '09:00', '12:30', 'Agape Little Uni', ['K1 · Doves'], 'Staff and parents', cdA),
-    ev('e15', 'Internal training', 'Curriculum planning', day(8), '', '16:00', '18:00', 'Agape Little Uni', [], 'Staff only', cdA),
-    ev('e16', 'Event', 'N1 snack-making morning', day(-4), '', '10:00', '11:00', 'Small Wonder Tampines', ['N1 · Bumblebees'], 'Staff and parents', 'Teacher · N1 Bumblebees', { food: true }),
+    ev('e15', 'Staff training', 'Curriculum planning', day(8), '', '16:00', '18:00', 'Agape Little Uni', [], 'Staff only', cdA),
+    ev('e16', 'Event', 'N1 snack-making morning', day(-4), '', '10:00', '11:00', 'Small Wonder Tampines', ['N1 · Bumblebees'], 'Staff and parents', 'Teacher · Tampines'),
     ev('e17', 'Event', 'Sports day', day(16), '', '08:30', '11:30', 'Small Wonder Tampines', [], 'Staff and parents', cdT, { more: { status: 'Cancelled', cancelReason: 'Field booking withdrawn by the town council.', cancelledBy: cdT, cancelledAt: stamp(iso(addDays(TODAY, -2))) } }),
     ev('e18', 'Learning journey', 'Library visit', day(-12), '', '09:30', '11:00', 'Small Wonder Bukit Timah', ['N2 · Rainbows'], 'Staff and parents', cdB),
-    ev('e19', 'Event', 'Chinese New Year celebration', day(52), '', '09:30', '11:30', 'Agape Little Uni', [], 'Staff and parents', cdA, { food: true }),
-    ev('e20', 'Internal training', 'Staff training – child safeguarding', day(23), '', '17:30', '19:00', 'Small Wonder Bukit Timah', [], 'Staff only', cdB),
+    ev('e19', 'Event', 'Chinese New Year celebration', day(52), '', '09:30', '11:30', 'Agape Little Uni', [], 'Staff and parents', cdA),
+    ev('e20', 'Staff training', 'Staff training – child safeguarding', day(23), '', '17:30', '19:00', 'Small Wonder Bukit Timah', [], 'Staff only', cdB),
     ev('e21', 'Other', 'Photographer visit', day(11), '', '09:00', '12:00', 'Learning Vision Woodlands', [], 'Staff and parents', 'Centre Director · Learning Vision Woodlands')
   ];
   const db = { holidays, holidayHistory, importLog: [], events, slots: {}, kept: {}, slotHistory: [], visits: [], trials: [], opendays: [], history: [], next: 200 };
   const slotAt = (centre, date, start) => baseSlots(date).find(s => s.centre === centre && s.start === start) || SCHEDULES.filter(x => x.centre === centre).flatMap(x => x.times.filter(t => t[0] === start).map(t => ({ id: 'slot|' + centre + '|' + date + '|' + start, scheduleId: x.id, centre, date, start, end: t[1], type: t[2], host: x.host })))[0];
   const cancel = (centre, date, start, cause, by, at) => { const s = slotAt(centre, date, start); db.slots[s.id] = { ...slotSnapshot(s), status: 'Canceled', cause, by, at }; };
   const A = { kind: 'event', id: 'eA', name: 'Kitchen renovation' }, B = { kind: 'event', id: 'eB', name: 'Staff wellness afternoon' };
-  ['2026-12-15', '2026-12-16', '2026-12-17'].forEach(d => cancel('Small Wonder Tampines', d, '14:00', A, cdT, '2026-12-08T10:00:00'));
+  ['2026-12-28', '2026-12-29', '2026-12-30'].forEach(d => slotsOn(db, d).filter(s => s.centre === 'Small Wonder Tampines' && s.status === 'Available').forEach(s => cancel(s.centre, d, s.start, A, cdT, '2026-12-11T10:00:00')));
   cancel('Small Wonder Tampines', '2026-12-21', '11:00', B, cdT, '2026-12-09T09:00:00');
   cancel('Small Wonder Tampines', '2026-12-21', '14:00', B, cdT, '2026-12-09T09:00:00');
   cancel('Small Wonder Tampines', '2026-12-21', '10:00', { kind: 'manual', id: 'BBA-65', name: 'manual cancel (BBA-65)' }, 'Rachel Goh', '2026-12-07T08:30:00');
@@ -231,9 +230,9 @@ function calendarSeed() {
   db.history = [
     { action: 'Cancelled event', item: 'Event · Sports day', centre: 'Small Wonder Tampines', by: cdT, at: ago(-2), details: 'Field booking withdrawn by the town council.' },
     { action: 'Edited event', item: 'Parent-teacher conferences', centre: 'Small Wonder Tampines', by: cdT, at: ago(-3), details: 'Time 13:00–17:00 → 14:00–18:00' },
-    { action: 'Canceled visit slots', item: 'Internal training · Staff wellness afternoon', centre: 'Small Wonder Tampines', by: cdT, at: '2026-12-09T09:00:00', details: '2 slots on 21/12/2026 (11:00, 14:00). Slot creator and event creator notified.' },
-    { action: 'Canceled visit slots', item: 'Centre closure · Kitchen renovation', centre: 'Small Wonder Tampines', by: cdT, at: '2026-12-08T10:00:00', details: '3 slots: 15/12, 16/12, 17/12 at 14:00. Slot creator and event creator notified.' },
-    { action: 'Added event', item: 'Event · K1 birthday celebration – December', centre: 'Small Wonder Tampines', by: 'Teacher · K1 Sunflowers', at: ago(-6), details: 'Staff and parents' }
+    { action: 'Canceled visit slots', item: 'Staff training · Staff wellness afternoon', centre: 'Small Wonder Tampines', by: cdT, at: '2026-12-09T09:00:00', details: '2 slots on 21/12/2026 (11:00, 14:00). Slot creator and event creator notified.' },
+    { action: 'Canceled visit slots', item: 'Other · Kitchen renovation', centre: 'Small Wonder Tampines', by: cdT, at: '2026-12-11T10:00:00', details: 'Free slots on 28/12, 29/12, 30/12. Slot creator and event creator notified.' },
+    { action: 'Added event', item: 'Event · K1 birthday celebration – December', centre: 'Small Wonder Tampines', by: 'Teacher · Tampines', at: ago(-6), details: 'Staff and parents' }
   ];
   return db;
 }

@@ -25,9 +25,9 @@ span.chip-item{cursor:default}span.chip-item:focus-visible,button.chip-item:focu
 .more{border:0;background:none;color:var(--accent-dark);font-size:11px;text-align:left;padding:0 3px;cursor:pointer}
 .agenda-day td{background:#FAFAFA;font-weight:600}
 .swatch{display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--c);margin-right:6px}
-.drill{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.import-table td,.import-table th{padding:6px 8px;font-size:12px}
 .hours{display:flex;gap:6px 16px;flex-wrap:wrap;padding:8px 17px;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
+.slot-box{border:1px solid #f3dfb4;background:#fffaf0;border-radius:7px;padding:10px 12px;margin-top:12px}
+.slot-box h3{margin:0 0 6px}.slot-table{min-width:0;margin-top:6px}.slot-table th,.slot-table td{padding:6px 8px;font-size:12px}.slot-table tr.locked td{color:#8a8a8a}
 </style></head><body>
 <div class="top"><select id="role">
 <option value="enrol">Enrolment staff · Small Wonder</option>
@@ -38,163 +38,59 @@ span.chip-item{cursor:default}span.chip-item:focus-visible,button.chip-item:focu
 <option value="hq">HQ Admin</option>
 </select></div>
 <main id="app" class="main"></main>
-<script src="s6.js"></script><script>
+<script src="s6.js"></script><script src="calendar-data.js"></script><script>
 'use strict';
-// FRS-S6-06 (14/12/2026): BBA-156 calendar views and events, BBA-157 filters.
-const KEY = 's6-visit-calendar-v2';
-const BRANDS = { 'Small Wonder': ['Small Wonder Tampines', 'Small Wonder Bukit Timah'], Agape: ['Agape Little Uni'] };
-const ALL_CENTRES = Object.values(BRANDS).flat();
-const brandOf = c => Object.keys(BRANDS).find(b => BRANDS[b].includes(c));
-const COUNTRY = { 'Small Wonder Tampines': 'Singapore', 'Small Wonder Bukit Timah': 'Singapore', 'Agape Little Uni': 'Singapore' };
-// Centre operating hours (weekday 1 = Monday). Outside these hours nothing can be booked (BR-014).
-const HOURS = { 'Small Wonder Tampines': [[1, 2, 3, 4, 5], '07:00', '19:00'], 'Small Wonder Bukit Timah': [[1, 2, 3, 4, 5], '07:30', '18:30'], 'Agape Little Uni': [[1, 2, 3, 4, 5], '07:00', '18:00'] };
-const HOSTS = { 'Rachel Goh': 'Small Wonder Tampines', 'Ms Wong (Principal)': 'Small Wonder Tampines', 'Kumar Sela': 'Small Wonder Bukit Timah', 'Mr Lee (Principal)': 'Small Wonder Bukit Timah', 'Siti Rahim': 'Agape Little Uni', 'Mrs Tan (Principal)': 'Agape Little Uni' };
+// FRS-S6-06 v0.1 (15/12/2026): BBA-156 calendar views and events, BBA-157 filters. Holidays come from the Holiday catalog.
 const TYPES = [['tour', 'Tour'], ['tourtrial', 'Tour + trial'], ['trial', 'Trial'], ['openday', 'Open day'], ['event', 'Event'], ['holiday', 'Holiday']];
-const EVENT_TYPES = ['Event', 'Centre closure', 'Fire drill', 'PTC', 'Learning journey', 'Other'];
-const CLASSES = { 'Small Wonder Tampines': ['K1 · Sunflowers', 'N2 · Sunbeams', 'N1 · Bumblebees'], 'Small Wonder Bukit Timah': ['K2 · Explorers', 'N2 · Rainbows'], 'Agape Little Uni': ['K1 · Doves', 'N1 · Lambs'] };
+const EVENT_TYPES = ['Event', 'Centre closure', 'PTC', 'Learning journey', 'Internal training', 'Other'];
+const CLASSES = { 'Small Wonder Tampines': ['K1 · Sunflowers', 'N2 · Sunbeams', 'N1 · Bumblebees'], 'Small Wonder Bukit Timah': ['K2 · Explorers', 'N2 · Rainbows'], 'Agape Little Uni': ['K1 · Doves', 'N1 · Lambs'], 'Learning Vision Woodlands': ['K1 · Owls'], 'Small Wonder Kuala Lumpur': ['K1 · Stars'] };
 // Children used for automatic birthdays and class allergies (BR-009, BR-012).
 const KIDS = [
   ['Emma Tan', 'K1 · Sunflowers', 'Small Wonder Tampines', 3, ''], ['Mia Wong', 'K1 · Sunflowers', 'Small Wonder Tampines', 10, 'cow’s milk'], ['Noah Lee', 'K1 · Sunflowers', 'Small Wonder Tampines', 24, 'peanuts'],
   ['Ethan Tan', 'N2 · Sunbeams', 'Small Wonder Tampines', 17, ''], ['Liam Ng', 'N2 · Sunbeams', 'Small Wonder Tampines', 29, 'egg'], ['Chloe Lim', 'N1 · Bumblebees', 'Small Wonder Tampines', 8, ''],
   ['Ava Koh', 'K2 · Explorers', 'Small Wonder Bukit Timah', 15, 'shellfish'], ['Ben Ong', 'K2 · Explorers', 'Small Wonder Bukit Timah', 22, ''], ['Zoe Chua', 'N2 · Rainbows', 'Small Wonder Bukit Timah', 5, ''],
   ['Isaac Goh', 'K1 · Doves', 'Agape Little Uni', 12, 'tree nuts'], ['Hannah Lim', 'K1 · Doves', 'Agape Little Uni', 19, ''], ['Ryan Teo', 'N1 · Lambs', 'Agape Little Uni', 26, 'gluten']
-].map(([name, klass, centre, dom, allergy], i) => ({ name, klass, centre, dom, month: i % 3, allergy })); // month offset 0..2 from the current month
-// Public holidays kept by HQ Admin per country (FR-010).
-const HOLIDAYS = { Singapore: [['2026-10-20', 'Deepavali'], ['2026-11-09', 'Deepavali (observed)'], ['2026-12-25', 'Christmas Day'], ['2027-01-01', 'New Year’s Day'], ['2027-02-06', 'Chinese New Year'], ['2027-02-07', 'Chinese New Year (day 2)'], ['2027-02-08', 'Chinese New Year (observed)'], ['2027-03-26', 'Good Friday']] };
+].map(([name, klass, centre, dom, allergy], i) => ({ name, klass, centre, dom, month: i % 3, allergy }));
+const SG_SW = ['Small Wonder Tampines', 'Small Wonder Bukit Timah'];
 const ROLES = {
-  enrol: { label: 'Enrolment staff · Small Wonder', centres: BRANDS['Small Wonder'], events: [] },
+  enrol: { label: 'Enrolment staff · Small Wonder', centres: SG_SW, events: [] },
   principal: { label: 'Principal · Agape Little Uni', centres: ['Agape Little Uni'], events: [] },
   cd: { label: 'Centre Director · Tampines', centres: ['Small Wonder Tampines'], events: EVENT_TYPES, io: true },
   cadmin: { label: 'Centre Admin · Tampines', centres: ['Small Wonder Tampines'], events: EVENT_TYPES, io: true },
   teacher: { label: 'Teacher · K1 Sunflowers', centres: ['Small Wonder Tampines'], events: ['Event', 'Learning journey', 'Other'], classes: ['K1 · Sunflowers'] },
   hq: { label: 'HQ Admin', centres: ALL_CENTRES, events: EVENT_TYPES, io: true }
 };
-const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const parse = s => new Date(s + 'T00:00:00');
-const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
-const addMonths = (s, n) => { const d = parse(s); d.setMonth(d.getMonth() + n); return iso(d); };
-const monday = d => addDays(d, -((d.getDay() + 6) % 7));
-const TODAY = new Date(new Date().toDateString());
-const W0 = monday(TODAY);
-const day = n => iso(addDays(W0, n));
-const mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
-const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 const GRID_START = 6 * 60, GRID_ROWS = 14; // 06:00–20:00
-const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-// Visit Slot Schedules (BBA-63). Exclude public holidays is on for all of them.
-const SCHEDULES = [
-  { centre: 'Small Wonder Tampines', host: 'Rachel Goh', days: [1, 2, 3, 4, 5], times: [['10:00', '10:45', 'tour', 2], ['11:00', '11:45', 'tour', 2], ['14:00', '14:45', 'tour', 2]] },
-  { centre: 'Small Wonder Tampines', host: 'Ms Wong (Principal)', days: [2, 4], times: [['15:30', '16:30', 'tourtrial', 1]] },
-  { centre: 'Small Wonder Bukit Timah', host: 'Kumar Sela', days: [1, 2, 3, 4, 5], times: [['10:30', '11:15', 'tour', 2], ['14:30', '15:15', 'tour', 2]] },
-  { centre: 'Small Wonder Bukit Timah', host: 'Mr Lee (Principal)', days: [3], times: [['15:00', '16:00', 'tourtrial', 1]] },
-  { centre: 'Agape Little Uni', host: 'Siti Rahim', days: [1, 3, 5], times: [['09:30', '10:15', 'tour', 2], ['13:30', '14:15', 'tour', 2]] },
-  { centre: 'Agape Little Uni', host: 'Mrs Tan (Principal)', days: [4], times: [['10:30', '11:30', 'tourtrial', 1]] }
-];
-const holidayOn = (date, centre) => (HOLIDAYS[COUNTRY[centre]] || []).find(h => h[0] === date);
-// Every slot occurrence with its status. Booked = capacity reached by visits; Canceled / Pending approve come from BBA-65.
-function slotsOn(date, visits) {
-  const d = parse(date), out = [];
-  for (const s of SCHEDULES) {
-    if (!s.days.includes(d.getDay()) || holidayOn(date, s.centre)) continue;
-    for (const [start, end, type, cap] of s.times) {
-      const id = 'slot|' + s.centre + '|' + date + '|' + start, h = hash(id);
-      const booked = visits.filter(v => v.slot === id).length;
-      const status = h % 23 === 0 ? 'Canceled' : h % 19 === 0 ? 'Pending approve' : booked >= cap ? 'Booked' : 'Available';
-      out.push({ id, type, date, start, end, centre: s.centre, host: [s.host], cap, booked, status });
-    }
-  }
-  return out;
-}
-const PARENTS = ['Rachel Tan', 'Grace Lee', 'Jason Ong', 'Priya Menon', 'Daniel Wong', 'Melissa Koh', 'Kelvin Ng', 'Joanne Lim', 'Farah Rahman', 'Ivy Chua', 'Marcus Goh', 'Sarah Teo', 'Nurul Aziz', 'Amanda Lee', 'Victor Sim', 'Hui Min Ong'];
-function seed() {
-  // Visits fill slots from 3 weeks ago to 5 weeks ahead; capacity is respected.
-  const visits = []; let n = 1;
-  for (let i = -21; i <= 35; i++) {
-    const date = day(i);
-    for (const s of slotsOn(date, [])) {
-      if (s.status !== 'Available') continue;
-      const h = hash(s.id) % 7, count = h === 0 ? s.cap : h === 1 || h === 2 ? 1 : 0;
-      for (let k = 0; k < count; k++) {
-        const past = date < iso(TODAY), parent = PARENTS[(n * 5) % PARENTS.length];
-        visits.push({ id: 'v' + n, slot: s.id, type: s.type, date, start: s.start, end: s.end, centre: s.centre, host: s.host, parent, enquiry: 'E-' + (2200 + n), status: past ? (n % 6 === 0 ? 'No show' : 'Completed') : (n % 4 === 0 ? 'Not confirmed' : 'Confirmed') });
-        n++;
-      }
-    }
-  }
-  const trials = [
-    ['Small Wonder Tampines', 'K1 · Sunflowers', 'Ms Wong (Principal)', 1, '09:30', '11:30', 'Noah Lee (E-2210)'], ['Small Wonder Tampines', 'N2 · Sunbeams', 'Ms Wong (Principal)', 8, '09:00', '11:00', 'Arjun Menon (E-2244)'],
-    ['Small Wonder Bukit Timah', 'K2 · Explorers', 'Mr Lee (Principal)', 2, '09:00', '11:00', 'Nora Lee (E-2211)'], ['Small Wonder Bukit Timah', 'N2 · Rainbows', 'Mr Lee (Principal)', 16, '09:30', '11:30', 'Lucas Sim (E-2261)'],
-    ['Agape Little Uni', 'K1 · Doves', 'Mrs Tan (Principal)', 3, '09:00', '11:00', 'Aisyah Aziz (E-2270)'], ['Small Wonder Tampines', 'N1 · Bumblebees', 'Ms Wong (Principal)', -5, '09:30', '11:30', 'Max Teo (E-2190)']
-  ].map(([centre, klass, host, off, start, end, enquiry], i) => ({ id: 't' + i, date: day(off), start, end, centre, klass, host, enquiry, status: off < 0 ? 'Attended' : 'Scheduled' }));
-  const opendays = [
-    ['Small Wonder Tampines', 'December Open Day', -9, ['Rachel Goh', 'Ms Wong (Principal)'], 14], ['Small Wonder Tampines', 'January Open Day', 33, ['Rachel Goh', 'Ms Wong (Principal)'], 6],
-    ['Small Wonder Bukit Timah', 'Year-end Open Day', 5, ['Kumar Sela', 'Mr Lee (Principal)'], 9], ['Agape Little Uni', 'Agape Open Morning', 12, ['Siti Rahim', 'Mrs Tan (Principal)'], 7]
-  ].map(([centre, title, off, host, registered], i) => ({ id: 'o' + i, date: day(off), start: '09:30', end: '12:30', centre, title, host, registered }));
-  const ev = (id, kind, title, off, start, end, centre, classes, audience, by, extra = {}) => ({ id, kind, title, date: day(off), endDate: extra.endDate !== undefined ? day(extra.endDate) : day(off), start, end, allDay: !start, brand: brandOf(centre), centre, classes, audience, desc: extra.desc || '', food: !!extra.food, status: 'Active', by, ...extra.more });
-  const events = [
-    ev('e1', 'Event', 'K1 birthday celebration – December', 4, '15:00', '16:00', 'Small Wonder Tampines', ['K1 · Sunflowers'], 'Staff and parents', 'Teacher · K1 Sunflowers', { food: true, desc: 'Cake and snacks in class.' }),
-    ev('e2', 'Learning journey', 'Botanic Gardens learning journey', 9, '09:00', '12:00', 'Small Wonder Tampines', ['K1 · Sunflowers'], 'Staff and parents', 'Centre Director · Tampines', { desc: 'Bring a hat and water bottle.' }),
-    ev('e3', 'Other', 'Staff training – first aid refresher', 1, '17:30', '19:00', 'Small Wonder Tampines', [], 'Staff only', 'Centre Director · Tampines', { desc: 'Staff training is filed as Other.' }),
-    ev('e4', 'Centre closure', 'Centre closed – staff development day', 24, '', '', 'Small Wonder Tampines', [], 'Staff and parents', 'Centre Director · Tampines'),
-    ev('e5', 'PTC', 'Parent-teacher conferences', 2, '14:00', '18:00', 'Small Wonder Tampines', ['N2 · Sunbeams'], 'Staff and parents', 'Centre Director · Tampines'),
-    ev('e6', 'Event', 'Christmas craft morning', 3, '09:30', '10:30', 'Small Wonder Bukit Timah', ['K2 · Explorers'], 'Staff and parents', 'Centre Director · Bukit Timah', { food: true }),
-    ev('e7', 'Fire drill', 'Fire drill', -98, '10:00', '10:30', 'Small Wonder Tampines', [], 'Staff only', 'Centre Director · Tampines'),
-    ev('e8', 'Fire drill', 'Fire drill', -33, '10:00', '10:30', 'Small Wonder Bukit Timah', [], 'Staff only', 'Centre Director · Bukit Timah'),
-    ev('e9', 'Fire drill', 'Fire drill', -85, '09:30', '10:00', 'Agape Little Uni', [], 'Staff only', 'Centre Director · Agape Little Uni'),
-    ev('e10', 'Fire drill', 'Fire drill', 10, '09:30', '10:00', 'Agape Little Uni', [], 'Staff only', 'Centre Director · Agape Little Uni'),
-    ev('e11', 'Event', 'Year-end concert', 10, '10:00', '12:00', 'Small Wonder Tampines', [], 'Staff and parents', 'Centre Director · Tampines', { desc: 'All classes perform in the hall.' }),
-    ev('e12', 'Centre closure', 'Year-end closure', 17, '', '', 'Small Wonder Bukit Timah', [], 'Staff and parents', 'Centre Director · Bukit Timah', { endDate: 18 }),
-    ev('e13', 'PTC', 'K2 progress meetings', 15, '13:00', '17:00', 'Small Wonder Bukit Timah', ['K2 · Explorers'], 'Staff and parents', 'Centre Director · Bukit Timah'),
-    ev('e14', 'Learning journey', 'Science Centre visit', 22, '09:00', '12:30', 'Agape Little Uni', ['K1 · Doves'], 'Staff and parents', 'Centre Director · Agape Little Uni'),
-    ev('e15', 'Other', 'Curriculum planning (staff)', 8, '16:00', '18:00', 'Agape Little Uni', [], 'Staff only', 'Centre Director · Agape Little Uni'),
-    ev('e16', 'Event', 'N1 snack-making morning', -4, '10:00', '11:00', 'Small Wonder Tampines', ['N1 · Bumblebees'], 'Staff and parents', 'Teacher · N1 Bumblebees', { food: true }),
-    ev('e17', 'Event', 'Sports day', 16, '08:30', '11:30', 'Small Wonder Tampines', [], 'Staff and parents', 'Centre Director · Tampines', { more: { status: 'Cancelled', cancelReason: 'Field booking withdrawn by the town council.', cancelledBy: 'Centre Director · Tampines', cancelledAt: addDays(TODAY, -2).toISOString() } }),
-    ev('e18', 'Learning journey', 'Library visit', -12, '09:30', '11:00', 'Small Wonder Bukit Timah', ['N2 · Rainbows'], 'Staff and parents', 'Centre Director · Bukit Timah'),
-    ev('e19', 'Event', 'Chinese New Year celebration', 52, '09:30', '11:30', 'Agape Little Uni', [], 'Staff and parents', 'Centre Director · Agape Little Uni', { food: true }),
-    ev('e20', 'Other', 'Staff training – child safeguarding', 23, '17:30', '19:00', 'Small Wonder Bukit Timah', [], 'Staff only', 'Centre Director · Bukit Timah')
-  ];
-  const stamp = n => addDays(TODAY, n).toISOString();
-  const history = [
-    { action: 'Cancelled event', item: 'Event · Sports day', centre: 'Small Wonder Tampines', by: 'Centre Director · Tampines', at: stamp(-2), details: 'Field booking withdrawn by the town council.' },
-    { action: 'Edited event', item: 'Parent-teacher conferences', centre: 'Small Wonder Tampines', by: 'Centre Director · Tampines', at: stamp(-3), details: 'Time 13:00–17:00 → 14:00–18:00' },
-    { action: 'Added event', item: 'Event · K1 birthday celebration – December', centre: 'Small Wonder Tampines', by: 'Teacher · K1 Sunflowers', at: stamp(-6), details: 'Staff and parents' },
-    { action: 'Imported event', item: 'Learning journey · Science Centre visit', centre: 'Agape Little Uni', by: 'Centre Director · Agape Little Uni', at: stamp(-8), details: 'From event import file' },
-    { action: 'Added event', item: 'Centre closure · Year-end closure', centre: 'Small Wonder Bukit Timah', by: 'Centre Director · Bukit Timah', at: stamp(-10), details: 'All day · Staff and parents' }
-  ];
-  return { visits, trials, opendays, events, history, next: 100 };
-}
-let db = store(KEY, seed());
+let db = loadCal();
 let role = 'enrol', view = 'week', cursor = new Date(TODAY), tab = 'calendar';
 let filter = { centres: [], hosts: [], types: [] }, dialog = null, message = '';
 const me = () => ROLES[role];
-const persist = () => save(KEY, db);
+const persist = () => saveCal(db);
 const scopeCentres = () => me().centres;
 const shownCentres = () => filter.centres.length ? scopeCentres().filter(c => filter.centres.includes(c)) : scopeCentres();
 const label = t => TYPES.find(x => x[0] === t)?.[1] || t;
 const coversDate = (e, date) => date >= e.date && date <= (e.endDate || e.date);
+const fmtD = s => fmtDate(s);
 function birthdaysOn(date) {
   const d = parse(date);
   return KIDS.filter(k => k.dom === d.getDate() && (d.getMonth() - TODAY.getMonth() + 12) % 12 === k.month).map(k => ({ id: 'b-' + k.name + '-' + date, kindOf: 'birthday', kind: 'Birthday', type: 'event', date, allDay: true, title: 'Birthday · ' + k.name, centre: k.centre, classes: [k.klass], host: [], status: 'Active', kid: k }));
 }
 // Everything shown on one day for the current role and filters. Cancelled events and non-free slots never show (BR-002).
 function itemsOn(date) {
-  const items = [];
-  const countries = [...new Set(shownCentres().map(c => COUNTRY[c]))];
-  for (const country of countries) { const h = (HOLIDAYS[country] || []).find(x => x[0] === date); if (h) items.push({ id: 'h-' + date, kindOf: 'holiday', type: 'holiday', date, allDay: true, title: h[1], centre: country + ' · all centres', host: [], status: 'Public holiday' }); }
-  items.push(...db.visits.filter(v => v.date === date).map(v => ({ ...v, kindOf: 'visit', host: [v.host], title: label(v.type) + ' · ' + v.parent })));
-  items.push(...db.trials.filter(v => v.date === date).map(v => ({ ...v, kindOf: 'trial', type: 'trial', host: [v.host], title: 'Trial · ' + v.enquiry })));
-  items.push(...db.opendays.filter(v => v.date === date).map(v => ({ ...v, kindOf: 'openday', type: 'openday', status: v.registered + ' registered' })));
-  items.push(...db.events.filter(e => e.status === 'Active' && coversDate(e, date)).map(e => ({ ...e, date, type: 'event', kindOf: 'event', host: [] })));
-  items.push(...birthdaysOn(date));
-  if (date >= iso(TODAY)) items.push(...slotsOn(date, db.visits).filter(s => s.status === 'Available').map(s => ({ ...s, kindOf: 'slot', title: label(s.type) + ' · ' + (s.cap - s.booked) + ' of ' + s.cap + ' free', status: 'Available' })));
-  return items.filter(i => (i.kindOf === 'holiday' || shownCentres().includes(i.centre)) &&
-    (!filter.hosts.length || i.host.some(h => filter.hosts.includes(h))) &&
-    (!filter.types.length || filter.types.includes(i.type)))
+  const items = [], seen = new Set();
+  for (const c of shownCentres()) for (const h of holidaysOn(db, c, date)) if (!seen.has(h.id)) { seen.add(h.id); items.push({ id: h.id, kindOf: 'holiday', type: 'holiday', date, allDay: true, title: h.name, centre: holidayAppliesTo(h), host: [], status: 'Holiday · ' + h.level, holiday: h }); }
+  items.push(...db.visits.filter(v => v.date === date && shownCentres().includes(v.centre)).map(v => ({ ...v, kindOf: 'visit', host: [v.host], title: label(v.type) + ' · ' + v.parent })));
+  items.push(...db.trials.filter(v => v.date === date && shownCentres().includes(v.centre)).map(v => ({ ...v, kindOf: 'trial', type: 'trial', host: [v.host], title: 'Trial · ' + v.enquiry })));
+  items.push(...db.opendays.filter(v => v.date === date && shownCentres().includes(v.centre)).map(v => ({ ...v, kindOf: 'openday', type: 'openday', status: v.registered + ' registered' })));
+  items.push(...db.events.filter(e => e.status === 'Active' && coversDate(e, date) && shownCentres().includes(e.centre)).map(e => ({ ...e, date, type: 'event', kindOf: 'event', host: [] })));
+  items.push(...birthdaysOn(date).filter(b => shownCentres().includes(b.centre)));
+  items.push(...slotsOn(db, date).filter(s => s.visible && shownCentres().includes(s.centre)).map(s => ({ ...s, kindOf: 'slot', host: [s.host], title: label(s.type) + ' · ' + (s.cap - s.booked) + ' of ' + s.cap + ' free', status: 'Available' })));
+  return items.filter(i => (!filter.hosts.length || i.host.some(h => filter.hosts.includes(h))) && (!filter.types.length || filter.types.includes(i.type)))
     .sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || (a.start || '').localeCompare(b.start || ''));
 }
-// Bookable window for the centres being shown: union of their operating hours, none on a holiday.
+// Bookable window for the centres being shown: union of their operating hours, none on a holiday (BR-014).
 function openWindow(date) {
-  const d = parse(date), open = shownCentres().filter(c => HOURS[c][0].includes(d.getDay()) && !holidayOn(date, c));
+  const d = parse(date), open = shownCentres().filter(c => HOURS[c][0].includes(d.getDay()) && !holidaysOn(db, c, date).length);
   if (!open.length) return null;
   return [Math.min(...open.map(c => mins(HOURS[c][1]))), Math.max(...open.map(c => mins(HOURS[c][2])))];
 }
@@ -224,19 +120,19 @@ function lanes(items) {
 }
 const clickable = i => ['event', 'holiday', 'birthday'].includes(i.kindOf);
 function tip(i) {
-  return [i.allDay ? fmtDate(i.date) + ' · All day' : fmtDate(i.date) + ' · ' + i.start + '–' + i.end, i.title, i.centre, i.host?.length ? 'Host: ' + i.host.join(', ') : '', i.status && i.kindOf !== 'event' ? 'Status: ' + i.status : '', i.klass ? 'Class: ' + i.klass : ''].filter(Boolean).join('\n');
+  return [i.allDay ? fmtD(i.date) + ' · All day' : fmtD(i.date) + ' · ' + i.start + '–' + i.end, i.title, i.centre, i.host?.length ? 'Host: ' + i.host.join(', ') : '', i.status && i.kindOf !== 'event' ? 'Status: ' + i.status : '', i.klass ? 'Class: ' + i.klass : ''].filter(Boolean).join('\n');
 }
 function chip(i, positioned) {
   const pos = positioned && !i.allDay ? 'top:calc(' + ((mins(i.start) - GRID_START) / 60) + '*var(--h));height:max(22px,calc(' + ((mins(i.end) - mins(i.start)) / 60) + '*var(--h) - 2px));left:calc(3px + ' + i.lane + ' * (100% - 6px) / ' + i.of + ');width:calc((100% - 6px) / ' + i.of + ' - 2px);' : '';
   const text = (i.start && !i.allDay ? i.start + ' ' : '') + i.title + (i.kindOf === 'visit' || i.kindOf === 'trial' ? ' · ' + i.status : '');
-  const cls = 'chip-item t-' + (i.kindOf === 'slot' ? i.type : i.type) + (i.kindOf === 'slot' ? ' slot' : '');
-  // Visits, trials, open days and slots are view-only on this calendar; events, holidays and birthdays open their detail.
+  const cls = 'chip-item t-' + i.type + (i.kindOf === 'slot' ? ' slot' : '');
+  // Visits, trials, open days and free slots are view-only; events, holidays and birthdays open their detail.
   return clickable(i) ? '<button type="button" class="' + cls + '" style="' + pos + '" data-action="item" data-id="' + esc(i.id) + '" data-date="' + i.date + '" title="' + esc(tip(i)) + '">' + esc(text) + '</button>'
     : '<span class="' + cls + '" style="' + pos + '" tabindex="0" title="' + esc(tip(i)) + '" aria-label="' + esc(tip(i).replace(/\n/g, ', ')) + '">' + esc(text) + '</span>';
 }
 function weekView(days) {
   let any = false;
-  const head = '<div></div>' + days.map(d => '<div class="dayhead' + (iso(d) === iso(TODAY) ? ' today' : '') + '">' + d.toLocaleDateString('en-GB', { weekday: 'short' }) + '<small>' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + '</small></div>').join('');
+  const head = '<div></div>' + days.map(d => '<div class="dayhead' + (iso(d) === TODAY_ISO ? ' today' : '') + '">' + d.toLocaleDateString('en-GB', { weekday: 'short' }) + '<small>' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + '</small></div>').join('');
   const allday = '<div class="gutter">All day</div>' + days.map(d => { const its = itemsOn(iso(d)).filter(i => i.allDay); any ||= its.length > 0; return '<div class="allday">' + its.map(i => chip(i)).join('') + '</div>'; }).join('');
   const hours = [...Array(GRID_ROWS)].map((_, h) => '<div class="hour" style="top:calc(' + h + '*var(--h))"></div>').join('');
   const gutter = '<div style="position:relative;height:calc(var(--rows)*var(--h))">' + [...Array(GRID_ROWS)].map((_, h) => '<div class="gutter" style="position:absolute;right:0;top:calc(' + h + '*var(--h) - 6px)">' + hhmm(GRID_START + h * 60) + '</div>').join('') + '</div>';
@@ -244,8 +140,7 @@ function weekView(days) {
   const cols = days.map(d => {
     const date = iso(d), its = itemsOn(date).filter(i => !i.allDay); any ||= its.length > 0;
     const w = openWindow(date), end = GRID_START + GRID_ROWS * 60;
-    const closed = w ? shade(GRID_START, w[0]) + shade(w[1], end) : shade(GRID_START, end);
-    return '<div class="col" title="' + (w ? 'Bookable ' + hhmm(w[0]) + '–' + hhmm(w[1]) : 'Not bookable all day') + '">' + closed + hours + lanes(its).map(i => chip(i, true)).join('') + '</div>';
+    return '<div class="col" title="' + (w ? 'Bookable ' + hhmm(w[0]) + '–' + hhmm(w[1]) : 'Not bookable all day') + '">' + (w ? shade(GRID_START, w[0]) + shade(w[1], end) : shade(GRID_START, end)) + hours + lanes(its).map(i => chip(i, true)).join('') + '</div>';
   }).join('');
   return { html: '<div class="scroll" style="overflow:auto"><div class="week" style="--days:' + days.length + ';--h:44px;--rows:' + GRID_ROWS + '">' + head + allday + gutter + cols + '</div></div>', any };
 }
@@ -255,9 +150,8 @@ function monthView(days) {
     days.map(d => {
       const date = iso(d), all = itemsOn(date), slots = all.filter(i => i.kindOf === 'slot'), its = all.filter(i => i.kindOf !== 'slot');
       if (d.getMonth() === cursor.getMonth()) any ||= all.length > 0;
-      const shown = its.slice(0, 3);
-      return '<div class="mcell' + (d.getMonth() !== cursor.getMonth() ? ' other' : '') + (openWindow(date) ? '' : ' closed') + '"><span class="d' + (date === iso(TODAY) ? ' today' : '') + '">' + d.getDate() + '</span>' +
-        shown.map(i => chip(i)).join('') + (slots.length ? '<span class="chip-item slot t-tour" tabindex="0" title="' + esc(slots.map(s => s.start + ' ' + s.title + ' · ' + s.centre).join('\n')) + '">' + slots.length + ' free slot' + (slots.length > 1 ? 's' : '') + '</span>' : '') +
+      return '<div class="mcell' + (d.getMonth() !== cursor.getMonth() ? ' other' : '') + (openWindow(date) ? '' : ' closed') + '"><span class="d' + (date === TODAY_ISO ? ' today' : '') + '">' + d.getDate() + '</span>' +
+        its.slice(0, 3).map(i => chip(i)).join('') + (slots.length ? '<span class="chip-item slot t-tour" tabindex="0" title="' + esc(slots.map(s => s.start + ' ' + s.title + ' · ' + s.centre).join('\n')) + '">' + slots.length + ' free slot' + (slots.length > 1 ? 's' : '') + '</span>' : '') +
         (its.length > 3 ? '<button type="button" class="more" data-action="goto-day" data-id="' + date + '">+' + (its.length - 3) + ' more</button>' : '') + '</div>';
     }).join('') + '</div></div>';
   return { html, any };
@@ -267,7 +161,7 @@ function agendaView(days) {
   return { any: rows.length > 0, html: '<div class="scroll"><table><thead><tr><th>Time</th><th>Item</th><th>Centre</th><th>Host</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
     rows.map(([d, l]) => '<tr class="agenda-day"><td colspan="6">' + d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '</td></tr>' + l.map(i => '<tr><td>' + (i.allDay ? 'All day' : i.start + '–' + i.end) + '</td><td class="t-' + i.type + '"><span class="swatch"></span>' + esc(i.title) + (i.kindOf === 'event' ? ' <span class="muted">· ' + esc(i.kind) + '</span>' : '') + '</td><td>' + esc(i.centre) + '</td><td>' + esc(i.host.join(', ') || '—') + '</td><td>' + esc(i.kindOf === 'event' ? i.audience : i.status || '—') + '</td><td>' + rowMenu(i.title + ' on ' + i.date, actionsFor(i)) + '</td></tr>').join('')).join('') + '</tbody></table></div>' };
 }
-const canEditEvent = e => e.status === 'Active' && e.date >= iso(TODAY) && me().events.includes(e.kind) && me().centres.includes(e.centre) && (!me().classes || (e.classes.length && e.classes.every(c => me().classes.includes(c))));
+const canEditEvent = e => e.status === 'Active' && e.date >= TODAY_ISO && me().events.includes(e.kind) && me().centres.includes(e.centre) && (!me().classes || (e.classes.length && e.classes.every(c => me().classes.includes(c))));
 function actionsFor(i) {
   if (!clickable(i)) return [];
   const key = i.id + '|' + i.date;
@@ -279,21 +173,11 @@ function ddl(id, title, options, chosen) {
   return '<details class="ddl" id="' + id + '"><summary>' + esc(chosen.length ? title + ': ' + chosen.length + ' selected' : title + ': All') + '<span>⌄</span></summary><div class="options">' +
     options.map(([v, l]) => '<label><input type="checkbox" data-filter="' + id + '" value="' + esc(v) + '"' + (chosen.includes(v) ? ' checked' : '') + '>' + esc(l) + '</label>').join('') + '</div></details>';
 }
-// Last drill and next drill per centre come from Fire drill events (DATA-003, BR-011).
-function drillBanner() {
-  return '<div class="drill">' + scopeCentres().map(c => {
-    const drills = db.events.filter(e => e.kind === 'Fire drill' && e.status === 'Active' && e.centre === c).map(e => e.date).sort();
-    const last = drills.filter(d => d < iso(TODAY)).pop(), next = drills.find(d => d >= iso(TODAY));
-    const due = last ? addMonths(last, 3) : null, late = !next && due && due < iso(TODAY);
-    const text = (last ? 'last ' + fmtDate(last) : 'no drill recorded') + ' · ' + (next ? 'next scheduled ' + fmtDate(next) + '.' : late ? 'overdue since ' + fmtDate(due) + '. Centre Director has been notified.' : due ? 'next suggested ' + fmtDate(due) + ' (every 3 months).' : 'schedule the first drill.');
-    return '<div class="note ' + (late ? 'warn' : 'neutral') + '"><strong>Fire drill · ' + esc(c) + '</strong> · ' + text + '</div>';
-  }).join('') + '</div>';
-}
 function calendar() {
   const days = range();
   const v = view === 'month' ? monthView(days) : view === 'agenda' ? agendaView(days) : weekView(days);
-  const hostOpts = Object.entries(HOSTS).filter(([, c]) => scopeCentres().includes(c)).map(([h, c]) => [h, h + ' · ' + c.replace('Small Wonder ', '')]);
-  return drillBanner() + '<section class="panel"><div class="filters">' + ddl('f-centres', 'Centre', scopeCentres().map(c => [c, c]), filter.centres) + ddl('f-hosts', 'Host', hostOpts, filter.hosts) + ddl('f-types', 'Type', TYPES, filter.types) + btn('Clear filters', 'clear') + '</div>' +
+  const hostOpts = Object.entries(HOSTS).filter(([, c]) => scopeCentres().includes(c)).map(([h, c]) => [h, h + ' · ' + c]);
+  return '<section class="panel"><div class="filters">' + ddl('f-centres', 'Centre', scopeCentres().map(c => [c, c]), filter.centres) + ddl('f-hosts', 'Host', hostOpts, filter.hosts) + ddl('f-types', 'Type', TYPES, filter.types) + btn('Clear filters', 'clear') + '</div>' +
     '<div class="cal-bar">' + btn('Today', 'today') + btn('‹', 'prev', '', '', ' aria-label="Previous"') + btn('›', 'next', '', '', ' aria-label="Next"') + '<span class="range">' + esc(rangeLabel()) + '</span><span style="margin-left:auto"></span><div class="segmented" role="group" aria-label="View">' +
     [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['agenda', 'Agenda']].map(([k, l]) => '<button type="button" data-action="view" data-id="' + k + '" aria-pressed="' + (view === k) + '">' + l + '</button>').join('') + '</div></div>' +
     '<div class="legend">' + TYPES.map(([k, l]) => '<span class="t-' + k + '"><i style="background:var(--c)"></i>' + l + '</span>').join('') + '<span class="t-slot"><i style="background:#fff;border:1px dashed var(--c)"></i>Free slot</span><span><i style="background:repeating-linear-gradient(135deg,#ddd 0 3px,#f6f6f6 3px 6px)"></i>Not bookable</span></div>' +
@@ -302,65 +186,86 @@ function calendar() {
 }
 function historyView() {
   const list = db.history.filter(h => scopeCentres().includes(h.centre));
-  return '<section class="panel"><div class="panel-head"><h2>History</h2><span class="muted">Newest first · cancelled events are kept here</span></div><div class="scroll"><table><thead><tr><th>Action</th><th>Item</th><th>Centre</th><th>By</th><th>When</th><th>Details</th></tr></thead><tbody>' +
+  return '<section class="panel"><div class="panel-head"><h2>History</h2><span class="muted">Newest first · cancelled events and slot changes are kept here</span></div><div class="scroll"><table><thead><tr><th>Action</th><th>Item</th><th>Centre</th><th>By</th><th>When</th><th>Details</th></tr></thead><tbody>' +
     (list.length ? list.map(h => '<tr><td>' + esc(h.action) + '</td><td>' + esc(h.item) + '</td><td>' + esc(h.centre) + '</td><td>' + esc(h.by) + '</td><td>' + fmtTime(h.at) + '</td><td>' + esc(h.details || '—') + '</td></tr>').join('') : '<tr><td colspan="6" class="empty">No changes yet.</td></tr>') + '</tbody></table></div></section>';
 }
-function log(action, item, centre, details = '') { db.history.unshift({ action, item, centre, details, by: me().label, at: new Date().toISOString() }); persist(); }
+function log(action, item, centre, details = '') { db.history.unshift({ action, item, centre, details, by: me().label, at: new Date().toISOString() }); }
 // ---- Dialogs ------------------------------------------------------------
-const shell = (title, sub, body, foot, cls = '') => '<div class="overlay"><section class="dialog ' + cls + '" role="dialog" aria-modal="true" aria-labelledby="dlg-title"><div class="dialog-head"><div><h2 id="dlg-title">' + esc(title) + '</h2>' + (sub ? '<div class="muted">' + esc(sub) + '</div>' : '') + '</div>' + btn('×', 'close', '', 'dialog-close', ' aria-label="Close"') + '</div><div class="dialog-body">' + body + '</div><div class="dialog-foot">' + foot + '</div></section></div>';
+const shell = (title, sub, body, foot, cls = '', role = 'dialog') => '<div class="overlay"><section class="dialog ' + cls + '" role="' + role + '" aria-modal="true" aria-labelledby="dlg-title"><div class="dialog-head"><div><h2 id="dlg-title">' + esc(title) + '</h2>' + (sub ? '<div class="muted">' + esc(sub) + '</div>' : '') + '</div>' + btn('×', 'close', '', 'dialog-close', ' aria-label="Close"') + '</div><div class="dialog-body">' + body + '</div><div class="dialog-foot">' + foot + '</div></section></div>';
 const kv = pairs => '<dl class="kv">' + pairs.filter(Boolean).map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + v + '</dd>').join('') + '</dl>';
-const when = e => fmtDate(e.date) + (e.endDate && e.endDate !== e.date ? ' – ' + fmtDate(e.endDate) : '') + (e.allDay ? ' · All day' : ' · ' + e.start + '–' + e.end);
+const when = e => fmtD(e.date) + (e.endDate && e.endDate !== e.date ? ' – ' + fmtD(e.endDate) : '') + (e.allDay ? ' · All day' : ' · ' + e.start + '–' + e.end);
 const allergiesFor = classes => KIDS.filter(k => classes.includes(k.klass) && k.allergy).map(k => k.name + ' – ' + k.allergy);
 function itemDialog() {
   const i = itemsOn(dialog.date).find(x => x.id === dialog.id);
   if (!i) return '';
-  if (i.kindOf === 'holiday') return shell(i.title, 'Public holiday', kv([['Date', fmtDate(i.date)], ['Applies to', esc(i.centre)], ['Source', 'HQ Admin public holiday list']]) + '<p class="muted">Created automatically, not entered by hand. Visit slots are not offered on this day.</p>', btn('Close', 'close'), 'narrow');
-  if (i.kindOf === 'birthday') { const al = allergiesFor(i.classes); return shell(i.title, i.kid.klass + ' · ' + i.centre, kv([['Date', fmtDate(i.date)], ['Class', esc(i.kid.klass)], ['Source', 'Child’s date of birth (created automatically)'], ['Allergies in class', al.length ? '<strong>' + esc(al.join('; ')) + '</strong>' : 'None recorded']]), btn('Close', 'close'), 'narrow'); }
-  const e = db.events.find(x => x.id === i.id), al = (e.food || e.kind === 'Event' && /birthday/i.test(e.title)) ? allergiesFor(e.classes.length ? e.classes : CLASSES[e.centre]) : [];
-  return shell(e.title, e.kind + ' · ' + e.centre, kv([['When', when(e)], ['Brand', esc(e.brand)], ['Centre', esc(e.centre)], ['Classes', esc(e.classes.join(', ') || 'Whole centre')], ['Audience', esc(e.audience)], e.audience === 'Staff and parents' && ['Parents App', 'Shown to parents of ' + esc(e.classes.join(', ') || 'the whole centre')], ['Description', esc(e.desc || '—')], ['Created by', esc(e.by)], al.length && ['Allergies in class', '<strong>' + esc(al.join('; ')) + '</strong>']]) +
-    (e.date < iso(TODAY) ? '<p class="muted">This event has taken place and can no longer be edited.</p>' : !canEditEvent(e) ? '<p class="muted">You can view this event but not change it.</p>' : e.kind === 'Fire drill' ? '<p class="muted">Fire drill: only the date and time can change.</p>' : ''),
+  if (i.kindOf === 'holiday') { const h = i.holiday; return shell(h.name, 'Holiday · ' + h.level, kv([['Dates', esc(dmy(h.from) + (h.to !== h.from ? ' – ' + dmy(h.to) : ''))], ['Level', esc(h.level)], ['Applies to', esc(holidayAppliesTo(h))], ['Centres in your scope', esc(scopeCentres().filter(c => holidayApplies(h, c)).join(', '))], ['Show to parents', h.show ? 'Yes' : 'No'], ['Note', esc(h.note || '—')]]) + '<p class="muted">From the Holiday catalog (Administration › Holidays). View only here.</p>', btn('Close', 'close'), 'narrow'); }
+  if (i.kindOf === 'birthday') { const al = allergiesFor(i.classes); return shell(i.title, i.kid.klass + ' · ' + i.centre, kv([['Date', fmtD(i.date)], ['Class', esc(i.kid.klass)], ['Source', 'Child’s date of birth (created automatically)'], ['Allergies in class', al.length ? '<strong>' + esc(al.join('; ')) + '</strong>' : 'None recorded']]), btn('Close', 'close'), 'narrow'); }
+  const e = db.events.find(x => x.id === i.id), al = e.food || /birthday/i.test(e.title) ? allergiesFor(e.classes.length ? e.classes : CLASSES[e.centre] || []) : [];
+  const canceled = Object.values(db.slots).filter(o => o.status === 'Canceled' && o.cause?.kind === 'event' && o.cause.id === e.id);
+  return shell(e.title, e.kind + ' · ' + e.centre, kv([['When', when(e)], ['Brand', esc(e.brand)], ['Centre', esc(e.centre)], ['Classes', esc(e.classes.join(', ') || 'Whole centre')], ['Audience', esc(e.audience)], ['Parents App', e.audience === 'Staff and parents' ? 'Shown to parents of ' + esc(e.classes.join(', ') || 'the whole centre') : 'Not shown'], ['Description', esc(e.desc || '—')], ['Created by', esc(e.by)], canceled.length && ['Visit slots canceled by this event', esc(canceled.map(s => slotLabel(s)).join('; '))], al.length && ['Allergies in class', '<strong>' + esc(al.join('; ')) + '</strong>']]) +
+    (e.date < TODAY_ISO ? '<p class="muted">This event has taken place and can no longer be edited.</p>' : !canEditEvent(e) ? '<p class="muted">You can view this event but not change it.</p>' : ''),
     btn('Close', 'close') + (canEditEvent(e) ? btn('Cancel event', 'cancel-event', e.id, 'danger-solid') + btn('Edit', 'edit-event', e.id, 'primary') : ''));
 }
+// Slots to check: when creating, or when the dates or centre of an existing event change (FR-015, BR-015).
+function affectedFor(dlg) {
+  const d = dlg.draft;
+  if (!d.centre || !d.date || (d.endDate && d.endDate < d.date)) return [];
+  if (dlg.editing) { const o = db.events.find(x => x.id === dlg.editing); if (o.date === d.date && o.endDate === d.endDate && o.centre === d.centre) return []; }
+  return affectedSlots(db, [d.centre], d.date, d.endDate || d.date);
+}
+function candidatesFor(dlg) {
+  if (!dlg.editing) return [];
+  const d = dlg.draft;
+  return restoreCandidates(db, { kind: 'event', id: dlg.editing, name: d.title }, o => o.centre === d.centre && o.date >= d.date && o.date <= (d.endDate || d.date));
+}
 function eventDialog() {
-  const d = dialog.draft, err = dialog.errors || {}, drill = d.kind === 'Fire drill' && dialog.editing;
-  const brands = Object.keys(BRANDS).filter(b => BRANDS[b].some(c => me().centres.includes(c)));
-  const centres = me().centres.filter(c => !d.brand || brandOf(c) === d.brand);
+  const d = dialog.draft, err = dialog.errors || {};
+  const brands = [...new Set(me().centres.map(c => CENTRE_INFO[c].brand))];
+  const centres = me().centres.filter(c => !d.brand || CENTRE_INFO[c].brand === d.brand);
   const classes = (CLASSES[d.centre] || []).filter(c => !me().classes || me().classes.includes(c));
-  const dis = drill ? ' disabled' : '';
-  const sel = (id, opts, val, ph, invalid) => '<select id="' + id + '" class="' + (invalid ? 'invalid' : '') + '"' + dis + '>' + (ph ? '<option value="">' + ph + '</option>' : '') + opts.map(o => '<option' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
-  return shell(dialog.editing ? 'Edit event' : 'Add event', drill ? 'Fire drill: only the date and time can change.' : 'Fields marked * are required.',
+  const training = d.kind === 'Internal training';
+  const sel = (id, opts, val, ph, invalid, dis = '') => '<select id="' + id + '" class="' + (invalid ? 'invalid' : '') + '"' + dis + '>' + (ph ? '<option value="">' + ph + '</option>' : '') + opts.map(o => '<option' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+  const affected = affectedFor(dialog);
+  return shell(dialog.editing ? 'Edit event' : 'Add event', 'Fields marked * are required.',
     '<div class="fields two"><label class="field">Type*' + sel('ev-kind', me().events, d.kind, 'Select type', err.kind) + '<span class="error">' + esc(err.kind || '') + '</span></label>' +
-    '<label class="field">Title*<input id="ev-title" value="' + esc(d.title) + '" class="' + (err.title ? 'invalid' : '') + '"' + dis + '><span class="error">' + esc(err.title || '') + '</span></label>' +
-    '<label class="field">Start date*<input id="ev-date" type="date" value="' + esc(d.date) + '" min="' + iso(TODAY) + '" class="' + (err.date ? 'invalid' : '') + '"><span class="error">' + esc(err.date || '') + '</span></label>' +
-    '<label class="field">End date*<input id="ev-enddate" type="date" value="' + esc(d.endDate) + '" min="' + iso(TODAY) + '" class="' + (err.endDate ? 'invalid' : '') + '"><span class="error">' + esc(err.endDate || '') + '</span></label>' +
+    '<label class="field">Title*<input id="ev-title" value="' + esc(d.title) + '" class="' + (err.title ? 'invalid' : '') + '"><span class="error">' + esc(err.title || '') + '</span></label>' +
+    '<label class="field">Start date*<input id="ev-date" type="date" value="' + esc(d.date) + '" min="' + TODAY_ISO + '" class="' + (err.date ? 'invalid' : '') + '"><span class="error">' + esc(err.date || '') + '</span></label>' +
+    '<label class="field">End date*<input id="ev-enddate" type="date" value="' + esc(d.endDate) + '" min="' + TODAY_ISO + '" class="' + (err.endDate ? 'invalid' : '') + '"><span class="error">' + esc(err.endDate || '') + '</span></label>' +
     '<label class="field span"><span style="display:flex;gap:7px;align-items:center;font-weight:400"><input type="checkbox" id="ev-allday"' + (d.allDay ? ' checked' : '') + '> All day</span></label>' +
     (d.allDay ? '' : '<label class="field">Start time*<input id="ev-start" type="time" value="' + esc(d.start) + '" class="' + (err.time ? 'invalid' : '') + '"></label><label class="field">End time*<input id="ev-end" type="time" value="' + esc(d.end) + '" class="' + (err.time ? 'invalid' : '') + '"><span class="error">' + esc(err.time || '') + '</span></label>') +
     '<label class="field">Brand' + sel('ev-brand', brands, d.brand, '') + '</label>' +
     '<label class="field">Centre*' + sel('ev-centre', centres, d.centre, 'Select centre', err.centre) + '<span class="error">' + esc(err.centre || '') + '</span></label>' +
-    '<label class="field">Audience*' + sel('ev-aud', ['Staff only', 'Staff and parents'], d.audience, 'Select audience', err.audience) + '<span class="error">' + esc(err.audience || '') + '</span></label><span></span>' +
-    '<fieldset class="field span" style="border:0;padding:0;margin:0"><span>Classes' + (me().classes ? '*' : ' (leave empty for the whole centre)') + '</span><div class="check-list">' + (classes.length ? classes.map(c => '<label><input type="checkbox" data-class value="' + esc(c) + '"' + (d.classes.includes(c) ? ' checked' : '') + dis + '>' + esc(c) + '</label>').join('') : '<span class="muted">Select a centre first.</span>') + '</div><span class="error">' + esc(err.classes || '') + '</span></fieldset>' +
-    '<label class="field span">Description<textarea id="ev-desc"' + dis + '>' + esc(d.desc) + '</textarea></label></div>' +
-    (d.audience === 'Staff and parents' ? '<p class="muted">Parents in the audience see this event in the Parents App and get an in-app notification when it is posted, changed or cancelled.</p>' : ''),
+    '<label class="field">Audience*' + sel('ev-aud', ['Staff only', 'Staff and parents'], d.audience, 'Select audience', err.audience, training ? ' disabled' : '') + '<span class="error">' + esc(err.audience || '') + '</span>' + (training ? '<span class="muted" style="font-weight:400">Internal training is for staff only. It is not shown in the Parents App.</span>' : '') + '</label><span></span>' +
+    '<fieldset class="field span" style="border:0;padding:0;margin:0"><span>Classes' + (me().classes ? '*' : ' (leave empty for the whole centre)') + '</span><div class="check-list">' + (classes.length ? classes.map(c => '<label><input type="checkbox" data-class value="' + esc(c) + '"' + (d.classes.includes(c) ? ' checked' : '') + '>' + esc(c) + '</label>').join('') : '<span class="muted">Select a centre first.</span>') + '</div><span class="error">' + esc(err.classes || '') + '</span></fieldset>' +
+    '<label class="field span">Description<textarea id="ev-desc">' + esc(d.desc) + '</textarea></label></div>' +
+    (d.audience === 'Staff and parents' ? '<p class="muted">Parents in the audience see this event in the Parents App and get an in-app notification when it is posted, changed or cancelled.</p>' : '') +
+    (affected.length ? '<div class="slot-box" id="affected"><h3>Affected visit slots · ' + affected.length + '</h3><div class="muted">Free visit slots on the calendar of ' + esc(d.centre) + ' within the event dates. When you save, you choose to keep or cancel them.</div>' + slotTable(affected, false) + '</div>' : ''),
     btn('Cancel', 'close') + btn('Save', 'save-event', '', 'primary'), 'wide');
+}
+function keepDialog() {
+  const p = dialog.pending;
+  return shell('Bạn có muốn giữ các slot visit này lại không?', p.affected.length + ' visit slot' + (p.affected.length > 1 ? 's' : '') + ' on the calendar fall within “' + p.draft.title.trim() + '”.',
+    slotTable(p.affected, false) + '<p class="muted">Không: the slots change to Canceled and leave the calendar; the slot creator and the event creator are notified. Có: the slots stay and show on the calendar with the event.</p>',
+    btn('Không', 'keep-no') + btn('Có', 'keep-yes', '', 'primary'), 'wide', 'alertdialog');
+}
+function restoreDialog() {
+  const p = dialog.pending;
+  return shell('Slots to restore', 'Visit slots this event canceled that are no longer within its dates. Choose the slots to make Available again.',
+    slotTable(p.candidates, true, p.picked) + '<p class="muted">None are selected by default. Locked slots cannot be restored; the reason is shown.</p>',
+    btn('Back', 'close') + btn('Save', 'commit', '', 'primary'), 'wide');
 }
 function cancelDialog() {
   const e = db.events.find(x => x.id === dialog.id), err = dialog.errors || {};
-  return shell('Cancel event', e.title + ' · ' + when(e), '<label class="field">Reason*<textarea id="cx-reason" class="' + (err.reason ? 'invalid' : '') + '">' + esc(dialog.reason || '') + '</textarea><span class="error">' + esc(err.reason || '') + '</span></label><p class="muted">The event is removed from the calendar and kept in History with the reason.' + (e.audience === 'Staff and parents' ? ' Parents who could see it are notified.' : '') + '</p>', btn('Keep event', 'close') + btn('Cancel event', 'confirm-cancel', e.id, 'primary'), 'narrow');
+  const cands = restoreCandidates(db, { kind: 'event', id: e.id, name: e.title }, () => false);
+  return shell('Cancel event', e.title + ' · ' + when(e), '<label class="field">Reason*<textarea id="cx-reason" class="' + (err.reason ? 'invalid' : '') + '">' + esc(dialog.reason || '') + '</textarea><span class="error">' + esc(err.reason || '') + '</span></label>' +
+    (cands.length ? '<div class="slot-box"><h3>Slots to restore · ' + cands.length + '</h3><div class="muted">Visit slots this event canceled. Choose the slots to make Available again; none are selected by default.</div>' + slotTable(cands, true, dialog.picked) + '</div>' : '') +
+    '<p class="muted">The event is removed from the calendar and kept in History with the reason.' + (e.audience === 'Staff and parents' ? ' Parents who could see it are notified.' : '') + '</p>', btn('Keep event', 'close') + btn('Cancel event', 'confirm-cancel', e.id, 'primary'), cands.length ? 'wide' : 'narrow');
 }
-const HEAD = ['Type', 'Title', 'Start date (YYYY-MM-DD)', 'End date', 'Start time', 'End time', 'Brand', 'Centre', 'Classes (separate with ;)', 'Audience', 'Description'];
-const SAMPLE = [['Event', 'Chinese New Year concert', day(30), day(30), '10:00', '11:00', 'Small Wonder', 'Small Wonder Tampines', 'K1 · Sunflowers', 'Staff and parents', ''], ['Learning journey', 'Science Centre visit', '', '', '09:00', '12:00', 'Small Wonder', 'Small Wonder Tampines', 'K1 · Sunflowers', 'Staff and parents', ''], ['Other', 'Staff training – child safeguarding', day(22), day(22), '17:30', '19:00', 'Small Wonder', 'Small Wonder Tampines', '', 'Staff only', '']];
-function importDialog() {
-  const rows = dialog.rows;
-  return shell('Import events from Excel', 'Download the template, fill it in and upload it. Nothing is saved until you confirm.',
-    '<div class="row" style="margin-bottom:12px">' + btn('Download template', 'template') + btn('Use sample file', 'sample') + '<label class="btn" style="display:inline-flex;align-items:center">Choose file<input type="file" id="imp-file" accept=".csv" hidden></label></div>' +
-    (rows ? '<table class="import-table"><thead><tr><th>Row</th><th>Type</th><th>Title</th><th>Date</th><th>Time</th><th>Centre</th><th>Audience</th><th>Check</th></tr></thead><tbody>' + rows.map((r, n) => '<tr><td>' + (n + 2) + '</td><td>' + esc(r.kind) + '</td><td>' + esc(r.title) + '</td><td>' + esc(r.date || '—') + '</td><td>' + esc(r.start + '–' + r.end) + '</td><td>' + esc(r.centre) + '</td><td>' + esc(r.audience) + '</td><td>' + (r.error ? '<span class="error">' + esc(r.error) + '</span>' : '<span class="badge ok">OK</span>') + '</td></tr>').join('') + '</tbody></table>' : '<p class="muted">No file chosen.</p>'),
-    btn('Cancel', 'close') + (rows ? btn('Import ' + rows.filter(r => !r.error).length + ' valid rows', 'confirm-import', '', 'primary', rows.some(r => !r.error) ? '' : ' disabled') : ''), 'wide');
-}
-function overlay() { if (!dialog) return ''; return ({ item: itemDialog, event: eventDialog, cancel: cancelDialog, import: importDialog })[dialog.kind](); }
+function overlay() { if (!dialog) return ''; return ({ item: itemDialog, event: eventDialog, keep: keepDialog, restore: restoreDialog, cancel: cancelDialog })[dialog.kind](); }
 function render() {
   const openDdl = $('details.ddl[open]')?.id;
   const head = '<div class="crumb">Enquiry &amp; Enrolment / Visits, Open Days &amp; Trials / Visit calendar</div><div class="head"><div><h1>Visit calendar</h1><div class="muted">' + esc(me().label) + ' · ' + esc(scopeCentres().join(', ')) + '</div></div><div class="row">' +
-    (me().io ? btn('Import', 'import') + btn('Export', 'export') : '') + (me().events.length ? btn('＋ Add event', 'add-event', '', 'primary') : '') + '</div></div>' +
+    (me().io ? btn('Export', 'export') : '') + (me().events.length ? btn('＋ Add event', 'add-event', '', 'primary') : '') + '</div></div>' +
     '<nav class="tabs">' + [['calendar', 'Calendar'], ['history', 'History']].map(([k, l]) => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (tab === k ? 'active' : '') + '">' + l + '</button>').join('') + '</nav><p class="state" role="status">' + esc(message) + '</p>';
   const page = head + (tab === 'calendar' ? calendar() : historyView());
   $('#app').innerHTML = dialog ? '<div inert>' + page + '</div>' + overlay() : page;
@@ -375,7 +280,7 @@ function validateEvent(d) {
   const err = {};
   if (!d.kind) err.kind = 'Select a type.'; else if (!me().events.includes(d.kind)) err.kind = 'You cannot create this type.';
   if (!d.title.trim()) err.title = 'Enter a title.';
-  if (!d.date) err.date = 'Select a start date.'; else if (d.date < iso(TODAY)) err.date = 'Choose today or a later date.';
+  if (!d.date) err.date = 'Select a start date.'; else if (d.date < TODAY_ISO) err.date = 'Choose today or a later date.';
   if (!d.endDate) err.endDate = 'Select an end date.'; else if (d.date && d.endDate < d.date) err.endDate = 'End date cannot be before the start date.';
   if (!d.allDay && (!d.start || !d.end)) err.time = 'Enter start and end times.'; else if (!d.allDay && d.end <= d.start) err.time = 'End time must be after the start time.';
   if (!d.centre) err.centre = 'Select a centre.'; else if (!me().centres.includes(d.centre)) err.centre = 'This centre is not in your scope.';
@@ -383,15 +288,46 @@ function validateEvent(d) {
   if (me().classes && (!d.classes.length || d.classes.some(c => !me().classes.includes(c)))) err.classes = 'Select your class.';
   return err;
 }
-function parseRows(rows) {
-  return rows.map(([kind, title, date, endDate, start, end, brand, centre, classes, audience, desc]) => {
-    const r = { kind, title: title || '', date, endDate: endDate || date, start, end, brand: brand || brandOf(centre), centre, classes: classes ? classes.split(';').map(s => s.trim()) : [], audience, allDay: !start && !end, desc: desc || '' };
-    const err = validateEvent(r);
-    r.error = !EVENT_TYPES.includes(kind) ? 'Unknown type.' : !me().centres.includes(centre) ? 'Centre is not in your scope.' : brand && brandOf(centre) !== brand ? 'Centre does not belong to this brand.' : Object.values(err)[0] || '';
-    return r;
-  });
+const blankEvent = () => ({ kind: '', title: '', date: TODAY_ISO, endDate: TODAY_ISO, start: '09:00', end: '10:00', allDay: false, brand: CENTRE_INFO[me().centres[0]].brand, centre: me().centres.length === 1 ? me().centres[0] : '', classes: me().classes ? [...me().classes] : [], audience: '', desc: '' });
+// Save in steps: keep-slots question (FR-016), then slots to restore (FR-018), then write everything at once.
+function nextStep() {
+  const p = dialog.pending;
+  if (p.keep === null && p.affected.length) { dialog = { kind: 'keep', pending: p }; render(); return; }
+  if (!p.restoreShown && p.candidates.length) { p.restoreShown = true; dialog = { kind: 'restore', pending: p }; render(); return; }
+  commit(p);
 }
-const blankEvent = () => ({ kind: '', title: '', date: iso(TODAY), endDate: iso(TODAY), start: '09:00', end: '10:00', allDay: false, brand: brandOf(me().centres[0]), centre: me().centres.length === 1 ? me().centres[0] : '', classes: me().classes ? [...me().classes] : [], audience: '', desc: '' });
+function commit(p) {
+  const d = p.draft, notes = [];
+  let ev;
+  if (p.editing) {
+    ev = db.events.find(x => x.id === p.editing);
+    const before = when(ev), title = ev.title;
+    Object.assign(ev, { ...d, title: d.title.trim() });
+    log('Edited event', title, ev.centre, before + ' → ' + when(ev));
+    notes.push('Event updated.' + (ev.audience === 'Staff and parents' ? ' Parents in the audience were notified.' : ''));
+  } else {
+    ev = { ...d, id: 'e' + db.next++, title: d.title.trim(), food: false, status: 'Active', by: me().label };
+    db.events.push(ev);
+    log('Added event', ev.kind + ' · ' + ev.title, ev.centre, when(ev) + ' · ' + ev.audience);
+    notes.push('Event added.' + (ev.audience === 'Staff and parents' ? ' Parents ' + (ev.classes.length ? 'of ' + ev.classes.join(', ') : 'of ' + ev.centre) + ' were notified.' : ''));
+  }
+  const cause = { kind: 'event', id: ev.id, name: ev.title };
+  if (p.affected.length && p.keep === false) {
+    cancelSlots(db, p.affected, cause, me().label);
+    log('Canceled visit slots', ev.kind + ' · ' + ev.title, ev.centre, p.affected.map(slotLabel).join('; ') + '. Slot creator and event creator notified.');
+    notes.push(p.affected.length + ' visit slot' + (p.affected.length > 1 ? 's' : '') + ' canceled. The slot creator and the event creator were notified.');
+  } else if (p.affected.length) {
+    log('Kept visit slots', ev.kind + ' · ' + ev.title, ev.centre, p.affected.map(slotLabel).join('; '));
+    notes.push(p.affected.length + ' visit slot' + (p.affected.length > 1 ? 's' : '') + ' kept on the calendar.');
+  }
+  if (p.picked?.length) {
+    const list = p.candidates.filter(s => p.picked.includes(s.id));
+    restoreSlots(db, p.picked, cause, me().label);
+    log('Restored visit slots', ev.kind + ' · ' + ev.title, ev.centre, 'Restored by event ' + ev.title + ': ' + list.map(slotLabel).join('; ') + '. Slot creator notified.');
+    notes.push(p.picked.length + ' slot' + (p.picked.length > 1 ? 's' : '') + ' restored to Available. The slot creator was notified.');
+  }
+  persist(); dialog = null; cursor = parse(ev.date); message = notes.join(' '); render(); toast(notes.slice(1).join(' ') || notes[0]);
+}
 $('#app').addEventListener('click', e => {
   const el = e.target.closest('[data-action]'); if (!el) return;
   const a = el.dataset.action, id = el.dataset.id;
@@ -401,47 +337,36 @@ $('#app').addEventListener('click', e => {
   if (a === 'prev' || a === 'next') { shift(a === 'prev' ? -1 : 1); render(); return; }
   if (a === 'goto-day') { cursor = parse(id); view = 'day'; render(); return; }
   if (a === 'clear') { filter = { centres: [], hosts: [], types: [] }; render(); return; }
-  if (a === 'close') { dialog = null; render(); return; }
+  if (a === 'close') { const back = dialog?.pending && dialog.kind !== 'event' ? dialog.pending.form : null; dialog = back || null; render(); return; }
   if (a === 'item') { const [iid, idate] = id.includes('|') ? [id.slice(0, id.lastIndexOf('|')), id.slice(id.lastIndexOf('|') + 1)] : [id, el.dataset.date]; dialog = { kind: 'item', id: iid, date: idate }; render(); $('.dialog-close')?.focus(); return; }
   if (a === 'add-event') { dialog = { kind: 'event', draft: blankEvent() }; render(); $('#ev-kind')?.focus(); return; }
   if (a === 'edit-event') { const ev = db.events.find(x => x.id === id); if (!canEditEvent(ev)) return; dialog = { kind: 'event', editing: id, draft: clone(ev) }; render(); return; }
   if (a === 'save-event') {
+    db = loadCal();
     const d = dialog.draft, err = validateEvent(d);
     if (Object.keys(err).length) { dialog.errors = err; render(); return; }
-    if (dialog.editing) {
-      const ev = db.events.find(x => x.id === dialog.editing), before = when(ev), title = ev.title;
-      Object.assign(ev, d.kind === 'Fire drill' ? { date: d.date, endDate: d.endDate, start: d.start, end: d.end, allDay: d.allDay } : { ...d, title: d.title.trim() });
-      log('Edited event', title, ev.centre, before + ' → ' + when(ev));
-      message = 'Event updated.' + (ev.audience === 'Staff and parents' ? ' Parents in the audience were notified.' : '');
-      cursor = parse(ev.date);
-    } else {
-      const ev = { ...d, id: 'e' + db.next++, title: d.title.trim(), food: false, status: 'Active', by: me().label };
-      db.events.push(ev);
-      log('Added event', ev.kind + ' · ' + ev.title, ev.centre, when(ev) + ' · ' + ev.audience);
-      message = 'Event added.' + (ev.audience === 'Staff and parents' ? ' Parents ' + (ev.classes.length ? 'of ' + ev.classes.join(', ') : 'of ' + ev.centre) + ' were notified.' : '');
-      cursor = parse(ev.date);
-    }
-    persist(); dialog = null; render(); return;
+    const form = { ...dialog, errors: {} };
+    dialog.pending = { form, draft: clone(d), editing: dialog.editing, affected: affectedFor(dialog), candidates: candidatesFor(dialog), keep: null, picked: [] };
+    nextStep(); return;
   }
-  if (a === 'cancel-event') { const ev = db.events.find(x => x.id === id); if (!canEditEvent(ev)) return; dialog = { kind: 'cancel', id, reason: '' }; render(); $('#cx-reason').focus(); return; }
+  if (a === 'keep-no' || a === 'keep-yes') { dialog.pending.keep = a === 'keep-yes'; dialog = { kind: 'event', pending: dialog.pending }; nextStep(); return; }
+  if (a === 'commit') { commit(dialog.pending); return; }
+  if (a === 'cancel-event') { const ev = db.events.find(x => x.id === id); if (!canEditEvent(ev)) return; dialog = { kind: 'cancel', id, reason: '', picked: [] }; render(); $('#cx-reason').focus(); return; }
   if (a === 'confirm-cancel') {
     const reason = (dialog.reason || '').trim();
     if (!reason) { dialog.errors = { reason: 'Enter a reason for cancelling.' }; render(); $('#cx-reason').focus(); return; }
-    const ev = db.events.find(x => x.id === id);
+    const ev = db.events.find(x => x.id === id), picked = dialog.picked, cause = { kind: 'event', id: ev.id, name: ev.title };
+    const cands = restoreCandidates(db, cause, () => false).filter(s => picked.includes(s.id) && !s.block);
     Object.assign(ev, { status: 'Cancelled', cancelReason: reason, cancelledBy: me().label, cancelledAt: new Date().toISOString() });
     log('Cancelled event', ev.kind + ' · ' + ev.title, ev.centre, when(ev) + ' · Reason: ' + reason);
-    dialog = null; message = '“' + ev.title + '” was cancelled and removed from the calendar. It is kept in History.' + (ev.audience === 'Staff and parents' ? ' Parents who could see it were notified.' : ''); render(); return;
-  }
-  if (a === 'import') { dialog = { kind: 'import', rows: null }; render(); return; }
-  if (a === 'template') { download('event-import-template.csv', csv([HEAD])); return; }
-  if (a === 'sample') { dialog.rows = parseRows(SAMPLE); render(); return; }
-  if (a === 'confirm-import') {
-    const ok = dialog.rows.filter(r => !r.error);
-    ok.forEach(r => { const ev = { ...r, id: 'e' + db.next++, status: 'Active', food: false, by: me().label }; delete ev.error; db.events.push(ev); log('Imported event', ev.kind + ' · ' + ev.title, ev.centre, when(ev)); });
-    persist(); dialog = null; message = ok.length + ' events imported. Rows with errors were skipped.'; render(); return;
+    if (cands.length) { restoreSlots(db, cands.map(s => s.id), cause, me().label); log('Restored visit slots', ev.kind + ' · ' + ev.title, ev.centre, 'Restored by event ' + ev.title + ': ' + cands.map(slotLabel).join('; ') + '. Slot creator notified.'); }
+    persist(); dialog = null;
+    message = '“' + ev.title + '” was cancelled and removed from the calendar. It is kept in History.' + (ev.audience === 'Staff and parents' ? ' Parents who could see it were notified.' : '') + (cands.length ? ' ' + cands.length + ' slot' + (cands.length > 1 ? 's' : '') + ' restored to Available; the slot creator was notified.' : '');
+    render(); if (cands.length) toast(cands.length + ' slot' + (cands.length > 1 ? 's' : '') + ' restored to Available. The slot creator was notified.'); return;
   }
   if (a === 'export') {
-    const days = range().map(iso), from = days[0], to = days[days.length - 1];
+    // Month view exports that month only, not the leading and trailing days of the grid (AC-029).
+    const days = view === 'month' ? range().filter(d => d.getMonth() === cursor.getMonth()).map(iso) : range().map(iso), from = days[0], to = days[days.length - 1];
     const rows = db.events.filter(ev => ev.date <= to && (ev.endDate || ev.date) >= from && shownCentres().includes(ev.centre));
     download('events-' + from + '-to-' + to + '.csv', csv([['Type', 'Title', 'Start date', 'End date', 'Start time', 'End time', 'Brand', 'Centre', 'Classes', 'Audience', 'Status', 'Cancel reason', 'Created by']].concat(rows.map(ev => [ev.kind, ev.title, ev.date, ev.endDate, ev.start, ev.end, ev.brand, ev.centre, ev.classes.join('; '), ev.audience, ev.status, ev.cancelReason || '', ev.by]))));
     message = 'Exported ' + rows.length + ' events for ' + rangeLabel() + ' (cancelled events included with their reason).'; render(); return;
@@ -451,29 +376,29 @@ $('#app').addEventListener('change', e => {
   const t = e.target;
   if (t.dataset.filter) { const key = { 'f-centres': 'centres', 'f-hosts': 'hosts', 'f-types': 'types' }[t.dataset.filter]; filter[key] = t.checked ? [...filter[key], t.value] : filter[key].filter(v => v !== t.value); render(); return; }
   if (!dialog) return;
-  const d = dialog.draft;
-  if (t.id === 'ev-kind') { d.kind = t.value; render(); }
-  if (t.id === 'ev-brand') { d.brand = t.value; if (brandOf(d.centre) !== d.brand) { d.centre = ''; d.classes = me().classes ? [...me().classes] : []; } render(); }
-  if (t.id === 'ev-centre') { d.centre = t.value; if (t.value) d.brand = brandOf(t.value); d.classes = me().classes ? [...me().classes] : []; render(); }
+  if (t.dataset.restore !== undefined) { const list = dialog.pending ? dialog.pending.picked : dialog.picked; const i = list.indexOf(t.dataset.restore); if (t.checked && i < 0) list.push(t.dataset.restore); if (!t.checked && i >= 0) list.splice(i, 1); return; }
+  const d = dialog.draft; if (!d) return;
+  if (t.id === 'ev-kind') { d.kind = t.value; if (d.kind === 'Internal training') d.audience = 'Staff only'; render(); }
+  if (t.id === 'ev-brand') { d.brand = t.value; if (CENTRE_INFO[d.centre]?.brand !== d.brand) { d.centre = ''; d.classes = me().classes ? [...me().classes] : []; } render(); }
+  if (t.id === 'ev-centre') { d.centre = t.value; if (t.value) d.brand = CENTRE_INFO[t.value].brand; d.classes = me().classes ? [...me().classes] : []; render(); }
   if (t.id === 'ev-aud') { d.audience = t.value; render(); }
   if (t.id === 'ev-allday') { d.allDay = t.checked; render(); }
   if (t.dataset.class !== undefined) { d.classes = t.checked ? [...d.classes, t.value] : d.classes.filter(c => c !== t.value); }
   if (t.id === 'ev-date') { d.date = t.value; if (!d.endDate || d.endDate < d.date) d.endDate = d.date; render(); }
-  if (t.id === 'ev-enddate') d.endDate = t.value;
-  if (t.id === 'imp-file' && t.files[0]) {
-    t.files[0].text().then(text => { const lines = text.replace(/^﻿/, '').trim().split(/\r?\n/).slice(1).map(l => l.split(',').map(s => s.replace(/^"|"$/g, '').trim())); dialog.rows = parseRows(lines); render(); });
-  }
+  if (t.id === 'ev-enddate') { d.endDate = t.value; render(); }
 });
 $('#app').addEventListener('input', e => {
   const t = e.target; if (!dialog) return;
   const d = dialog.draft;
-  if (t.id === 'ev-title') d.title = t.value;
-  if (t.id === 'ev-start') d.start = t.value;
-  if (t.id === 'ev-end') d.end = t.value;
-  if (t.id === 'ev-desc') d.desc = t.value;
+  if (d && t.id === 'ev-title') d.title = t.value;
+  if (d && t.id === 'ev-start') d.start = t.value;
+  if (d && t.id === 'ev-end') d.end = t.value;
+  if (d && t.id === 'ev-desc') d.desc = t.value;
   if (t.id === 'cx-reason') dialog.reason = t.value;
 });
 $('#role').addEventListener('change', e => { role = e.target.value; dialog = null; message = ''; filter = { centres: [], hosts: [], types: [] }; render(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && dialog) { e.preventDefault(); dialog = null; render(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && dialog) { e.preventDefault(); $('[data-action="close"]')?.click(); } });
+// The Holiday catalog and the calendar share data: refresh when the other screen saves.
+window.addEventListener('storage', e => { if (e.key === CAL_KEY && !dialog) { db = loadCal(); render(); } });
 render();
 </script></body></html>

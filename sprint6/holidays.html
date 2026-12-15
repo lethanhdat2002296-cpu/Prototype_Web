@@ -1,0 +1,380 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Holidays</title>
+<link rel="stylesheet" href="s6.css"><style>
+.slot-box{border:1px solid #f3dfb4;background:#fffaf0;border-radius:7px;padding:10px 12px;margin-top:12px}
+.slot-box h3{margin:0 0 6px}.slot-table{min-width:0;margin-top:6px}.slot-table th,.slot-table td{padding:6px 8px;font-size:12px}.slot-table tr.locked td{color:#8a8a8a}
+.counter{font-weight:400;color:var(--muted);font-size:11px;justify-self:end}
+.preview td,.preview th{padding:6px 8px;font-size:12px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}.steps .stat{font-size:12px}.steps .stat.on{border-color:var(--accent);background:var(--soft)}
+.warnline{background:#fff7e6;border:1px solid #f3dfb4;color:#7a5a12;border-radius:6px;padding:7px 10px;font-size:12px;font-weight:400}
+</style></head><body>
+<div class="top"><select id="role">
+<option value="hq">HQ Admin</option>
+<option value="cd">Centre Director · Small Wonder Tampines</option>
+</select></div>
+<main id="app" class="main"></main>
+<script src="s6.js"></script><script src="calendar-data.js"></script><script>
+'use strict';
+// FRS Danh mục Holiday theo Country, Brand, Centre v0.1 (15/12/2026): US-001 view, US-002 create/edit, US-003 delete, US-004 import.
+const ROLES = {
+  hq: { label: 'HQ Admin', who: 'HQ Admin · Ang Wei', centres: ALL_CENTRES, levels: ['Country', 'Brand', 'Centre'] },
+  cd: { label: 'Centre Director · Small Wonder Tampines', who: 'Centre Director · Small Wonder Tampines', centres: ['Small Wonder Tampines'], levels: ['Centre'] }
+};
+const FIELD = { name: 'Tên Holiday', level: 'Cấp áp dụng', country: 'Country', brand: 'Brand', centres: 'Centre', from: 'Từ ngày' };
+let db = loadCal();
+let role = 'hq', tab = 'list', view = 'list', selected = null, dialog = null, message = '';
+const blankFilter = () => ({ year: String(TODAY.getFullYear()), levels: [], country: '', brand: '', centre: '', q: '' });
+let f = blankFilter();
+const me = () => ROLES[role];
+const persist = () => saveCal(db);
+const now = () => new Date().toISOString();
+const days = h => Math.round((parse(h.to || h.from) - parse(h.from)) / 864e5) + 1;
+const inScope = h => role === 'hq' || me().centres.some(c => holidayApplies(h, c));
+const canEdit = h => role === 'hq' || (h.level === 'Centre' && h.centres.length > 0 && h.centres.every(c => me().centres.includes(c)));
+const started = h => h.from <= TODAY_ISO;
+const canDelete = h => canEdit(h) && h.from > TODAY_ISO;
+const current = () => db.holidays.find(h => h.id === selected);
+const levelOrder = { Country: 0, Brand: 1, Centre: 2 };
+function rows() {
+  const q = f.q.trim().toLowerCase(), y = f.year;
+  return db.holidays.filter(h => inScope(h) &&
+    (!y || (h.from <= y + '-12-31' && (h.to || h.from) >= y + '-01-01')) &&
+    (!f.levels.length || f.levels.includes(h.level)) &&
+    (!f.country || h.country === f.country) &&
+    (!f.brand || centresOf(f.country, f.brand).some(c => holidayApplies(h, c))) &&
+    (!f.centre || holidayApplies(h, f.centre)) &&
+    (!q || h.name.toLowerCase().includes(q)))
+    .sort((a, b) => a.from.localeCompare(b.from) || levelOrder[a.level] - levelOrder[b.level]);
+}
+const scopeCountries = () => [...new Set(me().centres.map(c => CENTRE_INFO[c].country))];
+const scopeBrands = country => [...new Set(me().centres.filter(c => !country || CENTRE_INFO[c].country === country).map(c => CENTRE_INFO[c].brand))];
+const scopeCentres = (country, brand) => me().centres.filter(c => (!country || CENTRE_INFO[c].country === country) && (!brand || CENTRE_INFO[c].brand === brand));
+const opt = (list, val, all) => (all ? '<option value="">' + all + '</option>' : '') + list.map(x => '<option' + (x === val ? ' selected' : '') + '>' + esc(x) + '</option>').join('');
+// ---- List ----------------------------------------------------------------
+function listView() {
+  const list = rows(), years = [...new Set(db.holidays.flatMap(h => [h.from.slice(0, 4), (h.to || h.from).slice(0, 4)]))].sort();
+  return '<section class="panel"><div class="panel-head"><h2>Holidays</h2><span class="muted">Country, Brand and Centre holidays add up for each centre</span></div>' +
+    '<div class="filters"><label>Year<select id="f-year">' + opt(years, f.year, 'All years') + '</select></label>' +
+    '<div style="display:grid;gap:4px;font-size:11px;font-weight:600;color:var(--muted)">Level<details class="ddl" id="f-levels"><summary>' + (f.levels.length ? 'Level: ' + f.levels.join(', ') : 'Level: All') + '<span>⌄</span></summary><div class="options">' + ['Country', 'Brand', 'Centre'].map(l => '<label><input type="checkbox" data-level value="' + l + '"' + (f.levels.includes(l) ? ' checked' : '') + '>' + l + '</label>').join('') + '</div></details></div>' +
+    '<label>Country<select id="f-country">' + opt(scopeCountries(), f.country, 'All countries') + '</select></label>' +
+    '<label>Brand<select id="f-brand">' + opt(scopeBrands(f.country), f.brand, 'All brands') + '</select></label>' +
+    '<label>Centre<select id="f-centre">' + opt(scopeCentres(f.country, f.brand), f.centre, 'All centres') + '</select></label>' +
+    '<label>Name<input id="f-q" value="' + esc(f.q) + '" placeholder="Search by name"></label>' + btn('Clear filters', 'clear') + '</div>' +
+    '<div class="scroll"><table><thead><tr><th>Name</th><th>From</th><th>To</th><th>Days</th><th>Level</th><th>Applies to</th><th>Show to parents</th><th>Last updated</th><th>Actions</th></tr></thead><tbody>' +
+    (list.length ? list.map(h => '<tr><td><strong>' + esc(h.name) + '</strong></td><td>' + dmy(h.from) + '</td><td>' + dmy(h.to || h.from) + '</td><td>' + days(h) + '</td><td><span class="badge ' + ({ Country: 'info', Brand: 'pending', Centre: 'ok' }[h.level]) + '">' + h.level + '</span></td><td>' + esc(holidayAppliesTo(h)) + '</td><td>' + (h.show ? 'Yes' : 'No') + '</td><td>' + esc(h.updatedBy) + '<div class="muted">' + fmtTime(h.updatedAt) + '</div></td><td>' +
+      rowMenu(h.name + ' ' + dmy(h.from), [['View', 'view', h.id], canEdit(h) && ['Edit', 'edit', h.id], canDelete(h) && ['Delete', 'delete', h.id, true]]) + '</td></tr>').join('')
+      : '<tr><td colspan="9" class="empty">Không có Holiday phù hợp với bộ lọc.</td></tr>') + '</tbody></table></div><div class="pager"><span>' + list.length + ' holiday' + (list.length === 1 ? '' : 's') + '</span></div></section>';
+}
+function detailView() {
+  const h = current();
+  if (!h) { view = 'list'; return listView(); }
+  const hist = db.holidayHistory.filter(x => x.holiday === h.id);
+  const slots = Object.values(db.slots).filter(o => o.cause?.kind === 'holiday' && o.cause.id === h.id);
+  return btn('← Back to holidays', 'back', '', 'quiet') + '<div class="head" style="margin-top:6px"><div><h1>' + esc(h.name) + '</h1><div class="muted">' + h.level + ' · ' + esc(holidayAppliesTo(h)) + '</div></div><div class="row">' + (canDelete(h) ? btn('Delete', 'delete', h.id) : '') + (canEdit(h) ? btn('Edit', 'edit', h.id, 'primary') : '') + '</div></div>' +
+    (started(h) ? '<p class="note neutral">This holiday has started or passed. Only Name, Note and Show to parents can change, and it cannot be deleted.</p>' : '') +
+    '<div class="grid2"><section class="panel"><div class="panel-head"><h2>Holiday</h2></div><div class="panel-body"><dl class="kv">' +
+    [['Name', h.name], ['Level', h.level], ['Country', h.country], ['Brand', h.brand || '—'], ['From', dmy(h.from)], ['To', dmy(h.to || h.from)], ['Days', days(h)], ['Show to parents', h.show ? 'Yes' : 'No'], ['Note', h.note || '—'], ['Created by', h.createdBy], ['Last updated', h.updatedBy + ' · ' + fmtTime(h.updatedAt)]].map(([k, v]) => '<dt>' + k + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl></div></section>' +
+    '<section class="panel"><div class="panel-head"><h2>Centres this holiday applies to</h2><span class="muted">' + holidayCentres(h).length + '</span></div><div class="scroll"><table style="min-width:0"><thead><tr><th>Centre</th><th>Brand</th><th>Country</th></tr></thead><tbody>' +
+    holidayCentres(h).map(c => '<tr><td>' + esc(c) + '</td><td>' + esc(CENTRE_INFO[c].brand) + '</td><td>' + esc(CENTRE_INFO[c].country) + '</td></tr>').join('') + '</tbody></table></div></section></div>' +
+    (slots.length ? '<section class="panel"><div class="panel-head"><h2>Visit slots changed by this holiday</h2></div><div class="scroll"><table><thead><tr><th>Centre</th><th>Date and time</th><th>Visit type</th><th>Host</th><th>Status</th></tr></thead><tbody>' + slots.map(s => '<tr><td>' + esc(s.centre) + '</td><td>' + slotLabel(s) + '</td><td>' + VISIT_TYPES[s.type] + '</td><td>' + esc(s.host) + '</td><td>' + s.status + '</td></tr>').join('') + '</tbody></table></div></section>' : '') +
+    '<section class="panel"><div class="panel-head"><h2>History</h2><span class="muted">Newest first</span></div><div class="scroll"><table><thead><tr><th>Action</th><th>Field</th><th>Old value</th><th>New value</th><th>By</th><th>When</th></tr></thead><tbody>' +
+    (hist.length ? hist.map(x => '<tr><td>' + esc(x.action) + '</td><td>' + esc(x.field || '—') + '</td><td>' + esc(x.before || '—') + '</td><td>' + esc(x.after || '—') + '</td><td>' + esc(x.by) + '</td><td>' + fmtTime(x.at) + '</td></tr>').join('') : '<tr><td colspan="6" class="empty">No changes yet.</td></tr>') + '</tbody></table></div></section>';
+}
+function historyView() {
+  const list = db.holidayHistory.filter(x => { const h = db.holidays.find(y => y.id === x.holiday); return role === 'hq' || (h ? inScope(h) : x.by === me().who); });
+  const imports = db.importLog.filter(x => role === 'hq' || x.by === me().who);
+  return '<section class="panel"><div class="panel-head"><h2>History</h2><span class="muted">Newest first · deleted holidays stay here</span></div><div class="scroll"><table><thead><tr><th>Holiday</th><th>Action</th><th>Field</th><th>Old value</th><th>New value</th><th>By</th><th>When</th></tr></thead><tbody>' +
+    (list.length ? list.map(x => '<tr><td>' + esc(x.name) + '</td><td>' + esc(x.action) + '</td><td>' + esc(x.field || '—') + '</td><td>' + esc(x.before || '—') + '</td><td>' + esc(x.after || '—') + '</td><td>' + esc(x.by) + '</td><td>' + fmtTime(x.at) + '</td></tr>').join('') : '<tr><td colspan="7" class="empty">No changes yet.</td></tr>') + '</tbody></table></div></section>' +
+    '<section class="panel"><div class="panel-head"><h2>Imports</h2></div><div class="scroll"><table><thead><tr><th>File</th><th>Rows</th><th>Created</th><th>Skipped</th><th>By</th><th>When</th></tr></thead><tbody>' +
+    (imports.length ? imports.map(x => '<tr><td>' + esc(x.file) + '</td><td>' + x.rows + '</td><td>' + x.created + '</td><td>' + x.skipped + '</td><td>' + esc(x.by) + '</td><td>' + fmtTime(x.at) + '</td></tr>').join('') : '<tr><td colspan="6" class="empty">No imports yet.</td></tr>') + '</tbody></table></div></section>';
+}
+// ---- Validation ------------------------------------------------------------
+const targetsOverlap = (a, b) => a.level === b.level && a.country === b.country && (a.level === 'Country' || (a.level === 'Brand' ? a.brand === b.brand : a.centres.some(c => b.centres.includes(c))));
+const datesOverlap = (a, b) => a.from <= (b.to || b.from) && b.from <= (a.to || a.from);
+function validate(d, editing) {
+  const err = {}, lockDates = editing && started(db.holidays.find(h => h.id === editing));
+  if (!d.name.trim()) err.name = 'Vui lòng nhập ' + FIELD.name + '.'; else if (d.name.length > 100) err.name = 'Tên Holiday tối đa 100 ký tự.';
+  if (!d.level) err.level = 'Vui lòng nhập ' + FIELD.level + '.';
+  if (!d.country) err.country = 'Vui lòng nhập Country.';
+  if (d.level === 'Brand' && !d.brand) err.brand = 'Vui lòng nhập Brand.';
+  if (d.level === 'Centre' && !d.centres.length) err.centres = 'Vui lòng nhập Centre.';
+  if (!d.from) err.from = 'Vui lòng nhập ' + FIELD.from + '.';
+  else if (!lockDates && d.from < TODAY_ISO) err.from = 'Không tạo Holiday cho ngày đã qua.';
+  if (d.from && d.to && d.to < d.from) err.to = 'Đến ngày phải bằng hoặc sau Từ ngày.';
+  if (d.note.length > 500) err.note = 'Ghi chú tối đa 500 ký tự.';
+  if (!lockDates && d.level && !me().levels.includes(d.level)) err.level = 'Bạn không có quyền tạo Holiday cho phạm vi này.';
+  if (!lockDates && d.level === 'Centre' && d.centres.some(c => !me().centres.includes(c))) err.centres = 'Bạn không có quyền tạo Holiday cho phạm vi này.';
+  const draft = { ...d, to: d.to || d.from };
+  if (!Object.keys(err).length && db.holidays.some(h => h.id !== editing && h.name.trim().toLowerCase() === d.name.trim().toLowerCase() && targetsOverlap(h, draft) && datesOverlap(h, draft))) err.name = 'Holiday này đã tồn tại.';
+  return err;
+}
+const sameDayOthers = (d, editing) => d.from ? db.holidays.filter(h => h.id !== editing && h.name.trim().toLowerCase() !== d.name.trim().toLowerCase() && targetsOverlap(h, { ...d }) && datesOverlap(h, { ...d, to: d.to || d.from })) : [];
+const draftCentres = d => holidayCentres({ ...d, to: d.to || d.from });
+// Slots to check: when creating, or when the dates or scope of an existing holiday change (FR-006).
+function scopeChanged(d, editing) {
+  if (!editing) return true;
+  const o = db.holidays.find(h => h.id === editing);
+  return o.from !== d.from || (o.to || o.from) !== (d.to || d.from) || o.level !== d.level || o.country !== d.country || o.brand !== d.brand || o.centres.join('|') !== d.centres.join('|');
+}
+function affectedFor(d, editing) {
+  if (!d.from || (d.to && d.to < d.from) || !scopeChanged(d, editing)) return [];
+  return affectedSlots(db, draftCentres(d), d.from, d.to || d.from);
+}
+function candidatesFor(d, editing) {
+  if (!editing || !scopeChanged(d, editing)) return [];
+  const nd = { ...d, to: d.to || d.from };
+  return restoreCandidates(db, { kind: 'holiday', id: editing, name: d.name }, o => o.date >= nd.from && o.date <= nd.to && holidayApplies(nd, o.centre));
+}
+// ---- Dialogs -----------------------------------------------------------------
+const shell = (title, sub, body, foot, cls = '', role = 'dialog') => '<div class="overlay"><section class="dialog ' + cls + '" role="' + role + '" aria-modal="true" aria-labelledby="dlg-title"><div class="dialog-head"><div><h2 id="dlg-title">' + esc(title) + '</h2>' + (sub ? '<div class="muted">' + esc(sub) + '</div>' : '') + '</div>' + btn('×', 'close', '', 'dialog-close', ' aria-label="Close"') + '</div><div class="dialog-body">' + body + '</div><div class="dialog-foot">' + foot + '</div></section></div>';
+function formDialog() {
+  const d = dialog.draft, err = dialog.errors || {}, lock = dialog.editing && started(db.holidays.find(h => h.id === dialog.editing));
+  const dis = lock ? ' disabled' : '';
+  const countries = role === 'hq' ? COUNTRIES : scopeCountries();
+  const brands = d.country ? (role === 'hq' ? brandsIn(d.country) : scopeBrands(d.country)) : [];
+  const centres = d.country ? scopeCentres(d.country, d.brand) : [];
+  const others = sameDayOthers(d, dialog.editing);
+  const affected = lock ? [] : affectedFor(d, dialog.editing);
+  const e = k => '<span class="error">' + esc(err[k] || '') + '</span>';
+  return shell(dialog.editing ? 'Edit holiday' : 'Create holiday', lock ? 'This holiday has started or passed: only Name, Note and Show to parents can change.' : 'Fields marked * are required.',
+    '<div class="fields two"><label class="field span">Name*<input id="h-name" maxlength="100" value="' + esc(d.name) + '" class="' + (err.name ? 'invalid' : '') + '"><span class="counter">' + d.name.length + '/100</span>' + e('name') + '</label>' +
+    '<label class="field">Level*<select id="h-level" class="' + (err.level ? 'invalid' : '') + '"' + dis + '>' + opt(me().levels, d.level, me().levels.length > 1 ? '' : '') + '</select>' + e('level') + '</label>' +
+    '<label class="field">Country*<select id="h-country" class="' + (err.country ? 'invalid' : '') + '"' + dis + '>' + opt(countries, d.country, 'Select country') + '</select>' + e('country') + '</label>' +
+    (d.level === 'Country' ? '' : '<label class="field">Brand' + (d.level === 'Brand' ? '*' : ' (filters centres)') + '<select id="h-brand" class="' + (err.brand ? 'invalid' : '') + '"' + dis + '>' + opt(brands, d.brand, d.level === 'Brand' ? 'Select brand' : 'All brands') + '</select>' + e('brand') + '</label>') +
+    (d.level === 'Centre' ? '<fieldset class="field span" style="border:0;padding:0;margin:0"><span>Centre*</span><div class="check-list' + (err.centres ? ' invalid' : '') + '">' + (centres.length ? centres.map(c => '<label><input type="checkbox" data-centre value="' + esc(c) + '"' + (d.centres.includes(c) ? ' checked' : '') + dis + '>' + esc(c) + '</label>').join('') : '<span class="muted">Select a country first.</span>') + '</div>' + e('centres') + '</fieldset>' : d.level === 'Brand' ? '' : '<span></span>') +
+    '<label class="field">From*<input id="h-from" type="date" value="' + esc(d.from) + '" class="' + (err.from ? 'invalid' : '') + '"' + dis + '>' + e('from') + '</label>' +
+    '<label class="field">To<input id="h-to" type="date" value="' + esc(d.to) + '" class="' + (err.to ? 'invalid' : '') + '"' + dis + '><span class="muted" style="font-weight:400">Empty = same as From.</span>' + e('to') + '</label>' +
+    '<label class="switch-row span"><span><strong>Show to parents</strong><small class="muted" style="display:block;font-weight:400">On: the holiday shows in the Parents App.</small></span><span class="switch"><input type="checkbox" id="h-show"' + (d.show ? ' checked' : '') + '><span class="track"></span></span></label>' +
+    '<label class="field span">Note<textarea id="h-note" maxlength="500">' + esc(d.note) + '</textarea><span class="counter">' + d.note.length + '/500</span>' + e('note') + '</label></div>' +
+    (others.length ? '<p class="warnline" role="status">⚠ Cùng ngày, cùng phạm vi đã có: ' + esc(others.map(h => h.name + ' (' + dmy(h.from) + ')').join(', ')) + '. Bạn vẫn có thể lưu.</p>' : '') +
+    (d.level && d.from ? '<p class="muted">Applies to ' + draftCentres(d).length + ' centre(s): ' + esc(draftCentres(d).join(', ') || '—') + '</p>' : '') +
+    (affected.length ? '<div class="slot-box" id="affected"><h3>Affected visit slots · ' + affected.length + '</h3><div class="muted">Free visit slots on the calendar of the centres above within the holiday dates. When you save, you choose to keep or cancel them.</div>' + slotTable(affected, false) + '</div>' : ''),
+    btn('Cancel', 'close') + btn('Save', 'save', '', 'primary'), 'wide');
+}
+function keepDialog() {
+  const p = dialog.pending;
+  return shell('Bạn có muốn giữ các slot visit này lại không?', p.affected.length + ' visit slot' + (p.affected.length > 1 ? 's' : '') + ' on the calendar fall within ' + (p.importing ? 'the holidays in this file' : '“' + p.draft.name.trim() + '”') + '.',
+    slotTable(p.affected, false) + '<p class="muted">Không: the slots change to Canceled; the slot creator and ' + (p.importing ? 'the person importing' : 'the holiday creator') + ' are notified. Có: the slots stay and show on the calendar with the holiday.</p>',
+    btn('Không', 'keep-no') + btn('Có', 'keep-yes', '', 'primary'), 'wide', 'alertdialog');
+}
+function restoreDialog() {
+  const p = dialog.pending;
+  return shell('Slots to restore', 'Visit slots this holiday canceled that are no longer within its dates or scope. Choose the slots to make Available again.',
+    slotTable(p.candidates, true, p.picked) + '<p class="muted">None are selected by default. Locked slots cannot be restored; the reason is shown.</p>', btn('Back', 'close') + btn('Save', 'commit', '', 'primary'), 'wide');
+}
+function deleteDialog() {
+  const h = db.holidays.find(x => x.id === dialog.id);
+  const cands = restoreCandidates(db, { kind: 'holiday', id: h.id, name: h.name }, () => false);
+  return shell('Delete holiday', h.level + ' · ' + holidayAppliesTo(h) + ' · ' + dmy(h.from) + (h.to !== h.from ? '–' + dmy(h.to) : ''),
+    '<p><strong>Bạn có chắc muốn xoá Holiday ' + esc(h.name) + '?</strong></p><p class="muted">It leaves the catalog and the calendar of ' + holidayCentres(h).length + ' centre(s). The history is kept.</p>' +
+    (cands.length ? '<div class="slot-box"><h3>Slots to restore · ' + cands.length + '</h3><div class="muted">Visit slots this holiday canceled. Choose the slots to make Available again; none are selected by default.</div>' + slotTable(cands, true, dialog.picked) + '</div>' : ''),
+    btn('Huỷ', 'close') + btn('Xoá', 'confirm-delete', h.id, 'primary'), cands.length ? 'wide' : 'narrow', 'alertdialog');
+}
+// Import sample rows (FRS 8.1) plus one row without From.
+const SAMPLE = [
+  ['1', 'New Year’s Day', '01/01/2027', '01/01/2027', 'Country', 'Singapore', '', '', 'Có', ''],
+  ['2', 'New Year’s Day', '01/01/2027', '', 'Country', 'Malaysia', '', '', 'Có', ''],
+  ['3', 'Ngày nghỉ của brand (ví dụ)', '15/03/2027', '15/03/2027', 'Brand', 'Singapore', 'Small Wonder', '', 'Không', ''],
+  ['4', 'Ngày nghỉ của centre (ví dụ)', '10/04/2027', '11/04/2027', 'Centre', 'Singapore', 'Small Wonder', 'Small Wonder Tampines', 'Có', ''],
+  ['5', 'Ngày nghỉ bổ sung (ví dụ)', '', '12/04/2027', 'Centre', 'Singapore', 'Small Wonder', 'Small Wonder Tampines', 'Có', '']
+];
+const HEAD = ['STT', 'Tên Holiday*', 'Từ ngày*', 'Đến ngày', 'Cấp áp dụng*', 'Country*', 'Brand', 'Centre', 'Hiển thị cho phụ huynh', 'Ghi chú'];
+const toIso = s => /^\d{2}\/\d{2}\/\d{4}$/.test(s) ? s.slice(6) + '-' + s.slice(3, 5) + '-' + s.slice(0, 2) : null;
+function checkRows(raw) {
+  const out = [];
+  raw.forEach((r, i) => {
+    const [stt, name, from, to, level, country, brand, centre, show, note] = r.map(x => (x || '').trim());
+    const centres = centre ? centre.split(';').map(s => s.trim()).filter(Boolean) : [];
+    const d = { name, level, country, brand, centres, from: toIso(from) || '', to: to ? toIso(to) || '' : '', show: show !== 'Không', note };
+    let error = '';
+    const need = [[!name, 'Tên Holiday'], [!from, 'Từ ngày'], [!level, 'Cấp áp dụng'], [!country, 'Country'], [level === 'Brand' && !brand, 'Brand'], [level === 'Centre' && !centres.length, 'Centre']].find(x => x[0]);
+    if (need) error = 'Thiếu ' + need[1];
+    else if ((from && !toIso(from)) || (to && !toIso(to))) error = 'Sai định dạng ngày';
+    else if (!['Country', 'Brand', 'Centre'].includes(level)) error = 'Cấp áp dụng không hợp lệ';
+    else if (!COUNTRIES.includes(country) || (brand && !brandsIn(country).includes(brand)) || centres.some(c => !CENTRE_INFO[c] || CENTRE_INFO[c].country !== country || (brand && CENTRE_INFO[c].brand !== brand))) error = 'Không tìm thấy country / brand / centre';
+    else if (d.to && d.to < d.from) error = 'Đến ngày trước Từ ngày';
+    else if (d.from < TODAY_ISO) error = 'Ngày đã qua';
+    else if (!me().levels.includes(level) || centres.some(c => !me().centres.includes(c))) error = 'Không có quyền với phạm vi này';
+    else {
+      d.to = d.to || d.from;
+      if (db.holidays.some(h => h.name.trim().toLowerCase() === name.toLowerCase() && targetsOverlap(h, d) && datesOverlap(h, d))) error = 'Holiday đã tồn tại';
+      const dup = out.find(o => !o.error && o.d.name.toLowerCase() === name.toLowerCase() && targetsOverlap(o.d, d) && datesOverlap(o.d, d));
+      if (!error && dup) error = 'Trùng dòng ' + dup.row;
+    }
+    out.push({ row: i + 2, stt, raw: r, d, error });
+  });
+  return out;
+}
+function importDialog() {
+  const s = dialog.state;
+  const valid = s.rows ? s.rows.filter(r => !r.error) : [];
+  const affected = s.rows && !s.tooMany ? uniqueSlots(valid.flatMap(r => affectedSlots(db, draftCentres(r.d), r.d.from, r.d.to))) : [];
+  dialog.affected = affected;
+  const canConfirm = s.rows && valid.length && !s.tooMany;
+  return shell('Import holidays from Excel', 'Download the template, fill it in and upload it. Nothing is saved until you confirm.',
+    '<div class="steps"><div class="stat on"><small>Step 1</small><strong>Download template</strong></div><div class="stat' + (s.file ? ' on' : '') + '"><small>Step 2</small><strong>Upload and check</strong></div><div class="stat"><small>Step 3</small><strong>Confirm import</strong></div></div>' +
+    '<div class="row" style="margin-bottom:10px">' + btn('Download template', 'template') + '<label class="btn" style="display:inline-flex;align-items:center">Choose file (.xlsx)<input type="file" id="imp-file" hidden></label>' + btn('Use sample file', 'sample') + btn('Demo: 1,200-row file', 'big', '', 'quiet') + '</div>' +
+    '<details><summary class="muted" style="cursor:pointer">What is in Mau_Nhap_Holiday.xlsx</summary><p class="muted">Sheets: <strong>Holiday</strong> (data), <strong>Hướng dẫn</strong> (instructions), <strong>Danh mục</strong> (countries, brands and centres in your scope). Columns of the Holiday sheet: ' + esc(HEAD.join(', ')) + '. Dates use DD/MM/YYYY; several centres are separated by “;”.</p><p class="muted">Danh mục for you: ' + esc(scopeCountries().map(c => c + ' — ' + scopeBrands(c).map(b => b + ' (' + scopeCentres(c, b).join(', ') + ')').join('; ')).join(' | ')) + '</p></details>' +
+    (s.error ? '<p class="state warn" role="alert">' + esc(s.error) + '</p>' : '') +
+    (s.file && !s.error ? '<p class="muted" style="margin-top:10px">File: <strong>' + esc(s.file) + '</strong> · ' + (s.tooMany ? s.count.toLocaleString('en-US') + ' rows' : s.rows.length + ' rows · <span class="badge ok">' + valid.length + ' valid</span> <span class="badge bad">' + (s.rows.length - valid.length) + ' with errors</span>') + '</p>' : '') +
+    (s.tooMany ? '<p class="state warn" role="alert">File có ' + s.count.toLocaleString('en-US') + ' dòng dữ liệu, vượt quá 1.000 dòng mỗi lần nhập. Không thể xác nhận nhập.</p>' : '') +
+    (s.rows && !s.tooMany ? '<table class="preview"><thead><tr><th>Row</th><th>Name</th><th>Dates</th><th>Level</th><th>Applies to</th><th>Check</th></tr></thead><tbody>' + s.rows.map(r => '<tr><td>' + r.row + '</td><td>' + esc(r.d.name || '—') + '</td><td>' + esc((r.raw[2] || '—') + (r.raw[3] && r.raw[3] !== r.raw[2] ? ' – ' + r.raw[3] : '')) + '</td><td>' + esc(r.d.level) + '</td><td>' + esc(r.d.level === 'Centre' ? r.d.centres.join(', ') : r.d.level === 'Brand' ? r.d.brand + ' · ' + r.d.country : r.d.country) + '</td><td>' + (r.error ? '<span class="badge bad">Error</span> <span class="error">' + esc(r.error) + '</span>' : '<span class="badge ok">Valid</span>') + '</td></tr>').join('') + '</tbody></table>' +
+      (s.rows.length && !valid.length ? '<p class="state warn">Mọi dòng đều lỗi. Không thể xác nhận nhập.</p>' : '') +
+      (affected.length ? '<div class="slot-box"><h3>Affected visit slots · ' + affected.length + '</h3><div class="muted">Free visit slots within the dates of the valid rows. You choose once for the whole file whether to keep them.</div>' + slotTable(affected, false) + '</div>' : '') : ''),
+    btn('Cancel', 'close') + (s.rows && s.rows.some(r => r.error) ? btn('Download error file', 'error-file') : '') + btn('Confirm import', 'confirm-import', '', 'primary', canConfirm ? '' : ' disabled'), 'wide');
+}
+const uniqueSlots = list => [...new Map(list.map(s => [s.id, s])).values()].sort((a, b) => (a.date + a.start + a.centre).localeCompare(b.date + b.start + b.centre));
+function overlay() { return dialog ? ({ form: formDialog, keep: keepDialog, restore: restoreDialog, del: deleteDialog, import: importDialog })[dialog.kind]() : ''; }
+function render() {
+  const openDdl = $('details.ddl[open]')?.id;
+  const page = '<div class="crumb">Administration / Holidays' + (view === 'detail' && current() ? ' / ' + esc(current().name) : '') + '</div><div class="head"><div><h1>Holidays</h1><div class="muted">' + esc(me().label) + (role === 'hq' ? ' · all countries' : ' · holidays that apply to Small Wonder Tampines') + '</div></div><div class="row">' + btn('Import Excel', 'import') + btn('＋ Create holiday', 'create', '', 'primary') + '</div></div>' +
+    '<nav class="tabs">' + [['list', 'Holidays'], ['history', 'History']].map(([k, l]) => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (tab === k ? 'active' : '') + '">' + l + '</button>').join('') + '</nav><p class="state" role="status">' + esc(message) + '</p>' +
+    (tab === 'history' ? historyView() : view === 'detail' ? detailView() : listView());
+  $('#app').innerHTML = dialog ? '<div inert>' + page + '</div>' + overlay() : page;
+  if (openDdl && !dialog) { const d = document.getElementById(openDdl); if (d) d.open = true; }
+}
+// ---- Save ------------------------------------------------------------------------
+function nextStep() {
+  const p = dialog.pending;
+  if (p.keep === null && p.affected.length) { dialog = { kind: 'keep', pending: p }; render(); return; }
+  if (!p.restoreShown && p.candidates.length) { p.restoreShown = true; dialog = { kind: 'restore', pending: p }; render(); return; }
+  p.importing ? commitImport(p) : commit(p);
+}
+function applySlots(p, cause, notes) {
+  if (!p.affected.length) return;
+  if (p.keep === false) {
+    cancelSlots(db, p.affected, cause, me().who);
+    notes.push(p.affected.length + ' visit slot' + (p.affected.length > 1 ? 's' : '') + ' canceled. The slot creator and ' + (p.importing ? 'the person importing' : 'the holiday creator') + ' were notified.');
+  } else {
+    p.affected.forEach(s => { db.kept[s.id] = cause.id; });
+    notes.push(p.affected.length + ' visit slot' + (p.affected.length > 1 ? 's' : '') + ' kept on the calendar.');
+  }
+}
+function commit(p) {
+  const d = { ...p.draft, name: p.draft.name.trim(), to: p.draft.to || p.draft.from }, notes = [], at = now();
+  if (d.level === 'Country') { d.brand = ''; d.centres = []; } if (d.level === 'Brand') d.centres = [];
+  let h;
+  if (p.editing) {
+    h = db.holidays.find(x => x.id === p.editing);
+    const fields = [['Name', 'name'], ['Level', 'level'], ['Country', 'country'], ['Brand', 'brand'], ['Centres', 'centres'], ['From', 'from'], ['To', 'to'], ['Show to parents', 'show'], ['Note', 'note']];
+    const val = (k, v) => k === 'centres' ? v.join(', ') : k === 'show' ? (v ? 'Yes' : 'No') : k === 'from' || k === 'to' ? dmy(v) : v;
+    for (const [label, k] of fields) if (JSON.stringify(h[k]) !== JSON.stringify(d[k])) db.holidayHistory.unshift({ holiday: h.id, name: d.name, action: 'Edited', field: label, before: val(k, h[k]) || '—', after: val(k, d[k]) || '—', by: me().who, at });
+    Object.assign(h, d, { updatedBy: me().who, updatedAt: at });
+    notes.push('Holiday updated.');
+  } else {
+    h = { ...d, id: 'h' + db.next++, createdBy: me().who, updatedBy: me().who, updatedAt: at };
+    db.holidays.push(h);
+    db.holidayHistory.unshift({ holiday: h.id, name: h.name, action: 'Created', field: '', before: '', after: h.level + ' · ' + holidayAppliesTo(h) + ' · ' + dmy(h.from) + (h.to !== h.from ? '–' + dmy(h.to) : ''), by: me().who, at });
+    notes.push('Holiday created. It shows on the calendar of ' + holidayCentres(h).length + ' centre(s).');
+  }
+  const cause = { kind: 'holiday', id: h.id, name: h.name };
+  applySlots(p, cause, notes);
+  if (p.affected.length) db.holidayHistory.unshift({ holiday: h.id, name: h.name, action: p.keep ? 'Kept visit slots' : 'Canceled visit slots', field: 'Visit slots', before: '', after: p.affected.map(s => s.centre + ' ' + slotLabel(s)).join('; '), by: me().who, at });
+  if (p.picked.length) {
+    const list = p.candidates.filter(s => p.picked.includes(s.id));
+    restoreSlots(db, p.picked, cause, me().who);
+    db.holidayHistory.unshift({ holiday: h.id, name: h.name, action: 'Restored visit slots', field: 'Visit slots', before: 'Canceled', after: 'Available · ' + list.map(s => s.centre + ' ' + slotLabel(s)).join('; '), by: me().who, at });
+    notes.push(p.picked.length + ' slot' + (p.picked.length > 1 ? 's' : '') + ' restored to Available. The slot creator was notified.');
+  }
+  persist(); dialog = null; message = notes.join(' '); render(); if (notes.length > 1) toast(notes.slice(1).join(' '));
+}
+function commitImport(p) {
+  const at = now(), notes = [];
+  const made = p.valid.map(r => { const h = { ...r.d, id: 'h' + db.next++, createdBy: me().who, updatedBy: me().who, updatedAt: at }; db.holidays.push(h); db.holidayHistory.unshift({ holiday: h.id, name: h.name, action: 'Created (import)', field: '', before: '', after: h.level + ' · ' + holidayAppliesTo(h) + ' · ' + dmy(h.from) + (h.to !== h.from ? '–' + dmy(h.to) : ''), by: me().who, at }); return h; });
+  // One keep / cancel choice for the whole file; each slot is linked to the holiday that covers it.
+  if (p.affected.length) {
+    for (const s of p.affected) {
+      const h = made.find(x => s.date >= x.from && s.date <= x.to && holidayApplies(x, s.centre)), cause = { kind: 'holiday', id: h.id, name: h.name };
+      if (p.keep === false) cancelSlots(db, [s], cause, me().who); else db.kept[s.id] = h.id;
+    }
+    notes.push(p.affected.length + ' visit slot' + (p.affected.length > 1 ? 's' : '') + (p.keep === false ? ' canceled. The slot creator and the person importing were notified.' : ' kept on the calendar.'));
+  }
+  db.importLog.unshift({ file: p.file, rows: p.total, created: made.length, skipped: p.total - made.length, by: me().who, at });
+  persist(); dialog = null; tab = 'list'; view = 'list';
+  message = made.length + ' created, ' + (p.total - made.length) + ' skipped.' + (notes.length ? ' ' + notes.join(' ') : ''); render(); toast(message);
+}
+const blank = () => ({ name: '', level: me().levels[0], country: scopeCountries()[0], brand: role === 'cd' ? 'Small Wonder' : '', centres: role === 'cd' ? [...me().centres] : [], from: '', to: '', show: true, note: '' });
+$('#app').addEventListener('click', e => {
+  const el = e.target.closest('[data-action]'); if (!el) return;
+  const a = el.dataset.action, id = el.dataset.id;
+  if (a === 'tab') { tab = id; view = 'list'; message = ''; render(); return; }
+  if (a === 'clear') { f = blankFilter(); render(); return; }
+  if (a === 'view') { selected = id; view = 'detail'; message = ''; render(); return; }
+  if (a === 'back') { view = 'list'; message = ''; render(); return; }
+  if (a === 'close') { const back = dialog?.pending && dialog.kind !== 'form' ? dialog.pending.form : null; dialog = back || null; render(); return; }
+  if (a === 'create') { dialog = { kind: 'form', draft: blank() }; render(); $('#h-name').focus(); return; }
+  if (a === 'edit') { const h = db.holidays.find(x => x.id === id); if (!canEdit(h)) return; dialog = { kind: 'form', editing: id, draft: clone(h) }; render(); $('#h-name').focus(); return; }
+  if (a === 'save') {
+    db = loadCal();
+    const d = dialog.draft, err = validate(d, dialog.editing);
+    if (Object.keys(err).length) { dialog.errors = err; render(); return; }
+    const locked = dialog.editing && started(db.holidays.find(h => h.id === dialog.editing));
+    dialog.pending = { form: { ...dialog, errors: {} }, draft: clone(d), editing: dialog.editing, affected: locked ? [] : affectedFor(d, dialog.editing), candidates: locked ? [] : candidatesFor(d, dialog.editing), keep: null, picked: [] };
+    nextStep(); return;
+  }
+  if (a === 'keep-no' || a === 'keep-yes') { dialog.pending.keep = a === 'keep-yes'; dialog = { kind: 'form', pending: dialog.pending }; nextStep(); return; }
+  if (a === 'commit') { commit(dialog.pending); return; }
+  if (a === 'delete') { const h = db.holidays.find(x => x.id === id); if (!canDelete(h)) return; dialog = { kind: 'del', id, picked: [] }; render(); return; }
+  if (a === 'confirm-delete') {
+    const h = db.holidays.find(x => x.id === id), cause = { kind: 'holiday', id: h.id, name: h.name }, at = now();
+    const picked = restoreCandidates(db, cause, () => false).filter(s => dialog.picked.includes(s.id) && !s.block);
+    db.holidays = db.holidays.filter(x => x.id !== id);
+    for (const [sid, hid] of Object.entries(db.kept)) if (hid === id) delete db.kept[sid];
+    db.holidayHistory.unshift({ holiday: h.id, name: h.name, action: 'Deleted', field: '', before: h.level + ' · ' + holidayAppliesTo(h) + ' · ' + dmy(h.from) + (h.to !== h.from ? '–' + dmy(h.to) : ''), after: '', by: me().who, at });
+    if (picked.length) { restoreSlots(db, picked.map(s => s.id), cause, me().who); db.holidayHistory.unshift({ holiday: h.id, name: h.name, action: 'Restored visit slots', field: 'Visit slots', before: 'Canceled', after: 'Available · ' + picked.map(s => s.centre + ' ' + slotLabel(s)).join('; '), by: me().who, at }); }
+    persist(); dialog = null; view = 'list';
+    message = 'Holiday “' + h.name + '” deleted. It no longer shows on the calendar.' + (picked.length ? ' ' + picked.length + ' slot' + (picked.length > 1 ? 's' : '') + ' restored to Available; the slot creator was notified.' : '');
+    render(); if (picked.length) toast(picked.length + ' slot' + (picked.length > 1 ? 's' : '') + ' restored to Available. The slot creator was notified.'); return;
+  }
+  if (a === 'import') { dialog = { kind: 'import', state: {} }; render(); return; }
+  if (a === 'template') { toast('Mau_Nhap_Holiday.xlsx: sheets Holiday, Hướng dẫn and Danh mục (demo, no file is generated).'); return; }
+  if (a === 'sample') { dialog.state = { file: 'Mau_Nhap_Holiday.xlsx', rows: checkRows(SAMPLE) }; render(); return; }
+  if (a === 'big') { dialog.state = { file: 'Holiday_2027_all_centres.xlsx', rows: [], tooMany: true, count: 1200 }; render(); return; }
+  if (a === 'error-file') {
+    const s = dialog.state;
+    download('Mau_Nhap_Holiday_loi.csv', csv([[...HEAD, 'Lỗi']].concat(s.rows.map(r => [...r.raw, r.error]))));
+    return;
+  }
+  if (a === 'confirm-import') {
+    const s = dialog.state, valid = s.rows.filter(r => !r.error);
+    if (!valid.length || s.tooMany) return;
+    const form = { ...dialog };
+    dialog.pending = { form, importing: true, file: s.file, total: s.rows.length, valid, affected: dialog.affected || [], candidates: [], keep: null, picked: [] };
+    nextStep(); return;
+  }
+});
+$('#app').addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'f-year') { f.year = t.value; render(); return; }
+  if (t.id === 'f-country') { f.country = t.value; f.brand = ''; f.centre = ''; render(); return; }
+  if (t.id === 'f-brand') { f.brand = t.value; f.centre = ''; render(); return; }
+  if (t.id === 'f-centre') { f.centre = t.value; render(); return; }
+  if (t.dataset.level !== undefined) { f.levels = t.checked ? [...f.levels, t.value] : f.levels.filter(x => x !== t.value); render(); return; }
+  if (!dialog) return;
+  if (t.dataset.restore !== undefined) { const list = dialog.pending ? dialog.pending.picked : dialog.picked; const i = list.indexOf(t.dataset.restore); if (t.checked && i < 0) list.push(t.dataset.restore); if (!t.checked && i >= 0) list.splice(i, 1); return; }
+  if (t.id === 'imp-file' && t.files[0]) {
+    const name = t.files[0].name;
+    // VAL-008: only the .xlsx template is accepted. The prototype reads the demo rows from any .xlsx.
+    dialog.state = /\.xlsx$/i.test(name) ? { file: name, rows: checkRows(SAMPLE) } : { file: name, error: 'File không đúng mẫu. Vui lòng tải file mẫu mới.' };
+    render(); return;
+  }
+  const d = dialog.draft; if (!d) return;
+  if (t.id === 'h-level') { d.level = t.value; if (d.level === 'Country') { d.brand = ''; d.centres = []; } if (d.level === 'Brand') d.centres = []; render(); }
+  if (t.id === 'h-country') { d.country = t.value; d.brand = ''; d.centres = []; render(); }
+  if (t.id === 'h-brand') { d.brand = t.value; d.centres = d.centres.filter(c => !d.brand || CENTRE_INFO[c].brand === d.brand); render(); }
+  if (t.dataset.centre !== undefined) { d.centres = t.checked ? [...d.centres, t.value] : d.centres.filter(c => c !== t.value); render(); }
+  if (t.id === 'h-from') { d.from = t.value; render(); }
+  if (t.id === 'h-to') { d.to = t.value; render(); }
+  if (t.id === 'h-show') d.show = t.checked;
+});
+$('#app').addEventListener('input', e => {
+  const t = e.target;
+  if (t.id === 'f-q') { keepFocus('f-q', () => { f.q = t.value; render(); }); return; }
+  if (!dialog?.draft) return;
+  if (t.id === 'h-name') keepFocus('h-name', () => { dialog.draft.name = t.value; render(); });
+  if (t.id === 'h-note') keepFocus('h-note', () => { dialog.draft.note = t.value; render(); });
+});
+$('#role').addEventListener('change', e => { role = e.target.value; dialog = null; message = ''; view = 'list'; f = blankFilter(); render(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && dialog) { e.preventDefault(); $('[data-action="close"]')?.click(); } });
+window.addEventListener('storage', e => { if (e.key === CAL_KEY && !dialog) { db = loadCal(); render(); } });
+render();
+</script></body></html>

@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-PANES = ['checklists', 'scales', 'portfolio', 'calendar']
+PANES = ['checklists', 'scales', 'calendar']
 EXPORTS = {
     'calendar': ('release-calendar.html', 'Release calendar'),
     'checklists': ('checklist-templates.html', 'Checklist templates'),
@@ -39,12 +39,10 @@ def build(source, pane, label):
     page = re.sub(r'(<iframe class="pane" id="' + pane + r'"[^>]*?) hidden(?= srcdoc=)', r'\1', page)
     # Shell script: tolerate the missing screens and open this tab on load.
     page = replace_once(page,
-        "const frames={checklists:document.querySelector('#checklists'),scales:document.querySelector('#scales'),portfolio:document.querySelector('#portfolio'),calendar:document.querySelector('#calendar')};let active='scales';",
-        "const frames=Object.fromEntries(Object.entries({checklists:document.querySelector('#checklists'),scales:document.querySelector('#scales'),portfolio:document.querySelector('#portfolio'),calendar:document.querySelector('#calendar')}).filter(([,f])=>f));let active='" + pane + "';")
+        "const frames={checklists:document.querySelector('#checklists'),scales:document.querySelector('#scales'),calendar:document.querySelector('#calendar')};let active='scales';",
+        "const frames=Object.fromEntries(Object.entries({checklists:document.querySelector('#checklists'),scales:document.querySelector('#scales'),calendar:document.querySelector('#calendar')}).filter(([,f])=>f));let active='" + pane + "';")
     page = replace_once(page, "const date=frames[id].contentDocument?.getElementById('demo-date')",
                         "const date=frames[id]?.contentDocument?.getElementById('demo-date')")
-    page = replace_once(page, """document.querySelector('[data-pane="portfolio"]').click();""",
-                        """document.querySelector('[data-pane="portfolio"]')?.click();""")
     # Sprint 6 screens and the sprint switch belong to the full prototype only.
     page = re.sub(r'<!--s6-->.*?<!--/s6-->', '', page, flags=re.S)
     page = re.sub(r'/\*s6\*/.*?/\*/s6\*/', '', page, flags=re.S)

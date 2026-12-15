@@ -1,7 +1,7 @@
 // Shared demo data for Visit calendar (FRS-S6-06) and the Holiday catalog (FRS Danh mục Holiday).
 // Both screens read and write the same store, so a Holiday or a cancelled slot shows on both at once.
 'use strict';
-const CAL_KEY = 's6-calendar-v3';
+const CAL_KEY = 's6-calendar-v4';
 const CENTRE_INFO = {
   'Small Wonder Tampines': { country: 'Singapore', brand: 'Small Wonder' },
   'Small Wonder Bukit Timah': { country: 'Singapore', brand: 'Small Wonder' },
@@ -213,7 +213,7 @@ function calendarSeed() {
       if (s.status !== 'Available' || s.excluded || db.slots[s.id]) continue;
       const h = hash(s.id) % 7, count = h === 0 ? s.cap : h === 1 || h === 2 ? 1 : 0;
       for (let k = 0; k < count; k++) {
-        db.visits.push({ id: 'v' + n, slot: s.id, type: s.type, date, start: s.start, end: s.end, centre: s.centre, host: s.host, parent: PARENTS[(n * 5) % PARENTS.length], enquiry: 'E-' + (2200 + n), status: date < TODAY_ISO ? (n % 6 === 0 ? 'No show' : 'Completed') : (n % 4 === 0 ? 'Not confirmed' : 'Confirmed') });
+        db.visits.push({ id: 'v' + n, slot: s.id, type: s.type, date, start: s.start, end: s.end, centre: s.centre, host: s.host, parent: PARENTS[(n * 5) % PARENTS.length], enquiry: 'E-' + (2200 + n), status: date < TODAY_ISO ? (n % 6 === 0 ? 'No show' : 'Completed') : 'Confirmed' });
         n++;
       }
     }

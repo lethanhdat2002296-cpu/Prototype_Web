@@ -93,7 +93,7 @@ function slotsOn(db, date) {
     const o = db.slots[s.id], h = hash(s.id);
     const manual = h % 23 === 0 ? 'Canceled' : h % 19 === 0 ? 'Pending approve' : '';
     const status = o ? o.status : manual || 'Available';
-    const booked = db.visits.filter(v => v.slot === s.id).length;
+    const booked = db.visits.filter(v => v.slot === s.id && v.status !== 'Cancelled').length;
     const excluded = holidaysOn(db, s.centre, date).length > 0 && !db.kept[s.id];
     const shown = status === 'Available' && !excluded && booked < s.cap;
     return { ...s, status: status === 'Available' && booked >= s.cap ? 'Booked' : status, booked, excluded, visible: shown && date >= TODAY_ISO };
@@ -116,6 +116,30 @@ function cancelSlots(db, slots, cause, by) {
     db.slots[s.id] = { ...slotSnapshot(s), status: 'Canceled', cause, by, at };
     db.slotHistory.unshift({ slot: s.id, action: 'Canceled', note: 'Canceled by ' + cause.kind + ' ' + cause.name, by, at });
   }
+}
+// ---- Bookings with parents ------------------------------------------------
+// Holiday comes first: booked visits, trials and open days on a holiday of their centre are cancelled.
+const BOOKING_KINDS = { visit: 'visits', trial: 'trials', openday: 'opendays' };
+const bookingActive = b => !['Cancelled', 'Attended'].includes(b.status);
+const bookingType = b => b.kind === 'trial' ? 'Trial' : b.kind === 'openday' ? 'Open day' : VISIT_TYPES[b.type];
+const bookingWho = b => b.kind === 'trial' ? b.enquiry : b.kind === 'openday' ? b.title + ' · ' + b.registered + ' registered' : b.parent + ' (' + b.enquiry + ')';
+function bookingsIn(db, centres, from, to) {
+  if (!from || !centres.length) return [];
+  const end = to && to >= from ? to : from;
+  return Object.entries(BOOKING_KINDS).flatMap(([kind, key]) => db[key].filter(b => bookingActive(b) && centres.includes(b.centre) && b.date >= from && b.date <= end && b.date >= TODAY_ISO).map(b => ({ ...b, kind })));
+}
+const uniqueBookings = list => [...new Map(list.map(b => [b.kind + b.id, b])).values()].sort((a, b) => (a.date + a.start + a.centre).localeCompare(b.date + b.start + b.centre));
+function cancelBookings(db, list, holiday, by) {
+  const at = new Date().toISOString();
+  for (const x of list) {
+    const b = db[BOOKING_KINDS[x.kind]].find(y => y.id === x.id);
+    Object.assign(b, { status: 'Cancelled', cancelReason: 'Overlaps holiday ' + holiday.name, cause: { kind: 'holiday', id: holiday.id, name: holiday.name }, cancelledBy: by, cancelledAt: at });
+    db.history.unshift({ action: 'Cancelled booking', item: bookingType(x) + ' · ' + bookingWho(x), centre: x.centre, details: dmy(x.date) + ' ' + x.start + '–' + x.end + ' · Reason: Overlaps holiday ' + holiday.name, by, at });
+  }
+}
+function bookingTable(list) {
+  return '<table class="slot-table"><thead><tr><th>Centre</th><th>Type</th><th>Date and time</th><th>Parent / enquiry</th><th>Host</th><th>Status</th></tr></thead><tbody>' +
+    list.map(b => '<tr><td>' + esc(b.centre) + '</td><td>' + esc(bookingType(b)) + '</td><td>' + esc(dmy(b.date) + ' ' + b.start + '–' + b.end) + '</td><td>' + esc(bookingWho(b)) + '</td><td>' + esc([].concat(b.host).join(', ')) + '</td><td><span class="badge ' + (b.status === 'Cancelled' ? 'bad' : 'ok') + '">' + esc(b.status) + '</span></td></tr>').join('') + '</tbody></table>';
 }
 const slotLabel = s => dmy(s.date) + ' ' + s.start + '–' + s.end;
 // Table of affected slots.
@@ -221,7 +245,7 @@ function calendarSeed() {
     }
   }
   db.trials = [
-    ['Small Wonder Tampines', 'K1 · Sunflowers', 'Ms Wong (Principal)', 1, '09:30', '11:30', 'Noah Lee (E-2210)'], ['Small Wonder Tampines', 'N2 · Sunbeams', 'Ms Wong (Principal)', 8, '09:00', '11:00', 'Arjun Menon (E-2244)'],
+    ['Small Wonder Tampines', 'K1 · Sunflowers', 'Ms Wong (Principal)', 1, '09:30', '11:30', 'Noah Lee (E-2210)'], ['Small Wonder Tampines', 'N2 · Sunbeams', 'Ms Wong (Principal)', 7, '09:00', '11:00', 'Arjun Menon (E-2244)'],
     ['Small Wonder Bukit Timah', 'K2 · Explorers', 'Mr Lee (Principal)', 2, '09:00', '11:00', 'Nora Lee (E-2211)'], ['Small Wonder Bukit Timah', 'N2 · Rainbows', 'Mr Lee (Principal)', 16, '09:30', '11:30', 'Lucas Sim (E-2261)'],
     ['Agape Little Uni', 'K1 · Doves', 'Mrs Tan (Principal)', 3, '09:00', '11:00', 'Aisyah Aziz (E-2270)'], ['Small Wonder Tampines', 'N1 · Bumblebees', 'Ms Wong (Principal)', -5, '09:30', '11:30', 'Max Teo (E-2190)']
   ].map(([centre, klass, host, off, start, end, enquiry], i) => ({ id: 't' + i, date: day(off), start, end, centre, klass, host, enquiry, status: off < 0 ? 'Attended' : 'Scheduled' }));
@@ -241,5 +265,12 @@ function calendarSeed() {
   ];
   return db;
 }
-const loadCal = () => store(CAL_KEY, calendarSeed());
+// Holiday comes first: a booking still active on a holiday of its centre (data saved before this rule) is cancelled on load.
+function enforceHolidays(db) {
+  const late = Object.entries(BOOKING_KINDS).flatMap(([kind, key]) => db[key].filter(b => bookingActive(b) && b.date >= TODAY_ISO).map(b => ({ ...b, kind, hol: holidaysOn(db, b.centre, b.date)[0] }))).filter(b => b.hol);
+  for (const b of late) cancelBookings(db, [b], { id: b.hol.id, name: b.hol.name }, 'System');
+  if (late.length) saveCal(db);
+  return db;
+}
+const loadCal = () => enforceHolidays(store(CAL_KEY, calendarSeed()));
 const saveCal = db => save(CAL_KEY, db);

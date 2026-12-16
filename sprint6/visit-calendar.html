@@ -109,7 +109,7 @@ const VI = {
   'Events moved off a holiday without a new date. They are not on the calendar until rescheduled.': 'Sự kiện bị dời khỏi ngày Holiday nhưng chưa có ngày mới. Chưa hiển thị trên lịch cho tới khi được dời ngày.',
   'Event name': 'Tên sự kiện', 'Original date': 'Ngày cũ', 'Set by': 'Người đặt', 'Reschedule': 'Dời ngày', 'Reschedule event': 'Dời ngày sự kiện',
   'Search event': 'Tìm sự kiện', 'No events are pending reschedule.': 'Không có sự kiện nào chờ dời.', 'All': 'Tất cả',
-  'Rescheduled event': 'Dời ngày sự kiện', 'Moved by holiday': 'Dời do Holiday', 'Yearly holiday': 'Holiday hằng năm', '↻ Yearly holiday': '↻ Holiday hằng năm', 'Every year': 'Hằng năm', 'Repeats on the same day every year': 'Lặp lại cùng ngày mỗi năm', 'Kept on holiday': 'Giữ khi trùng Holiday', 'Keep event': 'Giữ sự kiện', 'Cancel': 'Huỷ', 'Save': 'Lưu', 'Not bookable all day': 'Không đặt được cả ngày'
+  'Rescheduled event': 'Dời ngày sự kiện', 'Moved by holiday': 'Dời do Holiday', 'Yearly holiday': 'Holiday hằng năm', '↻ Yearly holiday': '↻ Holiday hằng năm', 'Every year': 'Hằng năm', 'Repeats on the same day every year': 'Lặp lại cùng ngày mỗi năm', 'Kept on holiday': 'Giữ khi trùng Holiday', 'Cancelled booking': 'Huỷ lịch hẹn', 'Keep event': 'Giữ sự kiện', 'Cancel': 'Huỷ', 'Save': 'Lưu', 'Not bookable all day': 'Không đặt được cả ngày'
 };
 // Sentences built from parts, applied in order.
 const VI_PARTS = [
@@ -157,9 +157,9 @@ function birthdaysOn(date) {
 function itemsOn(date) {
   const items = [], seen = new Set();
   for (const c of shownCentres()) for (const h of holidaysOn(db, c, date)) if (!seen.has(h.id)) { seen.add(h.id); items.push({ id: h.id, kindOf: 'holiday', type: 'holiday', date, allDay: true, title: h.name, centre: holidayAppliesTo(h), host: [], status: 'Holiday · ' + h.level + (h.repeat === 'yearly' ? ' · Yearly' : ''), yearly: h.repeat === 'yearly', holiday: h }); }
-  items.push(...db.visits.filter(v => v.date === date && shownCentres().includes(v.centre)).map(v => ({ ...v, kindOf: 'visit', host: [v.host], title: label(v.type) + ' · ' + v.parent })));
-  items.push(...db.trials.filter(v => v.date === date && shownCentres().includes(v.centre)).map(v => ({ ...v, kindOf: 'trial', type: 'trial', host: [v.host], title: 'Trial · ' + v.enquiry })));
-  items.push(...db.opendays.filter(v => v.date === date && shownCentres().includes(v.centre)).map(v => ({ ...v, kindOf: 'openday', type: 'openday', status: v.registered + ' registered' })));
+  items.push(...db.visits.filter(v => v.date === date && v.status !== 'Cancelled' && shownCentres().includes(v.centre)).map(v => ({ ...v, kindOf: 'visit', host: [v.host], title: label(v.type) + ' · ' + v.parent })));
+  items.push(...db.trials.filter(v => v.date === date && v.status !== 'Cancelled' && shownCentres().includes(v.centre)).map(v => ({ ...v, kindOf: 'trial', type: 'trial', host: [v.host], title: 'Trial · ' + v.enquiry })));
+  items.push(...db.opendays.filter(v => v.date === date && v.status !== 'Cancelled' && shownCentres().includes(v.centre)).map(v => ({ ...v, kindOf: 'openday', type: 'openday', status: v.registered + ' registered' })));
   items.push(...db.events.filter(e => e.status === 'Active' && coversDate(e, date) && shownCentres().includes(e.centre)).map(e => ({ ...e, date, type: 'event', color: e.kind === 'Staff training' ? 'training' : 'event', kindOf: 'event', host: [] })));
   items.push(...birthdaysOn(date).filter(b => shownCentres().includes(b.centre)));
   items.push(...slotsOn(db, date).filter(s => s.visible && shownCentres().includes(s.centre)).map(s => ({ ...s, kindOf: 'slot', host: [s.host], title: label(s.type) + ' · ' + (s.cap - s.booked) + ' of ' + s.cap + ' free', status: 'Available' })));

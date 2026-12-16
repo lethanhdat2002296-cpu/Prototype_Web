@@ -59,7 +59,9 @@ i18nAdd({
   'Every row has an error. Import cannot be confirmed.': 'Mọi dòng đều lỗi. Không thể xác nhận nhập.',
   'The file does not match the template. Please download the new template.': 'File không đúng mẫu. Vui lòng tải file mẫu mới.',
   'Free visit slots within the dates of the valid rows. You choose once for the whole file whether to keep them.': 'Slot visit còn trống trong khoảng ngày của các dòng hợp lệ. Bạn chọn giữ hay huỷ một lần cho cả file.',
-  'Holiday updated.': 'Đã cập nhật Holiday.', 'Handled affected events': 'Xử lý sự kiện bị ảnh hưởng', 'Events': 'Sự kiện', 'Applies from': 'Áp dụng từ', 'Earlier occurrences stay.': 'Các lần đã qua giữ nguyên.',
+  'Holiday updated.': 'Đã cập nhật Holiday.', 'Cancelled bookings': 'Huỷ lịch hẹn', 'Bookings': 'Lịch hẹn', 'Bookings cancelled by this holiday': 'Lịch hẹn bị huỷ do Holiday này',
+  'The holiday comes first: these bookings are cancelled with reason “Overlaps holiday” when you save.': 'Holiday được ưu tiên: các lịch hẹn này chuyển Đã huỷ với lý do “Trùng Holiday” khi lưu.',
+  'Parent / enquiry': 'Phụ huynh / enquiry', 'Visit type': 'Loại visit', 'Host': 'Host', 'Trial': 'Học thử', 'Open day': 'Open day', 'Tour + trial': 'Tour + học thử', 'Confirmed': 'Đã xác nhận', 'Scheduled': 'Đã lên lịch', 'Handled affected events': 'Xử lý sự kiện bị ảnh hưởng', 'Events': 'Sự kiện', 'Applies from': 'Áp dụng từ', 'Earlier occurrences stay.': 'Các lần đã qua giữ nguyên.',
   'Repeat': 'Lặp lại', 'Repeat*': 'Lặp lại*', 'One-time': 'Một lần', 'Yearly': 'Hằng năm', 'Earlier versions': 'Phiên bản trước',
   'Affected events': 'Sự kiện bị ảnh hưởng', 'Event': 'Sự kiện', 'Type': 'Loại', 'Original date': 'Ngày cũ', 'Handling': 'Xử lý', 'New date': 'Ngày mới',
   'Handled by': 'Người xử lý', 'Handled at': 'Thời điểm', 'Keep': 'Giữ', 'Move': 'Dời', 'Cancel event': 'Hủy', 'Kept': 'Đã giữ', 'Moved': 'Đã dời',
@@ -94,7 +96,7 @@ i18nAdd({
   [/^(\d+) visit slots? on the calendar fall within the new dates of the moved events\.$/, '$1 Slot visit trên lịch nằm trong ngày mới của các sự kiện được dời.'],
   [/^(\d+) affected events? handled: (\d+) kept, (\d+) moved, (\d+) pending reschedule, (\d+) cancelled\.$/, 'Đã xử lý $1 sự kiện bị ảnh hưởng: giữ $2, dời $3, chờ dời $4, hủy $5.'],
   [/^(\d+) visit slots? canceled\.$/, 'Đã huỷ $1 Slot visit.'], [/^Applies from (\d+); earlier occurrences unchanged$/, 'Áp dụng từ năm $1; các lần đã qua giữ nguyên'],
-  [/^Stops from (\d+)$/, 'Ngừng từ năm $1'], [/^Handling for (.+)$/, 'Xử lý cho $1'], [/^New date for (.+)$/, 'Ngày mới cho $1'], [/: Kept\b/g, ': Đã giữ'], [/: Moved /g, ': Đã dời '], [/: Pending reschedule/g, ': Chờ dời'], [/: Cancelled\b/g, ': Đã hủy'], [/^Overlaps holiday (.+)$/, 'Trùng Holiday $1']
+  [/^Stops from (\d+)$/, 'Ngừng từ năm $1'], [/^Booked visits, trials and open days · (\d+)$/, 'Lượt tham quan, học thử và Open day đã đặt · $1'], [/^(\d+) booked visits?(, trials or open days|, trial or open day) cancelled\.$/, 'Đã huỷ $1 lịch hẹn (tham quan, học thử, Open day).'], [/ · (\d+) registered$/, ' · $1 đã đăng ký'], [/^Handling for (.+)$/, 'Xử lý cho $1'], [/^New date for (.+)$/, 'Ngày mới cho $1'], [/: Kept\b/g, ': Đã giữ'], [/: Moved /g, ': Đã dời '], [/: Pending reschedule/g, ': Chờ dời'], [/: Cancelled\b/g, ': Đã hủy'], [/^Overlaps holiday (.+)$/, 'Trùng Holiday $1']
 ]);
 
 let db = loadCal();
@@ -167,13 +169,15 @@ function detailView() {
   if (dtab === 'history') return head + '<section class="panel"><div class="panel-head"><h2>History</h2><span class="muted">Newest first</span></div><div class="scroll"><table><thead><tr><th>Action</th><th>Field</th><th>Old value</th><th>New value</th><th>By</th><th>When</th></tr></thead><tbody>' +
     (hist.length ? hist.map(x => '<tr><td>' + esc(x.action) + '</td><td>' + esc(x.field || '—') + '</td><td>' + esc(x.before || '—') + '</td><td>' + esc(x.after || '—') + '</td><td>' + esc(x.by) + '</td><td>' + fmtTime(x.at) + '</td></tr>').join('') : '<tr><td colspan="6" class="empty">No changes yet.</td></tr>') + '</tbody></table></div></section>';
   const prev = (h.prev || []).filter(d => d.endYear >= d.startYear);
+  const booked = Object.entries(BOOKING_KINDS).flatMap(([kind, key]) => db[key].filter(x => x.cause?.kind === 'holiday' && x.cause.id === h.id && (role === 'hq' || me().centres.includes(x.centre))).map(x => ({ ...x, kind })));
   return head + '<div class="grid2"><section class="panel"><div class="panel-head"><h2>Holiday</h2></div><div class="panel-body"><dl class="kv">' +
     [['Name', h.name], ['Level', h.level], ['Country', h.country], ['Brand', h.brand || '—'], ['From', dmy(h.from)], ['To', dmy(h.to || h.from)], ['Days', days(h)],
       ['Repeat', isYearly(h) ? 'Yearly · since ' + h.from.slice(0, 4) : 'One-time'], prev.length && ['Earlier versions', prev.map(d => dates(d.from, d.to).replace(/\/\d{4}/g, '') + ' · ' + (d.repeat === 'yearly' ? 'Yearly · ' + d.startYear + '–' + d.endYear : dmy(d.from))).join('; ')],
       ['Show to parents', h.show ? 'Yes' : 'No'], ['Note', h.note || '—'], ['Created by', h.createdBy], ['Last updated', h.updatedBy + ' · ' + fmtTime(h.updatedAt)]].filter(Boolean).map(([k, v]) => '<dt>' + k + '</dt><dd>' + esc(v) + '</dd>').join('') + '</dl></div></section>' +
     '<section class="panel"><div class="panel-head"><h2>Centres this holiday applies to</h2><span class="muted">' + holidayCentres(h).length + '</span></div><div class="scroll"><table style="min-width:0"><thead><tr><th>Centre</th><th>Brand</th><th>Country</th></tr></thead><tbody>' +
     holidayCentres(h).map(c => '<tr><td>' + esc(c) + '</td><td>' + esc(CENTRE_INFO[c].brand) + '</td><td>' + esc(CENTRE_INFO[c].country) + '</td></tr>').join('') + '</tbody></table></div></section></div>' +
-    (slots.length ? '<section class="panel"><div class="panel-head"><h2>Visit slots changed by this holiday</h2></div><div class="scroll"><table><thead><tr><th>Centre</th><th>Date and time</th><th>Visit type</th><th>Host</th><th>Status</th></tr></thead><tbody>' + slots.map(s => '<tr><td>' + esc(s.centre) + '</td><td>' + slotLabel(s) + '</td><td>' + VISIT_TYPES[s.type] + '</td><td>' + esc(s.host) + '</td><td>' + s.status + '</td></tr>').join('') + '</tbody></table></div></section>' : '');
+    (slots.length ? '<section class="panel"><div class="panel-head"><h2>Visit slots changed by this holiday</h2></div><div class="scroll"><table><thead><tr><th>Centre</th><th>Date and time</th><th>Visit type</th><th>Host</th><th>Status</th></tr></thead><tbody>' + slots.map(s => '<tr><td>' + esc(s.centre) + '</td><td>' + slotLabel(s) + '</td><td>' + VISIT_TYPES[s.type] + '</td><td>' + esc(s.host) + '</td><td>' + s.status + '</td></tr>').join('') + '</tbody></table></div></section>' : '') +
+    (booked.length ? '<section class="panel"><div class="panel-head"><h2>Bookings cancelled by this holiday</h2><span class="muted">' + booked.length + '</span></div><div class="scroll">' + bookingTable(booked) + '</div></section>' : '');
 }
 // Affected events tab (FR-004, BR-003, DATA-003). Viewers see the centres in their scope (BR-001).
 const affectedRows = h => db.affected.filter(r => r.holidayId === h.id && (role === 'hq' || me().centres.includes(r.centre)));
@@ -232,6 +236,12 @@ function affectedFor(d, base) {
   const cs = draftCentres(d);
   return uniqueSlots(draftOccurrences(d).flatMap(o => affectedSlots(db, cs, o.from, o.to)));
 }
+// Booked visits, trials and open days on the holiday dates: the holiday comes first, so they are cancelled on save.
+function bookingsFor(d, base) {
+  if (!scopeChanged(d, base)) return [];
+  const cs = draftCentres(d);
+  return uniqueBookings(draftOccurrences(d).flatMap(o => bookingsIn(db, cs, o.from, o.to)));
+}
 // Events not cancelled (and not already pending) of the centres, overlapping an occurrence from today (BR-010).
 // When editing, only events that the holiday did not overlap before are listed.
 const hitsEvent = (e, occ) => occ.some(o => holidayApplies(o, e.centre) && eventOverlaps(e, o.from, o.to));
@@ -265,6 +275,7 @@ function formDialog() {
   const others = sameDayOthers(d, dialog.editing);
   const affected = lock ? [] : affectedFor(d, dialog.base);
   const events = lock ? [] : eventsFor(d, dialog.base, dialog.editing);
+  const bookings = lock ? [] : bookingsFor(d, dialog.base);
   const e = k => '<span class="error">' + esc(err[k] || '') + '</span>';
   const sub = lock ? 'This holiday has started or passed: only Name, Note and Show to parents can change.' : dialog.applyFrom ? 'This yearly holiday has already occurred. Changes to dates, scope or repeat apply from ' + dialog.applyFrom + '; earlier occurrences stay.' : 'Fields marked * are required.';
   return shell(dialog.editing ? 'Edit holiday' : 'Create holiday', sub,
@@ -281,9 +292,11 @@ function formDialog() {
     (others.length ? '<p class="warnline" role="status">⚠ <span>Another holiday has the same day and scope:</span> ' + esc(others.map(h => h.name + ' (' + dmy(h.from) + ')').join(', ')) + '. <span>You can still save.</span></p>' : '') +
     (d.level && d.from ? '<p class="muted">Applies to ' + draftCentres(d).length + ' centre(s): ' + esc(draftCentres(d).join(', ') || '—') + '</p>' : '') +
     (affected.length ? '<div class="slot-box" id="affected"><h3>Affected visit slots · ' + affected.length + '</h3><div class="muted">Free visit slots on the calendar of the centres above within the holiday dates. When you save, you choose to keep or cancel them.</div>' + slotTable(affected) + '</div>' : '') +
+    (bookings.length ? bookingBox(bookings) : '') +
     (events.length ? eventsBox(events) : ''),
     btn('Cancel', 'close') + btn('Save', 'save', '', 'primary'), 'wide');
 }
+const bookingBox = list => '<div class="slot-box" id="aff-bookings"><h3>Booked visits, trials and open days · ' + list.length + '</h3><div class="muted">The holiday comes first: these bookings are cancelled with reason “Overlaps holiday” when you save.</div>' + bookingTable(list) + '</div>';
 // Affected events with Keep / Move / Cancel for each row (FR-009, BR-011, VAL-007, VAL-008).
 function eventsBox(events) {
   const ch = dialog.choices, bad = dialog.evErr || {};
@@ -350,6 +363,8 @@ function importDialog() {
   const valid = s.rows ? s.rows.filter(r => !r.error) : [];
   const affected = s.rows && !s.tooMany ? uniqueSlots(valid.flatMap(r => affectedSlots(db, draftCentres(r.d), r.d.from, r.d.to))) : [];
   dialog.affected = affected;
+  const bookings = s.rows && !s.tooMany ? uniqueBookings(valid.flatMap(r => bookingsIn(db, draftCentres(r.d), r.d.from, r.d.to))) : [];
+  dialog.bookings = bookings;
   const canConfirm = s.rows && valid.length && !s.tooMany;
   return shell('Import holidays from Excel', 'Download the template, fill it in and upload it. Nothing is saved until you confirm.',
     '<div class="steps"><div class="stat on"><small>Step 1</small><strong>Download template</strong></div><div class="stat' + (s.file ? ' on' : '') + '"><small>Step 2</small><strong>Upload and check</strong></div><div class="stat"><small>Step 3</small><strong>Confirm import</strong></div></div>' +
@@ -360,7 +375,7 @@ function importDialog() {
     (s.tooMany ? '<p class="state warn" role="alert">The file has ' + s.count + ' data rows, more than 1000 per import. Import cannot be confirmed.</p>' : '') +
     (s.rows && !s.tooMany ? '<table class="preview"><thead><tr><th>Row</th><th>Name</th><th>Dates</th><th>Level</th><th>Applies to</th><th>Check</th></tr></thead><tbody>' + s.rows.map(r => '<tr><td>' + r.row + '</td><td>' + esc(r.d.name || '—') + '</td><td>' + esc((r.raw[2] || '—') + (r.raw[3] && r.raw[3] !== r.raw[2] ? ' – ' + r.raw[3] : '')) + '</td><td>' + esc(r.d.level) + '</td><td>' + esc(r.d.level === 'Centre' ? r.d.centres.join(', ') : r.d.level === 'Brand' ? r.d.brand + ' · ' + r.d.country : r.d.country) + '</td><td>' + (r.error ? '<span class="badge bad">Error</span> <span class="error">' + esc(r.error) + '</span>' : '<span class="badge ok">Valid</span>') + '</td></tr>').join('') + '</tbody></table>' +
       (s.rows.length && !valid.length ? '<p class="state warn">Every row has an error. Import cannot be confirmed.</p>' : '') +
-      (affected.length ? '<div class="slot-box"><h3>Affected visit slots · ' + affected.length + '</h3><div class="muted">Free visit slots within the dates of the valid rows. You choose once for the whole file whether to keep them.</div>' + slotTable(affected) + '</div>' : '') : ''),
+      (affected.length ? '<div class="slot-box"><h3>Affected visit slots · ' + affected.length + '</h3><div class="muted">Free visit slots within the dates of the valid rows. You choose once for the whole file whether to keep them.</div>' + slotTable(affected) + '</div>' : '') + (bookings.length ? bookingBox(bookings) : '') : ''),
     btn('Cancel', 'close') + (s.rows && s.rows.some(r => r.error) ? btn('Download error file', 'error-file') : '') + btn('Confirm import', 'confirm-import', '', 'primary', canConfirm ? '' : ' disabled'), 'wide');
 }
 const uniqueSlots = list => [...new Map(list.map(s => [s.id, s])).values()].sort((a, b) => (a.date + a.start + a.centre).localeCompare(b.date + b.start + b.centre));
@@ -452,6 +467,11 @@ function commit(p) {
   const cause = { kind: 'holiday', id: h.id, name: h.name };
   applySlots(p, cause, notes);
   if (p.affected.length) db.holidayHistory.unshift({ holiday: h.id, name: h.name, action: p.keep ? 'Kept visit slots' : 'Canceled visit slots', field: 'Visit slots', before: '', after: p.affected.map(s => s.centre + ' ' + slotLabel(s)).join('; '), by: me().who, at });
+  if (p.bookings?.length) {
+    cancelBookings(db, p.bookings, h, me().who);
+    db.holidayHistory.unshift({ holiday: h.id, name: h.name, action: 'Cancelled bookings', field: 'Bookings', before: '', after: p.bookings.map(b => bookingType(b) + ' ' + b.centre + ' ' + dmy(b.date) + ' ' + b.start).join('; '), by: me().who, at });
+    notes.push(p.bookings.length + ' booked visit' + (p.bookings.length > 1 ? 's, trials or open days' : ', trial or open day') + ' cancelled.');
+  }
   handleEvents(p, h, at, notes);
   persist(); dialog = null; message = notes.join(' '); render(); if (notes.length > 1) toast(notes.slice(1).join(' '));
 }
@@ -465,6 +485,10 @@ function commitImport(p) {
       if (p.keep === false) cancelSlots(db, [s], cause, me().who); else db.kept[s.id] = h.id;
     }
     notes.push(p.affected.length + ' visit slot' + (p.affected.length > 1 ? 's' : '') + (p.keep === false ? ' canceled.' : ' kept on the calendar.'));
+  }
+  if (p.bookings.length) {
+    for (const b of p.bookings) cancelBookings(db, [b], made.find(x => b.date >= x.from && b.date <= x.to && holidayApplies(x, b.centre)), me().who);
+    notes.push(p.bookings.length + ' booked visit' + (p.bookings.length > 1 ? 's, trials or open days' : ', trial or open day') + ' cancelled.');
   }
   db.importLog.unshift({ file: p.file, rows: p.total, created: made.length, skipped: p.total - made.length, by: me().who, at });
   persist(); dialog = null; tab = 'list'; view = 'list';
@@ -512,7 +536,7 @@ $('#app').addEventListener('click', e => {
     const movedSlots = uniqueSlots(events.filter(e => dialog.choices[e.id].action === 'Move' && dialog.choices[e.id].date)
       .flatMap(e => affectedSlots(db, [e.centre], dialog.choices[e.id].date, movedEnd(e, dialog.choices[e.id].date)).map(s => ({ ...s, eventId: e.id }))));
     dialog.pending = { form: { ...dialog, errors: {}, evMissing: false, evErr: {} }, draft: clone(d), editing: dialog.editing, base: dialog.base, applyFrom: dialog.applyFrom,
-      affected: locked ? [] : affectedFor(d, dialog.base), events, choices: clone(dialog.choices), movedSlots, keep: null, keepMoved: null };
+      affected: locked ? [] : affectedFor(d, dialog.base), bookings: locked ? [] : bookingsFor(d, dialog.base), events, choices: clone(dialog.choices), movedSlots, keep: null, keepMoved: null };
     nextStep(); return;
   }
   if (a === 'keep-no' || a === 'keep-yes') { const p = dialog.pending; if (dialog.moved) p.keepMoved = a === 'keep-yes'; else p.keep = a === 'keep-yes'; dialog = { kind: 'form', pending: p }; nextStep(); return; }
@@ -542,7 +566,7 @@ $('#app').addEventListener('click', e => {
     const s = dialog.state, valid = s.rows.filter(r => !r.error);
     if (!valid.length || s.tooMany) return;
     const form = { ...dialog };
-    dialog.pending = { form, importing: true, file: s.file, total: s.rows.length, valid, affected: dialog.affected || [], keep: null };
+    dialog.pending = { form, importing: true, file: s.file, total: s.rows.length, valid, affected: dialog.affected || [], bookings: dialog.bookings || [], keep: null };
     nextStep(); return;
   }
 });

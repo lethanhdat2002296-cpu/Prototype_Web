@@ -105,14 +105,24 @@ const VI = {
   'No: the free slots change to Canceled and leave the calendar; the slot creator and the event creator are notified. Yes: the free slots stay on the calendar with the event.':
     'Không: các Slot còn trống chuyển Canceled và biến khỏi lịch; người tạo Slot visit và người tạo sự kiện được thông báo. Có: các Slot còn trống giữ nguyên trên lịch cùng sự kiện.',
   'Holiday · not bookable': 'Ngày nghỉ lễ · không đặt được',
-  'Reason*': 'Lý do*', 'Keep event': 'Giữ sự kiện', 'Cancel': 'Huỷ', 'Save': 'Lưu', 'Not bookable all day': 'Không đặt được cả ngày'
+  'Reason*': 'Lý do*', 'Repeat': 'Lặp lại', 'Yearly': 'Hằng năm', 'One-time': 'Một lần', 'Moved': 'Đã dời', 'Pending reschedule': 'Chờ dời',
+  'Events moved off a holiday without a new date. They are not on the calendar until rescheduled.': 'Sự kiện bị dời khỏi ngày Holiday nhưng chưa có ngày mới. Chưa hiển thị trên lịch cho tới khi được dời ngày.',
+  'Event name': 'Tên sự kiện', 'Original date': 'Ngày cũ', 'Set by': 'Người đặt', 'Reschedule': 'Dời ngày', 'Reschedule event': 'Dời ngày sự kiện',
+  'Search event': 'Tìm sự kiện', 'No events are pending reschedule.': 'Không có sự kiện nào chờ dời.', 'All': 'Tất cả',
+  'Rescheduled event': 'Dời ngày sự kiện', 'Moved by holiday': 'Dời do Holiday', 'Keep event': 'Giữ sự kiện', 'Cancel': 'Huỷ', 'Save': 'Lưu', 'Not bookable all day': 'Không đặt được cả ngày'
 };
 // Sentences built from parts, applied in order.
 const VI_PARTS = [
   [/^(Centre|Host): All$/, '$1: Tất cả'], [/^Type: All$/, 'Loại: Tất cả'], [/^(Centre|Host): (\d+) selected$/, '$1: $2 đã chọn'], [/^Type: (\d+) selected$/, 'Loại: $1 đã chọn'],
   [/(\d+) of (\d+) free/g, '$1/$2 chỗ trống'], [/^(\d+) free slots?$/, '$1 Slot còn trống'], [/^\+(\d+) more$/, '+$1 mục khác'], [/(\d+) registered/g, '$1 đã đăng ký'],
   [/ · Confirmed$/, ' · Đã xác nhận'], [/ · Scheduled$/, ' · Đã lên lịch'], [/ · Attended$/, ' · Đã tham dự'], [/^Birthday · /, 'Sinh nhật · '],
-  [/^Holiday · /, 'Ngày nghỉ lễ · '], [/ · All day/g, ' · Cả ngày'], [/Mon–Fri/g, 'T2–T6'], [/^Bookable /, 'Đặt được '], [/^Not bookable: (.+)$/, 'Không đặt được: $1'], [/^Actions for /, 'Thao tác cho '],
+  [/^Holiday · /, 'Ngày nghỉ lễ · '], [/ · All day/g, ' · Cả ngày'], [/Mon–Fri/g, 'T2–T6'], [/^Bookable /, 'Đặt được '], [/^Not bookable: (.+)$/, 'Không đặt được: $1'], [/^Pending reschedule \((\d+)\)$/, 'Chờ dời ($1)'],
+  [/^(\d\d\/\d\d\/\d{4}) is holiday (.+)\. Events cannot be created or moved to this day\.$/, 'Ngày $1 là Holiday $2. Không tạo hoặc dời sự kiện vào ngày này.'],
+  [/^Moved from (\S+) because of holiday (.+)$/, 'Dời từ $1 do Holiday $2'], [/^Moved from (\S+) to (\S+) because of holiday (.+)$/, 'Dời từ $1 sang $2 do Holiday $3'],
+  [/^Pending reschedule because of holiday (.+) on (\S+)\. Choose a new date that is not a holiday\.$/, 'Chờ dời do Holiday $1 ngày $2. Chọn ngày mới không trùng Holiday.'],
+  [/^Pending reschedule because of holiday (.+)\. Not shown on the calendar\.$/, 'Chờ dời do Holiday $1. Không hiển thị trên lịch.'],
+  [/Event rescheduled to (\S+)\./, 'Đã dời sự kiện sang $1.'], [/^Holiday (.+) on (\S+); no new date yet$/, 'Holiday $1 ngày $2; chưa có ngày mới'],
+  [/^Moved from (\S+) to (\S+) by holiday (.+)$/, 'Dời từ $1 sang $2 do Holiday $3'], [/^Actions for /, 'Thao tác cho '],
   [/^Affected visit slots · (\d+)$/, 'Slot còn trống bị ảnh hưởng · $1'],
   [/^Free visit slots on the calendar of (.+) within the event dates\. Booked visits are not included\. When you save, you choose to keep or cancel them\./, 'Slot visit còn trống trên lịch của $1 trong khoảng ngày sự kiện. Không gồm Visit đã đặt. Khi lưu, bạn chọn giữ hoặc huỷ các Slot này.'],
   [/ Slots this event canceled before stay Canceled\./, ' Slot sự kiện này đã huỷ trước đó vẫn giữ Canceled.'],
@@ -258,6 +268,26 @@ function calendar() {
     '<div class="hours">' + shownCentres().map(c => '<span><strong>' + esc(c) + '</strong> · Mon–Fri ' + HOURS[c][1] + '–' + HOURS[c][2] + '</span>').join('') + '</div>' +
     (v.any ? '' : '<p class="note neutral" style="margin:12px 17px">No calendar items in this period.</p>') + v.html + '</section>';
 }
+// Events a holiday sent to Pending reschedule: not on the calendar until they get a new date (BR-014).
+const pendingEvents = () => db.events.filter(e => e.status === 'Pending reschedule' && scopeCentres().includes(e.centre));
+const canReschedule = e => e && e.status === 'Pending reschedule' && ['cd', 'cadmin', 'hq'].includes(role) && me().centres.includes(e.centre);
+let pf = { centre: '', holiday: '', q: '' };
+function pendingView() {
+  const all = pendingEvents(), q = pf.q.trim().toLowerCase();
+  const list = all.filter(e => (!pf.centre || e.centre === pf.centre) && (!pf.holiday || e.pending.holidayName === pf.holiday) && (!q || e.title.toLowerCase().includes(q)));
+  const opt = (id, label, vals, cur) => '<label>' + label + '<select id="' + id + '"><option value="">All</option>' + vals.map(v => '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>').join('') + '</select></label>';
+  return '<section class="panel"><div class="panel-head"><h2>Pending reschedule</h2><span class="muted">Events moved off a holiday without a new date. They are not on the calendar until rescheduled.</span></div>' +
+    '<div class="filters">' + opt('pf-centre', 'Centre', scopeCentres(), pf.centre) + opt('pf-holiday', 'Holiday', [...new Set(all.map(e => e.pending.holidayName))], pf.holiday) + '<label>Event<input id="pf-q" value="' + esc(pf.q) + '" placeholder="Search event"></label>' + btn('Clear filters', 'pf-clear') + '</div>' +
+    '<div class="scroll"><table><thead><tr><th>Event name</th><th>Type</th><th>Centre</th><th>Original date</th><th>Holiday</th><th>Set by</th><th>Actions</th></tr></thead><tbody>' +
+    (list.length ? list.map(e => '<tr><td><strong>' + esc(e.title) + '</strong><div><span class="badge pending">Pending reschedule</span></div></td><td>' + esc(e.kind) + '</td><td>' + esc(e.centre) + '</td><td>' + when(e) + '</td><td>' + esc(e.pending.holidayName) + '</td><td>' + esc(e.pending.by) + '<div class="muted">' + fmtTime(e.pending.at) + '</div></td><td>' +
+      rowMenu(e.title, [['View', 'pending-view', e.id], canReschedule(e) && ['Reschedule', 'reschedule', e.id]]) + '</td></tr>').join('') : '<tr><td colspan="7" class="empty">No events are pending reschedule.</td></tr>') + '</tbody></table></div></section>';
+}
+function pendingDialog() {
+  const e = db.events.find(x => x.id === dialog.id);
+  return shell(e.title, e.kind + ' · ' + e.centre, '<p class="note warn">Pending reschedule because of holiday ' + esc(e.pending.holidayName) + '. Not shown on the calendar.</p>' +
+    kv([['Type', esc(e.kind)], ['Original date', when(e)], ['Brand', esc(e.brand)], ['Centre', esc(e.centre)], ['Audience', esc(e.audience)], ['Description', esc(e.desc || '—')], ['Created by', esc(e.by)], ['Set by', esc(e.pending.by) + ' · ' + fmtTime(e.pending.at)]]),
+    btn('Close', 'close') + (canReschedule(e) ? btn('Reschedule', 'reschedule', e.id, 'primary') : ''), 'narrow');
+}
 function historyView() {
   const list = db.history.filter(h => scopeCentres().includes(h.centre));
   return '<section class="panel"><div class="panel-head"><h2>History</h2><span class="muted">Newest first · cancelled events and slot changes are kept here</span></div><div class="scroll"><table><thead><tr><th>Action</th><th>Item</th><th>Centre</th><th>By</th><th>When</th><th>Details</th></tr></thead><tbody>' +
@@ -271,11 +301,11 @@ const when = e => fmtD(e.date) + (e.endDate && e.endDate !== e.date ? ' – ' + 
 function itemDialog() {
   const i = itemsOn(dialog.date).find(x => x.id === dialog.id);
   if (!i) return '';
-  if (i.kindOf === 'holiday') { const h = i.holiday; return shell(h.name, 'Holiday · ' + h.level, kv([['Dates', esc(dmy(h.from) + (h.to !== h.from ? ' – ' + dmy(h.to) : ''))], ['Level', esc(h.level)], ['Applies to', esc(holidayAppliesTo(h))], ['Centres in your scope', esc(scopeCentres().filter(c => holidayApplies(h, c)).join(', '))], ['Show to parents', h.show ? 'Yes' : 'No'], ['Note', esc(h.note || '—')]]) + '<p class="muted">From the Holiday catalog (Administration › Holidays). View only here.</p>', btn('Close', 'close'), 'narrow'); }
+  if (i.kindOf === 'holiday') { const h = i.holiday; return shell(h.name, 'Holiday · ' + h.level, kv([['Dates', esc(dmy(h.from) + (h.to !== h.from ? ' – ' + dmy(h.to) : ''))], ['Repeat', h.repeat === 'yearly' ? 'Yearly' : 'One-time'], ['Level', esc(h.level)], ['Applies to', esc(holidayAppliesTo(h))], ['Centres in your scope', esc(scopeCentres().filter(c => holidayApplies(h, c)).join(', '))], ['Show to parents', h.show ? 'Yes' : 'No'], ['Note', esc(h.note || '—')]]) + '<p class="muted">From the Holiday catalog (Administration › Holidays). View only here.</p>', btn('Close', 'close'), 'narrow'); }
   if (i.kindOf === 'birthday') return shell(i.title, i.centre, kv([['Date', fmtD(i.date)], ['Centre', esc(i.centre)], ['Source', 'Child’s date of birth, shown automatically']]), btn('Close', 'close'), 'narrow');
   const e = db.events.find(x => x.id === i.id);
   const canceled = Object.values(db.slots).filter(o => o.status === 'Canceled' && o.cause?.kind === 'event' && o.cause.id === e.id);
-  return shell(e.title, e.kind + ' · ' + e.centre, kv([['Type', esc(e.kind)], ['When', when(e)], ['Brand', esc(e.brand)], ['Centre', esc(e.centre)], ['Audience', esc(e.audience)], ['Description', esc(e.desc || '—')], ['Created by', esc(e.by)], canceled.length && ['Visit slots canceled by this event', esc(canceled.map(s => slotLabel(s)).join('; ')) + '<div class="muted">They stay Canceled if the event changes dates or is cancelled.</div>']]) +
+  return shell(e.title, e.kind + ' · ' + e.centre, kv([['Type', esc(e.kind)], ['When', when(e)], ['Brand', esc(e.brand)], ['Centre', esc(e.centre)], ['Audience', esc(e.audience)], ['Description', esc(e.desc || '—')], ['Created by', esc(e.by)], e.movedFrom && ['Moved', 'Moved from ' + dmy(e.movedFrom.date) + ' because of holiday ' + esc(e.movedFrom.holidayName)], canceled.length && ['Visit slots canceled by this event', esc(canceled.map(s => slotLabel(s)).join('; ')) + '<div class="muted">They stay Canceled if the event changes dates or is cancelled.</div>']]) +
     (e.date < TODAY_ISO ? '<p class="muted">This event has taken place and can no longer be edited.</p>' : !canEditEvent(e) ? '<p class="muted">You can view this event but not change it.</p>' : ''),
     btn('Close', 'close') + (canEditEvent(e) ? btn('Cancel event', 'cancel-event', e.id, 'danger-solid') + btn('Edit', 'edit-event', e.id, 'primary') : ''));
 }
@@ -293,7 +323,7 @@ function eventDialog() {
   const training = d.kind === 'Staff training';
   const sel = (id, opts, val, ph, invalid, dis = '') => '<select id="' + id + '" class="' + (invalid ? 'invalid' : '') + '"' + dis + '>' + (ph ? '<option value="">' + ph + '</option>' : '') + opts.map(o => '<option value="' + esc(o) + '"' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
   const affected = affectedFor(dialog);
-  return shell(dialog.editing ? 'Edit event' : 'Add event', 'Fields marked * are required.',
+  return shell(dialog.reschedule ? 'Reschedule event' : dialog.editing ? 'Edit event' : 'Add event', dialog.reschedule ? 'Pending reschedule because of holiday ' + d.pending.holidayName + ' on ' + dmy(d.date) + '. Choose a new date that is not a holiday.' : 'Fields marked * are required.',
     '<div class="fields two"><label class="field">Type*' + sel('ev-kind', me().events, d.kind, 'Select type', err.kind) + '<span class="error">' + esc(err.kind || '') + '</span></label>' +
     '<label class="field">Title*<input id="ev-title" value="' + esc(d.title) + '" class="' + (err.title ? 'invalid' : '') + '"><span class="error">' + esc(err.title || '') + '</span></label>' +
     '<label class="field">Start date*<input id="ev-date" type="date" value="' + esc(d.date) + '" min="' + TODAY_ISO + '" class="' + (err.date ? 'invalid' : '') + '"><span class="error">' + esc(err.date || '') + '</span></label>' +
@@ -319,13 +349,13 @@ function cancelDialog() {
   return shell('Cancel event', e.title + ' · ' + when(e), '<label class="field">Reason*<textarea id="cx-reason" class="' + (err.reason ? 'invalid' : '') + '">' + esc(dialog.reason || '') + '</textarea><span class="error">' + esc(err.reason || '') + '</span></label>' +
     '<p class="muted">The event changes to Cancelled, leaves the calendar and is kept in History with the reason.' + (canceled.length ? ' The ' + canceled.length + ' visit slot' + (canceled.length > 1 ? 's' : '') + ' it canceled stay Canceled.' : '') + '</p>', btn('Keep event', 'close') + btn('Cancel event', 'confirm-cancel', e.id, 'primary'), 'narrow');
 }
-function overlay() { if (!dialog) return ''; return ({ item: itemDialog, event: eventDialog, keep: keepDialog, cancel: cancelDialog })[dialog.kind](); }
+function overlay() { if (!dialog) return ''; return ({ item: itemDialog, event: eventDialog, keep: keepDialog, cancel: cancelDialog, pendingView: pendingDialog })[dialog.kind](); }
 function render() {
   const openDdl = $('details.ddl[open]')?.id;
   const head = '<div class="crumb">Enquiry &amp; Enrolment / Visits, Open Days &amp; Trials / Visit calendar</div><div class="head"><div><h1>Visit calendar</h1><div class="muted">' + esc(me().label) + ' · ' + esc(scopeCentres().join(', ')) + '</div></div><div class="row">' + langToggle() +
     (me().io ? btn('Export', 'export') : '') + (me().events.length ? btn('＋ Add event', 'add-event', '', 'primary') : '') + '</div></div>' +
-    '<nav class="tabs">' + [['calendar', 'Calendar'], ['history', 'History']].map(([k, l]) => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (tab === k ? 'active' : '') + '">' + l + '</button>').join('') + '</nav><p class="state" role="status">' + esc(message) + '</p>';
-  const page = head + (tab === 'calendar' ? calendar() : historyView());
+    '<nav class="tabs">' + [['calendar', 'Calendar'], ['pending', 'Pending reschedule (' + pendingEvents().length + ')'], ['history', 'History']].map(([k, l]) => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (tab === k ? 'active' : '') + '">' + l + '</button>').join('') + '</nav><p class="state" role="status">' + esc(message) + '</p>';
+  const page = head + (tab === 'calendar' ? calendar() : tab === 'pending' ? pendingView() : historyView());
   $('#app').innerHTML = dialog ? '<div inert>' + page + '</div>' + overlay() : page;
   translate($('#app'));
   if (openDdl && !dialog) { const d = document.getElementById(openDdl); if (d) d.open = true; }
@@ -335,7 +365,7 @@ function shift(n) {
   else if (view === 'week' || view === 'agenda') cursor = addDays(cursor, 7 * n);
   else cursor = new Date(cursor.getFullYear(), cursor.getMonth() + n, 1);
 }
-function validateEvent(d) {
+function validateEvent(d, dlg = {}) {
   const err = {};
   if (!d.kind) err.kind = 'Select a type.'; else if (!me().events.includes(d.kind)) err.kind = 'You cannot create this type.';
   if (!d.title.trim()) err.title = 'Enter a title.';
@@ -344,6 +374,11 @@ function validateEvent(d) {
   if (!d.allDay && (!d.start || !d.end)) err.time = 'Enter start and end times.'; else if (!d.allDay && d.end <= d.start) err.time = 'End time must be after the start time.';
   if (!d.centre) err.centre = 'Select a centre.'; else if (!me().centres.includes(d.centre)) err.centre = 'This centre is not in your scope.';
   if (!d.audience) err.audience = 'Select who can see this event.';
+  const orig = dlg.editing && db.events.find(x => x.id === dlg.editing);
+  const moved = !orig || dlg.reschedule || orig.date !== d.date || orig.endDate !== d.endDate || orig.centre !== d.centre;
+  if (!err.date && !err.endDate && d.centre && moved) {
+    for (const day of daysIn(d.date, d.endDate || d.date)) { const h = holidaysOn(db, d.centre, day)[0]; if (h) { err.date = dmy(day) + ' is holiday ' + h.name + '. Events cannot be created or moved to this day.'; break; } }
+  }
   return err;
 }
 const blankEvent = () => ({ kind: '', title: '', date: TODAY_ISO, endDate: TODAY_ISO, start: '09:00', end: '10:00', allDay: false, brand: CENTRE_INFO[me().centres[0]].brand, centre: me().centres.length === 1 ? me().centres[0] : '', audience: '', desc: '' });
@@ -358,10 +393,20 @@ function commit(p) {
   let ev;
   if (p.editing) {
     ev = db.events.find(x => x.id === p.editing);
-    const before = when(ev), title = ev.title;
+    const before = when(ev), title = ev.title, oldDate = ev.date;
     Object.assign(ev, { ...d, title: d.title.trim() });
-    log('Edited event', title, ev.centre, before + ' → ' + when(ev));
-    notes.push('Event updated.');
+    if (p.reschedule && ev.pending) {
+      const hp = { ...ev.pending, oldDate }, at = new Date().toISOString();
+      ev.movedFrom = { date: oldDate, holidayId: hp.holidayId, holidayName: hp.holidayName };
+      delete ev.pending; ev.status = 'Active';
+      const row = (db.affected || []).find(r => r.eventId === ev.id && r.status === 'Pending');
+      if (row) Object.assign(row, { newDate: ev.date, status: 'Moved', by: me().label, at });
+      log('Rescheduled event', title, ev.centre, 'Moved from ' + dmy(hp.oldDate) + ' to ' + dmy(ev.date) + ' because of holiday ' + hp.holidayName);
+      notes.push('Event rescheduled to ' + dmy(ev.date) + '.');
+    } else {
+      log('Edited event', title, ev.centre, before + ' → ' + when(ev));
+      notes.push('Event updated.');
+    }
   } else {
     ev = { ...d, id: 'e' + db.next++, title: d.title.trim(), food: false, status: 'Active', by: me().label };
     db.events.push(ev);
@@ -392,13 +437,16 @@ $('#app').addEventListener('click', e => {
   if (a === 'close') { const back = dialog?.pending && dialog.kind !== 'event' ? dialog.pending.form : null; dialog = back || null; render(); return; }
   if (a === 'item') { const [iid, idate] = id.includes('|') ? [id.slice(0, id.lastIndexOf('|')), id.slice(id.lastIndexOf('|') + 1)] : [id, el.dataset.date]; dialog = { kind: 'item', id: iid, date: idate }; render(); $('.dialog-close')?.focus(); return; }
   if (a === 'add-event') { dialog = { kind: 'event', draft: blankEvent() }; render(); $('#ev-kind')?.focus(); return; }
+  if (a === 'reschedule') { const ev = db.events.find(x => x.id === id); if (!canReschedule(ev)) return; dialog = { kind: 'event', editing: id, reschedule: true, draft: clone(ev) }; render(); $('#ev-date')?.focus(); return; }
+  if (a === 'pf-clear') { pf = { centre: '', holiday: '', q: '' }; render(); return; }
+  if (a === 'pending-view') { dialog = { kind: 'pendingView', id }; render(); $('.dialog-close')?.focus(); return; }
   if (a === 'edit-event') { const ev = db.events.find(x => x.id === id); if (!canEditEvent(ev)) return; dialog = { kind: 'event', editing: id, draft: clone(ev) }; render(); return; }
   if (a === 'save-event') {
     db = loadCal();
-    const d = dialog.draft, err = validateEvent(d);
+    const d = dialog.draft, err = validateEvent(d, dialog);
     if (Object.keys(err).length) { dialog.errors = err; render(); return; }
     const form = { ...dialog, errors: {} };
-    dialog.pending = { form, draft: clone(d), editing: dialog.editing, affected: affectedFor(dialog), keep: null };
+    dialog.pending = { form, draft: clone(d), editing: dialog.editing, reschedule: !!dialog.reschedule, affected: affectedFor(dialog), keep: null };
     nextStep(); return;
   }
   if (a === 'keep-no' || a === 'keep-yes') { dialog.pending.keep = a === 'keep-yes'; dialog = { kind: 'event', pending: dialog.pending }; nextStep(); return; }
@@ -436,6 +484,8 @@ $('#app').addEventListener('change', e => {
   if (t.id === 'ev-date') { d.date = t.value; if (!d.endDate || d.endDate < d.date) d.endDate = d.date; render(); }
   if (t.id === 'ev-enddate') { d.endDate = t.value; render(); }
 });
+$('#app').addEventListener('input', e => { if (e.target.id === 'pf-q') keepFocus('pf-q', () => { pf.q = e.target.value; render(); }); });
+$('#app').addEventListener('change', e => { const t = e.target; if (t.id === 'pf-centre') { pf.centre = t.value; render(); } if (t.id === 'pf-holiday') { pf.holiday = t.value; render(); } });
 $('#app').addEventListener('input', e => {
   const t = e.target; if (!dialog) return;
   const d = dialog.draft;

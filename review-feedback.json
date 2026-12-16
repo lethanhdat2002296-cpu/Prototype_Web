@@ -85,6 +85,21 @@
         "start": 3002,
         "quote": "Chi tiết thang chấm và lịch sử thao tác"
       }
+    },
+    {
+      "id": "92334623-8212-42be-8db2-ac33144c2fe1",
+      "module": "scales",
+      "story": "6.1 BBA-115: US-001 - Danh sách thang chấm theo Brand và Centre",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Nên tách thành:\n- Xem danh sách\n- Tạo mới, chỉnh sửa, xem log\n\nVới xem danh sách: xem những thông tin nào ngoài danh sách, lọc theo tiêu chí nào.\nVới tạo mới, chỉnh sửa: đi vào chi tiết các rule về tạo mới, edit.\nVới xem log thì xem theo từng raing scale chứ không xem tổng ==> Đưa tab history ở ngoài vào trong từng rating scale",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-16T16:35:27.626Z",
+      "anchor": {
+        "start": 1324,
+        "quote": "và thêm thang chấm mới, để mỗi Centre có thang dùng khi chấm báo cáo."
+      }
     }
   ],
   "overrides": {},

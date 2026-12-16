@@ -40,6 +40,21 @@
         "start": 4770,
         "quote": "Đổi cơ sở tính bằng Apply New Logic"
       }
+    },
+    {
+      "id": "dad2dcc0-059a-4519-a98c-ff30ea00c911",
+      "module": "scales",
+      "story": "6.1 BBA-115: US-001 - Danh sách thang chấm theo Brand và Centre",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Xem danh sách và tạo mới thang chấm",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-16T16:30:08.974Z",
+      "anchor": {
+        "start": 1199,
+        "quote": "Danh sách thang chấm theo Brand và Centre"
+      }
     }
   ],
   "overrides": {},

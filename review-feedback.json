@@ -70,6 +70,21 @@
         "start": 1752,
         "quote": "BR"
       }
+    },
+    {
+      "id": "8cf12a11-3043-4951-8afe-1919322bdefc",
+      "module": "scales",
+      "story": "6.2 BBA-115: US-002 - Chi tiết thang chấm và lịch sử thao tác",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Xem chi tiết, chỉnh sửa và xem lịch sử thao tác",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-16T16:31:50.273Z",
+      "anchor": {
+        "start": 3002,
+        "quote": "Chi tiết thang chấm và lịch sử thao tác"
+      }
     }
   ],
   "overrides": {},

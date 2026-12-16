@@ -66,3 +66,33 @@ function keepFocus(id, fn) {
   const again = document.getElementById(id);
   if (again) { again.focus(); try { again.setSelectionRange(at, at); } catch {} }
 }
+
+// The demo toolbar asks the active frame for a preview. Write only after
+// confirmation, and reject a stale preview if another window saved meanwhile.
+function previewFreshData() {
+  const calendar = typeof CAL_KEY !== 'undefined';
+  const key = calendar ? CAL_KEY : KEY;
+  const raw = localStorage.getItem(key);
+  const data = raw ? JSON.parse(raw) : clone(db);
+  const rows = [];
+  if (calendar) {
+    const holidays = data.holidays.length, events = data.events.length;
+    cleanCalendar(data);
+    rows.push(['Holidays', holidays-data.holidays.length], ['Events', events-data.events.length]);
+    addReviewExamples(data);
+  } else {
+    for (const [kind,list] of Object.entries(data.categories)) {
+      data.categories[kind] = list.filter(c=>!/^c\d+$/.test(c.id));
+      rows.push([kind==='inquiry'?'Inquiry':'Announcement',list.length-data.categories[kind].length]);
+    }
+  }
+  return {rows, commit() {
+    if (raw!==localStorage.getItem(key)) throw new Error('Dữ liệu đã thay đổi. Hãy mở lại Fresh Data.');
+    localStorage.setItem(key, JSON.stringify(data));
+    db = calendar ? loadCal() : data;
+    dialog = null;
+
+    message = 'Đã dọn dữ liệu thử nghiệm.';
+    render();
+  }};
+}

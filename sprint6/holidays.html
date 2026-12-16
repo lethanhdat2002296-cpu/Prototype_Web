@@ -413,7 +413,7 @@ function handleEvents(p, h, at, notes) {
   const n = { Kept: 0, Moved: 0, Pending: 0, Cancelled: 0 }, lines = [];
   for (const x of p.events) {
     const ev = db.events.find(e => e.id === x.id), c = p.choices[x.id];
-    const row = { id: 'a' + db.next++, holidayId: h.id, holidayName: h.name, eventId: ev.id, title: ev.title, kind: ev.kind, centre: ev.centre, oldDate: ev.date, oldEnd: ev.endDate || ev.date, action: c.action, newDate: '', status: '', by: me().who, at };
+    const row = { beforeEvent: clone(ev), id: 'a' + db.next++, holidayId: h.id, holidayName: h.name, eventId: ev.id, title: ev.title, kind: ev.kind, centre: ev.centre, oldDate: ev.date, oldEnd: ev.endDate || ev.date, action: c.action, newDate: '', status: '', by: me().who, at };
     if (c.action === 'Keep') { row.status = 'Kept'; calLog('Kept on holiday', ev, dates(ev.date, ev.endDate) + ' · holiday ' + h.name, at); }
     if (c.action === 'Cancel') {
       Object.assign(ev, { status: 'Cancelled', cancelReason: 'Overlaps holiday ' + h.name, cancelledBy: me().who, cancelledAt: at });
@@ -425,7 +425,7 @@ function handleEvents(p, h, at, notes) {
       row.newDate = c.date; row.status = 'Moved';
       calLog('Moved by holiday', ev, 'Moved from ' + dmy(old) + ' to ' + dmy(c.date) + ' by holiday ' + h.name, at);
       const slots = p.movedSlots.filter(s => s.eventId === ev.id);
-      if (slots.length && p.keepMoved === false) { cancelSlots(db, slots, { kind: 'event', id: ev.id, name: ev.title }, me().who); calLog('Canceled visit slots', ev, slots.map(slotLabel).join('; '), at); }
+      if (slots.length && p.keepMoved === false) { cancelSlots(db, slots, { kind: 'event', holidayId: h.id, id: ev.id, name: ev.title }, me().who); calLog('Canceled visit slots', ev, slots.map(slotLabel).join('; '), at); }
     }
     if (c.action === 'Move' && !c.date) {
       Object.assign(ev, { status: 'Pending reschedule', pending: { holidayId: h.id, holidayName: h.name, by: me().who, at } });

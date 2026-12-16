@@ -272,5 +272,105 @@ function enforceHolidays(db) {
   if (late.length) saveCal(db);
   return db;
 }
-const loadCal = () => enforceHolidays(store(CAL_KEY, calendarSeed()));
+const loadCal = () => {
+  const data = store(CAL_KEY, calendarSeed());
+  addReviewExamples(data);
+  return enforceHolidays(data);
+};
 const saveCal = db => save(CAL_KEY, db);
+
+// Add examples to existing browsers as well as new ones, without replacing saved edits.
+function addReviewExamples(db) {
+  if (db.reviewExamples) return db;
+  const date = n => iso(addDays(monday(TODAY), n));
+  const available = (centre, n) => {
+    while (holidaysOn(db, centre, date(n)).length || [0,6].includes(parse(date(n)).getDay())) n++;
+    return date(n);
+  };
+  // Keep these closures clear of existing events, bookings and user-defined holidays.
+  const closures = [
+    ['Learning Vision planning day',3,'2026-12-18',1,false],
+    ['Agape centre maintenance',2,'2026-12-22',2,true],
+    ['Annual staff retreat',4,'2027-01-14',1,false],
+    ['Tampines facilities upgrade',0,'2027-02-18',2,true],
+    ['Bukit Timah staff conference',1,'2027-03-15',1,false],
+    ['Learning Vision training day',3,'2027-04-16',1,false],
+    ['Agape mid-year break',2,'2027-06-10',2,true],
+    ['Tampines centre anniversary',0,'2027-09-03',1,true]
+  ];
+  closures.forEach(([name,index,from,length,show],i)=>{
+    const centre=ALL_CENTRES[index], to=iso(addDays(parse(from),length-1));
+    if(daysIn(from,to).some(day=>holidaysOn(db,centre,day).length ||
+      db.events.some(e=>e.centre===centre && e.date<=day && e.endDate>=day) ||
+      Object.values(BOOKING_KINDS).some(key=>db[key].some(b=>b.centre===centre && b.date===day)))) return;
+    db.holidays.push({id:'demo-closure-'+i,name,level:'Centre',...CENTRE_INFO[centre],centres:[centre],
+      from,to,show,repeat:'once',note:'Demo centre closure',createdBy:'HQ Admin',updatedBy:'HQ Admin',updatedAt:'2026-12-10T10:00:00'});
+  });
+  const examples = [
+    [-7,0,'Event','Family reading circle','08:15','09:00'],
+    [-3,1,'PTC','K1 family consultations','16:00','17:30'],
+    [0,1,'Staff training','New staff orientation','08:00','09:30'],
+    [1,0,'Learning journey','Community garden walk','09:15','11:30'],
+    [2,1,'Other','Class photographs','11:30','12:15'],
+    [3,0,'Event','Family music workshop','16:45','18:00'],
+    [4,3,'Learning journey','Aquarium visit','08:30','12:00'],
+    [7,4,'PTC','Parent welcome sessions','16:15','17:15'],
+    [8,1,'Learning journey','Local library tour','08:30','10:15'],
+    [9,2,'Staff training','Classroom safety workshop','16:00','17:30'],
+    [11,1,'Event','Puppet theatre','15:00','16:00'],
+    [14,0,'Other','Playground inspection','08:00','09:00'],
+    [17,1,'PTC','Nursery check-in','13:00','14:00'],
+    [21,3,'Event','Family sports morning','08:00','10:00'],
+    [25,4,'Staff training','Team planning','15:00','17:00'],
+    [29,0,'Learning journey','Art museum visit','09:00','12:30']
+  ];
+  examples.forEach(([offset,index,kind,title,start,end], i) => {
+    const centre = ALL_CENTRES[index], day = available(centre,offset);
+    db.events.push({id:'demo-event-'+i, centre, brand:CENTRE_INFO[centre].brand, kind, title, date:day, endDate:day,
+      start,end,allDay:false,status:'Active',desc:'',audience:kind==='Staff training'?'Staff only':'Staff and parents',by:'Centre Director · '+centre});
+  });
+  for (const [i,centre] of ALL_CENTRES.entries()) {
+    const hosts = Object.keys(HOSTS).filter(h => HOSTS[h] === centre);
+    const day = available(centre, [3,1,9,15,24][i]);
+    db.trials.push({id:'demo-trial-'+i, centre, date:day, start:'12:30',end:'13:30',host:hosts.at(-1),klass:'N2 · Rainbows',
+      enquiry:['Nina Lim','Kai Lee','Jo Tan','Arya Sim','Min Lau'][i]+' (E-24'+i+'0)',status:day<TODAY_ISO?'Attended':'Scheduled'});
+    let off = [5,12,19,26,33][i];
+    while (holidaysOn(db,centre,date(off)).length || db.opendays.some(o=>o.centre===centre && o.date===date(off))) off+=7;
+    db.opendays.push({id:'demo-open-'+i,centre,date:date(off),start:'09:00',end:'11:30',host:hosts,title:'Open day · '+centre,registered:5+i*2});
+  }
+  db.reviewExamples = true;
+  return db;
+}
+
+// The original seed reserves e/h IDs below 200. Imports share the same sequence.
+function cleanCalendar(data) {
+  const test = id => /^[eh]\d+$/.test(id) && +id.slice(1) >= 200;
+  const removed = data.events.filter(e=>test(e.id)).length + data.holidays.filter(h=>test(h.id)).length;
+  data.events = data.events.filter(e=>!test(e.id));
+  data.holidays = data.holidays.filter(h=>!test(h.id));
+  // Undo effects of test holidays in reverse order, retaining unrelated edits.
+  for (const r of [...data.affected].reverse()) {
+    if (!test(r.holidayId)) continue;
+    const ev = data.events.find(e=>e.id===r.eventId);
+    if (!ev) continue;
+    const before = r.beforeEvent || {};
+    if (ev.pending?.holidayId === r.holidayId) {
+      ev.status='Active'; delete ev.pending;
+    }
+    if (r.status==='Cancelled' && ev.cancelledAt===r.at) {
+      ev.status='Active'; delete ev.cancelledAt; delete ev.cancelledBy; delete ev.cancelReason;
+    }
+    if (ev.movedFrom?.holidayId===r.holidayId) {
+      if (ev.date===r.newDate) { ev.date=r.oldDate; ev.endDate=r.oldEnd; }
+      if (before.movedFrom) ev.movedFrom=before.movedFrom; else delete ev.movedFrom;
+    }
+  }
+  data.affected=data.affected.filter(r=>!test(r.holidayId) && !test(r.eventId));
+  for (const [k,v] of Object.entries(data.kept)) if(test(v)) delete data.kept[k];
+  for (const [k,v] of Object.entries(data.slots)) if(test(v.cause?.id)||test(v.cause?.holidayId)) delete data.slots[k];
+  for (const key of Object.values(BOOKING_KINDS)) for (const b of data[key]) if(test(b.cause?.id)) {
+    if(key==='opendays') delete b.status; else b.status=key==='visits'?'Confirmed':'Scheduled';
+    delete b.cause; delete b.cancelledBy; delete b.cancelledAt; delete b.cancelReason;
+  }
+  return removed;
+}

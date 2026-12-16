@@ -10,17 +10,22 @@
 .week .dayhead.today{color:var(--accent-dark)}.week .dayhead small{display:block;font-weight:400;color:var(--muted)}
 .allday{border-left:1px solid var(--line);border-bottom:1px solid var(--line);padding:3px;min-height:30px;display:grid;gap:3px;align-content:start}
 .gutter{font-size:10px;color:var(--muted);text-align:right;padding-right:6px}
-.col{position:relative;border-left:1px solid var(--line);height:calc(var(--rows)*var(--h))}
-.col .hour{position:absolute;left:0;right:0;border-top:1px solid #f0f0f0}
-.col .closed{position:absolute;left:0;right:0;background:repeating-linear-gradient(135deg,#f1f1f1 0 6px,#fafafa 6px 12px)}
-.col .closed.hol{background:repeating-linear-gradient(135deg,#dcdfe4 0 6px,#f1f2f4 6px 12px)}.col .closed.part{background:repeating-linear-gradient(135deg,#e3e6ea 0 4px,transparent 4px 14px)}
-.col .why{position:absolute;left:4px;right:4px;top:4px;font-size:10px;font-weight:600;color:#4b5563;background:#fffffff0;border:1px solid #d6d9de;border-radius:4px;padding:2px 5px;z-index:1;pointer-events:none}
+.hour-cell{position:relative;border-left:1px solid var(--line);border-top:1px solid #eee;padding:3px;min-height:33px}
+.hour-cell .closed{position:absolute;inset:0;background:repeating-linear-gradient(135deg,#eee 0 4px,#fafafa 4px 12px)}
+.hour-cell .closed.part{opacity:.38}
+.week .why{font-size:11px;color:#854d0e;overflow-wrap:anywhere;padding:4px}
+.week .gutter{padding-top:6px}
+.week .chip-item{position:relative;white-space:normal;overflow-wrap:anywhere;margin:0 0 4px;padding:5px 7px;font-size:12px;line-height:1.4}
+.week .chip-item b,.week .chip-item small{display:block;font-variant-numeric:tabular-nums}
+.week .chip-item small{font-size:11px;color:#535961}
+.week .dayhead{cursor:pointer;border:0;border-left:1px solid var(--line);border-bottom:1px solid var(--line)}
+.week .dayhead:hover{background:#fff2f4}
 .mcell.hol{background:repeating-linear-gradient(135deg,#dcdfe4 0 6px,#f1f2f4 6px 12px)}.mcell.part{background:repeating-linear-gradient(135deg,#e3e6ea 0 4px,#fff 4px 14px)}.mcell .why{font-size:10px;color:#4b5563;font-weight:600}
 .chip-item{display:block;width:100%;border:0;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);color:#2b2b2b;border-radius:4px;padding:3px 6px;font-size:11px;line-height:1.3;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 button.chip-item{cursor:pointer}button.chip-item:hover{background:color-mix(in srgb,var(--c) 22%,#fff)}
 span.chip-item{cursor:default}span.chip-item:focus-visible,button.chip-item:focus-visible{outline:2px solid var(--c);outline-offset:1px}
 .chip-item.slot{background:#fff;border:1px dashed var(--c);border-left:3px solid var(--c);color:#23714a}
-.col .chip-item{position:absolute;white-space:normal}
+
 .month{display:grid;grid-template-columns:repeat(7,minmax(110px,1fr));min-width:770px}
 .month .mh{padding:7px;font-size:11px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--line)}
 .mcell{min-height:112px;border-left:1px solid var(--line);border-bottom:1px solid var(--line);padding:4px;display:grid;gap:3px;align-content:start}
@@ -186,46 +191,46 @@ function rangeLabel() {
   if (view === 'month') return cursor.toLocaleDateString(S6_LOCALE, { month: 'long', year: 'numeric' });
   return f(r[0]) + ' – ' + f(r[r.length - 1]);
 }
-function lanes(items) {
-  const out = [], ends = []; let group = [], groupEnd = 0;
-  const close = () => { const n = Math.max(...group.map(g => g.lane)) + 1; group.forEach(g => g.of = n); group = []; ends.length = 0; };
-  for (const i of [...items].sort((a, b) => mins(a.start) - mins(b.start) || mins(b.end) - mins(a.end))) {
-    if (group.length && mins(i.start) >= groupEnd) { close(); groupEnd = 0; }
-    let lane = ends.findIndex(e => e <= mins(i.start)); if (lane < 0) lane = ends.length;
-    ends[lane] = mins(i.end); groupEnd = Math.max(groupEnd, mins(i.end));
-    const x = { ...i, lane }; group.push(x); out.push(x);
-  }
-  if (group.length) close();
-  return out;
-}
 const clickable = i => ['event', 'holiday', 'birthday'].includes(i.kindOf);
 function tip(i) {
   return [i.allDay ? fmtD(i.date) + ' · All day' : fmtD(i.date) + ' · ' + i.start + '–' + i.end, i.title, i.centre, i.host?.length ? 'Host: ' + i.host.join(', ') : '', i.status && i.kindOf !== 'event' ? 'Status: ' + i.status : '', i.klass ? 'Class: ' + i.klass : ''].filter(Boolean).join('\n');
 }
-function chip(i, positioned) {
-  const pos = positioned && !i.allDay ? 'top:calc(' + ((mins(i.start) - GRID_START) / 60) + '*var(--h));height:max(22px,calc(' + ((mins(i.end) - mins(i.start)) / 60) + '*var(--h) - 2px));left:calc(3px + ' + i.lane + ' * (100% - 6px) / ' + i.of + ');width:calc((100% - 6px) / ' + i.of + ' - 2px);' : '';
+function chip(i, stacked) {
   const text = (i.yearly ? '↻ ' : '') + (i.start && !i.allDay ? i.start + ' ' : '') + i.title + (i.kindOf === 'visit' || i.kindOf === 'trial' ? ' · ' + i.status : '');
+  const body = stacked ? (i.allDay ? '' : '<b>' + esc(i.start + '–' + i.end) + '</b>') +
+    esc((i.yearly ? '↻ ' : '') + i.title + (['visit','trial'].includes(i.kindOf) ? ' · ' + i.status : '')) +
+    (shownCentres().length > 1 ? '<small>' + esc(i.centre) + '</small>' : '') : esc(text);
   const cls = 'chip-item t-' + (i.color || i.type) + (i.kindOf === 'slot' ? ' slot' : '');
   // Visits, trials, open days and free slots are view-only; events, holidays and birthdays open their detail.
-  return clickable(i) ? '<button type="button" class="' + cls + '" style="' + pos + '" data-action="item" data-id="' + esc(i.id) + '" data-date="' + i.date + '" title="' + esc(tip(i)) + '">' + esc(text) + '</button>'
-    : '<span class="' + cls + '" style="' + pos + '" tabindex="0" title="' + esc(tip(i)) + '" aria-label="' + esc(tip(i).replace(/\n/g, ', ')) + '">' + esc(text) + '</span>';
+  return clickable(i) ? '<button type="button" class="' + cls + '" data-action="item" data-id="' + esc(i.id) + '" data-date="' + i.date + '" title="' + esc(tip(i)) + '">' + body + '</button>'
+    : '<span class="' + cls + '" tabindex="0" title="' + esc(tip(i)) + '" aria-label="' + esc(tip(i).replace(/\n/g, ', ')) + '">' + body + '</span>';
 }
+// Each row represents a start hour. Its tallest stack determines the height for all days.
 function weekView(days) {
-  let any = false;
-  const head = '<div></div>' + days.map(d => '<div class="dayhead' + (iso(d) === TODAY_ISO ? ' today' : '') + '">' + d.toLocaleDateString(S6_LOCALE, { weekday: 'short' }) + '<small>' + d.toLocaleDateString(S6_LOCALE, { day: 'numeric', month: 'short' }) + '</small></div>').join('');
-  const allday = '<div class="gutter">All day</div>' + days.map(d => { const its = itemsOn(iso(d)).filter(i => i.allDay); any ||= its.length > 0; return '<div class="allday">' + its.map(i => chip(i)).join('') + '</div>'; }).join('');
-  const hours = [...Array(GRID_ROWS)].map((_, h) => '<div class="hour" style="top:calc(' + h + '*var(--h))"></div>').join('');
-  const gutter = '<div style="position:relative;height:calc(var(--rows)*var(--h))">' + [...Array(GRID_ROWS)].map((_, h) => '<div class="gutter" style="position:absolute;right:0;top:calc(' + h + '*var(--h) - 6px)">' + hhmm(GRID_START + h * 60) + '</div>').join('') + '</div>';
-  const shade = (a, b) => b > a ? '<div class="closed" style="top:calc(' + ((a - GRID_START) / 60) + '*var(--h));height:calc(' + ((b - a) / 60) + '*var(--h))"></div>' : '';
   const cols = days.map(d => {
-    const date = iso(d), its = itemsOn(date).filter(i => !i.allDay); any ||= its.length > 0;
-    const w = openWindow(date), end = GRID_START + GRID_ROWS * 60, hc = holidayCentresOn(date);
-    // Whole day on holiday for every centre shown: dark hatch. Only some centres: light hatch naming them.
-    const marks = !w ? (hc.length ? '<div class="closed hol" style="top:0;height:100%"></div><div class="why">Holiday · not bookable</div>' : shade(GRID_START, end))
-      : shade(GRID_START, w[0]) + shade(w[1], end) + (hc.length ? '<div class="closed part" style="top:0;height:100%"></div><div class="why">Not bookable: ' + esc(hc.join(', ')) + '</div>' : '');
-    return '<div class="col" title="' + (w ? 'Bookable ' + hhmm(w[0]) + '–' + hhmm(w[1]) + (hc.length ? '\nNot bookable: ' + esc(hc.join(', ')) : '') : 'Not bookable all day') + '">' + marks + hours + lanes(its).map(i => chip(i, true)).join('') + '</div>';
-  }).join('');
-  return { html: '<div class="scroll" style="overflow:auto"><div class="week" style="--days:' + days.length + ';--h:44px;--rows:' + GRID_ROWS + '">' + head + allday + gutter + cols + '</div></div>', any };
+    const date = iso(d);
+    return { d, date, items: itemsOn(date), hours: openWindow(date), closed: holidayCentresOn(date) };
+  });
+  const head = '<div></div>' + cols.map(({ d, date }) =>
+    '<button class="dayhead' + (date === TODAY_ISO ? ' today' : '') + '" data-action="goto-day" data-id="' + date + '">' +
+    d.toLocaleDateString(S6_LOCALE, { weekday: 'short' }) + '<small>' + d.toLocaleDateString(S6_LOCALE, { day: 'numeric', month: 'short' }) + '</small></button>').join('');
+  const stack = items => items.map(i => chip(i, true)).join('');
+  const all = '<div class="gutter">All day</div>' + cols.map(c => '<div class="allday">' +
+    (c.closed.length ? '<div class="why">Not bookable: ' + esc(c.closed.join(', ')) + '</div>' : '') +
+    stack(c.items.filter(i => i.allDay)) + '</div>').join('');
+  const starts = cols.flatMap(c => c.items.filter(i => !i.allDay).map(i => Math.floor(mins(i.start) / 60) * 60));
+  let rows = '';
+  for (let t = Math.min(GRID_START, ...starts); t <= Math.max(GRID_START + GRID_ROWS * 60 - 60, ...starts); t += 60) {
+    rows += '<div class="gutter">' + hhmm(t) + '</div>' + cols.map(c => {
+      const w = c.hours, closed = !w || w[0] >= t+60 || w[1] <= t;
+      const shade = closed ? '<div class="closed"></div>' : (c.closed.length ? '<div class="closed part"></div>' : '') +
+        (w[0] > t ? '<div class="closed" style="bottom:' + (t+60-w[0])*100/60 + '%"></div>' : '') +
+        (w[1] < t+60 ? '<div class="closed" style="top:' + (w[1]-t)*100/60 + '%"></div>' : '');
+      return '<div class="hour-cell" title="' + (w ? 'Bookable ' + hhmm(w[0]) + '–' + hhmm(w[1]) : 'Not bookable all day') + '">' + shade +
+        stack(c.items.filter(i => !i.allDay && mins(i.start) >= t && mins(i.start) < t+60)) + '</div>';
+    }).join('');
+  }
+  return { html: '<div class="scroll" style="overflow:auto;max-height:68vh"><div class="week" style="--days:' + days.length + '">' + head + all + rows + '</div></div>', any: cols.some(c => c.items.length) };
 }
 function monthView(days) {
   let any = false;

@@ -97,12 +97,12 @@ function cancelSlots(db, slots, cause, by) {
 }
 // Restore eligibility for slots a Holiday canceled (Holiday BR-013). Events never restore slots (FRS-S6-06 BR-012).
 function restoreBlock(db, s, ignore) {
-  if (slotPassed(s)) return 'Giờ của Slot đã qua';
+  if (slotPassed(s)) return 'Slot time has passed';
   const sched = SCHEDULES.find(x => x.id === s.scheduleId);
-  if (!sched || !sched.active) return 'Visit Slot Schedule không còn Active';
+  if (!sched || !sched.active) return 'Visit Slot Schedule is no longer Active';
   const otherHoliday = db.holidays.some(h => !(ignore.kind === 'holiday' && h.id === ignore.id) && s.date >= h.from && s.date <= (h.to || h.from) && holidayApplies(h, s.centre));
-  if (otherHoliday) return 'Ngày bị Holiday hoặc sự kiện khác loại trừ';
-  if (slotsOn(db, s.date).some(x => x.id !== s.id && x.centre === s.centre && x.start === s.start && x.status === 'Available')) return 'Trùng giờ với Slot khác';
+  if (otherHoliday) return 'Date is excluded by another holiday or event';
+  if (slotsOn(db, s.date).some(x => x.id !== s.id && x.centre === s.centre && x.start === s.start && x.status === 'Available')) return 'Overlaps another slot';
   return '';
 }
 // Slots this event / Holiday cancelled that it no longer covers. covers(slot) says whether the new version still covers it.

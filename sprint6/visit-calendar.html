@@ -13,6 +13,9 @@
 .col{position:relative;border-left:1px solid var(--line);height:calc(var(--rows)*var(--h))}
 .col .hour{position:absolute;left:0;right:0;border-top:1px solid #f0f0f0}
 .col .closed{position:absolute;left:0;right:0;background:repeating-linear-gradient(135deg,#f1f1f1 0 6px,#fafafa 6px 12px)}
+.col .closed.hol{background:repeating-linear-gradient(135deg,#dcdfe4 0 6px,#f1f2f4 6px 12px)}.col .closed.part{background:repeating-linear-gradient(135deg,#e3e6ea 0 4px,transparent 4px 14px)}
+.col .why{position:absolute;left:4px;right:4px;top:4px;font-size:10px;font-weight:600;color:#4b5563;background:#fffffff0;border:1px solid #d6d9de;border-radius:4px;padding:2px 5px;z-index:1;pointer-events:none}
+.mcell.hol{background:repeating-linear-gradient(135deg,#dcdfe4 0 6px,#f1f2f4 6px 12px)}.mcell.part{background:repeating-linear-gradient(135deg,#e3e6ea 0 4px,#fff 4px 14px)}.mcell .why{font-size:10px;color:#4b5563;font-weight:600}
 .chip-item{display:block;width:100%;border:0;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);color:#2b2b2b;border-radius:4px;padding:3px 6px;font-size:11px;line-height:1.3;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 button.chip-item{cursor:pointer}button.chip-item:hover{background:color-mix(in srgb,var(--c) 22%,#fff)}
 span.chip-item{cursor:default}span.chip-item:focus-visible,button.chip-item:focus-visible{outline:2px solid var(--c);outline-offset:1px}
@@ -41,7 +44,7 @@ span.chip-item{cursor:default}span.chip-item:focus-visible,button.chip-item:focu
 <option value="hq">HQ Admin</option>
 </select></div>
 <main id="app" class="main"></main>
-<script src="s6.js"></script><script src="calendar-data.js"></script><script>
+<script src="s6.js"></script><script src="calendar-data.js"></script><script src="i18n.js"></script><script>
 'use strict';
 // FRS-S6-06 v0.1 (revised 15/12/2026): BBA-156 calendar views and events, BBA-157 filters. Holidays come from the Holiday catalog.
 // Slots canceled by an event stay Canceled, even when the event changes dates or is cancelled (BR-012).
@@ -67,8 +70,6 @@ const GRID_START = 6 * 60, GRID_ROWS = 14; // 06:00–20:00
 // ---- EN / VI -------------------------------------------------------------
 // Screen text is written in English; Vietnamese is applied to the rendered page.
 // FRS names (Event, PTC, Learning journey, Staff training, Other, Tour, Trial, Open day, Holiday, Brand, Centre, Host) stay as they are.
-let lang = (() => { try { return localStorage.getItem('s6-lang') === 'vi' ? 'vi' : 'en'; } catch { return 'en'; } })();
-S6_LOCALE = lang === 'vi' ? 'vi-VN' : 'en-GB';
 const VI = {
   'Enquiry & Enrolment / Visits, Open Days & Trials / Visit calendar': 'Tuyển sinh / Tham quan, Open Day & Trial / Lịch tham quan',
   'Visit calendar': 'Lịch tham quan', 'Export': 'Xuất', '＋ Add event': '＋ Thêm sự kiện', 'Calendar': 'Lịch', 'History': 'Lịch sử',
@@ -103,6 +104,7 @@ const VI = {
   'Do you want to keep these visit slots?': 'Bạn có muốn giữ các slot visit này lại không?',
   'No: the free slots change to Canceled and leave the calendar; the slot creator and the event creator are notified. Yes: the free slots stay on the calendar with the event.':
     'Không: các Slot còn trống chuyển Canceled và biến khỏi lịch; người tạo Slot visit và người tạo sự kiện được thông báo. Có: các Slot còn trống giữ nguyên trên lịch cùng sự kiện.',
+  'Holiday · not bookable': 'Ngày nghỉ lễ · không đặt được',
   'Reason*': 'Lý do*', 'Keep event': 'Giữ sự kiện', 'Cancel': 'Huỷ', 'Save': 'Lưu', 'Not bookable all day': 'Không đặt được cả ngày'
 };
 // Sentences built from parts, applied in order.
@@ -110,7 +112,7 @@ const VI_PARTS = [
   [/^(Centre|Host): All$/, '$1: Tất cả'], [/^Type: All$/, 'Loại: Tất cả'], [/^(Centre|Host): (\d+) selected$/, '$1: $2 đã chọn'], [/^Type: (\d+) selected$/, 'Loại: $1 đã chọn'],
   [/(\d+) of (\d+) free/g, '$1/$2 chỗ trống'], [/^(\d+) free slots?$/, '$1 Slot còn trống'], [/^\+(\d+) more$/, '+$1 mục khác'], [/(\d+) registered/g, '$1 đã đăng ký'],
   [/ · Confirmed$/, ' · Đã xác nhận'], [/ · Scheduled$/, ' · Đã lên lịch'], [/ · Attended$/, ' · Đã tham dự'], [/^Birthday · /, 'Sinh nhật · '],
-  [/^Holiday · /, 'Ngày nghỉ lễ · '], [/ · All day/g, ' · Cả ngày'], [/Mon–Fri/g, 'T2–T6'], [/^Bookable /, 'Đặt được '], [/^Actions for /, 'Thao tác cho '],
+  [/^Holiday · /, 'Ngày nghỉ lễ · '], [/ · All day/g, ' · Cả ngày'], [/Mon–Fri/g, 'T2–T6'], [/^Bookable /, 'Đặt được '], [/^Not bookable: (.+)$/, 'Không đặt được: $1'], [/^Actions for /, 'Thao tác cho '],
   [/^Affected visit slots · (\d+)$/, 'Slot còn trống bị ảnh hưởng · $1'],
   [/^Free visit slots on the calendar of (.+) within the event dates\. Booked visits are not included\. When you save, you choose to keep or cancel them\./, 'Slot visit còn trống trên lịch của $1 trong khoảng ngày sự kiện. Không gồm Visit đã đặt. Khi lưu, bạn chọn giữ hoặc huỷ các Slot này.'],
   [/ Slots this event canceled before stay Canceled\./, ' Slot sự kiện này đã huỷ trước đó vẫn giữ Canceled.'],
@@ -125,22 +127,7 @@ const VI_PARTS = [
   [/Slot creator and event creator notified\./g, 'Đã thông báo người tạo Slot visit và người tạo sự kiện.'], [/ · Reason: /g, ' · Lý do: '],
   [/^Host: /m, 'Host: '], [/^Status: /m, 'Trạng thái: ']
 ];
-function viText(str) {
-  const core = str.trim();
-  if (!core) return str;
-  let out = VI[core];
-  if (out === undefined) { out = core; for (const [re, rep] of VI_PARTS) out = out.replace(re, rep); }
-  return str.replace(core, out);
-}
-function translate(root) {
-  if (lang !== 'vi' || !root) return;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  for (let n = walker.nextNode(); n; n = walker.nextNode()) { const v = viText(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
-  root.querySelectorAll('[title],[placeholder],[aria-label]').forEach(el => ['title', 'placeholder', 'aria-label'].forEach(a => { if (el.hasAttribute(a)) el.setAttribute(a, el.getAttribute(a).split('\n').map(viText).join('\n')); }));
-}
-const langToggle = () => '<div class="segmented lang" role="group" aria-label="Language">' + [['en', 'EN'], ['vi', 'VI']].map(([k, l]) => '<button type="button" data-action="lang" data-id="' + k + '" aria-pressed="' + (lang === k) + '">' + l + '</button>').join('') + '</div>';
-const baseToast = toast;
-toast = text => { baseToast(lang === 'vi' ? text.split(/(?<=\.) /).map(viText).join(' ') : text); };
+i18nAdd(VI, VI_PARTS);
 
 let db = loadCal();
 let role = 'enrol', view = 'week', cursor = new Date(TODAY), tab = 'calendar';
@@ -170,6 +157,8 @@ function itemsOn(date) {
     .sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || (a.start || '').localeCompare(b.start || ''));
 }
 // Bookable window for the centres being shown: union of their operating hours, none on a holiday (BR-005).
+// Centres shown that are on holiday that day (BR-004, BR-005).
+const holidayCentresOn = date => shownCentres().filter(c => holidaysOn(db, c, date).length);
 function openWindow(date) {
   const d = parse(date), open = shownCentres().filter(c => HOURS[c][0].includes(d.getDay()) && !holidaysOn(db, c, date).length);
   if (!open.length) return null;
@@ -220,8 +209,11 @@ function weekView(days) {
   const shade = (a, b) => b > a ? '<div class="closed" style="top:calc(' + ((a - GRID_START) / 60) + '*var(--h));height:calc(' + ((b - a) / 60) + '*var(--h))"></div>' : '';
   const cols = days.map(d => {
     const date = iso(d), its = itemsOn(date).filter(i => !i.allDay); any ||= its.length > 0;
-    const w = openWindow(date), end = GRID_START + GRID_ROWS * 60;
-    return '<div class="col" title="' + (w ? 'Bookable ' + hhmm(w[0]) + '–' + hhmm(w[1]) : 'Not bookable all day') + '">' + (w ? shade(GRID_START, w[0]) + shade(w[1], end) : shade(GRID_START, end)) + hours + lanes(its).map(i => chip(i, true)).join('') + '</div>';
+    const w = openWindow(date), end = GRID_START + GRID_ROWS * 60, hc = holidayCentresOn(date);
+    // Whole day on holiday for every centre shown: dark hatch. Only some centres: light hatch naming them.
+    const marks = !w ? (hc.length ? '<div class="closed hol" style="top:0;height:100%"></div><div class="why">Holiday · not bookable</div>' : shade(GRID_START, end))
+      : shade(GRID_START, w[0]) + shade(w[1], end) + (hc.length ? '<div class="closed part" style="top:0;height:100%"></div><div class="why">Not bookable: ' + esc(hc.join(', ')) + '</div>' : '');
+    return '<div class="col" title="' + (w ? 'Bookable ' + hhmm(w[0]) + '–' + hhmm(w[1]) + (hc.length ? '\nNot bookable: ' + esc(hc.join(', ')) : '') : 'Not bookable all day') + '">' + marks + hours + lanes(its).map(i => chip(i, true)).join('') + '</div>';
   }).join('');
   return { html: '<div class="scroll" style="overflow:auto"><div class="week" style="--days:' + days.length + ';--h:44px;--rows:' + GRID_ROWS + '">' + head + allday + gutter + cols + '</div></div>', any };
 }
@@ -231,7 +223,8 @@ function monthView(days) {
     days.map(d => {
       const date = iso(d), all = itemsOn(date), slots = all.filter(i => i.kindOf === 'slot'), its = all.filter(i => i.kindOf !== 'slot');
       if (d.getMonth() === cursor.getMonth()) any ||= all.length > 0;
-      return '<div class="mcell' + (d.getMonth() !== cursor.getMonth() ? ' other' : '') + (openWindow(date) ? '' : ' closed') + '"><span class="d' + (date === TODAY_ISO ? ' today' : '') + '">' + d.getDate() + '</span>' +
+      const w = openWindow(date), hc = holidayCentresOn(date);
+      return '<div class="mcell' + (d.getMonth() !== cursor.getMonth() ? ' other' : '') + (!w ? (hc.length ? ' hol' : ' closed') : hc.length ? ' part' : '') + '"><span class="d' + (date === TODAY_ISO ? ' today' : '') + '">' + d.getDate() + '</span>' + (w && hc.length ? '<span class="why">Not bookable: ' + esc(hc.join(', ')) + '</span>' : '') +
         its.slice(0, 3).map(i => chip(i)).join('') + (slots.length ? '<span class="chip-item slot t-tour" tabindex="0" title="' + esc(slots.map(s => s.start + ' ' + s.title + ' · ' + s.centre).join('\n')) + '">' + slots.length + ' free slot' + (slots.length > 1 ? 's' : '') + '</span>' : '') +
         (its.length > 3 ? '<button type="button" class="more" data-action="goto-day" data-id="' + date + '">+' + (its.length - 3) + ' more</button>' : '') + '</div>';
     }).join('') + '</div></div>';
@@ -389,7 +382,7 @@ function commit(p) {
 $('#app').addEventListener('click', e => {
   const el = e.target.closest('[data-action]'); if (!el) return;
   const a = el.dataset.action, id = el.dataset.id;
-  if (a === 'lang') { lang = id; S6_LOCALE = lang === 'vi' ? 'vi-VN' : 'en-GB'; try { localStorage.setItem('s6-lang', lang); } catch {} document.documentElement.lang = lang; render(); return; }
+  if (a === 'lang') { setLang(id); render(); return; }
   if (a === 'tab') { tab = id; message = ''; render(); return; }
   if (a === 'view') { view = id; render(); return; }
   if (a === 'today') { cursor = new Date(TODAY); render(); return; }
@@ -453,7 +446,7 @@ $('#app').addEventListener('input', e => {
   if (t.id === 'cx-reason') dialog.reason = t.value;
 });
 $('#role').addEventListener('change', e => { role = e.target.value; dialog = null; message = ''; filter = { centres: [], hosts: [], types: [] }; render(); });
-document.documentElement.lang = lang;
+onLangChange(() => render());
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && dialog) { e.preventDefault(); $('[data-action="close"]')?.click(); } });
 // The Holiday catalog and the calendar share data: refresh when the other screen saves.
 window.addEventListener('storage', e => { if (e.key === CAL_KEY && !dialog) { db = loadCal(); render(); } });

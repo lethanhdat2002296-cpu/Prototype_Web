@@ -5,6 +5,7 @@
 .counter{font-weight:400;color:var(--muted);font-size:11px;justify-self:end}
 .preview td,.preview th{padding:6px 8px;font-size:12px}
 .steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}.steps .stat{font-size:12px}.steps .stat.on{border-color:var(--accent);background:var(--soft)}
+.lang{margin-right:4px}.lang button{min-width:38px;font-weight:600}
 .warnline{background:#fff7e6;border:1px solid #f3dfb4;color:#7a5a12;border-radius:6px;padding:7px 10px;font-size:12px;font-weight:400}
 </style></head><body>
 <div class="top"><select id="role">
@@ -12,14 +13,71 @@
 <option value="cd">Centre Director · Small Wonder Tampines</option>
 </select></div>
 <main id="app" class="main"></main>
-<script src="s6.js"></script><script src="calendar-data.js"></script><script>
+<script src="s6.js"></script><script src="calendar-data.js"></script><script src="i18n.js"></script><script>
 'use strict';
 // FRS Danh mục Holiday theo Country, Brand, Centre v0.1 (15/12/2026): US-001 view, US-002 create/edit, US-003 delete, US-004 import.
 const ROLES = {
   hq: { label: 'HQ Admin', who: 'HQ Admin · Ang Wei', centres: ALL_CENTRES, levels: ['Country', 'Brand', 'Centre'] },
   cd: { label: 'Centre Director · Small Wonder Tampines', who: 'Centre Director · Small Wonder Tampines', centres: ['Small Wonder Tampines'], levels: ['Centre'] }
 };
-const FIELD = { name: 'Tên Holiday', level: 'Cấp áp dụng', country: 'Country', brand: 'Brand', centres: 'Centre', from: 'Từ ngày' };
+const FIELD = { name: 'Name', level: 'Level', country: 'Country', brand: 'Brand', centres: 'Centre', from: 'From' };
+// Vietnamese for this screen. Where the FRS gives the wording, it is used as written.
+i18nAdd({
+  'Administration / Holidays': 'Administration / Danh mục Holiday', 'Holidays': 'Danh mục Holiday', 'Import Excel': 'Nhập Excel', '＋ Create holiday': '＋ Tạo Holiday',
+  'Country, Brand and Centre holidays add up for each centre': 'Holiday cấp Country, Brand và Centre được cộng dồn cho từng centre',
+  'Year': 'Năm', 'All years': 'Tất cả các năm', 'Level: All': 'Cấp áp dụng: Tất cả', 'All countries': 'Tất cả country', 'All brands': 'Tất cả brand', 'All centres': 'Tất cả centre',
+  'Name': 'Tên', 'Search by name': 'Tìm theo tên', 'From': 'Từ ngày', 'To': 'Đến ngày', 'Days': 'Số ngày', 'Last updated': 'Cập nhật cuối',
+  'No holidays match the filters.': 'Không có Holiday phù hợp với bộ lọc.', '← Back to holidays': '← Quay lại danh mục',
+  'This holiday has started or passed. Only Name, Note and Show to parents can change, and it cannot be deleted.': 'Holiday đã hoặc đang diễn ra: chỉ sửa được Tên, Ghi chú, Hiển thị cho phụ huynh và không xoá được.',
+  'Centres this holiday applies to': 'Centre áp dụng', 'Visit slots changed by this holiday': 'Slot visit bị thay đổi do Holiday này',
+  'Field': 'Trường', 'Old value': 'Giá trị cũ', 'New value': 'Giá trị mới', 'Newest first': 'Mới nhất trước',
+  'Created': 'Tạo', 'Edited': 'Sửa', 'Deleted': 'Xoá', 'Created (import)': 'Tạo (nhập Excel)', 'Centres': 'Centre', 'Dates': 'Ngày', 'Name ': 'Tên',
+  'Newest first · deleted holidays stay here': 'Mới nhất trước · Holiday đã xoá vẫn được lưu tại đây', 'Imports': 'Lần nhập Excel', 'File': 'File', 'Rows': 'Số dòng',
+  'Skipped': 'Bỏ qua', 'No imports yet.': 'Chưa có lần nhập nào.',
+  'Create holiday': 'Tạo Holiday', 'Edit holiday': 'Sửa Holiday', 'Delete holiday': 'Xoá Holiday',
+  'This holiday has started or passed: only Name, Note and Show to parents can change.': 'Holiday đã hoặc đang diễn ra: chỉ sửa được Tên, Ghi chú, Hiển thị cho phụ huynh.',
+  'Name*': 'Tên Holiday*', 'Level*': 'Cấp áp dụng*', 'Brand*': 'Brand*', 'Brand (filters centres)': 'Brand (lọc centre)', 'From*': 'Từ ngày*',
+  'Empty = same as From.': 'Để trống = bằng Từ ngày.', 'On: the holiday shows in the Parents App.': 'Bật: Holiday hiển thị trong Parents App.',
+  'Select country': 'Chọn country', 'Select brand': 'Chọn brand', 'Select a country first.': 'Chọn country trước.',
+  'Free visit slots on the calendar of the centres above within the holiday dates. When you save, you choose to keep or cancel them.': 'Slot visit còn trống trên lịch của các centre trên trong khoảng ngày Holiday. Khi lưu, bạn chọn giữ hoặc huỷ các Slot này.',
+  'Please enter Name.': 'Vui lòng nhập Tên Holiday.', 'Please enter Level.': 'Vui lòng nhập Cấp áp dụng.', 'Please enter Country.': 'Vui lòng nhập Country.',
+  'Please enter Brand.': 'Vui lòng nhập Brand.', 'Please enter Centre.': 'Vui lòng nhập Centre.', 'Please enter From.': 'Vui lòng nhập Từ ngày.',
+  'Name can be up to 100 characters.': 'Tên Holiday tối đa 100 ký tự.', 'A holiday cannot be created for a past date.': 'Không tạo Holiday cho ngày đã qua.',
+  'To must be the same as or after From.': 'Đến ngày phải bằng hoặc sau Từ ngày.', 'Note can be up to 500 characters.': 'Ghi chú tối đa 500 ký tự.',
+  'You do not have permission to create a holiday for this scope.': 'Bạn không có quyền tạo Holiday cho phạm vi này.', 'This holiday already exists.': 'Holiday này đã tồn tại.',
+  'Another holiday has the same day and scope:': 'Cùng ngày, cùng phạm vi đã có:', 'You can still save.': 'Bạn vẫn có thể lưu.',
+  'No: the slots change to Canceled; the slot creator and the holiday creator are notified. Yes: the slots stay and show on the calendar with the holiday.': 'Không: các Slot chuyển Canceled; người tạo Slot visit và người tạo Holiday được thông báo. Có: các Slot giữ nguyên và hiển thị trên lịch cùng Holiday.',
+  'No: the slots change to Canceled; the slot creator and the person importing are notified. Yes: the slots stay and show on the calendar with the holiday.': 'Không: các Slot chuyển Canceled; người tạo Slot visit và người nhập file được thông báo. Có: các Slot giữ nguyên và hiển thị trên lịch cùng Holiday.',
+  'Visit slots this holiday canceled that are no longer within its dates or scope. Choose the slots to make Available again.': 'Slot visit do Holiday này huỷ, nay không còn trong khoảng ngày hoặc phạm vi. Chọn Slot cần khôi phục về Available.',
+  'None are selected by default. Locked slots cannot be restored; the reason is shown.': 'Mặc định không chọn Slot nào. Slot bị khoá không khôi phục được và có ghi lý do.',
+  'Visit slots this holiday canceled. Choose the slots to make Available again; none are selected by default.': 'Slot visit do Holiday này huỷ. Chọn Slot cần khôi phục về Available; mặc định không chọn Slot nào.',
+  'Import holidays from Excel': 'Nhập Holiday từ Excel', 'Download the template, fill it in and upload it. Nothing is saved until you confirm.': 'Tải file mẫu, điền dữ liệu rồi tải lên. Hệ thống chỉ lưu khi bạn xác nhận.',
+  'Download template': 'Tải file mẫu', 'Upload and check': 'Tải lên và kiểm tra', 'Confirm import': 'Xác nhận nhập', 'Choose file (.xlsx)': 'Chọn file (.xlsx)',
+  'Use sample file': 'Dùng file mẫu', 'Demo: 1,200-row file': 'Demo: file 1.200 dòng', 'What is in Mau_Nhap_Holiday.xlsx': 'Nội dung file Mau_Nhap_Holiday.xlsx',
+  'Sheets:': 'Các sheet:', '(data),': '(dữ liệu),', '(instructions),': '(hướng dẫn),',
+  'Row': 'Dòng', 'Check': 'Kiểm tra', 'Error': 'Lỗi', 'Valid': 'Hợp lệ', 'Download error file': 'Tải file lỗi',
+  'Missing Name': 'Thiếu Tên Holiday', 'Missing From': 'Thiếu Từ ngày', 'Missing Level': 'Thiếu Cấp áp dụng', 'Missing Country': 'Thiếu Country', 'Missing Brand': 'Thiếu Brand', 'Missing Centre': 'Thiếu Centre',
+  'Wrong date format': 'Sai định dạng ngày', 'Level is not valid': 'Cấp áp dụng không hợp lệ', 'Country / brand / centre not found': 'Không tìm thấy country / brand / centre',
+  'To is before From': 'Đến ngày trước Từ ngày', 'Date has passed': 'Ngày đã qua', 'No permission for this scope': 'Không có quyền với phạm vi này', 'Holiday already exists': 'Holiday đã tồn tại',
+  'Every row has an error. Import cannot be confirmed.': 'Mọi dòng đều lỗi. Không thể xác nhận nhập.',
+  'The file does not match the template. Please download the new template.': 'File không đúng mẫu. Vui lòng tải file mẫu mới.',
+  'Free visit slots within the dates of the valid rows. You choose once for the whole file whether to keep them.': 'Slot visit còn trống trong khoảng ngày của các dòng hợp lệ. Bạn chọn giữ hay huỷ một lần cho cả file.',
+  'Holiday updated.': 'Đã cập nhật Holiday.', 'Mau_Nhap_Holiday.xlsx: sheets Holiday, Hướng dẫn and Danh mục (demo, no file is generated).': 'Mau_Nhap_Holiday.xlsx gồm các sheet Holiday, Hướng dẫn và Danh mục (demo, không tạo file thật).'
+}, [
+  [/^Level: (.+)$/, 'Cấp áp dụng: $1'], [/^(\d+) holidays?$/, '$1 Holiday'], [/ · all countries$/, ' · mọi country'], [/ · holidays that apply to (.+)$/, ' · Holiday áp cho $1'],
+  [/^Applies to (\d+) centre\(s\): (.*)$/, 'Áp dụng cho $1 centre: $2'], [/^Affected visit slots · (\d+)$/, 'Slot còn trống bị ảnh hưởng · $1'], [/^Slots to restore · (\d+)$/, 'Slot chờ khôi phục · $1'],
+  [/^(\d+) visit slots? on the calendar fall within “(.+)”\.$/, '$1 Slot visit trên lịch nằm trong “$2”.'], [/^(\d+) visit slots? on the calendar fall within the holidays in this file\.$/, '$1 Slot visit trên lịch nằm trong các Holiday của file này.'],
+  [/^Are you sure you want to delete holiday (.+)\?$/, 'Bạn có chắc muốn xoá Holiday $1?'],
+  [/^It leaves the catalog and the calendar of (\d+) centre\(s\)\. The history is kept\.$/, 'Holiday sẽ rời danh mục và lịch của $1 centre. Lịch sử vẫn được giữ.'],
+  [/^Step (\d)$/, 'Bước $1'], [/^· (\d+) rows ·$/, '· $1 dòng ·'], [/^· ([\d,]+) rows$/, '· $1 dòng'], [/^(\d+) rows · $/, '$1 dòng · '], [/^ · (\d+) rows · $/, ' · $1 dòng · '], [/^(\d+) valid$/, '$1 hợp lệ'], [/^(\d+) with errors$/, '$1 lỗi'], [/^Same as row (\d+)$/, 'Trùng dòng $1'],
+  [/^\(countries, brands and centres in your scope\)\. Columns of the Holiday sheet: (.+)\. Dates use DD\/MM\/YYYY; several centres are separated by “;”\.$/, '(country, brand, centre trong phạm vi của bạn). Các cột của sheet Holiday: $1. Ngày theo DD/MM/YYYY; nhiều centre cách nhau bằng “;”.'],
+  [/^Danh mục for you: /, 'Danh mục của bạn: '],
+  [/^The file has (\d+) data rows, more than 1000 per import\. Import cannot be confirmed\.$/, 'File có $1 dòng dữ liệu, vượt quá 1.000 dòng mỗi lần nhập. Không thể xác nhận nhập.'],
+  [/Holiday created\. It shows on the calendar of (\d+) centre\(s\)\./, 'Đã tạo Holiday. Holiday hiển thị trên lịch của $1 centre.'],
+  [/Holiday “(.+)” deleted\. It no longer shows on the calendar\./, 'Đã xoá Holiday “$1”. Holiday không còn hiển thị trên lịch.'],
+  [/^(\d+) created, (\d+) skipped\./, 'Đã tạo $1, bỏ qua $2.']
+]);
+
 let db = loadCal();
 let role = 'hq', tab = 'list', view = 'list', selected = null, dialog = null, message = '';
 const blankFilter = () => ({ year: String(TODAY.getFullYear()), levels: [], country: '', brand: '', centre: '', q: '' });
@@ -62,7 +120,7 @@ function listView() {
     '<div class="scroll"><table><thead><tr><th>Name</th><th>From</th><th>To</th><th>Days</th><th>Level</th><th>Applies to</th><th>Show to parents</th><th>Last updated</th><th>Actions</th></tr></thead><tbody>' +
     (list.length ? list.map(h => '<tr><td><strong>' + esc(h.name) + '</strong></td><td>' + dmy(h.from) + '</td><td>' + dmy(h.to || h.from) + '</td><td>' + days(h) + '</td><td><span class="badge ' + ({ Country: 'info', Brand: 'pending', Centre: 'ok' }[h.level]) + '">' + h.level + '</span></td><td>' + esc(holidayAppliesTo(h)) + '</td><td>' + (h.show ? 'Yes' : 'No') + '</td><td>' + esc(h.updatedBy) + '<div class="muted">' + fmtTime(h.updatedAt) + '</div></td><td>' +
       rowMenu(h.name + ' ' + dmy(h.from), [['View', 'view', h.id], canEdit(h) && ['Edit', 'edit', h.id], canDelete(h) && ['Delete', 'delete', h.id, true]]) + '</td></tr>').join('')
-      : '<tr><td colspan="9" class="empty">Không có Holiday phù hợp với bộ lọc.</td></tr>') + '</tbody></table></div><div class="pager"><span>' + list.length + ' holiday' + (list.length === 1 ? '' : 's') + '</span></div></section>';
+      : '<tr><td colspan="9" class="empty">No holidays match the filters.</td></tr>') + '</tbody></table></div><div class="pager"><span>' + list.length + ' holiday' + (list.length === 1 ? '' : 's') + '</span></div></section>';
 }
 function detailView() {
   const h = current();
@@ -92,19 +150,19 @@ const targetsOverlap = (a, b) => a.level === b.level && a.country === b.country 
 const datesOverlap = (a, b) => a.from <= (b.to || b.from) && b.from <= (a.to || a.from);
 function validate(d, editing) {
   const err = {}, lockDates = editing && started(db.holidays.find(h => h.id === editing));
-  if (!d.name.trim()) err.name = 'Vui lòng nhập ' + FIELD.name + '.'; else if (d.name.length > 100) err.name = 'Tên Holiday tối đa 100 ký tự.';
-  if (!d.level) err.level = 'Vui lòng nhập ' + FIELD.level + '.';
-  if (!d.country) err.country = 'Vui lòng nhập Country.';
-  if (d.level === 'Brand' && !d.brand) err.brand = 'Vui lòng nhập Brand.';
-  if (d.level === 'Centre' && !d.centres.length) err.centres = 'Vui lòng nhập Centre.';
-  if (!d.from) err.from = 'Vui lòng nhập ' + FIELD.from + '.';
-  else if (!lockDates && d.from < TODAY_ISO) err.from = 'Không tạo Holiday cho ngày đã qua.';
-  if (d.from && d.to && d.to < d.from) err.to = 'Đến ngày phải bằng hoặc sau Từ ngày.';
-  if (d.note.length > 500) err.note = 'Ghi chú tối đa 500 ký tự.';
-  if (!lockDates && d.level && !me().levels.includes(d.level)) err.level = 'Bạn không có quyền tạo Holiday cho phạm vi này.';
-  if (!lockDates && d.level === 'Centre' && d.centres.some(c => !me().centres.includes(c))) err.centres = 'Bạn không có quyền tạo Holiday cho phạm vi này.';
+  if (!d.name.trim()) err.name = 'Please enter ' + FIELD.name + '.'; else if (d.name.length > 100) err.name = 'Name can be up to 100 characters.';
+  if (!d.level) err.level = 'Please enter ' + FIELD.level + '.';
+  if (!d.country) err.country = 'Please enter Country.';
+  if (d.level === 'Brand' && !d.brand) err.brand = 'Please enter Brand.';
+  if (d.level === 'Centre' && !d.centres.length) err.centres = 'Please enter Centre.';
+  if (!d.from) err.from = 'Please enter ' + FIELD.from + '.';
+  else if (!lockDates && d.from < TODAY_ISO) err.from = 'A holiday cannot be created for a past date.';
+  if (d.from && d.to && d.to < d.from) err.to = 'To must be the same as or after From.';
+  if (d.note.length > 500) err.note = 'Note can be up to 500 characters.';
+  if (!lockDates && d.level && !me().levels.includes(d.level)) err.level = 'You do not have permission to create a holiday for this scope.';
+  if (!lockDates && d.level === 'Centre' && d.centres.some(c => !me().centres.includes(c))) err.centres = 'You do not have permission to create a holiday for this scope.';
   const draft = { ...d, to: d.to || d.from };
-  if (!Object.keys(err).length && db.holidays.some(h => h.id !== editing && h.name.trim().toLowerCase() === d.name.trim().toLowerCase() && targetsOverlap(h, draft) && datesOverlap(h, draft))) err.name = 'Holiday này đã tồn tại.';
+  if (!Object.keys(err).length && db.holidays.some(h => h.id !== editing && h.name.trim().toLowerCase() === d.name.trim().toLowerCase() && targetsOverlap(h, draft) && datesOverlap(h, draft))) err.name = 'This holiday already exists.';
   return err;
 }
 const sameDayOthers = (d, editing) => d.from ? db.holidays.filter(h => h.id !== editing && h.name.trim().toLowerCase() !== d.name.trim().toLowerCase() && targetsOverlap(h, { ...d }) && datesOverlap(h, { ...d, to: d.to || d.from })) : [];
@@ -145,16 +203,16 @@ function formDialog() {
     '<label class="field">To<input id="h-to" type="date" value="' + esc(d.to) + '" class="' + (err.to ? 'invalid' : '') + '"' + dis + '><span class="muted" style="font-weight:400">Empty = same as From.</span>' + e('to') + '</label>' +
     '<label class="switch-row span"><span><strong>Show to parents</strong><small class="muted" style="display:block;font-weight:400">On: the holiday shows in the Parents App.</small></span><span class="switch"><input type="checkbox" id="h-show"' + (d.show ? ' checked' : '') + '><span class="track"></span></span></label>' +
     '<label class="field span">Note<textarea id="h-note" maxlength="500">' + esc(d.note) + '</textarea><span class="counter">' + d.note.length + '/500</span>' + e('note') + '</label></div>' +
-    (others.length ? '<p class="warnline" role="status">⚠ Cùng ngày, cùng phạm vi đã có: ' + esc(others.map(h => h.name + ' (' + dmy(h.from) + ')').join(', ')) + '. Bạn vẫn có thể lưu.</p>' : '') +
+    (others.length ? '<p class="warnline" role="status">⚠ <span>Another holiday has the same day and scope:</span> ' + esc(others.map(h => h.name + ' (' + dmy(h.from) + ')').join(', ')) + '. <span>You can still save.</span></p>' : '') +
     (d.level && d.from ? '<p class="muted">Applies to ' + draftCentres(d).length + ' centre(s): ' + esc(draftCentres(d).join(', ') || '—') + '</p>' : '') +
     (affected.length ? '<div class="slot-box" id="affected"><h3>Affected visit slots · ' + affected.length + '</h3><div class="muted">Free visit slots on the calendar of the centres above within the holiday dates. When you save, you choose to keep or cancel them.</div>' + slotTable(affected, false) + '</div>' : ''),
     btn('Cancel', 'close') + btn('Save', 'save', '', 'primary'), 'wide');
 }
 function keepDialog() {
   const p = dialog.pending;
-  return shell('Bạn có muốn giữ các slot visit này lại không?', p.affected.length + ' visit slot' + (p.affected.length > 1 ? 's' : '') + ' on the calendar fall within ' + (p.importing ? 'the holidays in this file' : '“' + p.draft.name.trim() + '”') + '.',
-    slotTable(p.affected, false) + '<p class="muted">Không: the slots change to Canceled; the slot creator and ' + (p.importing ? 'the person importing' : 'the holiday creator') + ' are notified. Có: the slots stay and show on the calendar with the holiday.</p>',
-    btn('Không', 'keep-no') + btn('Có', 'keep-yes', '', 'primary'), 'wide', 'alertdialog');
+  return shell('Do you want to keep these visit slots?', p.affected.length + ' visit slot' + (p.affected.length > 1 ? 's' : '') + ' on the calendar fall within ' + (p.importing ? 'the holidays in this file' : '“' + p.draft.name.trim() + '”') + '.',
+    slotTable(p.affected, false) + '<p class="muted">No: the slots change to Canceled; the slot creator and ' + (p.importing ? 'the person importing' : 'the holiday creator') + ' are notified. Yes: the slots stay and show on the calendar with the holiday.</p>',
+    btn('No', 'keep-no') + btn('Yes', 'keep-yes', '', 'primary'), 'wide', 'alertdialog');
 }
 function restoreDialog() {
   const p = dialog.pending;
@@ -165,9 +223,9 @@ function deleteDialog() {
   const h = db.holidays.find(x => x.id === dialog.id);
   const cands = restoreCandidates(db, { kind: 'holiday', id: h.id, name: h.name }, () => false);
   return shell('Delete holiday', h.level + ' · ' + holidayAppliesTo(h) + ' · ' + dmy(h.from) + (h.to !== h.from ? '–' + dmy(h.to) : ''),
-    '<p><strong>Bạn có chắc muốn xoá Holiday ' + esc(h.name) + '?</strong></p><p class="muted">It leaves the catalog and the calendar of ' + holidayCentres(h).length + ' centre(s). The history is kept.</p>' +
+    '<p><strong>Are you sure you want to delete holiday ' + esc(h.name) + '?</strong></p><p class="muted">It leaves the catalog and the calendar of ' + holidayCentres(h).length + ' centre(s). The history is kept.</p>' +
     (cands.length ? '<div class="slot-box"><h3>Slots to restore · ' + cands.length + '</h3><div class="muted">Visit slots this holiday canceled. Choose the slots to make Available again; none are selected by default.</div>' + slotTable(cands, true, dialog.picked) + '</div>' : ''),
-    btn('Huỷ', 'close') + btn('Xoá', 'confirm-delete', h.id, 'primary'), cands.length ? 'wide' : 'narrow', 'alertdialog');
+    btn('Cancel', 'close') + btn('Delete', 'confirm-delete', h.id, 'primary'), cands.length ? 'wide' : 'narrow', 'alertdialog');
 }
 // Import sample rows (FRS 8.1) plus one row without From.
 const SAMPLE = [
@@ -186,19 +244,19 @@ function checkRows(raw) {
     const centres = centre ? centre.split(';').map(s => s.trim()).filter(Boolean) : [];
     const d = { name, level, country, brand, centres, from: toIso(from) || '', to: to ? toIso(to) || '' : '', show: show !== 'Không', note };
     let error = '';
-    const need = [[!name, 'Tên Holiday'], [!from, 'Từ ngày'], [!level, 'Cấp áp dụng'], [!country, 'Country'], [level === 'Brand' && !brand, 'Brand'], [level === 'Centre' && !centres.length, 'Centre']].find(x => x[0]);
-    if (need) error = 'Thiếu ' + need[1];
-    else if ((from && !toIso(from)) || (to && !toIso(to))) error = 'Sai định dạng ngày';
-    else if (!['Country', 'Brand', 'Centre'].includes(level)) error = 'Cấp áp dụng không hợp lệ';
-    else if (!COUNTRIES.includes(country) || (brand && !brandsIn(country).includes(brand)) || centres.some(c => !CENTRE_INFO[c] || CENTRE_INFO[c].country !== country || (brand && CENTRE_INFO[c].brand !== brand))) error = 'Không tìm thấy country / brand / centre';
-    else if (d.to && d.to < d.from) error = 'Đến ngày trước Từ ngày';
-    else if (d.from < TODAY_ISO) error = 'Ngày đã qua';
-    else if (!me().levels.includes(level) || centres.some(c => !me().centres.includes(c))) error = 'Không có quyền với phạm vi này';
+    const need = [[!name, 'Name'], [!from, 'From'], [!level, 'Level'], [!country, 'Country'], [level === 'Brand' && !brand, 'Brand'], [level === 'Centre' && !centres.length, 'Centre']].find(x => x[0]);
+    if (need) error = 'Missing ' + need[1];
+    else if ((from && !toIso(from)) || (to && !toIso(to))) error = 'Wrong date format';
+    else if (!['Country', 'Brand', 'Centre'].includes(level)) error = 'Level is not valid';
+    else if (!COUNTRIES.includes(country) || (brand && !brandsIn(country).includes(brand)) || centres.some(c => !CENTRE_INFO[c] || CENTRE_INFO[c].country !== country || (brand && CENTRE_INFO[c].brand !== brand))) error = 'Country / brand / centre not found';
+    else if (d.to && d.to < d.from) error = 'To is before From';
+    else if (d.from < TODAY_ISO) error = 'Date has passed';
+    else if (!me().levels.includes(level) || centres.some(c => !me().centres.includes(c))) error = 'No permission for this scope';
     else {
       d.to = d.to || d.from;
-      if (db.holidays.some(h => h.name.trim().toLowerCase() === name.toLowerCase() && targetsOverlap(h, d) && datesOverlap(h, d))) error = 'Holiday đã tồn tại';
+      if (db.holidays.some(h => h.name.trim().toLowerCase() === name.toLowerCase() && targetsOverlap(h, d) && datesOverlap(h, d))) error = 'Holiday already exists';
       const dup = out.find(o => !o.error && o.d.name.toLowerCase() === name.toLowerCase() && targetsOverlap(o.d, d) && datesOverlap(o.d, d));
-      if (!error && dup) error = 'Trùng dòng ' + dup.row;
+      if (!error && dup) error = 'Same as row ' + dup.row;
     }
     out.push({ row: i + 2, stt, raw: r, d, error });
   });
@@ -216,9 +274,9 @@ function importDialog() {
     '<details><summary class="muted" style="cursor:pointer">What is in Mau_Nhap_Holiday.xlsx</summary><p class="muted">Sheets: <strong>Holiday</strong> (data), <strong>Hướng dẫn</strong> (instructions), <strong>Danh mục</strong> (countries, brands and centres in your scope). Columns of the Holiday sheet: ' + esc(HEAD.join(', ')) + '. Dates use DD/MM/YYYY; several centres are separated by “;”.</p><p class="muted">Danh mục for you: ' + esc(scopeCountries().map(c => c + ' — ' + scopeBrands(c).map(b => b + ' (' + scopeCentres(c, b).join(', ') + ')').join('; ')).join(' | ')) + '</p></details>' +
     (s.error ? '<p class="state warn" role="alert">' + esc(s.error) + '</p>' : '') +
     (s.file && !s.error ? '<p class="muted" style="margin-top:10px">File: <strong>' + esc(s.file) + '</strong> · ' + (s.tooMany ? s.count.toLocaleString('en-US') + ' rows' : s.rows.length + ' rows · <span class="badge ok">' + valid.length + ' valid</span> <span class="badge bad">' + (s.rows.length - valid.length) + ' with errors</span>') + '</p>' : '') +
-    (s.tooMany ? '<p class="state warn" role="alert">File có ' + s.count.toLocaleString('en-US') + ' dòng dữ liệu, vượt quá 1.000 dòng mỗi lần nhập. Không thể xác nhận nhập.</p>' : '') +
+    (s.tooMany ? '<p class="state warn" role="alert">The file has ' + s.count + ' data rows, more than 1000 per import. Import cannot be confirmed.</p>' : '') +
     (s.rows && !s.tooMany ? '<table class="preview"><thead><tr><th>Row</th><th>Name</th><th>Dates</th><th>Level</th><th>Applies to</th><th>Check</th></tr></thead><tbody>' + s.rows.map(r => '<tr><td>' + r.row + '</td><td>' + esc(r.d.name || '—') + '</td><td>' + esc((r.raw[2] || '—') + (r.raw[3] && r.raw[3] !== r.raw[2] ? ' – ' + r.raw[3] : '')) + '</td><td>' + esc(r.d.level) + '</td><td>' + esc(r.d.level === 'Centre' ? r.d.centres.join(', ') : r.d.level === 'Brand' ? r.d.brand + ' · ' + r.d.country : r.d.country) + '</td><td>' + (r.error ? '<span class="badge bad">Error</span> <span class="error">' + esc(r.error) + '</span>' : '<span class="badge ok">Valid</span>') + '</td></tr>').join('') + '</tbody></table>' +
-      (s.rows.length && !valid.length ? '<p class="state warn">Mọi dòng đều lỗi. Không thể xác nhận nhập.</p>' : '') +
+      (s.rows.length && !valid.length ? '<p class="state warn">Every row has an error. Import cannot be confirmed.</p>' : '') +
       (affected.length ? '<div class="slot-box"><h3>Affected visit slots · ' + affected.length + '</h3><div class="muted">Free visit slots within the dates of the valid rows. You choose once for the whole file whether to keep them.</div>' + slotTable(affected, false) + '</div>' : '') : ''),
     btn('Cancel', 'close') + (s.rows && s.rows.some(r => r.error) ? btn('Download error file', 'error-file') : '') + btn('Confirm import', 'confirm-import', '', 'primary', canConfirm ? '' : ' disabled'), 'wide');
 }
@@ -226,10 +284,11 @@ const uniqueSlots = list => [...new Map(list.map(s => [s.id, s])).values()].sort
 function overlay() { return dialog ? ({ form: formDialog, keep: keepDialog, restore: restoreDialog, del: deleteDialog, import: importDialog })[dialog.kind]() : ''; }
 function render() {
   const openDdl = $('details.ddl[open]')?.id;
-  const page = '<div class="crumb">Administration / Holidays' + (view === 'detail' && current() ? ' / ' + esc(current().name) : '') + '</div><div class="head"><div><h1>Holidays</h1><div class="muted">' + esc(me().label) + (role === 'hq' ? ' · all countries' : ' · holidays that apply to Small Wonder Tampines') + '</div></div><div class="row">' + btn('Import Excel', 'import') + btn('＋ Create holiday', 'create', '', 'primary') + '</div></div>' +
+  const page = '<div class="crumb">Administration / Holidays' + (view === 'detail' && current() ? ' / ' + esc(current().name) : '') + '</div><div class="head"><div><h1>Holidays</h1><div class="muted">' + esc(me().label) + (role === 'hq' ? ' · all countries' : ' · holidays that apply to Small Wonder Tampines') + '</div></div><div class="row">' + langToggle() + btn('Import Excel', 'import') + btn('＋ Create holiday', 'create', '', 'primary') + '</div></div>' +
     '<nav class="tabs">' + [['list', 'Holidays'], ['history', 'History']].map(([k, l]) => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (tab === k ? 'active' : '') + '">' + l + '</button>').join('') + '</nav><p class="state" role="status">' + esc(message) + '</p>' +
     (tab === 'history' ? historyView() : view === 'detail' ? detailView() : listView());
   $('#app').innerHTML = dialog ? '<div inert>' + page + '</div>' + overlay() : page;
+  translate($('#app'));
   if (openDdl && !dialog) { const d = document.getElementById(openDdl); if (d) d.open = true; }
 }
 // ---- Save ------------------------------------------------------------------------
@@ -296,6 +355,7 @@ const blank = () => ({ name: '', level: me().levels[0], country: scopeCountries(
 $('#app').addEventListener('click', e => {
   const el = e.target.closest('[data-action]'); if (!el) return;
   const a = el.dataset.action, id = el.dataset.id;
+  if (a === 'lang') { setLang(id); render(); return; }
   if (a === 'tab') { tab = id; view = 'list'; message = ''; render(); return; }
   if (a === 'clear') { f = blankFilter(); render(); return; }
   if (a === 'view') { selected = id; view = 'detail'; message = ''; render(); return; }
@@ -331,7 +391,7 @@ $('#app').addEventListener('click', e => {
   if (a === 'big') { dialog.state = { file: 'Holiday_2027_all_centres.xlsx', rows: [], tooMany: true, count: 1200 }; render(); return; }
   if (a === 'error-file') {
     const s = dialog.state;
-    download('Mau_Nhap_Holiday_loi.csv', csv([[...HEAD, 'Lỗi']].concat(s.rows.map(r => [...r.raw, r.error]))));
+    download('Mau_Nhap_Holiday_loi.csv', csv([[...HEAD, 'Lỗi']].concat(s.rows.map(r => [...r.raw, r.error ? L(r.error) : '']))));
     return;
   }
   if (a === 'confirm-import') {
@@ -354,7 +414,7 @@ $('#app').addEventListener('change', e => {
   if (t.id === 'imp-file' && t.files[0]) {
     const name = t.files[0].name;
     // VAL-008: only the .xlsx template is accepted. The prototype reads the demo rows from any .xlsx.
-    dialog.state = /\.xlsx$/i.test(name) ? { file: name, rows: checkRows(SAMPLE) } : { file: name, error: 'File không đúng mẫu. Vui lòng tải file mẫu mới.' };
+    dialog.state = /\.xlsx$/i.test(name) ? { file: name, rows: checkRows(SAMPLE) } : { file: name, error: 'The file does not match the template. Please download the new template.' };
     render(); return;
   }
   const d = dialog.draft; if (!d) return;
@@ -374,6 +434,7 @@ $('#app').addEventListener('input', e => {
   if (t.id === 'h-note') keepFocus('h-note', () => { dialog.draft.note = t.value; render(); });
 });
 $('#role').addEventListener('change', e => { role = e.target.value; dialog = null; message = ''; view = 'list'; f = blankFilter(); render(); });
+onLangChange(() => render());
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && dialog) { e.preventDefault(); $('[data-action="close"]')?.click(); } });
 window.addEventListener('storage', e => { if (e.key === CAL_KEY && !dialog) { db = loadCal(); render(); } });
 render();

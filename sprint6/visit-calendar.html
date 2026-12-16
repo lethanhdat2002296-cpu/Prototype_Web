@@ -4,7 +4,7 @@
 .cal-bar .range{font-weight:600;font-size:14px;margin:0 6px}
 .legend{display:flex;gap:12px;flex-wrap:wrap;padding:9px 17px;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
-.t-tour{--c:#2b6cb0}.t-tourtrial{--c:#6b46c1}.t-trial{--c:#0f766e}.t-openday{--c:#c2410c}.t-event{--c:#B31D3A}.t-training{--c:#a16207}.t-holiday{--c:#6b7280}.t-slot{--c:#23714a}
+.t-tour,.t-tourtrial,.t-slotvisit{--c:#2b6cb0}.t-trial{--c:#0f766e}.t-openday{--c:#c2410c}.t-event{--c:#B31D3A}.t-training{--c:#a16207}.t-holiday{--c:#6b7280}.t-slot{--c:#23714a}
 .week{display:grid;grid-template-columns:52px repeat(var(--days),minmax(130px,1fr));min-width:calc(52px + var(--days)*130px)}
 .week .dayhead{padding:8px 6px;border-bottom:1px solid var(--line);border-left:1px solid var(--line);font-size:12px;font-weight:600;text-align:center;background:#fff;position:sticky;top:0;z-index:3}
 .week .dayhead.today{color:var(--accent-dark)}.week .dayhead small{display:block;font-weight:400;color:var(--muted)}
@@ -28,20 +28,23 @@ span.chip-item{cursor:default}span.chip-item:focus-visible,button.chip-item:focu
 .hours{display:flex;gap:6px 16px;flex-wrap:wrap;padding:8px 17px;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
 .slot-box{border:1px solid #f3dfb4;background:#fffaf0;border-radius:7px;padding:10px 12px;margin-top:12px}
 .slot-box h3{margin:0 0 6px}.slot-table{min-width:0;margin-top:6px}.slot-table th,.slot-table td{padding:6px 8px;font-size:12px}.slot-table tr.locked td{color:#8a8a8a}
+.allday-check{display:inline-flex;align-items:center;gap:8px;align-self:end;min-height:36px;padding:0 2px;font-size:13px;font-weight:500;color:#404040;cursor:pointer;user-select:none}
+.allday-check input{width:16px;height:16px;min-height:0;margin:0;padding:0;accent-color:var(--accent);cursor:pointer}
+.lang{margin-right:4px}.lang button{min-width:38px;font-weight:600}
 </style></head><body>
 <div class="top"><select id="role">
 <option value="enrol">Enrolment staff · Small Wonder</option>
 <option value="principal">Principal · Agape Little Uni</option>
 <option value="cd">Centre Director · Tampines</option>
 <option value="cadmin">Centre Admin · Tampines</option>
-<option value="teacher">Teacher · K1 Sunflowers</option>
+<option value="teacher">Teacher · Tampines</option>
 <option value="hq">HQ Admin</option>
 </select></div>
 <main id="app" class="main"></main>
 <script src="s6.js"></script><script src="calendar-data.js"></script><script>
 'use strict';
 // FRS-S6-06 v0.1 (revised 15/12/2026): BBA-156 calendar views and events, BBA-157 filters. Holidays come from the Holiday catalog.
-// Slots canceled by an event stay Canceled, even when the event changes dates or is cancelled (BR-020).
+// Slots canceled by an event stay Canceled, even when the event changes dates or is cancelled (BR-012).
 const TYPES = [['tour', 'Tour'], ['tourtrial', 'Tour + trial'], ['trial', 'Trial'], ['openday', 'Open day'], ['event', 'Event'], ['holiday', 'Holiday']];
 const EVENT_TYPES = ['Event', 'PTC', 'Learning journey', 'Staff training', 'Other'];
 // Children whose birthdays the system shows on the calendar (BR-009).
@@ -61,6 +64,84 @@ const ROLES = {
   hq: { label: 'HQ Admin', centres: ALL_CENTRES, events: EVENT_TYPES, io: true }
 };
 const GRID_START = 6 * 60, GRID_ROWS = 14; // 06:00–20:00
+// ---- EN / VI -------------------------------------------------------------
+// Screen text is written in English; Vietnamese is applied to the rendered page.
+// FRS names (Event, PTC, Learning journey, Staff training, Other, Tour, Trial, Open day, Holiday, Brand, Centre, Host) stay as they are.
+let lang = (() => { try { return localStorage.getItem('s6-lang') === 'vi' ? 'vi' : 'en'; } catch { return 'en'; } })();
+S6_LOCALE = lang === 'vi' ? 'vi-VN' : 'en-GB';
+const VI = {
+  'Enquiry & Enrolment / Visits, Open Days & Trials / Visit calendar': 'Tuyển sinh / Tham quan, Open Day & Trial / Lịch tham quan',
+  'Visit calendar': 'Lịch tham quan', 'Export': 'Xuất', '＋ Add event': '＋ Thêm sự kiện', 'Calendar': 'Lịch', 'History': 'Lịch sử',
+  'Clear filters': 'Xoá bộ lọc', 'Today': 'Hôm nay', 'Previous': 'Trước', 'Next': 'Sau', 'Day': 'Ngày', 'Week': 'Tuần', 'Month': 'Tháng', 'Agenda': 'Danh sách',
+  'Slot visit': 'Slot visit', 'Free slot': 'Slot còn trống', 'Not bookable': 'Không đặt được',
+  'No calendar items in this period.': 'Không có lịch trong khoảng thời gian này.', 'All day': 'Cả ngày',
+  'Time': 'Giờ', 'Item': 'Mục', 'Status': 'Trạng thái', 'Actions': 'Thao tác', 'View': 'Xem', 'Edit': 'Sửa', 'Cancel event': 'Huỷ sự kiện',
+  'Available': 'Còn trống', 'Confirmed': 'Đã xác nhận', 'Scheduled': 'Đã lên lịch', 'Attended': 'Đã tham dự', 'Canceled': 'Đã huỷ',
+  'Newest first · cancelled events and slot changes are kept here': 'Mới nhất trước · sự kiện đã huỷ và thay đổi Slot được lưu tại đây',
+  'Action': 'Thao tác', 'By': 'Người thực hiện', 'When': 'Thời gian', 'Details': 'Chi tiết', 'No changes yet.': 'Chưa có thay đổi.',
+  'Added event': 'Thêm sự kiện', 'Edited event': 'Sửa sự kiện', 'Cancelled event': 'Huỷ sự kiện', 'Canceled visit slots': 'Huỷ Slot visit', 'Kept visit slots': 'Giữ Slot visit',
+  'Close': 'Đóng', 'Dates': 'Ngày', 'Level': 'Cấp áp dụng', 'Applies to': 'Áp dụng cho', 'Centres in your scope': 'Centre trong phạm vi của bạn',
+  'Show to parents': 'Hiển thị cho phụ huynh', 'Note': 'Ghi chú', 'Yes': 'Có', 'No': 'Không',
+  'From the Holiday catalog (Administration › Holidays). View only here.': 'Lấy từ danh mục Holiday (Administration › Holidays). Chỉ xem tại đây.',
+  'Date': 'Ngày', 'Source': 'Nguồn', 'Child’s date of birth, shown automatically': 'Ngày sinh của trẻ, hệ thống tự hiển thị',
+  'Type': 'Loại', 'Audience': 'Đối tượng', 'Description': 'Mô tả', 'Created by': 'Người tạo',
+  'Visit slots canceled by this event': 'Slot visit bị huỷ do sự kiện này',
+  'They stay Canceled if the event changes dates or is cancelled.': 'Các Slot này giữ Canceled kể cả khi sự kiện đổi ngày hoặc bị huỷ.',
+  'This event has taken place and can no longer be edited.': 'Sự kiện đã diễn ra, không sửa được nữa.',
+  'You can view this event but not change it.': 'Bạn chỉ xem được sự kiện này, không sửa được.',
+  'Staff only': 'Chỉ nhân viên', 'Staff and parents': 'Nhân viên và phụ huynh',
+  'Add event': 'Thêm sự kiện', 'Edit event': 'Sửa sự kiện', 'Fields marked * are required.': 'Trường có dấu * là bắt buộc.',
+  'Type*': 'Loại*', 'Title*': 'Tiêu đề*', 'Start date*': 'Từ ngày*', 'End date*': 'Đến ngày*', 'Start time*': 'Giờ bắt đầu*', 'End time*': 'Giờ kết thúc*',
+  'Audience*': 'Đối tượng*', 'Select type': 'Chọn loại', 'Select centre': 'Chọn centre', 'Select audience': 'Chọn đối tượng',
+  'Staff training is for staff only. The audience cannot change.': 'Staff training chỉ dành cho nhân viên, không đổi được đối tượng.',
+  'Select a type.': 'Vui lòng chọn loại.', 'You cannot create this type.': 'Bạn không có quyền tạo loại này.', 'Enter a title.': 'Vui lòng nhập tiêu đề.',
+  'Select a start date.': 'Vui lòng chọn ngày bắt đầu.', 'Choose today or a later date.': 'Chọn hôm nay hoặc ngày sau.', 'Select an end date.': 'Vui lòng chọn ngày kết thúc.',
+  'End date cannot be before the start date.': 'Ngày kết thúc không được trước ngày bắt đầu.', 'Enter start and end times.': 'Vui lòng nhập giờ bắt đầu và kết thúc.',
+  'End time must be after the start time.': 'Giờ kết thúc phải sau giờ bắt đầu.', 'Select a centre.': 'Vui lòng chọn centre.',
+  'This centre is not in your scope.': 'Centre này không thuộc phạm vi của bạn.', 'Select who can see this event.': 'Vui lòng chọn đối tượng.',
+  'Enter a reason for cancelling.': 'Vui lòng nhập lý do huỷ.', 'Date and time': 'Ngày giờ', 'Visit type': 'Loại visit',
+  'Do you want to keep these visit slots?': 'Bạn có muốn giữ các slot visit này lại không?',
+  'No: the free slots change to Canceled and leave the calendar; the slot creator and the event creator are notified. Yes: the free slots stay on the calendar with the event.':
+    'Không: các Slot còn trống chuyển Canceled và biến khỏi lịch; người tạo Slot visit và người tạo sự kiện được thông báo. Có: các Slot còn trống giữ nguyên trên lịch cùng sự kiện.',
+  'Reason*': 'Lý do*', 'Keep event': 'Giữ sự kiện', 'Cancel': 'Huỷ', 'Save': 'Lưu', 'Not bookable all day': 'Không đặt được cả ngày'
+};
+// Sentences built from parts, applied in order.
+const VI_PARTS = [
+  [/^(Centre|Host): All$/, '$1: Tất cả'], [/^Type: All$/, 'Loại: Tất cả'], [/^(Centre|Host): (\d+) selected$/, '$1: $2 đã chọn'], [/^Type: (\d+) selected$/, 'Loại: $1 đã chọn'],
+  [/(\d+) of (\d+) free/g, '$1/$2 chỗ trống'], [/^(\d+) free slots?$/, '$1 Slot còn trống'], [/^\+(\d+) more$/, '+$1 mục khác'], [/(\d+) registered/g, '$1 đã đăng ký'],
+  [/ · Confirmed$/, ' · Đã xác nhận'], [/ · Scheduled$/, ' · Đã lên lịch'], [/ · Attended$/, ' · Đã tham dự'], [/^Birthday · /, 'Sinh nhật · '],
+  [/^Holiday · /, 'Ngày nghỉ lễ · '], [/ · All day/g, ' · Cả ngày'], [/Mon–Fri/g, 'T2–T6'], [/^Bookable /, 'Đặt được '], [/^Actions for /, 'Thao tác cho '],
+  [/^Affected visit slots · (\d+)$/, 'Slot còn trống bị ảnh hưởng · $1'],
+  [/^Free visit slots on the calendar of (.+) within the event dates\. Booked visits are not included\. When you save, you choose to keep or cancel them\./, 'Slot visit còn trống trên lịch của $1 trong khoảng ngày sự kiện. Không gồm Visit đã đặt. Khi lưu, bạn chọn giữ hoặc huỷ các Slot này.'],
+  [/ Slots this event canceled before stay Canceled\./, ' Slot sự kiện này đã huỷ trước đó vẫn giữ Canceled.'],
+  [/^(\d+) visit slots? on the calendar fall within “(.+)”\.$/, '$1 Slot visit trên lịch nằm trong “$2”.'],
+  [/^The event changes to Cancelled, leaves the calendar and is kept in History with the reason\./, 'Sự kiện chuyển sang Đã huỷ, biến khỏi lịch và được lưu trong Lịch sử kèm lý do.'],
+  [/ The (\d+) visit slots? it canceled stay Canceled\./g, ' $1 Slot visit mà sự kiện đã huỷ vẫn giữ Canceled.'],
+  [/Event added\./g, 'Đã thêm sự kiện.'], [/Event updated\./g, 'Đã cập nhật sự kiện.'],
+  [/(\d+) visit slots? canceled\. The slot creator and the event creator were notified\./g, 'Đã huỷ $1 Slot visit. Người tạo Slot visit và người tạo sự kiện đã được thông báo.'],
+  [/(\d+) visit slots? kept on the calendar\./g, 'Giữ $1 Slot visit trên lịch.'],
+  [/“(.+)” was cancelled and removed from the calendar\. It is kept in History\./, '“$1” đã bị huỷ và biến khỏi lịch, vẫn được lưu trong Lịch sử.'],
+  [/^Exported (\d+) events for (.+) \(cancelled events included with their reason\)\.$/, 'Đã xuất $1 sự kiện cho $2 (gồm cả sự kiện đã huỷ kèm lý do).'],
+  [/Slot creator and event creator notified\./g, 'Đã thông báo người tạo Slot visit và người tạo sự kiện.'], [/ · Reason: /g, ' · Lý do: '],
+  [/^Host: /m, 'Host: '], [/^Status: /m, 'Trạng thái: ']
+];
+function viText(str) {
+  const core = str.trim();
+  if (!core) return str;
+  let out = VI[core];
+  if (out === undefined) { out = core; for (const [re, rep] of VI_PARTS) out = out.replace(re, rep); }
+  return str.replace(core, out);
+}
+function translate(root) {
+  if (lang !== 'vi' || !root) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) { const v = viText(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; }
+  root.querySelectorAll('[title],[placeholder],[aria-label]').forEach(el => ['title', 'placeholder', 'aria-label'].forEach(a => { if (el.hasAttribute(a)) el.setAttribute(a, el.getAttribute(a).split('\n').map(viText).join('\n')); }));
+}
+const langToggle = () => '<div class="segmented lang" role="group" aria-label="Language">' + [['en', 'EN'], ['vi', 'VI']].map(([k, l]) => '<button type="button" data-action="lang" data-id="' + k + '" aria-pressed="' + (lang === k) + '">' + l + '</button>').join('') + '</div>';
+const baseToast = toast;
+toast = text => { baseToast(lang === 'vi' ? text.split(/(?<=\.) /).map(viText).join(' ') : text); };
+
 let db = loadCal();
 let role = 'enrol', view = 'week', cursor = new Date(TODAY), tab = 'calendar';
 let filter = { centres: [], hosts: [], types: [] }, dialog = null, message = '';
@@ -88,7 +169,7 @@ function itemsOn(date) {
   return items.filter(i => (!filter.hosts.length || i.host.some(h => filter.hosts.includes(h))) && (!filter.types.length || filter.types.includes(i.type)))
     .sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || (a.start || '').localeCompare(b.start || ''));
 }
-// Bookable window for the centres being shown: union of their operating hours, none on a holiday (BR-014).
+// Bookable window for the centres being shown: union of their operating hours, none on a holiday (BR-005).
 function openWindow(date) {
   const d = parse(date), open = shownCentres().filter(c => HOURS[c][0].includes(d.getDay()) && !holidaysOn(db, c, date).length);
   if (!open.length) return null;
@@ -101,9 +182,9 @@ function range() {
   return [...Array(42)].map((_, i) => addDays(start, i));
 }
 function rangeLabel() {
-  const r = range(), f = d => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  if (view === 'day') return cursor.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  if (view === 'month') return cursor.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+  const r = range(), f = d => d.toLocaleDateString(S6_LOCALE, { day: 'numeric', month: 'short', year: 'numeric' });
+  if (view === 'day') return cursor.toLocaleDateString(S6_LOCALE, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  if (view === 'month') return cursor.toLocaleDateString(S6_LOCALE, { month: 'long', year: 'numeric' });
   return f(r[0]) + ' – ' + f(r[r.length - 1]);
 }
 function lanes(items) {
@@ -132,7 +213,7 @@ function chip(i, positioned) {
 }
 function weekView(days) {
   let any = false;
-  const head = '<div></div>' + days.map(d => '<div class="dayhead' + (iso(d) === TODAY_ISO ? ' today' : '') + '">' + d.toLocaleDateString('en-GB', { weekday: 'short' }) + '<small>' + d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + '</small></div>').join('');
+  const head = '<div></div>' + days.map(d => '<div class="dayhead' + (iso(d) === TODAY_ISO ? ' today' : '') + '">' + d.toLocaleDateString(S6_LOCALE, { weekday: 'short' }) + '<small>' + d.toLocaleDateString(S6_LOCALE, { day: 'numeric', month: 'short' }) + '</small></div>').join('');
   const allday = '<div class="gutter">All day</div>' + days.map(d => { const its = itemsOn(iso(d)).filter(i => i.allDay); any ||= its.length > 0; return '<div class="allday">' + its.map(i => chip(i)).join('') + '</div>'; }).join('');
   const hours = [...Array(GRID_ROWS)].map((_, h) => '<div class="hour" style="top:calc(' + h + '*var(--h))"></div>').join('');
   const gutter = '<div style="position:relative;height:calc(var(--rows)*var(--h))">' + [...Array(GRID_ROWS)].map((_, h) => '<div class="gutter" style="position:absolute;right:0;top:calc(' + h + '*var(--h) - 6px)">' + hhmm(GRID_START + h * 60) + '</div>').join('') + '</div>';
@@ -146,7 +227,7 @@ function weekView(days) {
 }
 function monthView(days) {
   let any = false;
-  const html = '<div class="scroll" style="overflow:auto"><div class="month">' + ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => '<div class="mh">' + d + '</div>').join('') +
+  const html = '<div class="scroll" style="overflow:auto"><div class="month">' + (lang === 'vi' ? ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']).map(d => '<div class="mh">' + d + '</div>').join('') +
     days.map(d => {
       const date = iso(d), all = itemsOn(date), slots = all.filter(i => i.kindOf === 'slot'), its = all.filter(i => i.kindOf !== 'slot');
       if (d.getMonth() === cursor.getMonth()) any ||= all.length > 0;
@@ -159,7 +240,7 @@ function monthView(days) {
 function agendaView(days) {
   const rows = days.map(d => [d, itemsOn(iso(d))]).filter(([, l]) => l.length);
   return { any: rows.length > 0, html: '<div class="scroll"><table><thead><tr><th>Time</th><th>Item</th><th>Centre</th><th>Host</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
-    rows.map(([d, l]) => '<tr class="agenda-day"><td colspan="6">' + d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + '</td></tr>' + l.map(i => '<tr><td>' + (i.allDay ? 'All day' : i.start + '–' + i.end) + '</td><td class="t-' + (i.color || i.type) + '"><span class="swatch"></span>' + esc(i.title) + (i.kindOf === 'event' ? ' <span class="muted">· ' + esc(i.kind) + '</span>' : '') + '</td><td>' + esc(i.centre) + '</td><td>' + esc(i.host.join(', ') || '—') + '</td><td>' + esc(i.kindOf === 'event' ? i.audience : i.status || '—') + '</td><td>' + rowMenu(i.title + ' on ' + i.date, actionsFor(i)) + '</td></tr>').join('')).join('') + '</tbody></table></div>' };
+    rows.map(([d, l]) => '<tr class="agenda-day"><td colspan="6">' + d.toLocaleDateString(S6_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }) + '</td></tr>' + l.map(i => '<tr><td>' + (i.allDay ? 'All day' : i.start + '–' + i.end) + '</td><td class="t-' + (i.color || i.type) + '"><span class="swatch"></span>' + esc(i.title) + (i.kindOf === 'event' ? ' <span class="muted">· ' + esc(i.kind) + '</span>' : '') + '</td><td>' + esc(i.centre) + '</td><td>' + esc(i.host.join(', ') || '—') + '</td><td>' + esc(i.kindOf === 'event' ? i.audience : i.status || '—') + '</td><td>' + rowMenu(i.title + ' on ' + i.date, actionsFor(i)) + '</td></tr>').join('')).join('') + '</tbody></table></div>' };
 }
 const canEditEvent = e => e.status === 'Active' && e.date >= TODAY_ISO && me().events.includes(e.kind) && me().centres.includes(e.centre);
 function actionsFor(i) {
@@ -180,7 +261,7 @@ function calendar() {
   return '<section class="panel"><div class="filters">' + ddl('f-centres', 'Centre', scopeCentres().map(c => [c, c]), filter.centres) + ddl('f-hosts', 'Host', hostOpts, filter.hosts) + ddl('f-types', 'Type', TYPES, filter.types) + btn('Clear filters', 'clear') + '</div>' +
     '<div class="cal-bar">' + btn('Today', 'today') + btn('‹', 'prev', '', '', ' aria-label="Previous"') + btn('›', 'next', '', '', ' aria-label="Next"') + '<span class="range">' + esc(rangeLabel()) + '</span><span style="margin-left:auto"></span><div class="segmented" role="group" aria-label="View">' +
     [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['agenda', 'Agenda']].map(([k, l]) => '<button type="button" data-action="view" data-id="' + k + '" aria-pressed="' + (view === k) + '">' + l + '</button>').join('') + '</div></div>' +
-    '<div class="legend">' + TYPES.map(([k, l]) => '<span class="t-' + k + '"><i style="background:var(--c)"></i>' + l + '</span>' + (k === 'event' ? '<span class="t-training" title="Filtered with Event"><i style="background:var(--c)"></i>Staff training</span>' : '')).join('') + '<span class="t-slot"><i style="background:#fff;border:1px dashed var(--c)"></i>Free slot</span><span><i style="background:repeating-linear-gradient(135deg,#ddd 0 3px,#f6f6f6 3px 6px)"></i>Not bookable</span></div>' +
+    '<div class="legend">' + [['holiday', 'Holiday'], ['trial', 'Trial'], ['event', 'Event'], ['slotvisit', 'Slot visit'], ['training', 'Staff training'], ['openday', 'Open day']].map(([k, l]) => '<span class="t-' + k + '"><i style="background:var(--c)"></i>' + l + '</span>').join('') + '<span class="t-slotvisit"><i style="background:#fff;border:1px dashed var(--c)"></i>Free slot</span><span><i style="background:repeating-linear-gradient(135deg,#ddd 0 3px,#f6f6f6 3px 6px)"></i>Not bookable</span></div>' +
     '<div class="hours">' + shownCentres().map(c => '<span><strong>' + esc(c) + '</strong> · Mon–Fri ' + HOURS[c][1] + '–' + HOURS[c][2] + '</span>').join('') + '</div>' +
     (v.any ? '' : '<p class="note neutral" style="margin:12px 17px">No calendar items in this period.</p>') + v.html + '</section>';
 }
@@ -205,7 +286,7 @@ function itemDialog() {
     (e.date < TODAY_ISO ? '<p class="muted">This event has taken place and can no longer be edited.</p>' : !canEditEvent(e) ? '<p class="muted">You can view this event but not change it.</p>' : ''),
     btn('Close', 'close') + (canEditEvent(e) ? btn('Cancel event', 'cancel-event', e.id, 'danger-solid') + btn('Edit', 'edit-event', e.id, 'primary') : ''));
 }
-// Slots to check: when creating, or when the dates or centre of an existing event change (FR-015, BR-015).
+// Slots to check: when creating, or when the dates or centre of an existing event change (FR-008, BR-010).
 function affectedFor(dlg) {
   const d = dlg.draft;
   if (!d.centre || !d.date || (d.endDate && d.endDate < d.date)) return [];
@@ -217,14 +298,14 @@ function eventDialog() {
   const brands = [...new Set(me().centres.map(c => CENTRE_INFO[c].brand))];
   const centres = me().centres.filter(c => !d.brand || CENTRE_INFO[c].brand === d.brand);
   const training = d.kind === 'Staff training';
-  const sel = (id, opts, val, ph, invalid, dis = '') => '<select id="' + id + '" class="' + (invalid ? 'invalid' : '') + '"' + dis + '>' + (ph ? '<option value="">' + ph + '</option>' : '') + opts.map(o => '<option' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
+  const sel = (id, opts, val, ph, invalid, dis = '') => '<select id="' + id + '" class="' + (invalid ? 'invalid' : '') + '"' + dis + '>' + (ph ? '<option value="">' + ph + '</option>' : '') + opts.map(o => '<option value="' + esc(o) + '"' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
   const affected = affectedFor(dialog);
   return shell(dialog.editing ? 'Edit event' : 'Add event', 'Fields marked * are required.',
     '<div class="fields two"><label class="field">Type*' + sel('ev-kind', me().events, d.kind, 'Select type', err.kind) + '<span class="error">' + esc(err.kind || '') + '</span></label>' +
     '<label class="field">Title*<input id="ev-title" value="' + esc(d.title) + '" class="' + (err.title ? 'invalid' : '') + '"><span class="error">' + esc(err.title || '') + '</span></label>' +
     '<label class="field">Start date*<input id="ev-date" type="date" value="' + esc(d.date) + '" min="' + TODAY_ISO + '" class="' + (err.date ? 'invalid' : '') + '"><span class="error">' + esc(err.date || '') + '</span></label>' +
     '<label class="field">End date*<input id="ev-enddate" type="date" value="' + esc(d.endDate) + '" min="' + TODAY_ISO + '" class="' + (err.endDate ? 'invalid' : '') + '"><span class="error">' + esc(err.endDate || '') + '</span></label>' +
-    '<label class="field span"><span style="display:flex;gap:7px;align-items:center;font-weight:400"><input type="checkbox" id="ev-allday"' + (d.allDay ? ' checked' : '') + '> All day</span></label>' +
+    '<label class="allday-check span"><input type="checkbox" id="ev-allday"' + (d.allDay ? ' checked' : '') + '> All day</label>' +
     (d.allDay ? '' : '<label class="field">Start time*<input id="ev-start" type="time" value="' + esc(d.start) + '" class="' + (err.time ? 'invalid' : '') + '"></label><label class="field">End time*<input id="ev-end" type="time" value="' + esc(d.end) + '" class="' + (err.time ? 'invalid' : '') + '"><span class="error">' + esc(err.time || '') + '</span></label>') +
     '<label class="field">Brand' + sel('ev-brand', brands, d.brand, '') + '</label>' +
     '<label class="field">Centre*' + sel('ev-centre', centres, d.centre, 'Select centre', err.centre) + '<span class="error">' + esc(err.centre || '') + '</span></label>' +
@@ -235,9 +316,9 @@ function eventDialog() {
 }
 function keepDialog() {
   const p = dialog.pending;
-  return shell('Bạn có muốn giữ các slot visit này lại không?', p.affected.length + ' visit slot' + (p.affected.length > 1 ? 's' : '') + ' on the calendar fall within “' + p.draft.title.trim() + '”.',
-    slotTable(p.affected, false) + '<p class="muted">Không: the free slots change to Canceled and leave the calendar; the slot creator and the event creator are notified. Có: the free slots stay on the calendar with the event.</p>',
-    btn('Không', 'keep-no') + btn('Có', 'keep-yes', '', 'primary'), 'wide', 'alertdialog');
+  return shell('Do you want to keep these visit slots?', p.affected.length + ' visit slot' + (p.affected.length > 1 ? 's' : '') + ' on the calendar fall within “' + p.draft.title.trim() + '”.',
+    slotTable(p.affected, false) + '<p class="muted">No: the free slots change to Canceled and leave the calendar; the slot creator and the event creator are notified. Yes: the free slots stay on the calendar with the event.</p>',
+    btn('No', 'keep-no') + btn('Yes', 'keep-yes', '', 'primary'), 'wide', 'alertdialog');
 }
 function cancelDialog() {
   const e = db.events.find(x => x.id === dialog.id), err = dialog.errors || {};
@@ -248,11 +329,12 @@ function cancelDialog() {
 function overlay() { if (!dialog) return ''; return ({ item: itemDialog, event: eventDialog, keep: keepDialog, cancel: cancelDialog })[dialog.kind](); }
 function render() {
   const openDdl = $('details.ddl[open]')?.id;
-  const head = '<div class="crumb">Enquiry &amp; Enrolment / Visits, Open Days &amp; Trials / Visit calendar</div><div class="head"><div><h1>Visit calendar</h1><div class="muted">' + esc(me().label) + ' · ' + esc(scopeCentres().join(', ')) + '</div></div><div class="row">' +
+  const head = '<div class="crumb">Enquiry &amp; Enrolment / Visits, Open Days &amp; Trials / Visit calendar</div><div class="head"><div><h1>Visit calendar</h1><div class="muted">' + esc(me().label) + ' · ' + esc(scopeCentres().join(', ')) + '</div></div><div class="row">' + langToggle() +
     (me().io ? btn('Export', 'export') : '') + (me().events.length ? btn('＋ Add event', 'add-event', '', 'primary') : '') + '</div></div>' +
     '<nav class="tabs">' + [['calendar', 'Calendar'], ['history', 'History']].map(([k, l]) => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (tab === k ? 'active' : '') + '">' + l + '</button>').join('') + '</nav><p class="state" role="status">' + esc(message) + '</p>';
   const page = head + (tab === 'calendar' ? calendar() : historyView());
   $('#app').innerHTML = dialog ? '<div inert>' + page + '</div>' + overlay() : page;
+  translate($('#app'));
   if (openDdl && !dialog) { const d = document.getElementById(openDdl); if (d) d.open = true; }
 }
 function shift(n) {
@@ -272,7 +354,7 @@ function validateEvent(d) {
   return err;
 }
 const blankEvent = () => ({ kind: '', title: '', date: TODAY_ISO, endDate: TODAY_ISO, start: '09:00', end: '10:00', allDay: false, brand: CENTRE_INFO[me().centres[0]].brand, centre: me().centres.length === 1 ? me().centres[0] : '', audience: '', desc: '' });
-// Save in steps: keep-slots question when free slots are affected (FR-016, BR-016), then write everything at once.
+// Save in steps: keep-slots question when free slots are affected (FR-009, BR-010), then write everything at once.
 function nextStep() {
   const p = dialog.pending;
   if (p.keep === null && p.affected.length) { dialog = { kind: 'keep', pending: p }; render(); return; }
@@ -307,6 +389,7 @@ function commit(p) {
 $('#app').addEventListener('click', e => {
   const el = e.target.closest('[data-action]'); if (!el) return;
   const a = el.dataset.action, id = el.dataset.id;
+  if (a === 'lang') { lang = id; S6_LOCALE = lang === 'vi' ? 'vi-VN' : 'en-GB'; try { localStorage.setItem('s6-lang', lang); } catch {} document.documentElement.lang = lang; render(); return; }
   if (a === 'tab') { tab = id; message = ''; render(); return; }
   if (a === 'view') { view = id; render(); return; }
   if (a === 'today') { cursor = new Date(TODAY); render(); return; }
@@ -339,9 +422,10 @@ $('#app').addEventListener('click', e => {
     render(); return;
   }
   if (a === 'export') {
-    // Month view exports that month only, not the leading and trailing days of the grid (AC-029).
+    // Month view exports that month only, not the leading and trailing days of the grid (AC-016).
     const days = view === 'month' ? range().filter(d => d.getMonth() === cursor.getMonth()).map(iso) : range().map(iso), from = days[0], to = days[days.length - 1];
-    const rows = db.events.filter(ev => ev.date <= to && (ev.endDate || ev.date) >= from && shownCentres().includes(ev.centre));
+    // FR-007: same filters as the calendar. Events have no host, so a Host filter leaves none; a Type filter needs Event.
+    const rows = db.events.filter(ev => ev.date <= to && (ev.endDate || ev.date) >= from && shownCentres().includes(ev.centre) && !filter.hosts.length && (!filter.types.length || filter.types.includes('event')));
     download('events-' + from + '-to-' + to + '.csv', csv([['Type', 'Title', 'Start date', 'End date', 'Start time', 'End time', 'Brand', 'Centre', 'Audience', 'Status', 'Cancel reason', 'Created by']].concat(rows.map(ev => [ev.kind, ev.title, ev.date, ev.endDate, ev.start, ev.end, ev.brand, ev.centre, ev.audience, ev.status, ev.cancelReason || '', ev.by]))));
     message = 'Exported ' + rows.length + ' events for ' + rangeLabel() + ' (cancelled events included with their reason).'; render(); return;
   }
@@ -369,6 +453,7 @@ $('#app').addEventListener('input', e => {
   if (t.id === 'cx-reason') dialog.reason = t.value;
 });
 $('#role').addEventListener('change', e => { role = e.target.value; dialog = null; message = ''; filter = { centres: [], hosts: [], types: [] }; render(); });
+document.documentElement.lang = lang;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && dialog) { e.preventDefault(); $('[data-action="close"]')?.click(); } });
 // The Holiday catalog and the calendar share data: refresh when the other screen saves.
 window.addEventListener('storage', e => { if (e.key === CAL_KEY && !dialog) { db = loadCal(); render(); } });

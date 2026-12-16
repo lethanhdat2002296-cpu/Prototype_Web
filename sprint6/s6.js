@@ -53,8 +53,9 @@ function store(key, seed) {
   return data || clone(seed);
 }
 function save(key, data) { try { localStorage.setItem(key, JSON.stringify(data)); } catch {} }
-const fmtDate = iso => iso ? new Date(iso + (iso.length === 10 ? 'T00:00:00' : '')).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
-const fmtTime = iso => iso ? new Date(iso).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+let S6_LOCALE = 'en-GB';
+const fmtDate = iso => iso ? new Date(iso + (iso.length === 10 ? 'T00:00:00' : '')).toLocaleDateString(S6_LOCALE, { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+const fmtTime = iso => iso ? new Date(iso).toLocaleString(S6_LOCALE, { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
 const initials = name => String(name).split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
 const maskId = v => v ? '•••' + String(v).slice(-4) : '—';
 const money = (n, cur = 'SGD') => cur + ' ' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

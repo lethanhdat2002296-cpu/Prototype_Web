@@ -109,7 +109,7 @@ const VI = {
   'Events moved off a holiday without a new date. They are not on the calendar until rescheduled.': 'Sự kiện bị dời khỏi ngày Holiday nhưng chưa có ngày mới. Chưa hiển thị trên lịch cho tới khi được dời ngày.',
   'Event name': 'Tên sự kiện', 'Original date': 'Ngày cũ', 'Set by': 'Người đặt', 'Reschedule': 'Dời ngày', 'Reschedule event': 'Dời ngày sự kiện',
   'Search event': 'Tìm sự kiện', 'No events are pending reschedule.': 'Không có sự kiện nào chờ dời.', 'All': 'Tất cả',
-  'Rescheduled event': 'Dời ngày sự kiện', 'Moved by holiday': 'Dời do Holiday', 'Keep event': 'Giữ sự kiện', 'Cancel': 'Huỷ', 'Save': 'Lưu', 'Not bookable all day': 'Không đặt được cả ngày'
+  'Rescheduled event': 'Dời ngày sự kiện', 'Moved by holiday': 'Dời do Holiday', 'Kept on holiday': 'Giữ khi trùng Holiday', 'Keep event': 'Giữ sự kiện', 'Cancel': 'Huỷ', 'Save': 'Lưu', 'Not bookable all day': 'Không đặt được cả ngày'
 };
 // Sentences built from parts, applied in order.
 const VI_PARTS = [
@@ -134,7 +134,7 @@ const VI_PARTS = [
   [/(\d+) visit slots? kept on the calendar\./g, 'Giữ $1 Slot visit trên lịch.'],
   [/“(.+)” was cancelled and removed from the calendar\. It is kept in History\./, '“$1” đã bị huỷ và biến khỏi lịch, vẫn được lưu trong Lịch sử.'],
   [/^Exported (\d+) events for (.+) \(cancelled events included with their reason\)\.$/, 'Đã xuất $1 sự kiện cho $2 (gồm cả sự kiện đã huỷ kèm lý do).'],
-  [/Slot creator and event creator notified\./g, 'Đã thông báo người tạo Slot visit và người tạo sự kiện.'], [/ · Reason: /g, ' · Lý do: '],
+  [/Slot creator and event creator notified\./g, 'Đã thông báo người tạo Slot visit và người tạo sự kiện.'], [/Overlaps holiday ([^·]+?)(?= ·|$)/g, 'Trùng Holiday $1'], [/^(.+) · holiday (.+)$/, '$1 · Holiday $2'], [/ · Reason: /g, ' · Lý do: '],
   [/^Host: /m, 'Host: '], [/^Status: /m, 'Trạng thái: ']
 ];
 i18nAdd(VI, VI_PARTS);

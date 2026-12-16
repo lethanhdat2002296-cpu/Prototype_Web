@@ -1,6 +1,39 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Communication settings</title>
 <link rel="stylesheet" href="s6.css"><style>
-.group-row td{background:#FAFAFA;font-weight:600;color:#555}
+body,:root{background:#f5f5f5;font-size:14px}
+.main{padding:14px 24px 32px}
+.fields.two label.field{align-content:start}.dialog-body input:required:invalid{border-color:#e6344a}.main .muted,small{font-size:12px;color:#737373;display:block;line-height:1.5;margin-top:3px}
+.panel{border-radius:8px}
+.directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+.destination{display:grid;grid-template-columns:38px 1fr 16px;align-items:center;gap:12px;width:100%;text-align:left;padding:15px 17px;border:0;background:transparent}
+.destination:hover,.setting-row:hover{background:#fffafa}
+.destination svg{stroke:var(--accent);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none;background:var(--soft);padding:9px;border-radius:8px;width:38px;height:38px}
+.destination>span:last-child{font-size:21px;color:#737373}
+#admin-search{border-radius:22px;width:100%;height:36px;border:1px solid #d4d4d4;padding:0 16px}
+.setting-row{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr) 144px;gap:22px;padding:16px 20px;align-items:center;border-top:1px solid #eee;overflow-wrap:anywhere}
+.actions{display:grid;justify-items:end;gap:6px}
+.btn{font-weight:500}
+.btn.title{padding:0;color:#404040;font-weight:600;font-size:14px}
+.btn.title:hover,.btn.quiet:hover{text-decoration:underline}
+.btn.quiet{font-size:12px}
+.tabs{background:#fff;margin:0;padding:0 6px;gap:0}
+.tabs button{color:#525252;font-weight:500}
+.tabs button.active{color:#d52947}
+.grow{flex:1}
+.filters label,.field{font-size:13px;color:#404040}
+.filters input,.filters select{font-weight:400}
+.set-code{margin-left:auto;color:#737373}
+.scroll{overflow-x:auto;padding-bottom:2px}
+th,td{padding:7px 12px;font-size:13px}
+th{font-size:14px;white-space:nowrap;height:36px}
+td{height:48px}
+.ref-actions{white-space:nowrap}
+.btn.ref-action{font-size:18px;min-width:30px;min-height:32px;padding:1px;border:0;color:var(--accent-dark)}
+.btn.ref-action:disabled{opacity:.25}
+.scroll:has(.menu[open]){padding-bottom:115px}
+.crumb{display:flex;align-items:center;gap:8px;font-size:12px}
+.crumb .btn{padding:0}
+@media(max-width:800px){.directory{grid-template-columns:1fr}.main{padding:12px}.setting-row{grid-template-columns:1fr auto;gap:8px}.setting-row>div:first-child{grid-column:1/-1}.head{gap:8px}.filters input,.filters select{min-width:0;max-width:100%}.filters .grow{flex-basis:100%}.set-code{margin:0}}
 .src{font-size:11px;font-weight:600;border-radius:10px;padding:2px 8px;background:#F5F5F5;color:#555}.src.centre{background:#e8f0fb;color:#2b5797}.src.cluster,.src.brand{background:#f1ebfb;color:#5b3aa0}.src.country{background:#e8f6ee;color:#23714a}
 .impact{margin-top:6px}.impact ul{margin:6px 0 0;padding-left:18px}
 .setting-desc{max-width:780px}
@@ -104,15 +137,82 @@ function affected(s, level, target) {
   return { change: inScope.filter(c => !keep.includes(c)), keep };
 }
 // ---- Views --------------------------------------------------------------
+const sections = [...new Set(SETTINGS.map(s => s.section))];
+const pages = ['posting','media','notifications','categories','history','admin'];
+let group = 0, preview = me().centres[0], adminQuery = '', kind = 'announcement';
+let ref = { search:'', status:'', page:1, size:25 };
+const hostWindow = parent === window ? window : parent;
+const dateTime = iso => new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso)).replace(',','');
+const sourceLabel = (e,c) => e.source === 'default' ? 'Using system default' : e.source === 'centre' ? 'Custom override' : 'Inherited from ' + c[e.source] + ' (' + e.source + ')';
+const scopeOptions = s => LEVELS.filter(([k])=>me().levels.includes(k) && (!s.centreOnly || k==='centre'));
+const codeOf = c => c.code || ({a1:'events',a2:'fees',a3:'health_safety',a4:'centre_news',i1:'fees',i2:'birthday',i3:'general'})[c.id] || c.id;
+function openCommunication(){if(tab==='admin')navigate('posting')}
+function navigate(key) {
+  if(dialog){closeForm();if(dialog)return}
+  const idx = pages.indexOf(key);
+  tab = idx<3 ? 'settings' : key;
+  if(idx>=0 && idx<3) group=idx;
+  view='list'; q=''; adminQuery=''; selected=null; message=''; render();
+}
+function restoreLocation(){
+  const params=new URL(hostWindow.location.href).searchParams;
+  const key=params.get('setup');
+  kind=params.get('set')==='inquiry'?'inquiry':'announcement';
+  navigate(pages.includes(key)?key:'posting');
+  const s=setting(params.get('setting'));
+  if(tab==='settings' && s){selected=s.key;group=sections.indexOf(s.section);view='detail';render()}
+}
+function syncLocation(){
+  const url=new URL(hostWindow.location.href);
+  if(hostWindow!==window && url.searchParams.get('tab')!=='comms')return;
+  const key=tab==='settings'?pages[group]:tab;
+  url.searchParams.set('setup',key);
+  for(const [param,val] of [['set',tab==='categories'?kind:null],['setting',view==='detail'?selected:null]]){
+    if(val)url.searchParams.set(param,val);else url.searchParams.delete(param);
+  }
+  if(hostWindow.location.href!==url.href)hostWindow.history.replaceState(null,'',url);
+  if(hostWindow!==window){
+    const title=tab==='admin'?'System Administration':tab==='categories'?'Reference Data':tab==='history'?'Communication audit history':'Communication settings';
+    hostWindow.document.querySelector('#section-heading').textContent='Administration';
+    hostWindow.document.querySelector('#top-crumb strong').textContent=title;
+  }
+}
+const destinations = [
+  ['System Configuration',[
+    ['posting','Communication settings','Manage posting permissions, media sharing, reactions and notifications.','M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-7 0v6'],
+    ['categories','Reference Data','Manage announcement and inquiry categories and route incoming questions.','M8 6h12M8 12h12M8 18h12M3 6h1M3 12h1M3 18h1'],
+    ['holidays','Holiday Calendars','Manage scoped holiday calendars and recurrence.','M3 5h18v16H3zM7 3v4m10-4v4M3 10h18']
+  ]],
+  ['School Setup',[
+    ['scales','Rating scales','Define rating levels and how they appear in reports.','M4 20V10h3v10zm7 0V4h3v16zm7 0V8h3v12z'],
+    ['checklists','Checklist templates','Organise skills and assessment criteria by programme.','M9 6h12M9 12h12M9 18h12M2 5l2 2 3-4M2 12l2 2 3-4M2 18l2 2 3-4'],
+    ['calendar','Release calendar','Schedule when progress reports become available to parents.','M12 3a9 9 0 1 0 9 9 9 9 0 0 0-9-9M12 7v5l4 2']
+  ]]
+];
+function adminView(){
+  const term=adminQuery.trim().toLowerCase();
+  const cards=destinations.map(([name,items])=>{
+    const matches=items.filter(([key,label,desc])=>(name+' '+label+' '+desc+' '+(key==='posting'?SETTINGS.map(s=>s.name).join(' '):'')).toLowerCase().includes(term));
+    return matches.length?'<section class="panel"><div class="panel-head"><h2>'+name+' <span class="badge">'+matches.length+'</span></h2></div>'+
+      matches.map(([key,label,desc,path])=>'<button class="destination" data-action="destination" data-id="'+key+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg><span><strong>'+label+'</strong><small>'+desc+'</small></span><span>›</span></button>').join('')+'</section>':'';
+  }).join('');
+  return '<div class="head"><div><h1>System Administration</h1><div class="muted">Find tools and settings available to your account.</div></div><div><input type="search" id="admin-search" aria-label="Search administration settings" placeholder="Search administration settings…" value="'+esc(adminQuery)+'"><small>Press / to search, Enter to open the first result, Esc to clear.</small></div></div><div class="directory">'+(cards||'<p>No settings match your search.</p>')+'</div>';
+}
 function listView() {
-  const rows = SETTINGS.filter(s => !q || s.name.toLowerCase().includes(q.toLowerCase()));
-  const sections = [...new Set(rows.map(s => s.section))];
-  return '<section class="panel"><div class="panel-head"><h2>Communication settings</h2><span class="muted">Values inherit from country → brand → cluster → centre</span></div><div class="filters"><label>Setting<input id="q" value="' + esc(q) + '" placeholder="Search setting name"></label></div>' +
-    '<div class="scroll"><table><thead><tr><th>Setting</th><th>Used by</th><th>Default</th><th>Centres different from default</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
-    (rows.length ? sections.map(sec => '<tr class="group-row"><td colspan="6">' + esc(sec) + '</td></tr>' + rows.filter(s => s.section === sec).map(s => {
-      const mine = CENTRES.filter(c => me().centres.includes(c.name)), n = mine.filter(c => differs(s, c)).length;
-      return '<tr><td>' + esc(s.name) + '</td><td>' + esc(s.used) + '</td><td>' + esc(show(s, s.def)) + '</td><td>' + n + ' of ' + mine.length + '</td><td>' + (isConfirmed(s) ? '<span class="badge ok">Confirmed</span>' : '<span class="badge pending">To confirm</span>') + '</td><td>' + rowMenu(s.name, [['View', 'open', s.key]]) + '</td></tr>';
-    }).join('')).join('') : '<tr><td colspan="6" class="empty">No settings match.</td></tr>') + '</tbody></table></div></section>';
+  const c = centre(preview);
+  const rows = SETTINGS.filter(s => q.trim() ? [s.name,s.section,s.used,s.note].join(' ').toLowerCase().includes(q.trim().toLowerCase()) : s.section===sections[group]);
+  return '<section class="panel"><div class="filters"><label>View values for<select id="preview-centre">'+me().centres.map(n=>'<option'+(n===preview?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>'+
+    '<label class="grow">Search all groups<input type="search" id="q" placeholder="Search communication settings…" value="'+esc(q)+'"></label></div>'+
+    (q.trim()?'<div class="panel-head">'+rows.length+' matching settings'+btn('Clear search','reset-search','','quiet')+'</div>':
+    '<nav class="tabs">'+sections.map((name,i)=>'<button data-action="group" data-id="'+i+'" aria-pressed="'+(group===i)+'" class="'+(group===i?'active':'')+'">'+name+'</button>').join('')+'</nav>')+
+    (rows.length ? rows.map(s=>{
+      const e=effective(s,c);
+      return '<div class="setting-row"><div>'+btn(s.name,'open',s.key,'link title')+(!isConfirmed(s)?' <span class="badge pending">To confirm</span>':'')+
+        '<small>'+esc(s.note)+'</small><small>'+esc(s.used)+'</small></div>'+
+        '<div><strong>'+esc(show(s,e.value))+'</strong><small>'+esc(sourceLabel(e,c))+'</small></div>'+
+        '<div class="actions">'+(canEdit(s)?btn('Change value','quick',s.key,'primary'): '<span class="badge">View only</span>')+
+        btn('Value by centre','open',s.key,'quiet')+(canEdit(s)&&e.source==='centre'?btn('Remove override','quick-reset',s.key,'quiet'):'')+'</div></div>';
+    }).join(''):'<p class="empty">No matching settings.</p>')+'</section>';
 }
 function detailView() {
   const s = setting(selected);
@@ -127,23 +227,32 @@ function detailView() {
     (rows.length ? rows.map(c => {
       const e = effective(s, c), own = e.source === 'centre';
       const items = canEdit(s) && me().levels.includes('centre') ? [[own ? 'Change override' : 'Override for this centre', 'override', c.name], own && ['Remove override', 'remove-override', c.name, true]] : [];
-      return '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.country) + '</td><td>' + esc(c.brand) + '</td><td>' + esc(c.cluster) + '</td><td><strong>' + esc(show(s, e.value)) + '</strong>' + (e.source === 'default' && !isConfirmed(s) ? ' <span class="badge pending">To confirm</span>' : '') + '</td><td><span class="src ' + e.source + '">' + (e.source === 'default' ? 'Default' : e.source[0].toUpperCase() + e.source.slice(1)) + '</span></td><td>' + esc(e.by) + '</td><td>' + (e.at ? fmtTime(e.at) : '—') + '</td><td>' + rowMenu(c.name, items) + '</td></tr>';
+      return '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.country) + '</td><td>' + esc(c.brand) + '</td><td>' + esc(c.cluster) + '</td><td><strong>' + esc(show(s, e.value)) + '</strong>' + (e.source === 'default' && !isConfirmed(s) ? ' <span class="badge pending">To confirm</span>' : '') + '</td><td><span class="src ' + e.source + '">' + esc(sourceLabel(e,c)) + '</span></td><td>' + esc(e.by) + '</td><td>' + (e.at ? dateTime(e.at) : '—') + '</td><td>' + rowMenu(c.name, items) + '</td></tr>';
     }).join('') : '<tr><td colspan="9" class="empty">No centres match the filters.</td></tr>') + '</tbody></table></div></section>' +
     historyTable(db.history.filter(h => h.setting === s.name && visibleHistory(h)), 'History of this setting');
 }
 const visibleHistory = h => role === 'hq' || me().centres.some(n => h.scope.includes(n)) || (me().clusters || []).some(cl => h.scope.includes(cl));
 function historyTable(list, title = 'History') {
   return '<section class="panel"><div class="panel-head"><h2>' + esc(title) + '</h2><span class="muted">Newest first</span></div><div class="scroll"><table><thead><tr><th>Setting</th><th>Scope</th><th>Old value</th><th>New value</th><th>By</th><th>When</th></tr></thead><tbody>' +
-    (list.length ? list.map(h => '<tr><td>' + esc(h.setting) + '</td><td>' + esc(h.scope) + '</td><td>' + esc(h.before) + '</td><td>' + esc(h.after) + '</td><td>' + esc(h.by) + '</td><td>' + fmtTime(h.at) + '</td></tr>').join('') : '<tr><td colspan="6" class="empty">No changes yet.</td></tr>') + '</tbody></table></div></section>';
+    (list.length ? list.map(h => '<tr><td>' + esc(h.setting) + '</td><td>' + esc(h.scope) + '</td><td>' + esc(h.before) + '</td><td>' + esc(h.after) + '</td><td>' + esc(h.by) + '</td><td>' + dateTime(h.at) + '</td></tr>').join('') : '<tr><td colspan="6" class="empty">No changes yet.</td></tr>') + '</tbody></table></div></section>';
 }
 function categoriesView() {
-  const block = (kind, title) => {
-    const list = db.categories[kind];
-    return '<section class="panel"><div class="panel-head"><h2>' + title + '</h2>' + (me().categories ? btn('＋ Add category', 'add-cat', kind, 'primary') : '') + '</div><div class="scroll"><table><thead><tr><th>Category</th>' + (kind === 'inquiry' ? '<th>Goes to</th>' : '') + '<th>Status</th><th>Actions</th></tr></thead><tbody>' +
-      list.map(c => '<tr><td>' + esc(c.name) + '</td>' + (kind === 'inquiry' ? '<td>' + esc(c.route) + '</td>' : '') + '<td>' + (c.active ? '<span class="badge ok">In use</span>' : '<span class="badge off">Inactive</span>') + '</td><td>' +
-        rowMenu(c.name, me().categories ? [['Edit', 'edit-cat', kind + '|' + c.id], c.active ? ['Deactivate', 'toggle-cat', kind + '|' + c.id, true] : ['Reactivate', 'toggle-cat', kind + '|' + c.id]] : []) + '</td></tr>').join('') + '</tbody></table></div></section>';
-  };
-  return (me().categories ? '' : '<p class="note neutral">Categories are managed by HQ Admin.</p>') + block('announcement', 'Announcement categories') + block('inquiry', 'Inquiry categories') + '<p class="muted">A category that has been used cannot be deleted. Deactivate it so it can no longer be chosen; existing items keep it.</p>';
+  const list=db.categories[kind], inquiry=kind==='inquiry';
+  const rows=list.filter(c=>(!ref.status || ref.status===(c.active?'active':'inactive')) && (c.name+' '+codeOf(c)).toLowerCase().includes(ref.search.toLowerCase()));
+  const count=Math.max(1,Math.ceil(rows.length/ref.size));
+  ref.page=Math.min(ref.page,count);
+  const start=(ref.page-1)*ref.size;
+  return '<section class="panel"><div class="filters"><label>Reference set<select id="ref-set">'+['announcement','inquiry'].map(k=>'<option value="'+k+'"'+(kind===k?' selected':'')+'>'+ (k==='inquiry'?'Inquiry':'Announcement')+' categories</option>').join('')+'</select></label><span class="set-code">'+kind+'_category</span><span class="badge ok">Active</span></div>'+
+    '<div class="filters"><label class="grow">Label or code<input id="ref-search" type="search" value="'+esc(ref.search)+'" placeholder="Search code or label"></label><label>Status<select id="ref-status"><option value="">All statuses</option><option value="active"'+(ref.status==='active'?' selected':'')+'>Active</option><option value="inactive"'+(ref.status==='inactive'?' selected':'')+'>Inactive</option></select></label>'+
+    btn('Apply','ref-apply')+btn('Reset','ref-clear')+(me().categories?btn('＋ New value','add-cat',kind,'primary'):'<span class="muted">Managed by HQ Admin</span>')+'</div>'+
+    '<div class="scroll"><table><thead><tr><th>Label</th><th>Code</th><th>Parent</th>'+(inquiry?'<th>Goes to</th>':'')+'<th>Display order</th><th>Status</th><th>Usage</th>'+(me().categories?'<th>Actions</th>':'')+'</tr></thead><tbody>'+
+    (rows.length?rows.slice(start,start+ref.size).map(c=>{
+      const i=list.indexOf(c);
+      const icon=(label,symbol,act,disabled=false)=>btn(symbol,act,kind+'|'+c.id,'ref-action',' title="'+label+'" aria-label="'+label+' '+esc(c.name)+'"'+(disabled?' disabled':''));
+      return '<tr><td><strong>'+esc(c.name)+'</strong></td><td>'+esc(codeOf(c))+'</td><td>'+esc(list.find(p=>p.id===c.parent)?.name||'—')+'</td>'+(inquiry?'<td>'+esc(c.route)+'</td>':'')+'<td>'+(i+1)+'</td><td><span class="badge '+(c.active?'ok':'off')+'">'+(c.active?'Active':'Inactive')+'</span></td><td>'+(c.used?'In use':'Unused')+'</td>'+
+        (me().categories?'<td class="ref-actions">'+icon('Edit','✎','edit-cat')+icon('Move up','↑','up',!i)+icon('Move down','↓','down',i===list.length-1)+icon(c.active?'Deactivate':'Reactivate',c.active?'⊘':'↻','toggle-cat')+'</td>':'')+'</tr>';
+    }).join(''):'<tr><td colspan="8" class="empty">No matching values.</td></tr>')+'</tbody></table></div>'+
+    '<div class="panel-head"><span>Showing '+(rows.length?start+1:0)+'–'+Math.min(start+ref.size,rows.length)+' of '+rows.length+'</span><div class="row">'+btn('‹','ref-prev','','small',ref.page===1?'disabled':'')+' Page '+ref.page+' / '+count+btn('›','ref-next','','small',ref.page===count?'disabled':'')+'<select aria-label="Rows per page" id="ref-size">'+[25,50,100].map(n=>'<option'+(ref.size===n?' selected':'')+'>'+n+'</option>').join('')+'</select></div></div></section><p class="muted">Deactivating a category keeps it on existing records and hides it for new ones.</p>';
 }
 // ---- Dialogs ------------------------------------------------------------
 const shell = (title, sub, body, foot, cls = '') => '<div class="overlay"><section class="dialog ' + cls + '" role="dialog" aria-modal="true" aria-labelledby="dlg-title"><div class="dialog-head"><div><h2 id="dlg-title">' + esc(title) + '</h2>' + (sub ? '<div class="muted">' + esc(sub) + '</div>' : '') + '</div>' + btn('×', 'close', '', 'dialog-close', ' aria-label="Close"') + '</div><div class="dialog-body">' + body + '</div><div class="dialog-foot">' + foot + '</div></section></div>';
@@ -162,7 +271,7 @@ function changeDialog() {
   if (!tgts.includes(d.target)) d.target = tgts[0] || '';
   const imp = d.target ? affected(s, d.level, d.target) : { change: [], keep: [] };
   return shell(d.fixed ? 'Override for ' + d.target : 'Change value', s.name,
-    '<div class="fields">' + (d.fixed ? '' : '<div class="fields two"><label class="field">Apply to<select id="c-level">' + LEVELS.filter(([k]) => me().levels.includes(k)).map(([k, l]) => '<option value="' + k + '"' + (d.level === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label><label class="field">' + LEVELS.find(x => x[0] === d.level)[1] + '<select id="c-target">' + tgts.map(t => '<option' + (t === d.target ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></label></div>') +
+    '<div class="fields">' + (d.fixed ? '' : '<div class="fields two"><label class="field">Apply to<select id="c-level">' + scopeOptions(s).map(([k, l]) => '<option value="' + k + '"' + (d.level === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label><label class="field">' + LEVELS.find(x => x[0] === d.level)[1] + '<select id="c-target">' + tgts.map(t => '<option' + (t === d.target ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></label></div>') +
     valueControl(s, d.value, d.error) + '<span class="error" role="alert">' + esc(d.error || '') + '</span>' +
     '<div class="note neutral impact"><strong>Impact before saving</strong><div>' + imp.change.length + ' centre' + (imp.change.length === 1 ? '' : 's') + ' will use the new value' + (imp.change.length ? ':' : '.') + '</div>' + (imp.change.length ? '<ul>' + imp.change.map(c => '<li>' + esc(c.name) + ' (now ' + esc(show(s, effective(s, c).value)) + ')</li>').join('') + '</ul>' : '') +
     (imp.keep.length ? '<div style="margin-top:6px">' + imp.keep.length + ' keep their own value set at a lower level:</div><ul>' + imp.keep.map(c => '<li>' + esc(c.name) + ' · ' + esc(show(s, effective(s, c).value)) + ' (' + effective(s, c).source + ')</li>').join('') + '</ul>' : '') + '</div></div>',
@@ -174,24 +283,134 @@ function removeDialog() {
   const backup = db.values[s.key]; db.values[s.key] = vals; const after = effective(s, c); db.values[s.key] = backup;
   return shell('Remove override?', s.name + ' · ' + c.name, '<p>' + esc(c.name) + ' will go back to <strong>' + esc(show(s, after.value)) + '</strong>, inherited from ' + (after.source === 'default' ? 'the default' : after.source) + '.</p>', btn('Cancel', 'close') + btn('Remove override', 'confirm-remove', c.name, 'primary'), 'narrow');
 }
-function categoryDialog() {
-  const d = dialog;
-  return shell(d.id ? 'Edit category' : 'Add category', d.kindOf === 'inquiry' ? 'Inquiry category' : 'Announcement category',
-    '<div class="fields"><label class="field">Name*<input id="cat-name" value="' + esc(d.name) + '" class="' + (d.error ? 'invalid' : '') + '"><span class="error">' + esc(d.error || '') + '</span></label>' +
-    (d.kindOf === 'inquiry' ? '<label class="field">Goes to<select id="cat-route">' + ['School Admin or Centre Director', 'Homeroom teacher', 'Centre Director and Centre Admin'].map(r => '<option' + (d.route === r ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></label>' : '') + '</div>',
-    btn('Cancel', 'close') + btn('Save', 'save-cat', '', 'primary'), 'narrow');
+function catSnapshot(d){
+  return JSON.stringify([d.name,d.code,d.description,d.parent,d.order,d.active,d.meta,d.route]);
+}
+function newCategory(k,c){
+  const list=db.categories[k];
+  dialog={kind:'cat',kindOf:k,id:c?.id,name:c?.name||'',code:c?codeOf(c):'',description:c?.description||'',
+    parent:c?.parent||'',order:String(c?list.indexOf(c)+1:list.length+1),active:c?.active??true,meta:c?.meta||'',
+    route:k==='inquiry'?c?.route||'Centre Director and Centre Admin':''};
+  dialog.initial=catSnapshot(dialog);
+  render();$('#cat-name').focus();
+}
+function parentChoices(d){
+  const list=db.categories[d.kindOf];
+  const excluded=new Set([d.id]);
+  if(d.id)for(let n=0;n<list.length;n++)for(const x of list)if(x.parent && excluded.has(x.parent))excluded.add(x.id);
+  return list.filter(x=>!excluded.has(x.id) && (x.active || x.id===d.parent));
+}
+function categoryDialog(){
+  const d=dialog, inquiry=d.kindOf==='inquiry';
+  const field=(key,label,control)=>'<label class="field">'+label+control+(d.errorKey===key?'<span class="error" role="alert">'+esc(d.error)+'</span>':'')+'</label>';
+  const req=' <b style="color:#d52947">*</b>';
+  return shell(d.id?'Edit value':'New value',inquiry?'Inquiry categories':'Announcement categories',
+    '<div class="fields two">'+
+    field('code','<span>Code'+req+'</span>',d.id?'<strong>'+esc(d.code)+'</strong>':'<input id="cat-code" required maxlength="80" value="'+esc(d.code)+'" placeholder="e.g. school_fees">')+
+    field('name','<span>Label'+req+'</span>','<input id="cat-name" required maxlength="120" value="'+esc(d.name)+'">')+
+    field('description','Description','<input id="cat-description" value="'+esc(d.description)+'">')+
+    field('order','Display order','<input id="cat-order" type="number" min="1" max="'+(db.categories[d.kindOf].length+(d.id?0:1))+'" value="'+esc(d.order)+'">')+
+    field('parent','Parent','<select id="cat-parent"><option value="">No parent</option>'+parentChoices(d).map(x=>'<option value="'+esc(x.id)+'"'+(x.id===d.parent?' selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select>')+
+    field('active','Status','<select id="cat-active"><option value="active">Active</option><option value="inactive"'+(!d.active?' selected':'')+'>Inactive</option></select>')+
+    (inquiry?field('route','Goes to','<select id="cat-route">'+['School Admin or Centre Director','Homeroom teacher','Centre Director and Centre Admin'].map(r=>'<option'+(r===d.route?' selected':'')+'>'+r+'</option>').join('')+'</select>'):'')+
+    field('meta','Metadata (JSON)','<textarea id="cat-meta" placeholder="{}">'+esc(d.meta)+'</textarea>')+'</div>',
+    btn('Cancel','close','','quiet')+btn('✓ Save','save-cat','','primary'));
+}
+function saveCategory(){
+  const d=dialog, list=db.categories[d.kindOf], old=list.find(x=>x.id===d.id);
+  const name=d.name.trim(),code=d.code.trim(),order=Number(d.order);
+  function fail(key,error){d.errorKey=key;d.error=error;render();const el=$('#cat-'+key);el?.classList.add('invalid');el?.focus()}
+  if(!name)return fail('name','Enter a label.');
+  if(!code || list.some(c=>c.id!==d.id && codeOf(c).toLowerCase()===code.toLowerCase()))return fail('code','Enter a unique code.');
+  if(d.active && list.some(c=>c.id!==d.id && c.active && c.name.toLowerCase()===name.toLowerCase()))return fail('name','An active category already has this label.');
+  if(!Number.isInteger(order)||order<1||order>list.length+(old?0:1))return fail('order','Choose an available display position.');
+  if(d.meta.trim())try{JSON.parse(d.meta)}catch{return fail('meta','Enter valid JSON or leave this blank.')}
+  const item={id:old?.id||'c'+db.next++,name,code,description:d.description.trim(),parent:d.parent,meta:d.meta.trim(),active:d.active,used:old?.used||false,route:d.route};
+  const describe=(x,pos)=>[x.name,codeOf(x),x.route,x.description,x.parent && list.find(y=>y.id===x.parent)?.name,'#'+pos,x.active?'Active':'Inactive',x.meta].filter(Boolean).join(' · ');
+  const before=old?describe(old,list.indexOf(old)+1):'—';
+  if(old)list.splice(list.indexOf(old),1);
+  list.splice(order-1,0,item);
+  db.history.unshift({setting:'Category · '+(d.kindOf==='inquiry'?'Inquiry':'Announcement'),scope:'HQ',before,after:describe(item,order),by:me().label,at:now()});
+  persist();ref.search=ref.status='';ref.page=Math.ceil(order/ref.size);dialog=null;message='Category saved.';render();
 }
 function confirmDefaultDialog() {
   const s = setting(selected);
   return shell('Confirm default value?', s.name, '<p>Default: <strong>' + esc(show(s, s.def)) + '</strong>. Centres without their own value stop showing “To confirm”.</p>', btn('Cancel', 'close') + btn('Confirm', 'do-confirm', '', 'primary'), 'narrow');
 }
-function overlay() { if (!dialog) return ''; return ({ change: changeDialog, remove: removeDialog, cat: categoryDialog, confirm: confirmDefaultDialog })[dialog.kind](); }
+function overlay() {
+  if (!dialog) return '';
+  if(dialog.kind==='discard')return shell('Unsaved changes','','<p>Leave without saving your changes?</p>',btn('Keep editing','close')+btn('Leave without saving','discard','','primary'),'narrow');
+  if(dialog.kind==='toggle'){
+    const verb=dialog.active?'Deactivate':'Reactivate';
+    return shell(verb+' category?',dialog.name,'<p>'+(dialog.active?'Existing records keep this category. It will be hidden for new records.':'This category becomes available for new records.')+'</p>',btn('Cancel','close')+btn(verb,'confirm-toggle',dialog.id,'primary'),'narrow');
+  }
+  return ({ change: changeDialog, remove: removeDialog, cat: categoryDialog, confirm: confirmDefaultDialog })[dialog.kind](); }
 function render() {
-  const tabs = [['settings', 'Settings'], ['categories', 'Categories'], ['history', 'History']];
-  const body = tab === 'categories' ? categoriesView() : tab === 'history' ? historyTable(db.history.filter(visibleHistory)) : view === 'detail' ? detailView() : listView();
-  const page = '<div class="crumb">Administration / Settings / Communication' + (view === 'detail' && tab === 'settings' ? ' / ' + esc(setting(selected).name) : '') + '</div><div class="head"><div><h1>Communication settings</h1><div class="muted">' + esc(me().label) + '</div></div></div>' +
-    '<nav class="tabs">' + tabs.map(([k, l]) => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (tab === k ? 'active' : '') + '">' + l + '</button>').join('') + '</nav><p class="state" role="status">' + esc(message) + '</p>' + body;
+  syncLocation();
+  const label=tab==='categories'?'Reference Data':tab==='history'?'Communication audit history':'Communication settings';
+  const links=[['posting','Settings'],['categories','Reference Data'],['history','Audit history']];
+  const header='<div class="crumb">'+btn('← System Administration','destination','admin','quiet')+'</div>'+
+    '<div class="head"><div><h1>'+label+'</h1><small>'+(tab==='categories'?'Manage communication categories and inquiry routing.':tab==='history'?'Review changes to communication settings and categories.':'Review values for one centre or change them across multiple centres.')+'</small></div><div class="row">'+
+    links.filter(([k])=>(k==='posting'?'settings':k)!==tab).map(([k,l])=>btn(l,'destination',k)).join('')+'</div></div>';
+  const body = tab==='admin'?adminView():tab === 'categories' ? categoriesView() : tab === 'history' ? historyTable(db.history.filter(visibleHistory),'Changes') : view === 'detail' ? detailView() : listView();
+  const page=(tab==='admin'?'':header)+'<p class="state" role="status">'+esc(message)+'</p>'+body;
   $('#app').innerHTML = dialog ? '<div inert>' + page + '</div>' + overlay() : page;
+  updateSave();
+}
+function dirtyForm(d){
+  return d?.kind==='change'?d.initial!==JSON.stringify(d.value):d?.kind==='cat'&&d.initial!==catSnapshot(d);
+}
+// The sprint toolbar is outside this frame, so intercept navigation before it hides a draft.
+function guardDraft(resume){
+  if(dialog?.kind==='discard')return true;
+  if(!dirtyForm(dialog))return false;
+  dialog={kind:'discard',previous:dialog,resume};render();return true;
+}
+if(hostWindow!==window){
+  const shellDoc=hostWindow.document;
+  hostWindow.addEventListener('click',e=>{
+    if(shellDoc.querySelector('#comms').hidden)return;
+    const target=e.target.closest('[data-sprint],[data-pane],[data-s6nav],.side a');
+    if(!target || target.disabled)return;
+    if(guardDraft(()=>target.click())){e.preventDefault();e.stopImmediatePropagation()}
+  },true);
+  const roleInput=shellDoc.querySelector('#role');
+  hostWindow.addEventListener('change',e=>{
+    if(e.target!==roleInput || shellDoc.querySelector('#comms').hidden)return;
+    const next=roleInput.value;
+    if(guardDraft(()=>{roleInput.value=next;roleInput.dispatchEvent(new Event('change',{bubbles:true}))})){
+      roleInput.value=role;e.stopImmediatePropagation();
+    }
+  },true);
+}
+function updateSave(){
+  if(!dialog)return;
+  const d=dialog;
+  const dirty=dirtyForm(d);
+  if(dirty&&!$('.draft-state'))$('.dialog-foot').insertAdjacentHTML('afterbegin','<span class="draft-state" style="margin-right:auto;color:#a05b00;font-size:12px">● Unsaved changes</span>');
+  if(!dirty)$('.draft-state')?.remove();
+  if(d.kind==='change'){
+    const save=$('[data-action="save-change"]');
+    const own=db.values[selected]?.[d.level+':'+d.target];
+    save.disabled=!dirty || (!!own && JSON.stringify(own.value)===JSON.stringify(setting(selected).type==='number'?Number(d.value):d.value));
+  }
+  if(d.kind==='cat') $('[data-action="save-cat"]').disabled=!d.name.trim()||!d.code.trim()||catSnapshot(d)===d.initial;
+}
+function loadScope(d){
+  const s=setting(selected);
+  const own=db.values[s.key]?.[d.level+':'+d.target];
+  const scoped=affected(s,d.level,d.target);
+  const sample=scoped.change[0];
+  d.value=clone(own ? own.value : sample ? effective(s,sample).value : s.def);
+  d.error=''; d.initial=JSON.stringify(d.value);
+}
+function closeForm(){
+  const d=dialog;
+  if(!d)return;
+  if(d.kind==='discard'){dialog=d.previous;render();return}
+  const dirty=dirtyForm(d);
+  dialog=dirty?{kind:'discard',previous:d}:null;
+  render();
 }
 // ---- Save ---------------------------------------------------------------
 function validate(s, v) {
@@ -201,24 +420,52 @@ function validate(s, v) {
   return '';
 }
 function openChange(level, target, fixed) {
-  const s = setting(selected), c = target && level === 'centre' ? centre(target) : CENTRES.find(x => me().centres.includes(x.name));
-  dialog = { kind: 'change', level, target, fixed, value: clone(effective(s, c).value), error: '' }; render();
+  dialog = { kind: 'change', level, target, fixed };
+  loadScope(dialog); render();
 }
 $('#app').addEventListener('click', e => {
   const el = e.target.closest('[data-action]'); if (!el) return;
   const a = el.dataset.action, id = el.dataset.id;
-  if (a === 'tab') { tab = id; message = ''; if (id !== 'settings') view = 'list'; render(); return; }
-  if (a === 'open') { selected = id; view = 'detail'; message = ''; f = { country: '', brand: '', cluster: '', diff: false, unconfirmed: false }; render(); return; }
+if(a==='destination'){
+    if(pages.includes(id)){navigate(id);return}
+    if(hostWindow!==window)hostWindow.setSprint(id==='holidays'?6:5,id);
+    else location.href=id==='holidays'?'holidays.html':'../index.html?school='+id;
+    return;
+  }
+  if(a==='group'){navigate(pages[Number(id)]);return}
+  if(a==='reset-search'){q='';render();return}
+  if(a==='quick' || a==='quick-reset'){
+    if(!canEdit(setting(id)))return;
+    selected=id;
+    if(a==='quick')openChange('centre',preview,false);
+    else{dialog={kind:'remove',centre:preview};render()}
+    return;
+  }
+  if(a==='ref-apply'){ref.search=$('#ref-search').value.trim();ref.status=$('#ref-status').value;ref.page=1;render();return}
+  if(a==='ref-clear'){ref.search=ref.status='';ref.page=1;render();return}
+  if(a==='ref-next'||a==='ref-prev'){ref.page+=a==='ref-next'?1:-1;render();return}
+  if((a==='up'||a==='down') && me().categories){
+    const [k,cid]=id.split('|'),list=db.categories[k],i=list.findIndex(c=>c.id===cid),j=i+(a==='up'?-1:1);
+    if(!list[i]||!list[j])return;
+    db.history.unshift({setting:'Display order · '+list[i].name,scope:'HQ',before:String(i+1),after:String(j+1),by:me().label,at:now()});
+    [list[i],list[j]]=[list[j],list[i]];persist();render();return;
+  }
+  if(a==='discard'){const resume=dialog.resume;dialog=null;render();resume?.();return}
+  if(a==='toggle-cat'&&me().categories){
+    const [k,cid]=id.split('|'),item=db.categories[k].find(x=>x.id===cid);
+    dialog={kind:'toggle',id,name:item.name,active:item.active};render();return;
+  }
+  if (a === 'open') { selected = id; group=sections.indexOf(setting(id).section); view = 'detail'; message = ''; f = { country: '', brand: '', cluster: '', diff: false, unconfirmed: false }; render(); return; }
   if (a === 'back') { view = 'list'; message = ''; render(); return; }
   if (a === 'clear') { f = { country: '', brand: '', cluster: '', diff: false, unconfirmed: false }; render(); return; }
-  if (a === 'close') { dialog = null; render(); return; }
-  if (a === 'change' && canEdit(setting(selected))) { const lvl = me().levels[0]; openChange(lvl, targets(lvl)[0], false); return; }
+  if (a === 'close') { closeForm(); return; }
+  if (a === 'change' && canEdit(setting(selected))) { openChange('centre', preview, false); return; }
   if (a === 'override' && canEdit(setting(selected))) { openChange('centre', id, true); return; }
   if (a === 'save-change') {
     const s = setting(selected), d = dialog;
     if (s.type === 'number') d.value = $('#v-num').value.trim();
     d.error = validate(s, d.value);
-    if (!d.level || !d.target || !me().levels.includes(d.level) || !targets(d.level).includes(d.target)) d.error = 'You do not have permission for this scope.';
+    if (!d.level || !d.target || !canEdit(s) || !scopeOptions(s).some(([k])=>k===d.level) || !targets(d.level).includes(d.target)) d.error = 'You do not have permission for this scope.';
     if (d.error) { render(); return; }
     const value = s.type === 'number' ? Number(d.value) : d.value, key = d.level + ':' + d.target;
     const before = db.values[s.key]?.[key]?.value;
@@ -242,17 +489,10 @@ $('#app').addEventListener('click', e => {
     const rows = CENTRES.filter(c => me().centres.includes(c.name)).map(c => { const v = effective(s, c); return [s.name, c.name, c.country, c.brand, c.cluster, show(s, v.value), v.source, v.by, v.at]; });
     download('communication-setting-' + s.key + '.csv', csv([['Setting', 'Centre', 'Country', 'Brand', 'Cluster', 'Value', 'Source', 'Set by', 'When']].concat(rows))); message = 'Exported ' + rows.length + ' centres.'; render(); return;
   }
-  if (a === 'add-cat' && me().categories) { dialog = { kind: 'cat', kindOf: id, name: '', route: 'Centre Director and Centre Admin' }; render(); $('#cat-name').focus(); return; }
-  if (a === 'edit-cat' && me().categories) { const [k, cid] = id.split('|'), c = db.categories[k].find(x => x.id === cid); dialog = { kind: 'cat', kindOf: k, id: cid, name: c.name, route: c.route }; render(); $('#cat-name').focus(); return; }
-  if (a === 'save-cat') {
-    const d = dialog, name = d.name.trim(), list = db.categories[d.kindOf];
-    if (!name) d.error = 'Enter a name.'; else if (list.some(c => c.id !== d.id && c.active && c.name.toLowerCase() === name.toLowerCase())) d.error = 'A category in use already has this name.'; else d.error = '';
-    if (d.error) { render(); return; }
-    if (d.id) { const c = list.find(x => x.id === d.id); db.history.unshift({ setting: 'Category · ' + (d.kindOf === 'inquiry' ? 'Inquiry' : 'Announcement'), scope: 'HQ', before: c.name + (c.route ? ' → ' + c.route : ''), after: name + (d.kindOf === 'inquiry' ? ' → ' + d.route : ''), by: me().label, at: now() }); Object.assign(c, { name, route: d.route }); }
-    else { list.push({ id: 'c' + db.next++, name, route: d.kindOf === 'inquiry' ? d.route : undefined, active: true, used: false }); db.history.unshift({ setting: 'Category · ' + (d.kindOf === 'inquiry' ? 'Inquiry' : 'Announcement'), scope: 'HQ', before: '—', after: name, by: me().label, at: now() }); }
-    persist(); dialog = null; message = 'Category saved.'; render(); return;
-  }
-  if (a === 'toggle-cat' && me().categories) {
+  if(a==='add-cat' && me().categories){newCategory(id);return}
+  if(a==='edit-cat' && me().categories){const [k,cid]=id.split('|');newCategory(k,db.categories[k].find(x=>x.id===cid));return}
+  if(a==='save-cat' && me().categories){saveCategory();return}
+  if (a === 'confirm-toggle' && me().categories) {
     const [k, cid] = id.split('|'), c = db.categories[k].find(x => x.id === cid);
     if (!c.active && db.categories[k].some(x => x.active && x.name.toLowerCase() === c.name.toLowerCase())) { message = 'A category in use already has this name.'; render(); return; }
     c.active = !c.active; db.history.unshift({ setting: 'Category · ' + (k === 'inquiry' ? 'Inquiry' : 'Announcement'), scope: 'HQ', before: c.active ? 'Inactive' : 'In use', after: (c.active ? 'In use' : 'Inactive') + ' · ' + c.name, by: me().label, at: now() });
@@ -263,10 +503,17 @@ $('#app').addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'f-country') { f.country = t.value; render(); } if (t.id === 'f-brand') { f.brand = t.value; render(); } if (t.id === 'f-cluster') { f.cluster = t.value; render(); }
   if (t.id === 'f-diff') { f.diff = t.checked; render(); } if (t.id === 'f-unconf') { f.unconfirmed = t.checked; render(); }
+  if(t.id==='preview-centre'){preview=t.value;render();return}
+  if(t.id==='ref-set'){kind=t.value;ref.search=ref.status='';ref.page=1;render();return}
+  if(t.id==='ref-size'){ref.size=+t.value;ref.page=1;render();return}
   if (!dialog) return;
   const d = dialog;
-  if (t.id === 'c-level') { d.level = t.value; d.target = targets(d.level)[0]; render(); }
-  if (t.id === 'c-target') { d.target = t.value; render(); }
+  if(t.id==='c-level'||t.id==='c-target'){
+    const next=t.value,id=t.id;
+    if(guardDraft(()=>{dialog=d;d.initial=JSON.stringify(d.value);render();const sel=$('#'+id);sel.value=next;sel.dispatchEvent(new Event('change',{bubbles:true}))}))return;
+  }
+  if (t.id === 'c-level') { d.level = t.value; d.target = targets(d.level)[0]; loadScope(d);render(); }
+  if (t.id === 'c-target') { d.target = t.value;loadScope(d);render(); }
   if (t.id === 'v-bool') d.value = t.checked;
   if (t.id === 'v-sel') d.value = t.value;
   if (t.dataset.multi !== undefined) { d.value = t.checked ? [...d.value, t.value] : d.value.filter(x => x !== t.value); }
@@ -274,9 +521,24 @@ $('#app').addEventListener('change', e => {
   if (t.id === 'v-start') d.value = { ...d.value, start: t.value };
   if (t.id === 'v-end') d.value = { ...d.value, end: t.value };
   if (t.id === 'cat-route') d.route = t.value;
+  updateSave();
 });
-$('#app').addEventListener('input', e => { const t = e.target; if (t.id === 'q') keepFocus('q', () => { q = t.value; render(); }); if (t.id === 'cat-name') dialog.name = t.value; if (t.id === 'v-num') dialog.value = t.value; });
-$('#role').addEventListener('change', e => { role = e.target.value; dialog = null; message = ''; render(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && dialog) { e.preventDefault(); dialog = null; render(); } });
-render();
+$('#app').addEventListener('input', e => { const t = e.target; if(t.id==='admin-search')keepFocus(t.id,()=>{adminQuery=t.value;render()}); if (t.id === 'q') keepFocus('q', () => { q = t.value; render(); }); if(dialog?.kind==='cat' && t.id.startsWith('cat-')){const key=t.id.slice(4);dialog[key]=key==='active'?t.value==='active':t.value;} if (t.id === 'v-num') dialog.value = t.value; updateSave(); });
+$('#role').addEventListener('change', e => {
+  if(role!==e.target.value){
+    role=e.target.value;preview=me().centres[0];dialog=null;message='';
+    f={country:'',brand:'',cluster:'',diff:false,unconfirmed:false};
+  }
+  render();
+});
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && dialog){e.preventDefault();closeForm();return}
+  if(e.key==='Enter' && e.target.id==='ref-search')$('[data-action="ref-apply"]').click();
+  if(tab!=='admin')return;
+  if(e.key==='/' && e.target.id!=='admin-search'){e.preventDefault();$('#admin-search').focus()}
+  if(e.key==='Escape'){adminQuery='';render();$('#admin-search').focus()}
+  if(e.key==='Enter' && e.target.id==='admin-search')$('.destination')?.click();
+});
+window.addEventListener('storage', e=>{if(e.key===KEY && !dialog){db=store(KEY,seed());render()}});
+restoreLocation();
 </script></body></html>

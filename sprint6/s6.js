@@ -83,6 +83,7 @@ function previewFreshData() {
   } else {
     for (const [kind,list] of Object.entries(data.categories)) {
       data.categories[kind] = list.filter(c=>!/^c\d+$/.test(c.id));
+      for(const c of data.categories[kind])if(c.parent && !data.categories[kind].some(p=>p.id===c.parent))c.parent='';
       rows.push([kind==='inquiry'?'Inquiry':'Announcement',list.length-data.categories[kind].length]);
     }
   }

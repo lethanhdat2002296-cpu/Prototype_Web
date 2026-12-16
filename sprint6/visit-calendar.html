@@ -129,7 +129,7 @@ const VI_PARTS = [
   [/Event rescheduled to (\S+)\./, 'Đã dời sự kiện sang $1.'], [/^Holiday (.+) on (\S+); no new date yet$/, 'Holiday $1 ngày $2; chưa có ngày mới'],
   [/^Moved from (\S+) to (\S+) by holiday (.+)$/, 'Dời từ $1 sang $2 do Holiday $3'], [/^Actions for /, 'Thao tác cho '],
   [/^Affected visit slots · (\d+)$/, 'Slot còn trống bị ảnh hưởng · $1'],
-  [/^Free visit slots on the calendar of (.+) within the event dates\. Booked visits are not included\. When you save, you choose to keep or cancel them\./, 'Slot visit còn trống trên lịch của $1 trong khoảng ngày sự kiện. Không gồm Visit đã đặt. Khi lưu, bạn chọn giữ hoặc huỷ các Slot này.'],
+  [/^Free visit slots on the calendar of (.+) that overlap the event time\. Booked visits are not included\. When you save, you choose to keep or cancel them\./, 'Slot visit còn trống trên lịch của $1 có giờ trùng với sự kiện. Không gồm Visit đã đặt. Khi lưu, bạn chọn giữ hoặc huỷ các Slot này.'],
   [/ Slots this event canceled before stay Canceled\./, ' Slot sự kiện này đã huỷ trước đó vẫn giữ Canceled.'],
   [/^(\d+) visit slots? on the calendar fall within “(.+)”\.$/, '$1 Slot visit trên lịch nằm trong “$2”.'],
   [/^The event changes to Cancelled, leaves the calendar and is kept in History with the reason\./, 'Sự kiện chuyển sang Đã huỷ, biến khỏi lịch và được lưu trong Lịch sử kèm lý do.'],
@@ -314,12 +314,16 @@ function itemDialog() {
     (e.date < TODAY_ISO ? '<p class="muted">This event has taken place and can no longer be edited.</p>' : !canEditEvent(e) ? '<p class="muted">You can view this event but not change it.</p>' : ''),
     btn('Close', 'close') + (canEditEvent(e) ? btn('Cancel event', 'cancel-event', e.id, 'danger-solid') + btn('Edit', 'edit-event', e.id, 'primary') : ''));
 }
-// Slots to check: when creating, or when the dates or centre of an existing event change (FR-008, BR-010).
 function affectedFor(dlg) {
   const d = dlg.draft;
-  if (!d.centre || !d.date || (d.endDate && d.endDate < d.date)) return [];
-  if (dlg.editing) { const o = db.events.find(x => x.id === dlg.editing); if (o.date === d.date && o.endDate === d.endDate && o.centre === d.centre) return []; }
-  return affectedSlots(db, [d.centre], d.date, d.endDate || d.date);
+  const old = dlg.editing && db.events.find(e => e.id === dlg.editing);
+  if (old && old.date === d.date && old.endDate === d.endDate && old.centre === d.centre &&
+      old.allDay === d.allDay && (d.allDay || (old.start === d.start && old.end === d.end))) return [];
+  return eventSlots(db, d);
+}
+function eventImpact(dialog) {
+  const d = dialog.draft, affected = affectedFor(dialog);
+  return (affected.length ? '<div class="slot-box" id="affected"><h3>Affected visit slots · ' + affected.length + '</h3><div class="muted">Free visit slots on the calendar of ' + esc(d.centre) + ' that overlap the event time. Booked visits are not included. When you save, you choose to keep or cancel them.' + (dialog.editing ? ' Slots this event canceled before stay Canceled.' : '') + '</div>' + slotTable(affected, false) + '</div>' : '');
 }
 function eventDialog() {
   const d = dialog.draft, err = dialog.errors || {};
@@ -327,7 +331,6 @@ function eventDialog() {
   const centres = me().centres.filter(c => !d.brand || CENTRE_INFO[c].brand === d.brand);
   const training = d.kind === 'Staff training';
   const sel = (id, opts, val, ph, invalid, dis = '') => '<select id="' + id + '" class="' + (invalid ? 'invalid' : '') + '"' + dis + '>' + (ph ? '<option value="">' + ph + '</option>' : '') + opts.map(o => '<option value="' + esc(o) + '"' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
-  const affected = affectedFor(dialog);
   return shell(dialog.reschedule ? 'Reschedule event' : dialog.editing ? 'Edit event' : 'Add event', dialog.reschedule ? 'Pending reschedule because of holiday ' + d.pending.holidayName + ' on ' + dmy(d.date) + '. Choose a new date that is not a holiday.' : 'Fields marked * are required.',
     '<div class="fields two"><label class="field">Type*' + sel('ev-kind', me().events, d.kind, 'Select type', err.kind) + '<span class="error">' + esc(err.kind || '') + '</span></label>' +
     '<label class="field">Title*<input id="ev-title" value="' + esc(d.title) + '" class="' + (err.title ? 'invalid' : '') + '"><span class="error">' + esc(err.title || '') + '</span></label>' +
@@ -339,7 +342,7 @@ function eventDialog() {
     '<label class="field">Centre*' + sel('ev-centre', centres, d.centre, 'Select centre', err.centre) + '<span class="error">' + esc(err.centre || '') + '</span></label>' +
     '<label class="field">Audience*' + sel('ev-aud', ['Staff only', 'Staff and parents'], d.audience, 'Select audience', err.audience, training ? ' disabled' : '') + '<span class="error">' + esc(err.audience || '') + '</span>' + (training ? '<span class="muted" style="font-weight:400">Staff training is for staff only. The audience cannot change.</span>' : '') + '</label><span></span>' +
     '<label class="field span">Description<textarea id="ev-desc">' + esc(d.desc) + '</textarea></label></div>' +
-    (affected.length ? '<div class="slot-box" id="affected"><h3>Affected visit slots · ' + affected.length + '</h3><div class="muted">Free visit slots on the calendar of ' + esc(d.centre) + ' within the event dates. Booked visits are not included. When you save, you choose to keep or cancel them.' + (dialog.editing ? ' Slots this event canceled before stay Canceled.' : '') + '</div>' + slotTable(affected, false) + '</div>' : ''),
+    '<div id="event-impact" aria-live="polite">' + eventImpact(dialog) + '</div>',
     btn('Cancel', 'close') + btn('Save', 'save-event', '', 'primary'), 'wide');
 }
 function keepDialog() {
@@ -495,8 +498,12 @@ $('#app').addEventListener('input', e => {
   const t = e.target; if (!dialog) return;
   const d = dialog.draft;
   if (d && t.id === 'ev-title') d.title = t.value;
-  if (d && t.id === 'ev-start') d.start = t.value;
-  if (d && t.id === 'ev-end') d.end = t.value;
+  if (d && (t.id === 'ev-start' || t.id === 'ev-end')) {
+    d[t.id === 'ev-start' ? 'start' : 'end'] = t.value;
+    const impact = $('#event-impact');
+    impact.innerHTML = eventImpact(dialog);
+    translate(impact);
+  }
   if (d && t.id === 'ev-desc') d.desc = t.value;
   if (t.id === 'cx-reason') dialog.reason = t.value;
 });

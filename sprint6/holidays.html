@@ -534,7 +534,7 @@ $('#app').addEventListener('click', e => {
     if (Object.keys(err).length || missing || Object.keys(evErr).length) { render(); ($('.dialog .invalid') || $('#aff-events'))?.focus?.(); return; }
     // Moving an event checks the visit slots on its new dates (BR-012, FRS-S6-06).
     const movedSlots = uniqueSlots(events.filter(e => dialog.choices[e.id].action === 'Move' && dialog.choices[e.id].date)
-      .flatMap(e => affectedSlots(db, [e.centre], dialog.choices[e.id].date, movedEnd(e, dialog.choices[e.id].date)).map(s => ({ ...s, eventId: e.id }))));
+      .flatMap(e => eventSlots(db, e, dialog.choices[e.id].date, movedEnd(e, dialog.choices[e.id].date)).map(s => ({ ...s, eventId: e.id }))));
     dialog.pending = { form: { ...dialog, errors: {}, evMissing: false, evErr: {} }, draft: clone(d), editing: dialog.editing, base: dialog.base, applyFrom: dialog.applyFrom,
       affected: locked ? [] : affectedFor(d, dialog.base), bookings: locked ? [] : bookingsFor(d, dialog.base), events, choices: clone(dialog.choices), movedSlots, keep: null, keepMoved: null };
     nextStep(); return;

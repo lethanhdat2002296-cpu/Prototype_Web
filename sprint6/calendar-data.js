@@ -109,6 +109,14 @@ function affectedSlots(db, centres, from, to) {
   }
   return out;
 }
+// Event times apply on each displayed day. Touching endpoints do not overlap.
+// Holidays continue to use affectedSlots for the entire date range.
+function eventSlots(db, event, from = event.date, to = event.endDate || from) {
+  const { centre, allDay, start, end } = event;
+  if (!centre || !from || to < from || (!allDay && (!start || !end || end <= start))) return [];
+  const slots = affectedSlots(db, [centre], from, to);
+  return allDay ? slots : slots.filter(slot => start < slot.end && slot.start < end);
+}
 const slotSnapshot = s => ({ id: s.id, scheduleId: s.scheduleId, centre: s.centre, date: s.date, start: s.start, end: s.end, type: s.type, host: s.host });
 function cancelSlots(db, slots, cause, by) {
   const at = new Date().toISOString();

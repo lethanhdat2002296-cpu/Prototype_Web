@@ -109,7 +109,7 @@ const VI = {
   'Events moved off a holiday without a new date. They are not on the calendar until rescheduled.': 'Sự kiện bị dời khỏi ngày Holiday nhưng chưa có ngày mới. Chưa hiển thị trên lịch cho tới khi được dời ngày.',
   'Event name': 'Tên sự kiện', 'Original date': 'Ngày cũ', 'Set by': 'Người đặt', 'Reschedule': 'Dời ngày', 'Reschedule event': 'Dời ngày sự kiện',
   'Search event': 'Tìm sự kiện', 'No events are pending reschedule.': 'Không có sự kiện nào chờ dời.', 'All': 'Tất cả',
-  'Rescheduled event': 'Dời ngày sự kiện', 'Moved by holiday': 'Dời do Holiday', 'Kept on holiday': 'Giữ khi trùng Holiday', 'Keep event': 'Giữ sự kiện', 'Cancel': 'Huỷ', 'Save': 'Lưu', 'Not bookable all day': 'Không đặt được cả ngày'
+  'Rescheduled event': 'Dời ngày sự kiện', 'Moved by holiday': 'Dời do Holiday', 'Yearly holiday': 'Holiday hằng năm', '↻ Yearly holiday': '↻ Holiday hằng năm', 'Every year': 'Hằng năm', 'Repeats on the same day every year': 'Lặp lại cùng ngày mỗi năm', 'Kept on holiday': 'Giữ khi trùng Holiday', 'Keep event': 'Giữ sự kiện', 'Cancel': 'Huỷ', 'Save': 'Lưu', 'Not bookable all day': 'Không đặt được cả ngày'
 };
 // Sentences built from parts, applied in order.
 const VI_PARTS = [
@@ -134,7 +134,7 @@ const VI_PARTS = [
   [/(\d+) visit slots? kept on the calendar\./g, 'Giữ $1 Slot visit trên lịch.'],
   [/“(.+)” was cancelled and removed from the calendar\. It is kept in History\./, '“$1” đã bị huỷ và biến khỏi lịch, vẫn được lưu trong Lịch sử.'],
   [/^Exported (\d+) events for (.+) \(cancelled events included with their reason\)\.$/, 'Đã xuất $1 sự kiện cho $2 (gồm cả sự kiện đã huỷ kèm lý do).'],
-  [/Slot creator and event creator notified\./g, 'Đã thông báo người tạo Slot visit và người tạo sự kiện.'], [/Overlaps holiday ([^·]+?)(?= ·|$)/g, 'Trùng Holiday $1'], [/^(.+) · holiday (.+)$/, '$1 · Holiday $2'], [/ · Reason: /g, ' · Lý do: '],
+  [/Slot creator and event creator notified\./g, 'Đã thông báo người tạo Slot visit và người tạo sự kiện.'], [/Overlaps holiday ([^·]+?)(?= ·|$)/g, 'Trùng Holiday $1'], [/ · Yearly$/, ' · Hằng năm'], [/^Yearly · since (\d+)$/, 'Hằng năm · từ năm $1'], [/^Every year on (.+)$/, 'Mỗi năm vào $1'], [/^(.+) · holiday (.+)$/, '$1 · Holiday $2'], [/ · Reason: /g, ' · Lý do: '],
   [/^Host: /m, 'Host: '], [/^Status: /m, 'Trạng thái: ']
 ];
 i18nAdd(VI, VI_PARTS);
@@ -156,7 +156,7 @@ function birthdaysOn(date) {
 // Everything shown on one day for the current role and filters. Cancelled events and non-free slots never show (BR-002).
 function itemsOn(date) {
   const items = [], seen = new Set();
-  for (const c of shownCentres()) for (const h of holidaysOn(db, c, date)) if (!seen.has(h.id)) { seen.add(h.id); items.push({ id: h.id, kindOf: 'holiday', type: 'holiday', date, allDay: true, title: h.name, centre: holidayAppliesTo(h), host: [], status: 'Holiday · ' + h.level, holiday: h }); }
+  for (const c of shownCentres()) for (const h of holidaysOn(db, c, date)) if (!seen.has(h.id)) { seen.add(h.id); items.push({ id: h.id, kindOf: 'holiday', type: 'holiday', date, allDay: true, title: h.name, centre: holidayAppliesTo(h), host: [], status: 'Holiday · ' + h.level + (h.repeat === 'yearly' ? ' · Yearly' : ''), yearly: h.repeat === 'yearly', holiday: h }); }
   items.push(...db.visits.filter(v => v.date === date && shownCentres().includes(v.centre)).map(v => ({ ...v, kindOf: 'visit', host: [v.host], title: label(v.type) + ' · ' + v.parent })));
   items.push(...db.trials.filter(v => v.date === date && shownCentres().includes(v.centre)).map(v => ({ ...v, kindOf: 'trial', type: 'trial', host: [v.host], title: 'Trial · ' + v.enquiry })));
   items.push(...db.opendays.filter(v => v.date === date && shownCentres().includes(v.centre)).map(v => ({ ...v, kindOf: 'openday', type: 'openday', status: v.registered + ' registered' })));
@@ -204,7 +204,7 @@ function tip(i) {
 }
 function chip(i, positioned) {
   const pos = positioned && !i.allDay ? 'top:calc(' + ((mins(i.start) - GRID_START) / 60) + '*var(--h));height:max(22px,calc(' + ((mins(i.end) - mins(i.start)) / 60) + '*var(--h) - 2px));left:calc(3px + ' + i.lane + ' * (100% - 6px) / ' + i.of + ');width:calc((100% - 6px) / ' + i.of + ' - 2px);' : '';
-  const text = (i.start && !i.allDay ? i.start + ' ' : '') + i.title + (i.kindOf === 'visit' || i.kindOf === 'trial' ? ' · ' + i.status : '');
+  const text = (i.yearly ? '↻ ' : '') + (i.start && !i.allDay ? i.start + ' ' : '') + i.title + (i.kindOf === 'visit' || i.kindOf === 'trial' ? ' · ' + i.status : '');
   const cls = 'chip-item t-' + (i.color || i.type) + (i.kindOf === 'slot' ? ' slot' : '');
   // Visits, trials, open days and free slots are view-only; events, holidays and birthdays open their detail.
   return clickable(i) ? '<button type="button" class="' + cls + '" style="' + pos + '" data-action="item" data-id="' + esc(i.id) + '" data-date="' + i.date + '" title="' + esc(tip(i)) + '">' + esc(text) + '</button>'
@@ -243,7 +243,7 @@ function monthView(days) {
 function agendaView(days) {
   const rows = days.map(d => [d, itemsOn(iso(d))]).filter(([, l]) => l.length);
   return { any: rows.length > 0, html: '<div class="scroll"><table><thead><tr><th>Time</th><th>Item</th><th>Centre</th><th>Host</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
-    rows.map(([d, l]) => '<tr class="agenda-day"><td colspan="6">' + d.toLocaleDateString(S6_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }) + '</td></tr>' + l.map(i => '<tr><td>' + (i.allDay ? 'All day' : i.start + '–' + i.end) + '</td><td class="t-' + (i.color || i.type) + '"><span class="swatch"></span>' + esc(i.title) + (i.kindOf === 'event' ? ' <span class="muted">· ' + esc(i.kind) + '</span>' : '') + '</td><td>' + esc(i.centre) + '</td><td>' + esc(i.host.join(', ') || '—') + '</td><td>' + esc(i.kindOf === 'event' ? i.audience : i.status || '—') + '</td><td>' + rowMenu(i.title + ' on ' + i.date, actionsFor(i)) + '</td></tr>').join('')).join('') + '</tbody></table></div>' };
+    rows.map(([d, l]) => '<tr class="agenda-day"><td colspan="6">' + d.toLocaleDateString(S6_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }) + '</td></tr>' + l.map(i => '<tr><td>' + (i.allDay ? 'All day' : i.start + '–' + i.end) + '</td><td class="t-' + (i.color || i.type) + '"><span class="swatch"></span>' + (i.yearly ? '↻ ' : '') + esc(i.title) + (i.kindOf === 'event' ? ' <span class="muted">· ' + esc(i.kind) + '</span>' : '') + '</td><td>' + esc(i.centre) + '</td><td>' + esc(i.host.join(', ') || '—') + '</td><td>' + esc(i.kindOf === 'event' ? i.audience : i.status || '—') + '</td><td>' + rowMenu(i.title + ' on ' + i.date, actionsFor(i)) + '</td></tr>').join('')).join('') + '</tbody></table></div>' };
 }
 const canEditEvent = e => e.status === 'Active' && e.date >= TODAY_ISO && me().events.includes(e.kind) && me().centres.includes(e.centre);
 function actionsFor(i) {
@@ -264,7 +264,7 @@ function calendar() {
   return '<section class="panel"><div class="filters">' + ddl('f-centres', 'Centre', scopeCentres().map(c => [c, c]), filter.centres) + ddl('f-hosts', 'Host', hostOpts, filter.hosts) + ddl('f-types', 'Type', TYPES, filter.types) + btn('Clear filters', 'clear') + '</div>' +
     '<div class="cal-bar">' + btn('Today', 'today') + btn('‹', 'prev', '', '', ' aria-label="Previous"') + btn('›', 'next', '', '', ' aria-label="Next"') + '<span class="range">' + esc(rangeLabel()) + '</span><span style="margin-left:auto"></span><div class="segmented" role="group" aria-label="View">' +
     [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['agenda', 'Agenda']].map(([k, l]) => '<button type="button" data-action="view" data-id="' + k + '" aria-pressed="' + (view === k) + '">' + l + '</button>').join('') + '</div></div>' +
-    '<div class="legend">' + [['holiday', 'Holiday'], ['trial', 'Trial'], ['event', 'Event'], ['slotvisit', 'Slot visit'], ['training', 'Staff training'], ['openday', 'Open day']].map(([k, l]) => '<span class="t-' + k + '"><i style="background:var(--c)"></i>' + l + '</span>').join('') + '<span class="t-slotvisit"><i style="background:#fff;border:1px dashed var(--c)"></i>Free slot</span><span><i style="background:repeating-linear-gradient(135deg,#ddd 0 3px,#f6f6f6 3px 6px)"></i>Not bookable</span></div>' +
+    '<div class="legend">' + [['holiday', 'Holiday'], ['trial', 'Trial'], ['event', 'Event'], ['slotvisit', 'Slot visit'], ['training', 'Staff training'], ['openday', 'Open day']].map(([k, l]) => '<span class="t-' + k + '"><i style="background:var(--c)"></i>' + l + '</span>').join('') + '<span class="t-holiday" title="Repeats on the same day every year">↻ Yearly holiday</span><span class="t-slotvisit"><i style="background:#fff;border:1px dashed var(--c)"></i>Free slot</span><span><i style="background:repeating-linear-gradient(135deg,#ddd 0 3px,#f6f6f6 3px 6px)"></i>Not bookable</span></div>' +
     '<div class="hours">' + shownCentres().map(c => '<span><strong>' + esc(c) + '</strong> · Mon–Fri ' + HOURS[c][1] + '–' + HOURS[c][2] + '</span>').join('') + '</div>' +
     (v.any ? '' : '<p class="note neutral" style="margin:12px 17px">No calendar items in this period.</p>') + v.html + '</section>';
 }
@@ -301,7 +301,7 @@ const when = e => fmtD(e.date) + (e.endDate && e.endDate !== e.date ? ' – ' + 
 function itemDialog() {
   const i = itemsOn(dialog.date).find(x => x.id === dialog.id);
   if (!i) return '';
-  if (i.kindOf === 'holiday') { const h = i.holiday; return shell(h.name, 'Holiday · ' + h.level, kv([['Dates', esc(dmy(h.from) + (h.to !== h.from ? ' – ' + dmy(h.to) : ''))], ['Repeat', h.repeat === 'yearly' ? 'Yearly' : 'One-time'], ['Level', esc(h.level)], ['Applies to', esc(holidayAppliesTo(h))], ['Centres in your scope', esc(scopeCentres().filter(c => holidayApplies(h, c)).join(', '))], ['Show to parents', h.show ? 'Yes' : 'No'], ['Note', esc(h.note || '—')]]) + '<p class="muted">From the Holiday catalog (Administration › Holidays). View only here.</p>', btn('Close', 'close'), 'narrow'); }
+  if (i.kindOf === 'holiday') { const h = i.holiday; return shell(h.name, 'Holiday · ' + h.level, kv([['Dates', esc(dmy(h.from) + (h.to !== h.from ? ' – ' + dmy(h.to) : ''))], ['Repeat', h.repeat === 'yearly' ? 'Yearly · since ' + h.startYear : 'One-time'], h.repeat === 'yearly' && ['Every year', 'Every year on ' + h.from.slice(8, 10) + '/' + h.from.slice(5, 7) + (h.to !== h.from ? ' – ' + h.to.slice(8, 10) + '/' + h.to.slice(5, 7) : '')], ['Level', esc(h.level)], ['Applies to', esc(holidayAppliesTo(h))], ['Centres in your scope', esc(scopeCentres().filter(c => holidayApplies(h, c)).join(', '))], ['Show to parents', h.show ? 'Yes' : 'No'], ['Note', esc(h.note || '—')]]) + '<p class="muted">From the Holiday catalog (Administration › Holidays). View only here.</p>', btn('Close', 'close'), 'narrow'); }
   if (i.kindOf === 'birthday') return shell(i.title, i.centre, kv([['Date', fmtD(i.date)], ['Centre', esc(i.centre)], ['Source', 'Child’s date of birth, shown automatically']]), btn('Close', 'close'), 'narrow');
   const e = db.events.find(x => x.id === i.id);
   const canceled = Object.values(db.slots).filter(o => o.status === 'Canceled' && o.cause?.kind === 'event' && o.cause.id === e.id);

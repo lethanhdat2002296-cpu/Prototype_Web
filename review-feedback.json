@@ -55,6 +55,21 @@
         "start": 1199,
         "quote": "Danh sách thang chấm theo Brand và Centre"
       }
+    },
+    {
+      "id": "2553707d-5ae3-4579-a65f-62ad8b359f1d",
+      "module": "scales",
+      "story": "6.1 BBA-115: US-001 - Danh sách thang chấm theo Brand và Centre",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Thiếu quy định về mặc định chọn show parents",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-16T16:30:48.603Z",
+      "anchor": {
+        "start": 1752,
+        "quote": "BR"
+      }
     }
   ],
   "overrides": {},

@@ -70,48 +70,119 @@ function mediaValue(s,e,off){
   return off?'<span class="paused">Inactive · downloads off</span><small>Saved · '+esc(text)+'</small>':
     '<strong class="'+(s.type==='bool'?(e.value?'enabled':'disabled-value'):'')+'">'+esc(text)+'</strong>';
 }
-function mediaOrganization(){
-  const current=centre(preview);
-  const members=scopeMembers('country',current.country);
-  const select=(id,values,chosen)=>'<select id="'+id+'">'+values.map(v=>'<option value="'+esc(v)+'" '+(v===chosen?'selected':'')+'>'+esc(v||'All brands')+'</option>').join('')+'</select>';
-  const node=(level,target,caption,mark)=>'<button data-action="scope" data-id="'+esc(level+':'+target)+'" aria-current="'+(level===scope&&target===here())+'"><span class="monogram '+mark+'">'+mark+'</span><span>'+esc(target)+'<small>'+caption+'</small></span></button>';
-  const options=role==='hq'?'<label class="field">Country'+select('media-country',targets('country'),current.country)+'</label>'+
-    node('country',current.country,'Country policy',current.country==='Singapore'?'SG':'MY'):'<h2>'+esc(current.country)+'</h2>';
-  const brands=[...new Set(members.map(c=>c.brand))];
-  const visible=members.filter(c=>!mediaBrand||mediaBrand===c.brand);
-  return '<aside class="panel org media-org">'+options+'<h3>Centres · '+visible.length+'</h3>'+
-    (brands.length>1?'<label class="field">Filter by brand'+select('media-brand',['',...brands],mediaBrand)+'</label>':'')+
-    visible.map(c=>node('centre',c.name,mediaKeys.some(k=>ownValue(setting(k),'centre',c.name))?'Centre exception':'Follows country',c.brand==='Agape'?'AG':'SW')).join('')+'</aside>';
+let mediaQuery='',mediaTab='overview';
+const collapsedCountries=new Set();
+function resetMediaView(){
+  mediaQuery=mediaBrand='';
+  mediaTab='overview';
+  collapsedCountries.clear();
 }
-function mediaView(){
-  const c=centre(preview),country=scope==='country',all=scopeMembers('country',c.country);
-  const visible=all.filter(x=>!mediaBrand||x.brand===mediaBrand);
-  const rows=mediaKeys.map(setting).filter(s=>[s.name,s.note,s.used].join(' ').toLowerCase().includes(q.trim().toLowerCase())).map(s=>{
-    const {record:e,off,own,editable}=context(s,scope,here());
-    const expiry=s.key==='expiry';
-    const change=expiry?country&&role==='hq':editable&&(!own||country);
-    const actions=[['Value by centre','open',s.key],change&&[expiry?'Change group expiry':'Change value','quick',s.key],
-      editable&&own&&!country&&['Remove override','quick-reset',s.key,true]];
-    const source=country&&!expiry?'Country policy':mediaSource(e,c);
-    return '<tr><td><strong>'+esc(s.name)+'</strong> '+(s.key==='watermark'?'<span class="badge pending">Pending BBA confirmation</span>':'')+
-      '<small>'+esc(s.note)+'</small></td><td>'+mediaValue(s,e,off)+'</td><td>'+esc(source)+
-      (e.locked&&own?'<small>Centre exception retained</small>':'')+'</td><td>'+rowMenu(s.name,actions)+'</td></tr>';
+function mediaIcon(type){
+  const path={
+    country:'M4 21h16M6 21V3h12v18M9 7h1m4 0h1M9 11h1m4 0h1M9 15h1m4 0h1M11 21v-3h2v3',
+    centre:'M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+    search:'M21 21l-5-5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0',
+    arrow:'M5 9l7 7 7-7',edit:'M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4'
+  };
+  return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path[type]}"/></svg>`;
+}
+function mediaOrganization(){
+  const query=mediaQuery.trim().toLowerCase();
+  const named=(level,target)=>`<button class="media-node" data-action="scope" data-id="${esc(level+':'+target)}" aria-current="${level===scope&&target===here()}">${mediaIcon(level)}<span>${esc(target)}</span></button>`;
+  const countries=targets('country').map(country=>{
+    const members=scopeMembers('country',country).filter(c=>
+      (!mediaBrand||mediaBrand===c.brand)&&[c.name,c.country,c.brand].some(v=>v.toLowerCase().includes(query)));
+    if(!members.length)return '';
+    const open=!collapsedCountries.has(country);
+    const label=role==='hq'?named('country',country):`<span class="media-node">${mediaIcon('country')}${esc(country)}</span>`;
+    return `<div class="media-branch"><div class="media-parent">
+      <button class="media-expand" data-action="media-expand" data-id="${esc(country)}" aria-label="${open?'Collapse':'Expand'} ${esc(country)}" aria-expanded="${open}">${mediaIcon('arrow')}</button>
+      ${label}<span class="media-count">${members.length}</span></div>
+      ${open?members.map(c=>named('centre',c.name)).join(''):''}</div>`;
   }).join('');
-  const effectiveRows=visible.map(x=>'<tr><td>'+btn(x.name,'scope','centre:'+x.name,'quiet')+'</td>'+
+  const filters=new Set(me().centres.map(name=>centre(name).brand));
+  return `<aside class="media-org">
+    <div class="media-meta">Organization</div><h3>Country & centre hierarchy</h3>
+    <label class="media-search"><input id="media-query" type="search" aria-label="Search organization" placeholder="Search organization" value="${esc(mediaQuery)}">${mediaIcon('search')}</label>
+    ${filters.size>1?`<select id="media-brand" aria-label="Filter by brand"><option value="">All brands</option>${[...filters].map(b=>`<option ${mediaBrand===b?'selected':''}>${esc(b)}</option>`).join('')}</select>`:''}
+    ${countries||'<small>No matching centres.</small>'}
+    ${mediaBrand||query?btn('Clear filters','media-clear','','quiet'):''}
+  </aside>`;
+}
+
+function mediaActions(s){
+  const {own,editable}=context(s,scope,here());
+  const country=scope==='country',expiry=s.key==='expiry';
+  if(expiry)return country&&role==='hq'?['Change group expiry','quick',s.key]:null;
+  if(!editable)return null;
+  return own&&!country?['Remove override','quick-reset',s.key,true]:['Change value','quick',s.key];
+}
+function editMediaMenu(){
+  const links=mediaKeys.map(setting).map(s=>{
+    const action=mediaActions(s);
+    if(!action)return '';
+    const name=s.key==='expiry'?'Group link expiry':s.key==='watermark'?'Watermark':'Photo downloads';
+    return btn((action[3]?'Remove override · ':'')+name,action[1],s.key);
+  }).join('');
+  return links?`<details class="menu media-edit"><summary>${mediaIcon('edit')} Edit settings</summary><div class="options">${links}</div></details>`:'';
+}
+function mediaCardRow(key,c){
+  const s=setting(key);
+  if(![s.name,s.note,s.used].join(' ').toLowerCase().includes(q.trim().toLowerCase()))return '';
+  const {record:e,off,own}=context(s,scope,here());
+  const source=scope==='country'&&key!=='expiry'?'Country policy':mediaSource(e,c);
+  const label={download:'Parents can download photos',watermark:'Watermark on downloaded photos',expiry:'Download link expiry'}[key];
+  return `<div class="media-field">
+    <div><span>${label}</span><small>${esc(source)}${e.locked&&own?' · Exception retained':''}</small></div>
+    <div>${mediaValue(s,e,off)}</div>
+    ${rowMenu(s.name,[['Value by centre','open',s.key],mediaActions(s)])}
+  </div>`;
+}
+function mediaOverview(c,members){
+  const download=mediaCardRow('download',c)+mediaCardRow('expiry',c);
+  const watermark=mediaCardRow('watermark',c);
+  const consent=policyRows('Media sharing')?`<div class="media-field media-consent"><div>Media consent<small>Do not photograph or share images of children without consent.</small></div><span>Always required</span></div>`:'';
+  const card=(title,content,note)=>content?`<section class="media-card"><h3>${title}</h3>${content}${note}</section>`:'';
+  const current=scope==='centre';
+  const visible=current?[c]:members.filter(x=>!mediaBrand||x.brand===mediaBrand);
+  const effectiveRows=visible.map(x=>`<tr><td>${current?esc(x.name):btn(x.name,'scope','centre:'+x.name,'quiet')}</td>`+
     mediaKeys.map(setting).map(s=>{
       const e=effective(s,x);
       return '<td>'+mediaValue(s,e,inactive(s,x))+'<small>'+esc(mediaSource(e,x))+'</small></td>';
     }).join('')+'</tr>').join('');
-  const policy=policyRows('Media sharing');
-  const desc=country?'Applies to all '+all.length+' centres in '+c.country+', including centres hidden by filters.':
-    role==='cd'?'View only. Contact HQ to request changes.':'This centre can turn off downloads or require a watermark within the country policy.';
-  return '<div class="workspace-tree">'+mediaOrganization()+'<div style="min-width:0"><section class="panel"><div class="filters">'+
-    '<div class="scope-title"><small>'+(country?'COUNTRY POLICY':'CENTRE · '+esc(c.country))+'</small><h2>'+esc(here())+'</h2><small class="media-help">'+esc(desc)+'</small></div>'+
-    '<label>Search media<input type="search" id="q" value="'+esc(q)+'" placeholder="Search media settings…"></label></div>'+
-    '<div class="scroll media-table"><table><thead><tr><th>Setting</th><th>Value</th><th>Source</th><th>Actions</th></tr></thead><tbody>'+
-    (rows||policy?rows:'<tr><td colspan="4">No matching settings.</td></tr>')+'</tbody></table></div>'+policy+'</section>'+
-    '<section class="panel"><div class="panel-head"><h2>Effective values by centre</h2><small>'+visible.length+' visible · '+esc(c.country)+'</small></div>'+
-    '<div class="scroll"><table><thead><tr><th>Centre</th><th>Download</th><th>Watermark</th><th>Link expiry</th></tr></thead><tbody>'+effectiveRows+'</tbody></table></div></section></div></div>';
+  return `<div class="media-table">
+    ${card('Photo downloads',download,'<small>Expiry applies to new links across all countries.</small>')}
+    ${card('Photo protection',watermark+consent,watermark?'<small>Brand logo on downloaded copies only. <span class="badge pending">Pending BBA confirmation</span></small>':'')}
+    ${download||watermark||consent?'':'<small>No matching settings.</small>'}
+  </div>
+  <section class="media-card media-effective"><h3>Effective values${current?'':' by centre'}</h3>
+    <small>${current?'What parents can use at this centre after inheritance.':'Showing '+visible.length+' of '+members.length+' centres in '+esc(c.country)+'. Select a centre to view its settings.'}</small>
+    <div class="scroll"><table><thead><tr><th>Centre</th><th>Download</th><th>Watermark</th><th>Link expiry</th></tr></thead><tbody>${effectiveRows}</tbody></table></div>
+  </section>`;
+}
+function mediaActivity(members){
+  const scopes=new Set(['Group · All countries','Country · '+members[0].country]);
+  if(scope==='country')members.forEach(c=>scopes.add('Centre · '+c.name));
+  else scopes.add('Centre · '+here());
+  const events=db.history.filter(h=>visibleHistory(h)&&scopes.has(h.scope)&&mediaKeys.some(k=>setting(k).name===h.setting));
+  return historyTable(events,'Media changes');
+}
+function mediaView(){
+  const c=centre(preview),country=scope==='country',all=scopeMembers('country',c.country);
+  const exception=!country&&mediaKeys.some(k=>ownValue(setting(k),'centre',c.name));
+  const badge=country?'Country policy':exception?'Centre exception':'Inherited';
+  const desc=country?'Country policy applies to all '+all.length+' centres, including centres hidden by filters.':
+    [c.country,c.brand,role==='cd'?'View only':''].filter(Boolean).map(esc).join(' · ');
+  return `<div class="media-workspace">${mediaOrganization()}
+    <section class="media-main">
+      <div class="media-heading"><div><div class="media-meta">${country?'Country':'Centre'}</div>
+        <h2>${esc(here())}<span class="${exception?'exception':''}">${badge}</span></h2><small>${desc}</small></div>${editMediaMenu()}</div>
+      <div class="media-content"><div class="media-nav"><nav class="tabs" aria-label="Media sharing">
+        ${['overview','activity'].map(t=>btn(t==='overview'?'Overview':'Activity','media-tab',t,mediaTab===t?'active':'',' aria-pressed="'+(mediaTab===t)+'"')).join('')}
+      </nav>${mediaTab==='overview'?`<label class="media-search"><input type="search" aria-label="Search media settings" id="q" value="${esc(q)}" placeholder="Search media settings">${mediaIcon('search')}</label>`:''}</div>
+      ${mediaTab==='overview'?mediaOverview(c,all):mediaActivity(all)}
+      </div>
+    </section></div>`;
 }
 
 function mediaImpact(s,d,next){

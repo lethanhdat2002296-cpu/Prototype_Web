@@ -60,7 +60,7 @@ function organization(){
 // A card groups related controls. Fixed policies have no edit actions.
 const settingCards={
   media:[
-    ['Photo downloads',['download','expiry'],'Expiry applies to new links across all countries.'],
+    ['Photo downloads',['download','expiry'],'New links use the group expiry unless HQ sets a centre override.'],
     ['Photo protection',['watermark','consent'],'']
   ],
   limits:[
@@ -100,7 +100,7 @@ const editLabels={
   att_video:'Message video length',att_mb:'Message file size',sa_alert:'School Admin alert',groups:'Notification groups'
 };
 function settingActions(s){
-  if(isMedia(s))return [mediaActions(s)];
+  if(isMedia(s)&&!(s.key==='expiry'&&scope==='centre'))return [mediaActions(s)];
   const ctx=context(s,scope,here());
   if(!ctx.editable)return [];
   return [['Change value','quick',s.key],ctx.own&&['Remove override','quick-reset',s.key,true]];
@@ -109,7 +109,7 @@ function editMenu(settings){
   const links=settings.map(s=>{
     const action=settingActions(s)[0];
     if(!action)return '';
-    const label=editLabels[s.key]||fieldLabels[s.key];
+    const label=s.key==='expiry'&&scope==='centre'?'Centre link expiry':editLabels[s.key]||fieldLabels[s.key];
     return btn((action[3]?'Remove override · ':'')+label,action[1],s.key);
   }).join('');
   return links?`<details class="menu media-edit"><summary>${workspaceIcon('edit')} Edit settings</summary><div class="options">${links}</div></details>`:'';

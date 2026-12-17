@@ -147,7 +147,7 @@ const GROUPS = ['Routines', 'Fees', 'Messages', 'Announcements', 'Surveys & Cons
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const SETTINGS = [
   { key: 'download', section: 'Media sharing', name: 'Parents can download photos', type: 'bool', def: true, confirmed: true, used: 'Parents App › Gallery', note: 'When off, the Parents App hides photo download.' },
-  { key: 'expiry', section: 'Media sharing', name: 'Download link expiry (days)', type: 'number', def: 7, confirmed: true, used: 'Parents App › Gallery', note: 'Links expire 7 days after creation by default. Set the number of days for new links.' },
+  { key: 'expiry', section: 'Media sharing', name: 'Download link expiry (days)', type: 'number', def: 7, confirmed: true, used: 'Parents App › Gallery', note: 'Links expire 7 days after creation by default. HQ can override the group expiry per centre. Changes apply only to new links.' },
   { key: 'watermark', section: 'Media sharing', name: 'Watermark on downloaded photos', type: 'bool', def: false, confirmed: false, used: 'Parents App › Gallery', note: 'Add the brand logo to downloaded copies. The photo in the gallery stays unchanged.' },
   { key: 'video_cu', section: 'File limits', name: 'Class update video length (minutes)', type: 'number', def: 2, confirmed: true, used: 'Learning › Class updates', note: 'Class updates carry photos and videos only, no audio.' },
   { key: 'att_mb', section: 'File limits', name: 'Message attachment size (MB)', type: 'number', def: 25, confirmed: true, used: 'Communication › Messages', note: 'Per file.' },
@@ -325,8 +325,8 @@ function detailView() {
     '<div class="scroll"><table><thead><tr><th>Centre</th><th>Country</th><th>Brand</th><th>Cluster</th><th>Value</th><th>Source</th><th>Set by</th><th>When</th><th>Actions</th></tr></thead><tbody>' +
     (rows.length ? rows.map(c => {
       const e = effective(s, c), own = e.source === 'centre';
-      const editable = scopeMembers(scope,here()).includes(c) && !inactive(s,c) && context(s,'centre',c.name).editable;
-      const items = editable ? [(!own||!isMedia(s))&&[own ? 'Change override' : 'Override for this centre', 'override', c.name], own && ['Remove override', 'remove-override', c.name, true]] : [];
+      const editable = (s.key==='expiry'||scopeMembers(scope,here()).includes(c)) && !inactive(s,c) && context(s,'centre',c.name).editable;
+      const items = editable ? [(!own||!isMedia(s)||s.key==='expiry')&&[own ? 'Change override' : 'Override for this centre', 'override', c.name], own && ['Remove override', 'remove-override', c.name, true]] : [];
       return '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.country) + '</td><td>' + esc(c.brand) + '</td><td>' + esc(c.cluster) + '</td><td><strong>' + esc(displayed(s,c)) + '</strong>' + ((isMedia(s)||e.source === 'default') && !isConfirmed(s) ? ' <span class="badge pending">To confirm</span>' : '') + '</td><td><span class="src ' + e.source + '">' + esc(isMedia(s)?mediaSource(e,c):sourceLabel(e,c)) + '</span></td><td>' + esc(e.by) + '</td><td>' + (e.at ? dateTime(e.at) : '—') + '</td><td>' + rowMenu(c.name, items) + '</td></tr>';
     }).join('') : '<tr><td colspan="9" class="empty">No centres match the filters.</td></tr>') + '</tbody></table></div></section>' +
     historyTable(db.history.filter(h => h.setting === s.name && visibleHistory(h)), 'History of this setting');
@@ -366,11 +366,11 @@ function valueControl(s, v, err) {
   return '';
 }
 function openChange(level,target,remove=false){
-  if(level==='centre'&&!scopeMembers(scope,here()).some(c=>c.name===target))return;
+  if(level==='centre'&&selected!=='expiry'&&!scopeMembers(scope,here()).some(c=>c.name===target))return;
   const s=setting(selected);
   if(s.key==='expiry'&&level==='country'){level='group';target='All countries'}
   const ctx=context(s,level,target);
-  if(isMedia(s)&&level==='centre'&&ctx.own&&!remove)return;
+  if(isMedia(s)&&s.key!=='expiry'&&level==='centre'&&ctx.own&&!remove)return;
   if(!ctx.editable || (remove?!ctx.own:ctx.off))return;
   const value=clone(ctx.mixed?s.def:ctx.record.value);
   dialog={kind:'change',level,target,value,remove,locked:!!ctx.own?.locked,initial:JSON.stringify(value),initialLock:!!ctx.own?.locked,review:remove,version:localStorage.getItem(KEY)};
@@ -401,7 +401,7 @@ function changeDialog(){
   const lock=mayLock(d)?'<label class="lock"><input type="checkbox" id="lock-setting" '+(d.locked?'checked':'')+'>Prevent lower levels from overriding this setting</label>':'';
   const warning=d.locked&&!d.remove?'Lower-level overrides will be suspended. Unlock to restore them.':d.initialLock?'Unlocking restores saved lower-level overrides.':'';
   return shell(d.remove?'Remove override?':d.review?'Confirm changes':'Change value',s.name,
-    '<div class="fields"><div class="target">'+esc(heading)+'</div>'+
+    '<div class="fields"><div class="target">'+esc(heading)+'</div>'+(s.key==='expiry'&&d.level==='centre'?'<small>Group expiry (days) · '+effective(s,centre(d.target),'group').value+'</small>':'')+
     (d.review?'<strong>'+(d.remove?'Restore inherited values':esc(show(s,d.value)))+'</strong>':valueControl(s,d.value,d.error)+lock)+
     (warning?'<div class="note warn">'+warning+'</div>':'')+
     '<span class="error" role="alert">'+esc(d.error||'')+'</span><div class="impact">'+impactBody(s,d)+'</div></div>',

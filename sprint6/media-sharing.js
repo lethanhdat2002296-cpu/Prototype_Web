@@ -54,7 +54,10 @@ function loadCommunication(){
 }
 
 function mediaEffective(s,c,level,values){
-  if(s.key==='expiry')return {...mediaDefault(s),...values['group:All countries'],source:'group'};
+  if(s.key==='expiry'){
+    const own=level==='centre'&&values['centre:'+c.name];
+    return own?{...own,source:'centre'}:{...mediaDefault(s),...values['group:All countries'],source:'group'};
+  }
   const base={...mediaDefault(s),...values['country:'+c.country],source:'country'};
   if(level==='country')return base;
   if(base.value===(s.key==='watermark'))return {...base,locked:true};
@@ -68,7 +71,7 @@ function mediaContext(s,level,target){
   const own=ownValue(s,level,target);
   const off=level!=='group'&&s.key!=='download'&&!effective(setting('download'),c,level).value;
   const allowed=role==='hq'||(level==='centre'&&['brand','ops'].includes(role)&&canEdit(s));
-  const editable=allowed&&(s.key==='expiry'?level==='group':level!=='group')&&!record.locked&&!off;
+  const editable=allowed&&(s.key==='expiry'?role==='hq'&&level!=='country':level!=='group')&&!record.locked&&!off;
   return {members,own,off,record,editable};
 }
 function mediaSource(e,c){
@@ -77,7 +80,7 @@ function mediaSource(e,c){
   return (e.locked?'Locked by ':'From ')+c.country;
 }
 function mediaValue(s,e,off){
-  const text=s.key==='expiry'?e.value+' days':show(s,e.value);
+  const text=s.key==='expiry'?e.value+(e.value===1?' day':' days'):show(s,e.value);
   return off?'<span class="paused">Inactive · downloads off</span><small>Saved · '+esc(text)+'</small>':
     '<strong class="'+(s.type==='bool'?(e.value?'enabled':'disabled-value'):'')+'">'+esc(text)+'</strong>';
 }

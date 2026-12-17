@@ -1,0 +1,712 @@
+(() => {
+  const key = 's6-lang';
+  let language = 'en';
+  try { if (localStorage.getItem(key) === 'vi') language = 'vi'; } catch {}
+  const entries = `Template list|Danh sách template
+Create checklist template|Tạo Checklist Template
+Template information|Thông tin template
+Objectives|Nội dung Objectives
+Objective text|Nội dung objective
+Remove row|Bỏ dòng
+Add objective|Thêm objective
+Save draft|Lưu nháp
+No matching templates.|Không có template phù hợp.
+No data yet.|Chưa có dữ liệu.
+No activity recorded yet.|Chưa có thao tác được ghi nhận.
+Timestamp|Thời điểm
+Edit template|Sửa template
+Applicable centres|Centre áp dụng
+Add domain|Thêm Domain
+Manage domains|Quản lý Domain
+View all|Xem tất cả
+Edit|Sửa
+No objectives in this group.|Chưa có objective trong nhóm này.
+No objectives in this draft.|Draft chưa có objective.
+Edit domain|Sửa Domain
+Delete domain|Xóa Domain
+Add sub-domain|Thêm Sub-domain
+Show objectives|Hiển thị objectives
+All in domain|Tất cả trong Domain
+No sub-domains yet.|Chưa có Sub-domain.
+Apply display settings|Áp dụng hiển thị
+Add centre|Thêm Centre
+All brand centres|Toàn Brand
+No centres assigned yet.|Chưa có Centre áp dụng.
+Confirm deletion|Xác nhận xóa
+Remove centre|Xóa Centre
+Published by|Người publish
+No versions yet.|Chưa có Version.
+Import checklist from Excel|Import Checklist từ Excel
+Download Excel template|Tải file Excel mẫu
+Complete the domain, sub-domain and objective for each row.|Nhập đủ Domain, Sub-domain và Objective cho mỗi dòng.
+Create draft|Tạo Draft
+Copy to next year|Copy sang năm sau
+Return to draft|Chuyển về Draft
+Draft saved.|Đã lưu Draft.
+Enter a name|Nhập tên
+Edit objective|Sửa objective
+Save draft|Lưu Draft
+Enter an objective.|Nhập Objective.
+Reorder objectives|Đổi thứ tự objective
+Delete template|Xóa template
+Only draft or scheduled templates can be deleted.|Chỉ xóa được template Draft hoặc Scheduled.
+Published|Đã publish
+Select an .xlsx file using the template.|Chọn file .xlsx theo mẫu.
+Unable to read the Excel file.|Không đọc được file Excel.
+Row|Dòng
+Sub-domain|Lĩnh vực con
+Screens from the Sprint 6 FRS. Each tab opens the screen in its own module.|Mỗi thẻ mở một màn hình theo đặc tả Sprint 6.
+Find tools and settings available to your account.|Tìm công cụ và cài đặt dành cho tài khoản của bạn.
+Search administration settings|Tìm cài đặt quản trị
+Reference set|Bộ dữ liệu
+Inquiry|Yêu cầu
+Announcement|Thông báo chung
+Label or code|Tên hoặc mã
+Search code or label|Tìm theo mã hoặc tên
+Managed by HQ Admin|Do trụ sở quản lý
+Display order|Thứ tự hiển thị
+Code|Mã
+Label|Tên hiển thị
+Order|Thứ tự
+When off, the Parents App hides photo download.|Khi tắt, ứng dụng phụ huynh sẽ ẩn chức năng tải ảnh.
+Add the brand logo to downloaded copies. The photo in the gallery stays unchanged.|Thêm logo vào bản tải xuống. Ảnh trong thư viện giữ nguyên.
+Class updates carry photos and videos only, no audio.|Bản tin lớp chỉ hỗ trợ ảnh và video, không hỗ trợ âm thanh.
+Per file.|Mỗi tệp.
+Kept separate from the class update limit until BBA decides (OQ-03).|Áp dụng giới hạn riêng với bản tin lớp trong khi chờ BBA xác nhận (OQ-03).
+Parents can only send a heart. Comments are never available.|Phụ huynh chỉ được thả tim, không thể bình luận.
+Outside these hours, parent messages get the auto-reply and other notifications wait until the next working period.|Ngoài giờ, phụ huynh nhận tin trả lời tự động. Các thông báo khác sẽ chờ đến ca làm việc tiếp theo.
+Template sent to parents who message outside operating hours.|Mẫu gửi cho phụ huynh nhắn tin ngoài giờ.
+Guardians can still turn each group on or off. Turning a group off stops push only; the item stays in the notification centre.|Người giám hộ có thể bật hoặc tắt từng nhóm. Khi tắt, thông báo vẫn được lưu trong trung tâm thông báo.
+Lets School Admin check the English of teacher messages. Default on in Malaysia, off in Singapore.|Quản trị viên trường có thể kiểm tra tiếng Anh trong tin nhắn của giáo viên. Mặc định bật ở Malaysia và tắt ở Singapore.
+Class update video length|Thời lượng video bản tin lớp
+Message attachment size|Dung lượng tệp đính kèm
+Message attachment video length|Thời lượng video đính kèm
+Parent reactions on class updates|Cảm xúc của phụ huynh trên bản tin lớp
+Notification groups on for new guardians|Nhóm thông báo bật sẵn cho người giám hộ mới
+School Admin alert when a teacher messages a parent|Báo cho quản trị trường khi giáo viên nhắn cho phụ huynh
+Learning Vision|Learning Vision
+Bright Path Centre|Bright Path Centre
+Centre Admin|Quản trị viên cơ sở
+Principal|Hiệu trưởng
+Enrolment staff|Nhân viên tuyển sinh
+Visit type|Loại tham quan
+Trial|Học thử
+Open day|Ngày hội trải nghiệm
+Host|Người phụ trách
+Event|Sự kiện
+Holiday|Ngày nghỉ
+Create holiday|Tạo ngày nghỉ
+All countries|Tất cả quốc gia
+Calendar|Lịch
+Release date|Ngày phát hành
+Release period|Kỳ phát hành
+Created on|Ngày tạo
+Add level|Thêm mức
+Level name|Tên mức
+Create rating scale|Tạo thang đánh giá
+Edit rating scale|Sửa thang đánh giá
+Rating scale name|Tên thang đánh giá
+Developmental scale|Thang đánh giá phát triển
+Search scale name|Tìm tên thang đánh giá
+Assigned classes|Lớp đã áp dụng
+Add class|Thêm lớp
+Assign|Phân công
+Assign classes|Chọn lớp áp dụng
+Reject request|Từ chối yêu cầu
+Approve request|Duyệt yêu cầu
+Request details|Chi tiết yêu cầu
+Submitted by|Người gửi
+Reason for rejection|Lý do từ chối
+Full name|Họ và tên
+Student|Học sinh
+No data|Không có dữ liệu
+Total amount|Tổng số tiền
+Invoice period|Kỳ hóa đơn
+Fee category|Nhóm phí
+Download Excel|Tải Excel
+Export Excel|Xuất Excel
+Filter|Lọc
+Filters|Bộ lọc
+All classes|Tất cả lớp
+Select all|Chọn tất cả
+Select a centre|Chọn cơ sở
+Mark as read|Đánh dấu đã đọc
+Last modified|Cập nhật lần cuối
+Date and time|Ngày và giờ
+Today|Hôm nay
+Week|Tuần
+Month|Tháng
+New version|Phiên bản mới
+Add row|Thêm dòng
+Create template|Tạo mẫu
+View details|Xem chi tiết
+Rating|Đánh giá
+Comment|Bình luận
+Comments|Bình luận
+Summary|Tổng hợp
+No matching records.|Không có bản ghi phù hợp.
+Navigation|Điều hướng
+Dashboard|Tổng quan
+My approvals|Chờ tôi duyệt
+Enquiry & Enrolment|Tư vấn và tuyển sinh
+Visit calendar|Lịch tham quan
+Children & Family|Trẻ và gia đình
+Child records|Hồ sơ trẻ
+Child record|Hồ sơ trẻ
+Authorised pickup|Ủy quyền đón trẻ
+Daily operations|Hoạt động hằng ngày
+Fees & Payments|Học phí và thanh toán
+Reports|Báo cáo
+Learning|Học tập
+Setup|Thiết lập
+Progress reports|Báo cáo tiến bộ
+System Administration|Quản trị hệ thống
+Administration|Quản trị
+Search|Tìm kiếm
+What Curriculum sets once and every centre works from.|Thiết lập chương trình học dùng chung cho tất cả cơ sở.
+Academic year & terms|Năm học và học kỳ
+Rating scales|Thang đánh giá
+Rating scale|Thang đánh giá
+Checklist templates|Mẫu bảng kiểm
+Release calendar|Lịch phát hành
+Communication settings|Cài đặt liên lạc
+Holidays|Ngày nghỉ
+Fresh Data|Đặt lại dữ liệu
+Guide|Hướng dẫn
+Demo only – not part of the product|Chỉ dùng để minh họa
+Role|Vai trò
+HQ Curriculum|Ban chương trình
+HQ Admin|Quản trị viên trụ sở
+Centre Director|Giám đốc cơ sở
+Teacher|Giáo viên
+School Management System|Hệ thống quản lý trường học
+Learning setup|Thiết lập học tập
+Demo role|Vai trò demo
+Import from Excel|Import từ Excel
+Create manually|Tạo thủ công
+Manage checklists by brand, level, language and academic year.|Quản lý checklist theo Brand, Level, ngôn ngữ và năm học.
+List|Danh sách
+Activity log|Nhật ký thao tác
+All brands|Tất cả thương hiệu
+All centres|Tất cả cơ sở
+All years|Tất cả năm
+All types|Tất cả loại
+All statuses|Tất cả trạng thái
+All|Tất cả
+Brand|Thương hiệu
+Level|Cấp độ
+Language|Ngôn ngữ
+English|Tiếng Anh
+Chinese|Tiếng Trung
+Malay|Tiếng Mã Lai
+Year|Năm
+Status|Trạng thái
+Draft|Bản nháp
+Scheduled|Đã lên lịch
+Published|Đã phát hành
+Expired|Hết hạn
+Clear filters|Xóa lọc
+Template name|Tên template
+Version|Phiên bản
+Effective date|Ngày hiệu lực
+Actions|Thao tác
+View|Xem
+Delete|Xóa
+Edit|Chỉnh sửa
+Create new|Tạo mới
+History|Lịch sử
+Centre|Cơ sở
+Scale name|Tên thang đánh giá
+Levels|Các mức
+Report release schedules by Centre and academic year|Lịch phát hành báo cáo theo cơ sở và năm học
+Create calendar|Tạo lịch
+Release calendars|Lịch phát hành
+Change history|Lịch sử thay đổi
+Academic year|Năm học
+Release type|Kiểu phát hành
+Monthly|Hằng tháng
+Termly|Theo kỳ
+Semesterly|Theo học kỳ
+Assessment grid|Bảng đánh giá
+Choose any level from the Centre’s rating scale for each child and objective.|Chọn mức đánh giá theo thang của cơ sở cho từng trẻ và từng mục tiêu.
+Class|Lớp
+Assessment period|Kỳ đánh giá
+Term|Kỳ
+closed|Đã đóng
+Open|Mở
+Domain|Lĩnh vực
+Literacy|Ngôn ngữ
+Numeracy|Toán học
+Motor Skills|Kỹ năng vận động
+Social-Emotional|Cảm xúc và xã hội
+Chinese Language|Tiếng Trung
+children|trẻ
+objectives|mục tiêu
+Child|Trẻ
+Listening|Nghe
+Follows two-step instructions|Làm theo hướng dẫn hai bước
+done|hoàn thành
+Identifies familiar sounds|Nhận biết âm thanh quen thuộc
+Speaking|Nói
+Describes a familiar activity|Mô tả hoạt động quen thuộc
+Retells an event in sequence|Kể lại sự việc theo trình tự
+Reading|Đọc
+Recognises familiar letters|Nhận biết chữ cái quen thuộc
+Parent report|Báo cáo cho phụ huynh
+Not rated|Chưa đánh giá
+Beginning|Bắt đầu
+Developing|Đang phát triển
+Proficient|Thành thạo
+Not taught yet|Chưa dạy
+Taught but not assessed|Đã dạy, chưa đánh giá
+Prototype on sample data. Ratings are saved on this device.|Bản mẫu dùng dữ liệu minh họa. Kết quả được lưu trên thiết bị này.
+School Admin|Quản trị viên trường
+HQ Finance|Ban tài chính
+HQ Enrolment|Ban tuyển sinh
+Enrichment Trainer|Giáo viên ngoại khóa
+Birth cert.|Giấy khai sinh
+Enrolled|Đã nhập học
+Open record|Mở hồ sơ
+Enrolment|Tuyển sinh
+Enrichment|Ngoại khóa
+Attendance|Điểm danh
+Finance|Tài chính
+Communication|Liên lạc
+Pickup|Đón trẻ
+Open in|Mở trong
+Programme|Chương trình
+Full day|Cả ngày
+Enrolment date|Ngày nhập học
+Start date|Ngày bắt đầu
+End date|Ngày kết thúc
+Changes after enrolment|Thay đổi sau nhập học
+Newest first|Mới nhất trước
+recorded in Joining & leaving|ghi nhận khi nhập học và thôi học
+No changes since enrolment.|Chưa có thay đổi kể từ khi nhập học.
+Brand Manager|Quản lý thương hiệu
+Operations Manager|Quản lý vận hành
+Choose a country or centre, then review which centres will be affected.|Chọn quốc gia hoặc cơ sở để xem các cơ sở bị ảnh hưởng.
+Reference Data|Dữ liệu tham chiếu
+Audit history|Lịch sử thao tác
+Media sharing|Chia sẻ nội dung
+File limits|Giới hạn tệp
+Parent interactions|Tương tác với phụ huynh
+Notifications|Thông báo
+Operating hours|Giờ hoạt động
+Organization|Tổ chức
+Country & centre hierarchy|Quốc gia và cơ sở
+Organization hierarchy|Cơ cấu tổ chức
+Country|Quốc gia
+Country policy|Chính sách quốc gia
+Edit settings|Chỉnh sửa cài đặt
+Photo downloads|Tải ảnh
+Watermark|Hình mờ
+Group link expiry|Hạn liên kết toàn hệ thống
+Centre link expiry|Hạn liên kết tại cơ sở
+Overview|Tổng quan
+Activity|Hoạt động
+Parents can download photos|Phụ huynh có thể tải ảnh
+On|Bật
+Off|Tắt
+Value by centre|Giá trị theo cơ sở
+Change value|Đổi giá trị
+Photo protection|Bảo vệ ảnh
+Watermark on downloaded photos|Chèn hình mờ vào ảnh tải xuống
+Media consent|Đồng ý sử dụng hình ảnh
+Do not photograph or share images of children without consent.|Không chụp hoặc chia sẻ ảnh trẻ khi chưa có sự đồng ý.
+Always required|Luôn bắt buộc
+Brand logo on downloaded copies only.|Logo thương hiệu chỉ xuất hiện trên bản tải xuống.
+Pending BBA confirmation|Chờ BBA xác nhận
+Link sharing|Chia sẻ liên kết
+Link expiry|Thời hạn liên kết
+Group|Toàn hệ thống
+HQ only|Chỉ trụ sở
+day|ngày
+days|ngày
+Change group expiry|Đổi thời hạn toàn hệ thống
+Applies to new post, share and download links.|Áp dụng cho liên kết bài đăng, chia sẻ và tải xuống mới.
+Effective values by centre|Giá trị áp dụng theo cơ sở
+Effective values|Giá trị đang áp dụng
+Download|Tải xuống
+From|Từ
+Centre exception|Ngoại lệ tại cơ sở
+Inactive|Không hoạt động
+downloads off|đã tắt tải ảnh
+Saved|Đã lưu
+Search organization|Tìm tổ chức
+Search media settings|Tìm cài đặt chia sẻ
+Search settings|Tìm cài đặt
+Inherited|Kế thừa
+Settings in effect at this centre after inheritance.|Cài đặt áp dụng tại cơ sở sau khi kế thừa.
+Back to settings|Quay lại cài đặt
+Default|Mặc định
+Confirmed|Đã xác nhận
+To confirm|Chờ xác nhận
+Parents App|Ứng dụng phụ huynh
+Post, share and download links expire after 7 days by default.|Theo mặc định, liên kết bài đăng, chia sẻ và tải xuống hết hạn sau 7 ngày.
+HQ can override the group expiry per centre.|Trụ sở có thể đặt thời hạn riêng cho từng cơ sở.
+Changes apply only to new links.|Thay đổi chỉ áp dụng cho liên kết mới.
+Export|Xuất tệp
+Editing scope|Phạm vi chỉnh sửa
+Cluster|Cụm
+Different from default|Khác mặc định
+Not confirmed|Chưa xác nhận
+Value|Giá trị
+Source|Nguồn
+Set by|Người thiết lập
+When|Thời gian
+Override for this centre|Đặt riêng cho cơ sở này
+Change override|Sửa giá trị riêng
+Remove override|Gỡ thiết lập riêng
+History of this setting|Lịch sử cài đặt
+Setting|Cài đặt
+Scope|Phạm vi
+Old value|Giá trị cũ
+New value|Giá trị mới
+By|Người thực hiện
+Group expiry|Thời hạn toàn hệ thống
+Impact before saving|Ảnh hưởng trước khi lưu
+New links only. Existing expiry dates stay unchanged.|Chỉ áp dụng cho liên kết mới. Liên kết hiện tại giữ nguyên ngày hết hạn.
+Current|Hiện tại
+After saving|Sau khi lưu
+Review changes|Xem lại thay đổi
+Confirm changes|Xác nhận thay đổi
+Changes saved|Đã lưu thay đổi
+Override removed|Đã gỡ thiết lập riêng
+Restore inherited values|Khôi phục giá trị kế thừa
+Class updates|Bản tin lớp
+Message attachments|Tệp đính kèm tin nhắn
+Maximum video length|Thời lượng video tối đa
+Maximum file size|Dung lượng tối đa
+Parent reactions|Cảm xúc của phụ huynh
+Parent comments|Bình luận của phụ huynh
+Reactions on class updates|Cảm xúc trên bản tin lớp
+Available reactions|Cảm xúc có sẵn
+Heart only|Chỉ thả tim
+Always off|Luôn tắt
+Comments on class updates|Bình luận trên bản tin lớp
+New guardians|Người giám hộ mới
+Default notification groups|Nhóm thông báo mặc định
+Alert when a teacher messages a parent|Thông báo khi giáo viên nhắn cho phụ huynh
+Working schedule|Lịch làm việc
+Messages|Tin nhắn
+Out-of-hours auto-reply|Trả lời tự động ngoài giờ
+Class video|Video lớp
+Message video|Video tin nhắn
+File size|Dung lượng
+Reactions|Cảm xúc
+Notification groups|Nhóm thông báo
+School Admin alert|Thông báo cho quản trị trường
+Auto-reply|Trả lời tự động
+Class updates support photos and videos only.|Bản tin lớp chỉ hỗ trợ ảnh và video.
+These limits apply to each attachment.|Giới hạn áp dụng cho từng tệp đính kèm.
+Parents can send a heart when reactions are on.|Phụ huynh có thể thả tim khi bật tính năng này.
+Parents cannot comment under a class update.|Phụ huynh không thể bình luận trên bản tin lớp.
+Guardians can change push preferences later. Messages remain in the notification centre.|Người giám hộ có thể đổi tùy chọn nhận thông báo sau. Tin nhắn vẫn nằm trong trung tâm thông báo.
+Choose a centre to change this alert. The default is on in Malaysia and off in Singapore.|Chọn cơ sở để đổi thông báo này. Mặc định bật tại Malaysia và tắt tại Singapore.
+Notifications outside these hours wait until the next working period.|Thông báo ngoài giờ sẽ được gửi vào ca làm việc tiếp theo.
+Parents who message outside operating hours receive the selected reply.|Phụ huynh nhắn ngoài giờ sẽ nhận phản hồi đã chọn.
+Finance reports|Báo cáo tài chính
+Report|Báo cáo
+Fee categories|Nhóm phí
+Export log|Nhật ký xuất tệp
+Transactions (sample)|Giao dịch mẫu
+Billing summary by child (sample)|Tổng hợp phí theo trẻ (mẫu)
+Invoice lines in the period with one column per fee category.|Các dòng hóa đơn trong kỳ, mỗi nhóm phí một cột.
+Name|Tên
+Period|Kỳ
+Student type|Loại học sinh
+Withdrawn|Đã thôi học
+Bill From|Đơn vị xuất hóa đơn
+Run report|Chạy báo cáo
+Apply New Logic|Áp dụng cách tính mới
+Basis in use|Căn cứ hiện tại
+Invoice date|Ngày hóa đơn
+Off groups invoices by invoice date, On by invoice period. Exact rule waits for BBA (OQ-01).|Tắt để nhóm theo ngày hóa đơn, bật để nhóm theo kỳ hóa đơn. Chờ BBA xác nhận (OQ-01).
+Print|In
+Export Summary|Xuất tổng hợp
+All in your scope|Tất cả trong phạm vi
+Basis|Căn cứ
+Child name|Tên trẻ
+Child ID|Mã trẻ
+Invoice no|Số hóa đơn
+Invoice for|Kỳ hóa đơn
+Tuition|Học phí
+Registration|Đăng ký
+Deposit|Đặt cọc
+Resource|Học liệu
+Insurance|Bảo hiểm
+Total|Tổng cộng
+Subtotal|Tạm tính
+invoices|hóa đơn
+Pickup requests|Yêu cầu đón trẻ
+Approved pickup by class|Người đón đã duyệt theo lớp
+waiting for a decision|chờ xét duyệt
+oldest first|cũ nhất trước
+All centres in scope|Tất cả cơ sở trong phạm vi
+Pending|Đang chờ
+Approved|Đã duyệt
+Rejected|Đã từ chối
+Removed|Đã gỡ
+Photo|Ảnh
+Pickup person|Người đón
+Relationship|Quan hệ
+Phone|Điện thoại
+Submitted|Ngày gửi
+Uncle|Chú
+Grandfather|Ông
+Grandmother|Bà
+Helper|Người giúp việc
+Approve|Duyệt
+Reject|Từ chối
+Rows|Số dòng
+Prev|Trước
+Next|Tiếp
+Only approved people appear on the teacher list and at check-out. Pending, rejected and removed people never show to teachers.|Chỉ người đã duyệt mới xuất hiện trong danh sách của giáo viên và khi trả trẻ.
+Pickup person, child or phone|Người đón, trẻ hoặc số điện thoại
+Close|Đóng
+Cancel|Hủy
+Save|Lưu
+Back|Quay lại
+Yes|Có
+No|Không
+None|Không có
+Active|Đang hoạt động
+Action|Thao tác
+Details|Chi tiết
+New|Mới
+Add|Thêm
+Create|Tạo
+Remove|Gỡ
+Confirm|Xác nhận
+Apply|Áp dụng
+Reset|Đặt lại
+Clear|Xóa
+Import|Nhập
+Update|Cập nhật
+Previous|Trước
+Select|Chọn
+Choose|Chọn
+To|Đến
+Date|Ngày
+Time|Giờ
+Type|Loại
+Category|Danh mục
+Categories|Danh mục
+Reference data|Dữ liệu tham chiếu
+Audit log|Nhật ký kiểm tra
+View only|Chỉ xem
+Centre only|Chỉ cấp cơ sở
+Actions for|Thao tác cho
+Note|Ghi chú
+Notes|Ghi chú
+Reason|Lý do
+Description|Mô tả
+Required|Bắt buộc
+Optional|Không bắt buộc
+No changes yet.|Chưa có thay đổi.
+No results|Không có kết quả
+No records|Không có bản ghi
+Last updated|Cập nhật lần cuối
+Updated by|Người cập nhật
+Created by|Người tạo
+Created|Ngày tạo
+Updated|Đã cập nhật
+Start|Bắt đầu
+End|Kết thúc
+Preview|Xem trước
+Settings|Cài đặt
+Changes|Thay đổi
+Save changes|Lưu thay đổi
+Discard changes|Bỏ thay đổi
+Unsaved changes|Thay đổi chưa lưu
+Keep editing|Tiếp tục chỉnh sửa
+Move up|Di chuyển lên
+Move down|Di chuyển xuống
+Activate|Kích hoạt
+Deactivate|Ngừng kích hoạt
+Template|Mẫu
+Checklist|Bảng kiểm
+Scale|Thang đánh giá
+Publish|Phát hành
+Duplicate|Nhân bản
+Effective from|Hiệu lực từ
+Classes|Lớp học
+Objectives|Mục tiêu
+Domains|Lĩnh vực
+Objective|Mục tiêu
+Parent|Phụ huynh
+Mother|Mẹ
+Father|Cha
+Guardians|Người giám hộ
+Guardian|Người giám hộ
+Primary contact|Liên hệ chính
+Email|Email
+Address|Địa chỉ
+Date of birth|Ngày sinh
+Gender|Giới tính
+Male|Nam
+Female|Nữ
+Present|Có mặt
+Absent|Vắng mặt
+Check-in|Đón vào
+Check-out|Trả trẻ
+Invoice|Hóa đơn
+Amount|Số tiền
+Balance|Số dư
+Paid|Đã thanh toán
+Outstanding|Còn nợ
+Parent App|Ứng dụng phụ huynh
+Gallery|Thư viện ảnh
+minutes|phút
+hours|giờ
+Standard|Tiêu chuẩn
+Custom|Tùy chỉnh
+Monday|Thứ Hai
+Tuesday|Thứ Ba
+Wednesday|Thứ Tư
+Thursday|Thứ Năm
+Friday|Thứ Sáu
+Saturday|Thứ Bảy
+Sunday|Chủ nhật
+Mon|T2
+Tue|T3
+Wed|T4
+Thu|T5
+Fri|T6
+Sat|T7
+Sun|CN
+January|Tháng 1
+February|Tháng 2
+March|Tháng 3
+April|Tháng 4
+May|Tháng 5
+June|Tháng 6
+July|Tháng 7
+August|Tháng 8
+September|Tháng 9
+October|Tháng 10
+November|Tháng 11
+December|Tháng 12
+System default|Mặc định hệ thống
+Manage media sharing, file limits, reactions and notifications.|Quản lý chia sẻ nội dung, giới hạn tệp, cảm xúc và thông báo.
+No centres match the filters.|Không có cơ sở phù hợp.
+You can view this setting. Changes are made by a role that has permission for it.|Bạn chỉ có quyền xem cài đặt này.
+No matching settings.|Không có cài đặt phù hợp.
+No matching centres.|Không có cơ sở phù hợp.
+Enter a number from 1 to 30 to see the impact.|Nhập số từ 1 đến 30 để xem ảnh hưởng.
+Enter a whole number from 1 to 30.|Nhập số nguyên từ 1 đến 30.
+Turning off photo downloads pauses watermarking. The saved watermark setting is retained.|Khi tắt tải ảnh, hệ thống tạm dừng chèn hình mờ và giữ nguyên cài đặt.
+Photo download links lose access immediately. Restoring downloads does not reactivate old links.|Liên kết tải ảnh mất hiệu lực ngay. Bật lại tải ảnh không khôi phục liên kết cũ.`.split('\n').map(row => row.split('|'));
+  const en = new Map(entries.map(([a,b])=>[b,a]));
+  const vi = new Map(entries.map(([a,b])=>[a.toLowerCase(),b]));
+  const phrases = [...vi.keys()].sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^$()|[\]\\]/g,'\\$&'));
+  const tokens = new RegExp('(?<![\\p{L}\\d-])(?:'+phrases.join('|')+')(?![\\p{L}\\d-])','giu');
+  function translate(value) {
+    const text = value.trim();
+    if(!text || !/\p{L}/u.test(text))return value;
+    if(language==='en'){
+      if(en.has(text))return value.replace(text,en.get(text));
+      if(!/[^\x00-\x7F]/.test(text))return value;
+      return value.replace(/[^·/＋←→›‹*:\n]+/g, part=>part.replace(part.trim(),en.get(part.trim())||part.trim()));
+    }
+    if(text.includes('Quản lý checklist theo Brand'))return 'Quản lý bảng kiểm theo thương hiệu, cấp độ, ngôn ngữ và năm học.';
+    if(/[^\x00-\x7F]/.test(text.replace(/[^\p{L}]/gu,'')))return value;
+    const exact=vi.get(text.toLowerCase());
+    if(exact)return value.replace(text,exact);
+    return value
+      .replace(/Country policy covers (\d+) centres?, including centres hidden by filters\./g,'Chính sách áp dụng cho $1 cơ sở, gồm cả các cơ sở bị ẩn do bộ lọc.')
+      .replace(/Showing (\d+) of (\d+) centres in (.*?)\. Select a centre to view its settings\./g,'Hiển thị $1/$2 cơ sở tại $3. Chọn cơ sở để xem cài đặt.')
+      .replace(/(\d+) of (\d+) centres? change/g,'$1/$2 cơ sở thay đổi')
+      .replace(/(\d+) of (\d+)/g,'$1 trên $2')
+      .replace(tokens,word=>vi.get(word.toLowerCase())||word);
+  }
+  const original = new WeakMap();
+  function update(node,attr=''){
+    const value=attr?node.getAttribute(attr):node.data;
+    if(!value)return;
+    if(!original.has(node))original.set(node,new Map());
+    const cache=original.get(node), prior=cache.get(attr);
+    const source=prior?.output===value?prior.source:value;
+    const output=translate(source);
+    cache.set(attr,{source,output});
+    if(output===value)return;
+    if(attr)node.setAttribute(attr,output);
+    else {
+      const option=node.parentElement;
+      if(option.tagName==='OPTION'&&!option.hasAttribute('value'))option.value=option.value;
+      node.data=output;
+    }
+  }
+  const skip='#requirements-body,script,style,textarea,svg,[contenteditable],[data-no-i18n],#review-panel,#fresh-panel,.review-feedback';
+  const attrs=['title','aria-label','placeholder'];
+  function scan(root){
+    if(!root.isConnected)return;
+    if(root.nodeType===3){
+      if(root.parentElement&&!root.parentElement.closest(skip))update(root);
+      return;
+    }
+    if(root.nodeType!==1||root.closest(skip))return;
+    const walker=root.ownerDocument.createTreeWalker(root,5,{acceptNode(n){
+      return n.nodeType===1&&n.matches(skip)?2:1;
+    }});
+    for(let n=root;n;n=walker.nextNode()){
+      if(n.nodeType===3)update(n);
+      else for(const a of attrs)if(n.hasAttribute(a))update(n,a);
+    }
+  }
+  const documents=new Set();
+  function observe(doc){
+    if(!doc?.body||documents.has(doc))return;
+    documents.add(doc);
+    doc.documentElement.lang=language;
+    scan(doc.body);
+    const observer=new MutationObserver(records=>{
+      for(const r of records){
+        if(r.type==='childList')r.addedNodes.forEach(scan);
+        else if(r.type==='characterData')scan(r.target);
+        else if(!r.target.closest(skip))update(r.target,r.attributeName);
+      }
+    });
+    observer.observe(doc.body,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:attrs});
+  }
+  const calendar=typeof window.i18nAdd==='function';
+  let toggle;
+  function apply(next){
+    language=next==='vi'?'vi':'en';
+    if(calendar&&document.documentElement.lang!==language){setLang(language);render()}
+    for(const doc of documents){doc.documentElement.lang=language;scan(doc.body)}
+    if(toggle)for(const button of toggle.children)button.setAttribute('aria-pressed',String(button.value===language));
+  }
+  if(window===top){
+    const style=document.createElement('style');
+    style.textContent='.site-language{display:inline-flex;flex:none;padding:2px;border:1px solid #dedfe3;background:#f6f7f8;border-radius:7px;gap:2px;margin-left:auto}.site-language button{border:none;background:transparent;border-radius:5px;color:#525560;font:600 12px/24px system-ui;cursor:pointer;padding:0 9px;min-height:24px}.site-language button[aria-pressed=true]{color:white;background:#ad2034}.site-language-bar{display:flex;padding:8px 20px 0}@media(max-width:580px){.topline .search{display:none!important}.topline .crumb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}';
+    document.head.append(style);
+    toggle=document.createElement('div');
+    toggle.dataset.noI18n='';
+    toggle.className='site-language';
+    toggle.setAttribute('role','group');
+    toggle.setAttribute('aria-label','Language / Ngôn ngữ');
+    toggle.innerHTML='<button type="button" value="en" title="English">EN</button><button type="button" value="vi" title="Tiếng Việt">VN</button>';
+    let bar=document.querySelector('.topline');
+    if(!bar){bar=document.createElement('div');bar.className='site-language-bar';document.body.prepend(bar)}
+    bar.insertBefore(toggle,bar.querySelector('.top-actions'));
+    toggle.onclick=e=>{
+      if(!e.target.value)return;
+      try{localStorage.setItem(key,e.target.value)}catch{}
+      apply(e.target.value);
+      for(const f of document.querySelectorAll('iframe:not([srcdoc])'))f.contentWindow?.postMessage({siteLang:language},location.origin);
+    };
+    for(const frame of document.querySelectorAll('iframe[srcdoc]')){
+      frame.addEventListener('load',()=>observe(frame.contentDocument));
+      observe(frame.contentDocument);
+    }
+  }
+  window.addEventListener('message',e=>{
+    if(e.source===parent&&e.origin===location.origin&&['en','vi'].includes(e.data?.siteLang))apply(e.data.siteLang);
+  });
+  window.addEventListener('storage',e=>{if(e.key===key)apply(e.newValue)});
+  if(!calendar)observe(document);
+  apply(language);
+})();
+

@@ -196,4 +196,4 @@ $('#role').addEventListener('change', e => { role = e.target.value; tab = me().a
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && dialog) { e.preventDefault(); const back = dialog.returnTo; dialog = null; render(); if (back) openView(back); } });
 window.addEventListener('storage', e => { if (e.key === PICKUP_KEY && !dialog) { db = loadPickup(); render(); } });
 render();
-</script></body></html>
+</script><script src="../language.js"></script></body></html>

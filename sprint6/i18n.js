@@ -13,6 +13,11 @@ function viText(str) {
   if (!core) return str;
   let out = I18N.dict[core];
   if (out === undefined) { out = core; for (const [re, rep] of I18N.parts) out = out.replace(re, rep); }
+  const terms = {administration:'Quản trị',holiday:'ngày nghỉ',holidays:'ngày nghỉ',country:'quốc gia',centre:'cơ sở',brand:'thương hiệu',host:'người phụ trách',trial:'học thử',event:'sự kiện','open day':'ngày hội trải nghiệm','slot visit':'khung giờ tham quan','enrolment staff':'nhân viên tuyển sinh','hq admin':'quản trị viên trụ sở','centre director':'giám đốc cơ sở'};
+  out=out.replace(/\b(Administration|Holidays?|Country|Centre Director|Centre|Brand|Host|Trial|Event|Open Day|Slot visit|Enrolment staff|HQ Admin)\b/gi,(word,match,index)=>{
+    const label=terms[word.toLowerCase()];
+    return index===0?label[0].toUpperCase()+label.slice(1):label;
+  });
   return String(str).replace(core, out);
 }
 // Translate a sentence-by-sentence message (state lines, toasts).
@@ -30,7 +35,7 @@ function translate(root) {
     if (el.hasAttribute(a)) el.setAttribute(a, el.getAttribute(a).split('\n').map(viText).join('\n'));
   }));
 }
-const langToggle = () => '<div class="segmented lang" role="group" aria-label="Language">' + [['en', 'EN'], ['vi', 'VI']].map(([k, l]) => '<button type="button" data-action="lang" data-id="' + k + '" aria-pressed="' + (lang === k) + '">' + l + '</button>').join('') + '</div>';
+const langToggle = () => ''; // Shared toolbar in language.js
 function setLang(next) {
   lang = next === 'vi' ? 'vi' : 'en';
   S6_LOCALE = lang === 'vi' ? 'vi-VN' : 'en-GB';

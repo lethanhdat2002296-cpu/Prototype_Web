@@ -181,4 +181,4 @@ document.addEventListener('change',e=>{
 window.addEventListener('storage',e=>{if(['bba114-checklists-v03-demo','bba115-rating-scales-frs-v0.1'].includes(e.key)){data=setup();render()}});
 const q=new URLSearchParams(location.search);if(classes.some(c=>c.id===q.get('classId')))state.classId=q.get('classId');if(terms.some(t=>t[0]+' · 2026'===q.get('period')))state.period=q.get('period');
 render();
-</script></body></html>
+</script><script src="language.js"></script></body></html>

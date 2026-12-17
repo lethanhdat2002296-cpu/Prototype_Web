@@ -610,4 +610,4 @@ onLangChange(() => render());
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && dialog) { e.preventDefault(); $('[data-action="close"]')?.click(); } });
 window.addEventListener('storage', e => { if (e.key === CAL_KEY && !dialog) { db = loadCal(); render(); } });
 render();
-</script></body></html>
+</script><script src="../language.js"></script></body></html>

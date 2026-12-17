@@ -60,8 +60,9 @@ function organization(){
 // A card groups related controls. Fixed policies have no edit actions.
 const settingCards={
   media:[
-    ['Photo downloads',['download','expiry'],'New links use the group expiry unless HQ sets a centre override.'],
-    ['Photo protection',['watermark','consent'],'']
+    ['Photo downloads',['download'],''],
+    ['Photo protection',['watermark','consent'],''],
+    ['Link sharing',['expiry'],'Applies to new post, share and download links.']
   ],
   limits:[
     ['Class updates',['video_cu'],'Class updates support photos and videos only.'],
@@ -86,7 +87,7 @@ const policies={
   comments:['Comments on class updates','Always off','Parents cannot comment under a class update.']
 };
 const fieldLabels={
-  download:'Parents can download photos',watermark:'Watermark on downloaded photos',expiry:'Download link expiry',
+  download:'Parents can download photos',watermark:'Watermark on downloaded photos',expiry:'Link expiry',
   video_cu:'Maximum video length',att_video:'Maximum video length',att_mb:'Maximum file size',
   reactions:'Reactions on class updates',groups:'Default notification groups',
   sa_alert:'Alert when a teacher messages a parent',hours:'Operating hours',autoreply:'Out-of-hours auto-reply'

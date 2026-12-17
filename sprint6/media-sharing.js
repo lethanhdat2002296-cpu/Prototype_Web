@@ -26,6 +26,9 @@ function loadCommunication(){
       delete values[legacy];
     }
   }
+  for(const h of data.history||[]){
+    if(h.setting==='Download link expiry (days)')h.setting=SETTINGS.find(s=>s.key==='expiry').name;
+  }
   if(data.mediaVersion)return data;
   // Keep the original records for older prototypes. Convert former brand/cluster
   // restrictions into independent centre rules without enabling more downloads.
@@ -69,7 +72,7 @@ function mediaContext(s,level,target){
   if(!c||!['country','centre','group'].includes(level))return {editable:false};
   const record=effective(s,c,level);
   const own=ownValue(s,level,target);
-  const off=level!=='group'&&s.key!=='download'&&!effective(setting('download'),c,level).value;
+  const off=s.key==='watermark'&&!effective(setting('download'),c,level).value;
   const allowed=role==='hq'||(level==='centre'&&['brand','ops'].includes(role)&&canEdit(s));
   const editable=allowed&&(s.key==='expiry'?role==='hq'&&level!=='country':level!=='group')&&!record.locked&&!off;
   return {members,own,off,record,editable};
@@ -96,8 +99,8 @@ function mediaImpact(s,d,next){
   const changed=members.filter(c=>!inactive(s,c)&&effective(s,c).value!==effective(s,c,'centre',next).value);
   const count=changed.length;
   const summary=s.key==='expiry'?'New links only. Existing expiry dates stay unchanged.':
-    'Demo impact · '+(count*7)+' downloadable photos · '+changed.filter(c=>!db.retiredDemoLinks?.includes(c.name)).length+' active links';
-  const warning=count&&s.key==='download'&&!d.value&&!d.remove?'<small>Links lose access immediately. Restoring downloads does not reactivate old links.</small>':'';
+    'Demo impact · '+(count*7)+' downloadable photos · '+changed.filter(c=>!db.retiredDemoLinks?.includes(c.name)).length+' active photo download links';
+  const warning=count&&s.key==='download'&&!d.value&&!d.remove?'<small>Photo download links lose access immediately. Restoring downloads does not reactivate old links.</small>':'';
   const brands=[...new Set(members.map(c=>c.brand))];
   const logos=s.key==='watermark'&&d.value&&!d.remove?'<div class="row">'+brands.map(b=>{
     const mark=b==='Agape'?'AG':'SW';

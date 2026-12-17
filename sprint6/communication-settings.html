@@ -147,7 +147,7 @@ const GROUPS = ['Routines', 'Fees', 'Messages', 'Announcements', 'Surveys & Cons
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const SETTINGS = [
   { key: 'download', section: 'Media sharing', name: 'Parents can download photos', type: 'bool', def: true, confirmed: true, used: 'Parents App › Gallery', note: 'When off, the Parents App hides photo download.' },
-  { key: 'expiry', section: 'Media sharing', name: 'Download link expiry (days)', type: 'number', def: 7, confirmed: true, used: 'Parents App › Gallery', note: 'Links expire 7 days after creation by default. HQ can override the group expiry per centre. Changes apply only to new links.' },
+  { key: 'expiry', section: 'Media sharing', name: 'Link expiry (days)', type: 'number', def: 7, confirmed: true, used: 'Parents App › Link sharing', note: 'Post, share and download links expire after 7 days by default. HQ can override the group expiry per centre. Changes apply only to new links.' },
   { key: 'watermark', section: 'Media sharing', name: 'Watermark on downloaded photos', type: 'bool', def: false, confirmed: false, used: 'Parents App › Gallery', note: 'Add the brand logo to downloaded copies. The photo in the gallery stays unchanged.' },
   { key: 'video_cu', section: 'File limits', name: 'Class update video length (minutes)', type: 'number', def: 2, confirmed: true, used: 'Learning › Class updates', note: 'Class updates carry photos and videos only, no audio.' },
   { key: 'att_mb', section: 'File limits', name: 'Message attachment size (MB)', type: 'number', def: 25, confirmed: true, used: 'Communication › Messages', note: 'Per file.' },
@@ -307,7 +307,7 @@ function adminView(){
   }).join('');
   return '<div class="head"><div><h1>System Administration</h1><div class="muted">Find tools and settings available to your account.</div></div><div><input type="search" id="admin-search" aria-label="Search administration settings" placeholder="Search administration settings…" value="'+esc(adminQuery)+'"><small>Press / to search, Enter to open the first result, Esc to clear.</small></div></div><div class="directory">'+(cards||'<p>No settings match your search.</p>')+'</div>';
 }
-const inactive=(s,c)=>['expiry','watermark'].includes(s.key) && !effective(setting('download'),c).value;
+const inactive=(s,c)=>s.key==='watermark' && !effective(setting('download'),c).value;
 const displayed=(s,c)=>inactive(s,c)?'Inactive · downloads off':show(s,effective(s,c).value);
 function settingsTabs(){
   return '<nav class="tabs">'+sections.map((name,i)=>'<button data-action="group" data-id="'+i+'" aria-pressed="'+(group===i)+'" class="'+(group===i?'active':'')+'">'+name+'</button>').join('')+'</nav>';
@@ -404,7 +404,7 @@ function impactBody(s,d){
     return '<tr><td>'+esc(c.name)+'</td><td>'+esc(show(s,old.value))+'</td><td><strong>'+esc(show(s,after.value))+'</strong><small>'+esc(status)+'</small></td></tr>';
   });
   return '<h3>Impact before saving</h3>'+(isMedia(s)?mediaImpact(s,d,next):'')+'<table class="compare"><thead><tr><th>Centre</th><th>Current</th><th>After saving</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>'+
-    (s.key==='download'?'<small>When downloads are off, watermark and link expiry are paused. Their saved values are retained.</small>':'');
+    (s.key==='download'?'<small>Turning off photo downloads pauses watermarking. The saved watermark setting is retained.</small>':'');
 }
 function changeDialog(){
   const s=setting(selected),d=dialog;

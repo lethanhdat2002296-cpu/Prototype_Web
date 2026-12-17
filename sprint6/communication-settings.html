@@ -265,6 +265,8 @@ function restoreLocation(){
   const params=new URL(hostWindow.location.href).searchParams;
   const key=params.get('setup');
   kind=params.get('set')==='inquiry'?'inquiry':'announcement';
+  const requested=params.get('centre');
+  if(me().levels.includes('centre')&&me().centres.includes(requested)){scope='centre';preview=requested}
   navigate(pages.includes(key)?key:'media');
   const s=setting(params.get('setting'));
   if(tab==='settings' && s){selected=s.key;group=sections.indexOf(s.section);view='detail';render()}
@@ -274,7 +276,7 @@ function syncLocation(){
   if(hostWindow!==window && url.searchParams.get('tab')!=='comms')return;
   const key=tab==='settings'?pages[group]:tab;
   url.searchParams.set('setup',key);
-  for(const [param,val] of [['set',tab==='categories'?kind:null],['setting',view==='detail'?selected:null]]){
+  for(const [param,val] of [['centre',tab==='settings'&&scope==='centre'?preview:null],['set',tab==='categories'?kind:null],['setting',view==='detail'?selected:null]]){
     if(val)url.searchParams.set(param,val);else url.searchParams.delete(param);
   }
   if(hostWindow.location.href!==url.href)hostWindow.history.replaceState(null,'',url);
@@ -313,15 +315,23 @@ function settingsTabs(){
 function listView() {
   return settingsTabs()+settingsWorkspace();
 }
+function detailCentres(){
+  return scope==='centre'?scopeMembers(scope,here()):CENTRES.filter(c=>me().centres.includes(c.name));
+}
+function detailHistory(h){
+  if(!visibleHistory(h))return false;
+  if(scope!=='centre'||h.scope==='Group · All countries')return true;
+  return LEVELS.some(([level,label])=>h.scope===label+' · '+scopeTarget(level,centre(preview)));
+}
 function detailView() {
   const s = setting(selected);
-  const rows = CENTRES.filter(c => me().centres.includes(c.name) && (!f.country || c.country === f.country) && (!f.brand || c.brand === f.brand) && (!f.cluster || c.cluster === f.cluster) && (!f.diff || differs(s, c)) && (!f.unconfirmed || (!isConfirmed(s) && (isMedia(s)||effective(s, c).source === 'default'))));
+  const rows = detailCentres().filter(c => scope==='centre'||((!f.country || c.country === f.country) && (!f.brand || c.brand === f.brand) && (!f.cluster || c.cluster === f.cluster) && (!f.diff || differs(s, c)) && (!f.unconfirmed || (!isConfirmed(s) && (isMedia(s)||effective(s, c).source === 'default')))));
   const opt = (id, lab, key) => '<label>' + lab + '<select id="' + id + '"><option value="">All</option>' + [...new Set(CENTRES.filter(c => me().centres.includes(c.name)).map(c => c[key]))].map(v => '<option' + (f[key] === v ? ' selected' : '') + '>' + esc(v) + '</option>').join('') + '</select></label>';
   return btn('← Back to settings', 'back', '', 'quiet') + '<div class="head" style="margin-top:6px"><div class="setting-desc"><h1>' + esc(s.name) + '</h1><div class="muted">' + esc(s.used) + ' · Default ' + esc(show(s, s.def)) + ' · ' + (isConfirmed(s) ? 'Confirmed' : 'To confirm') + '</div><p class="muted" style="font-size:12px">' + esc(s.note) + '</p></div><div class="row">' +
     (!isMedia(s) && canEdit(s) && !isConfirmed(s) && role === 'hq' ? btn('Confirm default', 'confirm-default') : '') + btn('Export', 'export') + '</div></div>' +
     (canEdit(s) ? '' : '<p class="note neutral">You can view this setting. Changes are made by a role that has permission for it.</p>') +
-    '<section class="panel"><div class="panel-head"><h2>Value by centre</h2><small>Editing scope: '+esc(here())+'</small></div><div class="filters">' + opt('f-country', 'Country', 'country') + opt('f-brand', 'Brand', 'brand') + opt('f-cluster', 'Cluster', 'cluster') +
-    '<label style="align-self:end;display:flex;gap:6px;align-items:center;height:34px;font-weight:400;color:#404040"><input type="checkbox" id="f-diff"' + (f.diff ? ' checked' : '') + '> Different from default</label><label style="align-self:end;display:flex;gap:6px;align-items:center;height:34px;font-weight:400;color:#404040"><input type="checkbox" id="f-unconf"' + (f.unconfirmed ? ' checked' : '') + '> Not confirmed</label>' + btn('Clear filters', 'clear') + '</div>' +
+    '<section class="panel"><div class="panel-head"><h2>Value by centre</h2><small>Editing scope: '+esc(here())+'</small></div>' + (scope==='centre'?'':'<div class="filters">' + opt('f-country', 'Country', 'country') + opt('f-brand', 'Brand', 'brand') + opt('f-cluster', 'Cluster', 'cluster') +
+    '<label style="align-self:end;display:flex;gap:6px;align-items:center;height:34px;font-weight:400;color:#404040"><input type="checkbox" id="f-diff"' + (f.diff ? ' checked' : '') + '> Different from default</label><label style="align-self:end;display:flex;gap:6px;align-items:center;height:34px;font-weight:400;color:#404040"><input type="checkbox" id="f-unconf"' + (f.unconfirmed ? ' checked' : '') + '> Not confirmed</label>' + btn('Clear filters', 'clear') + '</div>') +
     '<div class="scroll"><table><thead><tr><th>Centre</th><th>Country</th><th>Brand</th><th>Cluster</th><th>Value</th><th>Source</th><th>Set by</th><th>When</th><th>Actions</th></tr></thead><tbody>' +
     (rows.length ? rows.map(c => {
       const e = effective(s, c), own = e.source === 'centre';
@@ -329,7 +339,7 @@ function detailView() {
       const items = editable ? [(!own||!isMedia(s)||s.key==='expiry')&&[own ? 'Change override' : 'Override for this centre', 'override', c.name], own && ['Remove override', 'remove-override', c.name, true]] : [];
       return '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.country) + '</td><td>' + esc(c.brand) + '</td><td>' + esc(c.cluster) + '</td><td><strong>' + esc(displayed(s,c)) + '</strong>' + ((isMedia(s)||e.source === 'default') && !isConfirmed(s) ? ' <span class="badge pending">To confirm</span>' : '') + '</td><td><span class="src ' + e.source + '">' + esc(isMedia(s)?mediaSource(e,c):sourceLabel(e,c)) + '</span></td><td>' + esc(e.by) + '</td><td>' + (e.at ? dateTime(e.at) : '—') + '</td><td>' + rowMenu(c.name, items) + '</td></tr>';
     }).join('') : '<tr><td colspan="9" class="empty">No centres match the filters.</td></tr>') + '</tbody></table></div></section>' +
-    historyTable(db.history.filter(h => h.setting === s.name && visibleHistory(h)), 'History of this setting');
+    historyTable(db.history.filter(h => h.setting === s.name && detailHistory(h)), 'History of this setting');
 }
 const visibleHistory = h => role==='hq' || me().levels.some(level=>targets(level).some(target=>h.scope===LEVELS.find(x=>x[0]===level)[1]+' · '+target));
 function historyTable(list, title = 'History') {
@@ -366,6 +376,7 @@ function valueControl(s, v, err) {
   return '';
 }
 function openChange(level,target,remove=false){
+  if(level==='centre'&&scope==='centre'&&target!==here())return;
   if(level==='centre'&&selected!=='expiry'&&!scopeMembers(scope,here()).some(c=>c.name===target))return;
   const s=setting(selected);
   if(s.key==='expiry'&&level==='country'){level='group';target='All countries'}
@@ -628,8 +639,8 @@ if(a==='destination'){
   if (a === 'do-confirm') { const s = setting(selected); db.confirmed[s.key] = { by: me().label, at: now() }; db.history.unshift({ setting: s.name, scope: 'Default', before: 'To confirm', after: 'Confirmed · ' + show(s, s.def), by: me().label, at: now() }); persist(); dialog = null; message = 'Default confirmed.'; render(); return; }
   if (a === 'export') {
     const s = setting(selected);
-    const rows = CENTRES.filter(c => me().centres.includes(c.name)).map(c => { const v = effective(s, c); return [s.name, c.name, c.country, c.brand, c.cluster, displayed(s,c), isMedia(s)?mediaSource(v,c):sourceLabel(v,c), v.by, v.at]; });
-    download('communication-setting-' + s.key + '.csv', csv([['Setting', 'Centre', 'Country', 'Brand', 'Cluster', 'Value', 'Source', 'Set by', 'When']].concat(rows))); message = 'Exported ' + rows.length + ' centres.'; render(); return;
+    const rows = detailCentres().map(c => { const v = effective(s, c); return [s.name, c.name, c.country, c.brand, c.cluster, displayed(s,c), isMedia(s)?mediaSource(v,c):sourceLabel(v,c), v.by, v.at]; });
+    download('communication-setting-' + s.key + '.csv', csv([['Setting', 'Centre', 'Country', 'Brand', 'Cluster', 'Value', 'Source', 'Set by', 'When']].concat(rows))); message = 'Exported ' + rows.length + (rows.length===1?' centre.':' centres.'); render(); return;
   }
   if(a==='add-cat' && me().categories){newCategory(id);return}
   if(a==='edit-cat' && me().categories){const [k,cid]=id.split('|');newCategory(k,db.categories[k].find(x=>x.id===cid));return}

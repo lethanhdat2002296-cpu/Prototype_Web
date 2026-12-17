@@ -42,7 +42,26 @@ td{height:48px}
 .enabled,.disabled-value{display:inline-block;padding:3px 11px;border-radius:12px;font-size:12px}
 .enabled{background:#e1f5eb;color:#136540}.disabled-value{background:#eee;color:#555}.paused{font-size:12px;color:#925410}
 #preview-brand,#preview-centre{max-width:260px}
-</style></head><body>
+.workspace-tree{display:grid;grid-template-columns:255px minmax(0,1fr);gap:16px;align-items:start}
+.org{padding:16px 12px}.org h2,.org h3{padding:0 6px}.org h3{border-top:1px solid #eee;margin-top:16px;padding:14px 6px 8px;color:#666;font-size:12px}
+.org input{width:100%;padding:8px 10px;border:1px solid #ddd;border-radius:6px;margin:12px 0;font-size:13px}
+.org summary{cursor:pointer;list-style:none;display:flex;align-items:center}
+.org summary:before{content:'›';width:16px;text-align:center;color:#777;font-size:18px}
+.org details[open]>summary:before{transform:rotate(90deg)}
+.org details>div{margin-left:10px;border-left:1px solid #eee;padding-left:3px}
+.org button,.org summary span{display:flex;gap:7px;align-items:center;padding:10px 5px;width:100%;text-align:left;border:0;background:none;border-radius:6px;font-size:12px}
+.org summary button,.org summary span{font-weight:600;font-size:13px}
+.org button:hover{background:#f8f8f8}.org button[aria-current=true]{color:#b31d3a;background:#fef2f2;font-weight:600}
+.org svg{width:15px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linejoin:round}
+.org .leaf{margin-left:10px}.scope-title{flex:1;min-width:200px}.scope-title h2{margin-top:5px;font-size:16px}.scope-title small{color:#b31d3a;font-weight:600}
+.workspace-tree .grow{max-width:260px}.workspace-tree .tabs button{font-size:13px;padding:12px 9px}
+.workspace-tree .setting-row{padding:16px;gap:14px;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr) 127px}
+.lock{display:flex;gap:8px;align-items:center;font-weight:500}.lock input{accent-color:#e6344a;width:16px;height:16px}
+.target{background:#fef2f2;color:#9e2535;padding:12px;font-weight:600;border-radius:6px}
+.compare{min-width:0;table-layout:fixed;margin:8px 0}.compare td{overflow-wrap:anywhere}.compare th{white-space:normal}
+@media(max-width:930px){.workspace-tree{grid-template-columns:215px minmax(0,1fr)}.workspace-tree .setting-row{grid-template-columns:1fr auto}.workspace-tree .setting-row>div:first-child{grid-column:1/-1}}
+@media(max-width:700px){.workspace-tree{grid-template-columns:1fr}.org{max-height:255px;overflow:auto}}
+.workspace-tree .actions{min-width:0}.menu .options{right:34px;top:0}.menu .options.up{bottom:0;top:auto}</style></head><body>
 <div class="top"><select id="role">
 <option value="hq">HQ Admin</option>
 <option value="brand">Brand Manager · Small Wonder Singapore</option>
@@ -124,16 +143,68 @@ function show(s, v) {
   if (s.type === 'hours') return v.days.map(d => DAYS[d]).join(', ').replace('Mon, Tue, Wed, Thu, Fri, Sat', 'Mon–Sat').replace('Mon, Tue, Wed, Thu, Fri', 'Mon–Fri') + ' ' + v.start + '–' + v.end;
   return String(v);
 }
-// Default → country → brand → cluster → centre; the lowest level that has a value wins.
-function effective(s, c) {
-  const vals = db.values[s.key] || {};
-  for (const [lvl] of [['centre'], ['cluster'], ['brand'], ['country']]) {
-    const k = lvl + ':' + scopeTarget(lvl,c);
-    const record=vals[k] || (lvl==='brand' && vals['brand:'+c.brand]);
-    if (record) return { ...record, source: lvl };
+let scope='centre', orgQuery='';
+const labelFor=k=>LEVELS.find(x=>x[0]===k)[1];
+const scopeMembers=(level,target)=>CENTRES.filter(c=>me().centres.includes(c.name)&&scopeTarget(level,c)===target);
+const here=()=>scopeTarget(scope,centre(preview));
+const ownValue=(s,level,target)=>db.values[s.key]?.[level+':'+target];
+function effective(s,c,until='centre',values=db.values[s.key]||{}){
+  let current={value:s.def,source:'default',by:'System default',at:''};
+  for(const [level] of LEVELS){
+    const record=values[level+':'+scopeTarget(level,c)] || (level==='brand' && values['brand:'+c.brand]);
+    if(record)current={...record,source:level};
+    if(current.locked||level===until)break;
   }
-  return { value: s.def, source: 'default', by: 'System default', at: '' };
+  return current;
 }
+function context(s,level,target){
+  const members=scopeMembers(level,target);
+  const own=ownValue(s,level,target);
+  const records=members.map(c=>effective(s,c,level));
+  const locked=records.find(e=>e.locked&&e.source!==level);
+  const mixed=new Set(records.map(e=>JSON.stringify([e.value,e.source,e.locked]))).size>1;
+  const off=['expiry','watermark'].includes(s.key)&&members.every(c=>!effective(setting('download'),c,level).value);
+  const allowed=canEdit(s)&&scopeOptions(s).some(([k])=>k===level)&&targets(level).includes(target);
+  return {members,own,locked,mixed,off,record:records[0],editable:allowed&&!locked&&(!own?.locked||role==='hq')};
+}
+function organization(){
+  const query=orgQuery.trim().toLowerCase();
+  const contains=str=>str.toLowerCase().includes(query);
+  const node=(level,target,title,children='',unfold=false)=>{
+    const active=level===scope&&target===here();
+    const path=scopeTarget(level,centre(preview))===target;
+    const icon={country:'M3 3v18M4 4h15l-3 5 3 5H4',brand:'M4 21V4h16v17M2 21h20M8 8h2m4 0h2M8 12h2m4 0h2M11 21v-5h2v5',centre:'M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13M15 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0',cluster:'M9 3h6v5H9zM12 8v5M5 17v-4h14v4M2 17h6v4H2zM16 17h6v4h-6z'}[level];
+    const text='<svg viewBox="0 0 24 24"><path d="'+icon+'"/></svg>'+esc(title);
+    const content=me().levels.includes(level)?'<button data-action="scope" data-id="'+esc(level+':'+target)+'" aria-current="'+active+'">'+text+'</button>':'<span>'+text+'</span>';
+    return children?'<details '+(query||unfold||path?'open':'')+'><summary>'+content+'</summary><div>'+children+'</div></details>':'<div class="leaf">'+content+'</div>';
+  };
+  const visible=CENTRES.filter(c=>me().centres.includes(c.name));
+  const tree=targets('country').map(country=>{
+    const rows=visible.filter(c=>c.country===country);
+    const brands=[...new Set(rows.map(c=>c.brand))].map(b=>{
+      const cs=rows.filter(c=>c.brand===b&&contains(c.country+' '+c.brand+' '+c.name));
+      return cs.length?node('brand',brandName(cs[0]),b,cs.map(c=>node('centre',c.name,c.name)).join('')):'';
+    }).join('');
+    return brands?node('country',country,country,brands,true):'';
+  }).join('');
+  const clusters=me().levels.includes('cluster')?targets('cluster').filter(contains).map(k=>node('cluster',k,k)).join(''):'';
+  return '<aside class="panel org"><h2>Organization</h2><input type="search" id="org-query" aria-label="Search organization" placeholder="Find a brand or centre" value="'+esc(orgQuery)+'">'+(tree||clusters?'':'<p>No results</p>')+tree+(clusters?'<h3>Clusters across brands</h3>'+clusters:'')+'</aside>';
+}
+function scopeHeading(){
+  const c=centre(preview),n=scopeMembers(scope,here()).length;
+  const path=scope==='centre'?[c.country,c.brand,c.name]:scope==='brand'?[c.country,c.brand]:[here()];
+  return '<div class="scope-title"><div><small>'+labelFor(scope).toUpperCase()+' &nbsp; / &nbsp; '+n+' centre'+(n===1?'':'s')+'</small><h2>'+esc(path.join(' › '))+'</h2></div></div>';
+}
+function settingRow(s){
+  const ctx=context(s,scope,here()),e=ctx.record;
+  const source=ctx.mixed?'See values by centre':e.locked?'Locked by HQ at '+labelFor(e.source):ctx.own?'Custom override':sourceLabel(e,centre(preview));
+  const value=ctx.off?'Downloads off':ctx.mixed?'Varies by centre':show(s,e.value);
+  const action=ctx.editable?btn('Change value','quick',s.key,'primary',ctx.off?' disabled':''):'<span class="badge">'+(ctx.locked||e.locked?'Locked':s.centreOnly&&scope!=='centre'?'Centre only':'View only')+'</span>';
+  return '<div class="setting-row"><div>'+btn(s.name,'open',s.key,'link title')+(!isConfirmed(s)?' <span class="badge pending">To confirm</span>':'')+'<small>'+esc(s.note)+'</small></div>'+
+    '<div><strong class="'+(ctx.off?'paused':s.type==='bool'&&!ctx.mixed?(e.value?'enabled':'disabled-value'):'')+'">'+esc(value)+'</strong><small>'+esc(source)+'</small></div>'+
+    '<div class="actions">'+action+btn('Value by centre','open',s.key,'quiet')+(ctx.editable&&ctx.own?btn('Remove override','quick-reset',s.key,'quiet'):'')+'</div></div>';
+}
+
 const differs = (s, c) => JSON.stringify(effective(s, c).value) !== JSON.stringify(s.def);
 function targets(level) {
   const scoped = CENTRES.filter(c => me().centres.includes(c.name));
@@ -141,13 +212,7 @@ function targets(level) {
   if (level === 'cluster' && me().clusters) return me().clusters;
   return [...new Set(scoped.map(c => scopeTarget(level,c)))];
 }
-function affected(s, level, target) {
-  const inScope = CENTRES.filter(c => me().centres.includes(c.name) && scopeTarget(level,c) === target);
-  const lower = { country: ['brand', 'cluster', 'centre'], brand: ['cluster', 'centre'], cluster: ['centre'], centre: [] }[level];
-  const keep = inScope.filter(c => { const e = effective(s, c); return lower.includes(e.source); });
-  const rest=inScope.filter(c=>!keep.includes(c));
-  return {change:rest.filter(c=>!inactive(s,c)), keep, paused:rest.filter(c=>inactive(s,c))};
-}
+
 // ---- Views --------------------------------------------------------------
 const sections = ['Who can post','Media sharing','Parent interactions','Notifications','Operating hours'];
 const pages = ['posting','media','interactions','notifications','hours','categories','history','admin'];
@@ -155,7 +220,7 @@ let group = 0, preview = me().centres[0], adminQuery = '', kind = 'announcement'
 let ref = { search:'', status:'', page:1, size:25 };
 const hostWindow = parent === window ? window : parent;
 const dateTime = iso => new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso)).replace(',','');
-const sourceLabel = (e,c) => e.source === 'default' ? 'Using system default' : e.source === 'centre' ? 'Custom override' : 'Inherited from ' + scopeTarget(e.source,c) + ' (' + e.source + ')';
+const sourceLabel = (e,c) => e.locked?'HQ lock · '+scopeTarget(e.source,c):e.source === 'default' ? 'Using system default' : e.source === 'centre' ? 'Custom override' : 'Inherited from ' + scopeTarget(e.source,c) + ' (' + e.source + ')';
 const scopeOptions = s => LEVELS.filter(([k])=>me().levels.includes(k) && (!s.centreOnly || k==='centre'));
 const codeOf = c => c.code || ({a1:'events',a2:'fees',a3:'health_safety',a4:'centre_news',i1:'fees',i2:'birthday',i3:'general'})[c.id] || c.id;
 function openCommunication(){if(tab==='admin')navigate('posting')}
@@ -221,37 +286,31 @@ function policyRows(section){
     '<div class="setting-row policy"><div><strong>'+name+'</strong><small>'+note+'</small></div><strong>'+value+'</strong><div class="actions"><span class="badge">System policy</span></div></div>').join('');
 }
 function listView() {
-  const c = centre(preview);
+
   const fixed=(q.trim()?sections:[sections[group]]).map(policyRows).join('');
-  const brands=targets('brand');
+
   const rows = SETTINGS.filter(s => q.trim() ? [s.name,s.section,s.used,s.note].join(' ').toLowerCase().includes(q.trim().toLowerCase()) : s.section===sections[group]);
-  return '<section class="panel"><div class="filters"><label>Brand<select id="preview-brand">'+brands.map(b=>'<option'+(b===brandName(c)?' selected':'')+'>'+esc(b)+'</option>').join('')+'</select></label><label>Centre<select id="preview-centre">'+me().centres.filter(n=>brandName(centre(n))===brandName(c)).map(n=>'<option'+(n===preview?' selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>'+
+  return '<div class="workspace-tree">'+organization()+'<section class="panel"><div class="filters">'+scopeHeading()+
     '<label class="grow">Search all groups<input type="search" id="q" placeholder="Search communication settings…" value="'+esc(q)+'"></label></div>'+
     (q.trim()?'<div class="panel-head">'+'Search results'+btn('Clear search','reset-search','','quiet')+'</div>':
     '<nav class="tabs">'+sections.map((name,i)=>'<button data-action="group" data-id="'+i+'" aria-pressed="'+(group===i)+'" class="'+(group===i?'active':'')+'">'+name+'</button>').join('')+'</nav>')+
-    '<div class="scope-info"><b>'+esc(me().label)+'</b> &nbsp; Edit scope &nbsp; '+me().levels.map(k=>LEVELS.find(l=>l[0]===k)[1]).join(' / ')+' &nbsp; · &nbsp; '+me().centres.length+' accessible centre'+(me().centres.length===1?'':'s')+'</div>'+
-    (rows.length ? rows.map(s=>{
-      const e=effective(s,c),off=inactive(s,c);
-      return '<div class="setting-row"><div>'+btn(s.name,'open',s.key,'link title')+(!isConfirmed(s)?' <span class="badge pending">To confirm</span>':'')+
-        '<small>'+esc(s.note)+'</small><small>'+esc(s.used)+'</small></div>'+
-        '<div><strong class="'+(off?'paused':s.type==='bool'?(e.value?'enabled':'disabled-value'):'')+'">'+esc(displayed(s,c))+'</strong><small>'+(off?'Saved value: '+esc(show(s,e.value))+' · ':'')+esc(sourceLabel(e,c))+'</small></div>'+
-        '<div class="actions">'+(canEdit(s)?btn('Change value','quick',s.key,'primary',off?' disabled title="Turn on photo downloads first"':''): '<span class="badge">View only</span>')+
-        btn('Value by centre','open',s.key,'quiet')+(canEdit(s)&&!off&&e.source==='centre'?btn('Remove override','quick-reset',s.key,'quiet'):'')+'</div></div>'+(!q.trim()&&s.key==='watermark'?fixed:'');
-    }).join(''):fixed?'':'<p class="empty">No matching settings.</p>')+(!q.trim()&&sections[group]==='Media sharing'?'':fixed)+'</section>';
+    (rows.length ? rows.map(s=>settingRow(s)+(!q.trim()&&s.key==='watermark'?fixed:'')
+
+    ).join(''):fixed?'':'<p class="empty">No matching settings.</p>')+(!q.trim()&&sections[group]==='Media sharing'?'':fixed)+'</section></div>';
 }
 function detailView() {
   const s = setting(selected);
   const rows = CENTRES.filter(c => me().centres.includes(c.name) && (!f.country || c.country === f.country) && (!f.brand || c.brand === f.brand) && (!f.cluster || c.cluster === f.cluster) && (!f.diff || differs(s, c)) && (!f.unconfirmed || (!isConfirmed(s) && effective(s, c).source === 'default')));
   const opt = (id, lab, key) => '<label>' + lab + '<select id="' + id + '"><option value="">All</option>' + [...new Set(CENTRES.filter(c => me().centres.includes(c.name)).map(c => c[key]))].map(v => '<option' + (f[key] === v ? ' selected' : '') + '>' + esc(v) + '</option>').join('') + '</select></label>';
   return btn('← Back to settings', 'back', '', 'quiet') + '<div class="head" style="margin-top:6px"><div class="setting-desc"><h1>' + esc(s.name) + '</h1><div class="muted">' + esc(s.used) + ' · Default ' + esc(show(s, s.def)) + ' · ' + (isConfirmed(s) ? 'Confirmed' : 'To confirm') + '</div><p class="muted" style="font-size:12px">' + esc(s.note) + '</p></div><div class="row">' +
-    (canEdit(s) && !isConfirmed(s) && role === 'hq' ? btn('Confirm default', 'confirm-default') : '') + btn('Export', 'export') + (canEdit(s) ? btn('Change value', 'change', '', 'primary') : '') + '</div></div>' +
+    (canEdit(s) && !isConfirmed(s) && role === 'hq' ? btn('Confirm default', 'confirm-default') : '') + btn('Export', 'export') + '</div></div>' +
     (canEdit(s) ? '' : '<p class="note neutral">You can view this setting. Changes are made by a role that has permission for it.</p>') +
-    '<section class="panel"><div class="panel-head"><h2>Value by centre</h2></div><div class="filters">' + opt('f-country', 'Country', 'country') + opt('f-brand', 'Brand', 'brand') + opt('f-cluster', 'Cluster', 'cluster') +
+    '<section class="panel"><div class="panel-head"><h2>Value by centre</h2><small>Editing scope: '+esc(here())+'</small></div><div class="filters">' + opt('f-country', 'Country', 'country') + opt('f-brand', 'Brand', 'brand') + opt('f-cluster', 'Cluster', 'cluster') +
     '<label style="align-self:end;display:flex;gap:6px;align-items:center;height:34px;font-weight:400;color:#404040"><input type="checkbox" id="f-diff"' + (f.diff ? ' checked' : '') + '> Different from default</label><label style="align-self:end;display:flex;gap:6px;align-items:center;height:34px;font-weight:400;color:#404040"><input type="checkbox" id="f-unconf"' + (f.unconfirmed ? ' checked' : '') + '> Not confirmed</label>' + btn('Clear filters', 'clear') + '</div>' +
     '<div class="scroll"><table><thead><tr><th>Centre</th><th>Country</th><th>Brand</th><th>Cluster</th><th>Value</th><th>Source</th><th>Set by</th><th>When</th><th>Actions</th></tr></thead><tbody>' +
     (rows.length ? rows.map(c => {
       const e = effective(s, c), own = e.source === 'centre';
-      const items = !inactive(s,c) && canEdit(s) && me().levels.includes('centre') ? [[own ? 'Change override' : 'Override for this centre', 'override', c.name], own && ['Remove override', 'remove-override', c.name, true]] : [];
+      const items = scopeMembers(scope,here()).includes(c) && !inactive(s,c) && context(s,'centre',c.name).editable ? [[own ? 'Change override' : 'Override for this centre', 'override', c.name], own && ['Remove override', 'remove-override', c.name, true]] : [];
       return '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.country) + '</td><td>' + esc(c.brand) + '</td><td>' + esc(c.cluster) + '</td><td><strong>' + esc(displayed(s,c)) + '</strong>' + (e.source === 'default' && !isConfirmed(s) ? ' <span class="badge pending">To confirm</span>' : '') + '</td><td><span class="src ' + e.source + '">' + esc(sourceLabel(e,c)) + '</span></td><td>' + esc(e.by) + '</td><td>' + (e.at ? dateTime(e.at) : '—') + '</td><td>' + rowMenu(c.name, items) + '</td></tr>';
     }).join('') : '<tr><td colspan="9" class="empty">No centres match the filters.</td></tr>') + '</tbody></table></div></section>' +
     historyTable(db.history.filter(h => h.setting === s.name && visibleHistory(h)), 'History of this setting');
@@ -290,27 +349,68 @@ function valueControl(s, v, err) {
   if (s.type === 'hours') return '<fieldset class="field" style="border:0;padding:0;margin:0"><span>Days</span><div class="check-list">' + DAYS.map((d, i) => '<label><input type="checkbox" data-day value="' + i + '"' + (v.days.includes(i) ? ' checked' : '') + '>' + d + '</label>').join('') + '</div></fieldset><div class="fields two" style="margin-top:10px"><label class="field">Start<input type="time" id="v-start" value="' + v.start + '" class="' + inv + '"></label><label class="field">End<input type="time" id="v-end" value="' + v.end + '" class="' + inv + '"></label></div>';
   return '';
 }
-function changeDialog() {
-  const s = setting(selected), d = dialog;
-  const tgts = targets(d.level);
-  if (!tgts.includes(d.target)) d.target = tgts[0] || '';
-  const imp = d.target ? affected(s, d.level, d.target) : { change: [], keep: [] };
-  return shell(d.fixed ? 'Override for ' + d.target : 'Change value', s.name,
-    '<div class="fields">' + (d.fixed ? '' : '<div class="fields two"><label class="field">Apply to<select id="c-level">' + scopeOptions(s).map(([k, l]) => '<option value="' + k + '"' + (d.level === k ? ' selected' : '') + '>' + l + '</option>').join('') + '</select></label><label class="field">' + LEVELS.find(x => x[0] === d.level)[1] + '<select id="c-target">' + tgts.map(t => '<option' + (t === d.target ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select></label></div>') +
-    (imp.change.length===0 && imp.paused?.length?'<div class="note warn">Turn on photo downloads before editing this setting.</div>':valueControl(s, d.value, d.error)) + '<span class="error" role="alert">' + esc(d.error || '') + '</span>' +
-    '<div class="note neutral impact"><strong>Impact before saving</strong><div>' + imp.change.length + ' centre' + (imp.change.length === 1 ? '' : 's') + ' will use the new value' + (imp.change.length ? ':' : '.') + '</div>' + (imp.change.length ? '<ul>' + imp.change.map(c => '<li>' + esc(c.name) + ' (now ' + esc(show(s, effective(s, c).value)) + ')</li>').join('') + '</ul>' : '') +
-    (imp.paused?.length?'<p>Downloads off at '+imp.paused.map(c=>esc(c.name)).join(', ')+'. The setting takes effect when downloads resume.</p>':'')+
-    (s.key==='download'?'<p>Turning off downloads pauses watermark and link expiry. Their saved values are retained.</p>':'')+
-    (imp.keep.length ? '<div style="margin-top:6px">' + imp.keep.length + (imp.keep.length===1?' centre keeps its own value':' centres keep their own values')+' at a lower level:</div><ul>' + imp.keep.map(c => '<li>' + esc(c.name) + ' · ' + esc(show(s, effective(s, c).value)) + ' (' + effective(s, c).source + ')</li>').join('') + '</ul>' : '') + '</div></div>',
-    (d.level==='brand' && db.values[s.key]?.['brand:'+d.target]?btn('Remove brand override','brand-reset',d.target,'quiet'):'')+
-    btn('Cancel', 'close') + btn('Save', 'save-change', '', 'primary'));
+function openChange(level,target,remove=false){
+  if(level==='centre'&&!scopeMembers(scope,here()).some(c=>c.name===target))return;
+  const s=setting(selected),ctx=context(s,level,target);
+  if(!ctx.editable || (remove?!ctx.own:ctx.off))return;
+  const value=clone(ctx.mixed?s.def:ctx.record.value);
+  dialog={kind:'change',level,target,value,remove,locked:!!ctx.own?.locked,initial:JSON.stringify(value),initialLock:!!ctx.own?.locked,review:remove,version:localStorage.getItem(KEY)};
+  render();
 }
-function removeDialog() {
-  const s = setting(selected), c = centre(dialog.centre);
-  const vals = { ...(db.values[s.key] || {}) }; delete vals['centre:' + c.name];
-  const backup = db.values[s.key]; db.values[s.key] = vals; const after = effective(s, c); db.values[s.key] = backup;
-  return shell('Remove override?', s.name + ' · ' + c.name, '<p>' + esc(c.name) + ' will go back to <strong>' + esc(show(s, after.value)) + '</strong>, inherited from ' + (after.source === 'default' ? 'the default' : after.source) + '.</p>', btn('Cancel', 'close') + btn('Remove override', 'confirm-remove', c.name, 'primary'), 'narrow');
+const mayLock=d=>role==='hq'&&d.level!=='centre';
+function changedValues(s,d){
+  const values={...db.values[s.key]},key=d.level+':'+d.target;
+  if(d.remove)delete values[key];
+  else values[key]={value:d.value,locked:mayLock(d)&&d.locked,by:me().label,at:now()};
+  return values;
 }
+function impactBody(s,d){
+  const next=changedValues(s,d);
+  const rows=scopeMembers(d.level,d.target).map(c=>{
+    const old=effective(s,c),after=effective(s,c,'centre',next);
+    const paused=inactive(s,c);
+    const status=paused?'Downloads off':after.locked?'Locked at '+labelFor(after.source):after.source===d.level?'Applies here':after.source==='centre'?'Keeps centre override':sourceLabel(after,c);
+    return '<tr><td>'+esc(c.name)+'</td><td>'+esc(show(s,old.value))+'</td><td><strong>'+esc(show(s,after.value))+'</strong><small>'+esc(status)+'</small></td></tr>';
+  });
+  return '<h3>Impact before saving</h3><table class="compare"><thead><tr><th>Centre</th><th>Current</th><th>After saving</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>'+
+    (s.key==='download'?'<small>When downloads are off, watermark and link expiry are paused. Their saved values are retained.</small>':'');
+}
+function changeDialog(){
+  const s=setting(selected),d=dialog;
+  const heading=labelFor(d.level)+' · '+d.target;
+  const lock=mayLock(d)?'<label class="lock"><input type="checkbox" id="lock-setting" '+(d.locked?'checked':'')+'>Prevent lower levels from overriding this setting</label>':'';
+  const warning=d.locked&&!d.remove?'Lower-level overrides will be suspended. Unlock to restore them.':d.initialLock?'Unlocking restores saved lower-level overrides.':'';
+  return shell(d.remove?'Remove override?':d.review?'Confirm changes':'Change value',s.name,
+    '<div class="fields"><div class="target">'+esc(heading)+'</div>'+
+    (d.review?'<strong>'+(d.remove?'Restore inherited values':esc(show(s,d.value)))+'</strong>':valueControl(s,d.value,d.error)+lock)+
+    (warning?'<div class="note warn">'+warning+'</div>':'')+
+    '<span class="error" role="alert">'+esc(d.error||'')+'</span><div class="impact">'+impactBody(s,d)+'</div></div>',
+    btn('Cancel','close')+(d.review?(d.remove?'':btn('Back','revise'))+btn(d.remove?'Remove override':'Confirm changes','commit-setting','','primary'):btn('Review changes','save-change','','primary')));
+}
+function submitChange(confirming){
+  const d=dialog,s=setting(selected);
+  if(d?.kind!=='change'||d.review!==confirming)return;
+  const ctx=context(s,d.level,d.target);
+  if(!ctx.editable||(!d.remove&&ctx.off)||(!mayLock(d)&&d.locked))return;
+  if(localStorage.getItem(KEY)!==d.version){
+    db=store(KEY,seed());dialog=null;message='Settings changed elsewhere. Review the latest values and try again.';render();return;
+  }
+  if(!confirming){
+    d.error=validate(s,d.value);
+    if(!d.error){
+      if(s.type==='number')d.value=Number(d.value);
+      d.review=true;
+    }
+    render();return;
+  }
+  const key=d.level+':'+d.target;
+  const values=changedValues(s,d);
+  const describe=x=>x?show(s,x.value)+(x.locked?' (locked by HQ)':''):'Inherited';
+  db.history.unshift({setting:s.name,scope:labelFor(d.level)+' · '+d.target,before:describe(ctx.own),after:describe(values[key]),by:me().label,at:now()});
+  db.values[s.key]=values;
+  persist();message=(d.remove?'Override removed':'Changes saved')+' · '+s.name+' · '+d.target;dialog=null;render();
+}
+
 function catSnapshot(d){
   return JSON.stringify([d.name,d.code,d.description,d.parent,d.order,d.active,d.meta,d.route]);
 }
@@ -368,22 +468,18 @@ function confirmDefaultDialog() {
 function overlay() {
   if (!dialog) return '';
   if(dialog.kind==='discard')return shell('Unsaved changes','','<p>Leave without saving your changes?</p>',btn('Keep editing','close')+btn('Leave without saving','discard','','primary'),'narrow');
-  if(dialog.kind==='brand-reset'){
-    const s=setting(selected),target=dialog.target;
-    const names=affected(s,'brand',target).change.map(c=>c.name);
-    return shell('Remove brand override?',s.name+' · '+target,'<p>Restore inherited values for '+esc(names.join(', ')||'this brand')+'. More specific overrides stay in place.</p>',btn('Cancel','close')+btn('Remove override','brand-confirm',target,'primary'));
-  }
+
   if(dialog.kind==='toggle'){
     const verb=dialog.active?'Deactivate':'Reactivate';
     return shell(verb+' category?',dialog.name,'<p>'+(dialog.active?'Existing records keep this category. It will be hidden for new records.':'This category becomes available for new records.')+'</p>',btn('Cancel','close')+btn(verb,'confirm-toggle',dialog.id,'primary'),'narrow');
   }
-  return ({ change: changeDialog, remove: removeDialog, cat: categoryDialog, confirm: confirmDefaultDialog })[dialog.kind](); }
+  return ({ change: changeDialog, cat: categoryDialog, confirm: confirmDefaultDialog })[dialog.kind](); }
 function render() {
   syncLocation();
   const label=tab==='categories'?'Reference Data':tab==='history'?'Communication audit history':'Communication settings';
   const links=[['posting','Settings'],['categories','Reference Data'],['history','Audit history']];
   const header='<div class="crumb">'+btn('← System Administration','destination','admin','quiet')+'</div>'+
-    '<div class="head"><div><h1>'+label+'</h1><small>'+(tab==='categories'?'Manage communication categories and inquiry routing.':tab==='history'?'Review changes to communication settings and categories.':'Review values for one centre or change them across multiple centres.')+'</small></div><div class="row">'+
+    '<div class="head"><div><h1>'+label+'</h1><small>'+(tab==='categories'?'Manage communication categories and inquiry routing.':tab==='history'?'Review changes to communication settings and categories.':'Select a scope in Organization, then review how each centre will be affected.')+'</small></div><div class="row">'+
     links.filter(([k])=>(k==='posting'?'settings':k)!==tab).map(([k,l])=>btn(l,'destination',k)).join('')+'</div></div>';
   const body = tab==='admin'?adminView():tab === 'categories' ? categoriesView() : tab === 'history' ? historyTable(db.history.filter(visibleHistory),'Changes') : view === 'detail' ? detailView() : listView();
   const page=(tab==='admin'?'':header)+'<p class="state" role="status">'+esc(message)+'</p>'+body;
@@ -391,7 +487,7 @@ function render() {
   updateSave();
 }
 function dirtyForm(d){
-  return d?.kind==='change'?d.initial!==JSON.stringify(d.value):d?.kind==='cat'&&d.initial!==catSnapshot(d);
+  return d?.kind==='change'?(d.initial!==JSON.stringify(d.value)||d.initialLock!==d.locked):d?.kind==='cat'&&d.initial!==catSnapshot(d);
 }
 // The sprint toolbar is outside this frame, so intercept navigation before it hides a draft.
 function guardDraft(resume){
@@ -420,23 +516,17 @@ function updateSave(){
   if(!dialog)return;
   const d=dialog;
   const dirty=dirtyForm(d);
-  if(dirty&&!$('.draft-state'))$('.dialog-foot').insertAdjacentHTML('afterbegin','<span class="draft-state" style="margin-right:auto;color:#a05b00;font-size:12px">● Unsaved changes</span>');
+  if(dirty&&!d.review&&!$('.draft-state'))$('.dialog-foot').insertAdjacentHTML('afterbegin','<span class="draft-state" style="margin-right:auto;color:#a05b00;font-size:12px">● Unsaved changes</span>');
   if(!dirty)$('.draft-state')?.remove();
   if(d.kind==='change'){
     const save=$('[data-action="save-change"]');
-    const own=db.values[selected]?.[d.level+':'+d.target];
-    save.disabled=!affected(setting(selected),d.level,d.target).change.length||!dirty || (!!own && JSON.stringify(own.value)===JSON.stringify(setting(selected).type==='number'?Number(d.value):d.value));
+    if(!save)return;
+    save.disabled=!dirty;
+    $('.impact').innerHTML=impactBody(setting(selected),d);
   }
   if(d.kind==='cat') $('[data-action="save-cat"]').disabled=!d.name.trim()||!d.code.trim()||catSnapshot(d)===d.initial;
 }
-function loadScope(d){
-  const s=setting(selected);
-  const own=db.values[s.key]?.[d.level+':'+d.target];
-  const scoped=affected(s,d.level,d.target);
-  const sample=scoped.change[0];
-  d.value=clone(own ? own.value : sample ? effective(s,sample).value : s.def);
-  d.error=''; d.initial=JSON.stringify(d.value);
-}
+
 function closeForm(){
   const d=dialog;
   if(!d)return;
@@ -452,10 +542,7 @@ function validate(s, v) {
   if (s.type === 'hours' && (!v.days.length || !v.start || !v.end || v.start >= v.end)) return !v.days.length ? 'Select at least one day.' : 'Start time must be before end time.';
   return '';
 }
-function openChange(level, target, fixed) {
-  dialog = { kind: 'change', level, target, fixed };
-  loadScope(dialog); render();
-}
+
 $('#app').addEventListener('click', e => {
   const el = e.target.closest('[data-action]'); if (!el) return;
   const a = el.dataset.action, id = el.dataset.id;
@@ -467,13 +554,13 @@ if(a==='destination'){
   }
   if(a==='group'){navigate(pages[Number(id)]);return}
   if(a==='reset-search'){q='';render();return}
-  if(a==='quick' || a==='quick-reset'){
-    if(!canEdit(setting(id))||inactive(setting(id),centre(preview)))return;
-    selected=id;
-    if(a==='quick')openChange('centre',preview,false);
-    else{dialog={kind:'remove',centre:preview};render()}
-    return;
+  if(a==='scope'){
+    const index=id.indexOf(':'),level=id.slice(0,index),target=id.slice(index+1);
+    if(!me().levels.includes(level)||!targets(level).includes(target))return;
+    scope=level;preview=scopeMembers(scope,target)[0].name;message='';render();return;
   }
+  if(a==='quick'||a==='quick-reset'){selected=id;openChange(scope,here(),a==='quick-reset');return}
+
   if(a==='ref-apply'){ref.search=$('#ref-search').value.trim();ref.status=$('#ref-status').value;ref.page=1;render();return}
   if(a==='ref-clear'){ref.search=ref.status='';ref.page=1;render();return}
   if(a==='ref-next'||a==='ref-prev'){ref.page+=a==='ref-next'?1:-1;render();return}
@@ -492,40 +579,10 @@ if(a==='destination'){
   if (a === 'back') { view = 'list'; message = ''; render(); return; }
   if (a === 'clear') { f = { country: '', brand: '', cluster: '', diff: false, unconfirmed: false }; render(); return; }
   if (a === 'close') { closeForm(); return; }
-  if (a === 'change' && canEdit(setting(selected))) { openChange('centre', preview, false); return; }
-  if (a === 'override' && me().centres.includes(id) && !inactive(setting(selected),centre(id)) && canEdit(setting(selected))) { openChange('centre', id, true); return; }
-  if(a==='brand-reset'||a==='brand-confirm'){
-    const s=setting(selected),key='brand:'+id,old=db.values[s.key]?.[key];
-    if(!old||!canEdit(s)||!scopeOptions(s).some(([k])=>k==='brand')||!targets('brand').includes(id))return;
-    if(a==='brand-reset'){dialog={kind:'brand-reset',target:id};render();return}
-    if(dialog.kind!=='brand-reset'||dialog.target!==id)return;
-    delete db.values[s.key][key];
-    db.history.unshift({setting:s.name,scope:'Brand · '+id,before:show(s,old.value),after:'Inherited',by:me().label,at:now()});
-    persist();dialog=null;message='Brand override removed.';render();return;
-  }
-  if (a === 'save-change') {
-    const s = setting(selected), d = dialog;
-    if(!affected(s,d.level,d.target).change.length)return;
-    if (s.type === 'number') d.value = $('#v-num').value.trim();
-    d.error = validate(s, d.value);
-    if (!d.level || !d.target || !canEdit(s) || !scopeOptions(s).some(([k])=>k===d.level) || !targets(d.level).includes(d.target)) d.error = 'You do not have permission for this scope.';
-    if (d.error) { render(); return; }
-    const value = s.type === 'number' ? Number(d.value) : d.value, key = d.level + ':' + d.target;
-    const before = db.values[s.key]?.[key]?.value;
-    const prev = before === undefined ? '(inherited)' : show(s, before);
-    db.values[s.key] = { ...(db.values[s.key] || {}), [key]: { value, by: me().label, at: now() } };
-    db.history.unshift({ setting: s.name, scope: LEVELS.find(x => x[0] === d.level)[1] + ' · ' + d.target, before: prev, after: show(s, value), by: me().label, at: now() });
-    persist(); dialog = null; message = 'Saved. ' + s.name + ' for ' + d.target + ' is now ' + show(s, value) + '.'; render(); return;
-  }
-  if(['remove-override','confirm-remove'].includes(a) && (!me().centres.includes(id)||!canEdit(setting(selected))||inactive(setting(selected),centre(id))))return;
-  if (a === 'remove-override') { dialog = { kind: 'remove', centre: id }; render(); return; }
-  if (a === 'confirm-remove') {
-    const s = setting(selected), old = db.values[s.key]['centre:' + id];
-    delete db.values[s.key]['centre:' + id];
-    const after = effective(s, centre(id));
-    db.history.unshift({ setting: s.name, scope: 'Centre · ' + id, before: show(s, old.value), after: show(s, after.value) + ' (inherited)', by: me().label, at: now() });
-    persist(); dialog = null; message = 'Override removed. ' + id + ' now inherits ' + show(s, after.value) + '.'; render(); return;
-  }
+  if(a==='override'||a==='remove-override'){openChange('centre',id,a==='remove-override');return}
+  if(a==='save-change'||a==='commit-setting'){submitChange(a==='commit-setting');return}
+  if(a==='revise'){dialog.review=false;render();return}
+
   if (a === 'confirm-default') { dialog = { kind: 'confirm' }; render(); return; }
   if (a === 'do-confirm') { const s = setting(selected); db.confirmed[s.key] = { by: me().label, at: now() }; db.history.unshift({ setting: s.name, scope: 'Default', before: 'To confirm', after: 'Confirmed · ' + show(s, s.def), by: me().label, at: now() }); persist(); dialog = null; message = 'Default confirmed.'; render(); return; }
   if (a === 'export') {
@@ -547,18 +604,13 @@ $('#app').addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'f-country') { f.country = t.value; render(); } if (t.id === 'f-brand') { f.brand = t.value; render(); } if (t.id === 'f-cluster') { f.cluster = t.value; render(); }
   if (t.id === 'f-diff') { f.diff = t.checked; render(); } if (t.id === 'f-unconf') { f.unconfirmed = t.checked; render(); }
-  if(t.id==='preview-brand'){preview=me().centres.find(n=>brandName(centre(n))===t.value);message='';render();return}
-  if(t.id==='preview-centre'){preview=t.value;render();return}
+
   if(t.id==='ref-set'){kind=t.value;ref.search=ref.status='';ref.page=1;render();return}
   if(t.id==='ref-size'){ref.size=+t.value;ref.page=1;render();return}
   if (!dialog) return;
   const d = dialog;
-  if(t.id==='c-level'||t.id==='c-target'){
-    const next=t.value,id=t.id;
-    if(guardDraft(()=>{dialog=d;d.initial=JSON.stringify(d.value);render();const sel=$('#'+id);sel.value=next;sel.dispatchEvent(new Event('change',{bubbles:true}))}))return;
-  }
-  if (t.id === 'c-level') { d.level = t.value; d.target = scopeTarget(d.level,centre(preview)); loadScope(d);render(); }
-  if (t.id === 'c-target') { d.target = t.value;loadScope(d);render(); }
+  if(t.id==='lock-setting'){d.locked=t.checked;render();return}
+
   if (t.id === 'v-bool') d.value = t.checked;
   if (t.id === 'v-sel') d.value = t.value;
   if (t.dataset.multi !== undefined) { d.value = t.checked ? [...d.value, t.value] : d.value.filter(x => x !== t.value); }
@@ -568,10 +620,10 @@ $('#app').addEventListener('change', e => {
   if (t.id === 'cat-route') d.route = t.value;
   updateSave();
 });
-$('#app').addEventListener('input', e => { const t = e.target; if(t.id==='admin-search')keepFocus(t.id,()=>{adminQuery=t.value;render()}); if (t.id === 'q') keepFocus('q', () => { q = t.value; render(); }); if(dialog?.kind==='cat' && t.id.startsWith('cat-')){const key=t.id.slice(4);dialog[key]=key==='active'?t.value==='active':t.value;} if (t.id === 'v-num') dialog.value = t.value; updateSave(); });
+$('#app').addEventListener('input', e => { const t = e.target; if(t.id==='org-query')keepFocus(t.id,()=>{orgQuery=t.value;render()}); if(t.id==='admin-search')keepFocus(t.id,()=>{adminQuery=t.value;render()}); if (t.id === 'q') keepFocus('q', () => { q = t.value; render(); }); if(dialog?.kind==='cat' && t.id.startsWith('cat-')){const key=t.id.slice(4);dialog[key]=key==='active'?t.value==='active':t.value;} if (t.id === 'v-num') dialog.value = t.value; updateSave(); });
 $('#role').addEventListener('change', e => {
   if(role!==e.target.value){
-    role=e.target.value;preview=me().centres[0];dialog=null;message='';
+    role=e.target.value;scope='centre';orgQuery='';preview=me().centres[0];dialog=null;message='';
     f={country:'',brand:'',cluster:'',diff:false,unconfirmed:false};
   }
   render();

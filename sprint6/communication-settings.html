@@ -61,7 +61,21 @@ td{height:48px}
 .compare{min-width:0;table-layout:fixed;margin:8px 0}.compare td{overflow-wrap:anywhere}.compare th{white-space:normal}
 @media(max-width:930px){.workspace-tree{grid-template-columns:215px minmax(0,1fr)}.workspace-tree .setting-row{grid-template-columns:1fr auto}.workspace-tree .setting-row>div:first-child{grid-column:1/-1}}
 @media(max-width:700px){.workspace-tree{grid-template-columns:1fr}.org{max-height:255px;overflow:auto}}
-.workspace-tree .actions{min-width:0}.menu .options{right:34px;top:0}.menu .options.up{bottom:0;top:auto}</style></head><body>
+.workspace-tree .actions{min-width:0}.menu .options{right:34px;top:0}.menu .options.up{bottom:0;top:auto}
+.media-org .field{margin:0 5px 10px}.media-org button{padding:12px 6px;gap:9px;font-size:13px;font-weight:600}
+.media-org small,.scope-title .media-help{font-weight:400;color:#666}
+.monogram{display:grid;place-items:center;border-radius:8px;min-width:33px;height:33px;font-size:12px;background:#e6ecfa;color:#415379}
+.monogram.AG{background:#d9f3e8;color:#226b56}.monogram.SW{background:#ffedbc;color:#795104}
+.media-table td{padding:15px 12px}.media-table th{background:#f8f9fb;font-size:12px}
+.media-table td:first-child{width:48%}.media-table td:last-child{text-align:center}
+.media-table:has(.menu[open]){padding-bottom:0}
+.media-table tr:last-child .menu .options{bottom:0;top:auto}
+.media-table tr:only-child .menu .options{top:auto;bottom:-12px}
+.media-table tr:only-child td{height:100px}
+.media-table .menu .options{min-width:160px}
+.main>.tabs{border-radius:8px 8px 0 0;margin-bottom:12px}
+.watermark-sample{display:flex;width:124px;height:86px;align-items:end;justify-content:end;padding:6px;border-radius:6px;background:radial-gradient(circle at 70% 25%,#ffe7a8 0 10%,transparent 11%),linear-gradient(150deg,transparent 54%,#518770 55%),linear-gradient(215deg,#cce7e7 53%,#89bd89 54%)}
+</style></head><body>
 <div class="top"><select id="role">
 <option value="hq">HQ Admin</option>
 <option value="brand">Brand Manager · Small Wonder Singapore</option>
@@ -69,7 +83,7 @@ td{height:48px}
 <option value="cd">Centre Director · Small Wonder Tampines</option>
 </select></div>
 <main id="app" class="main"></main>
-<script src="s6.js"></script><script>
+<script src="s6.js"></script><script src="media-sharing.js"></script><script>
 'use strict';
 const KEY = 's6-comms-settings-v1';
 const CENTRES = [
@@ -81,42 +95,38 @@ const CENTRES = [
   { name: 'Agape Petaling Jaya', country: 'Malaysia', brand: 'Agape', cluster: 'MY Central' }
 ];
 const LEVELS = [['country', 'Country'], ['brand', 'Brand'], ['cluster', 'Cluster'], ['centre', 'Centre']];
-const ROLES_POST = ['Teacher', 'Centre Director', 'HQ'];
 const GROUPS = ['Routines', 'Fees', 'Messages', 'Announcements', 'Surveys & Consents', 'Approvals'];
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const SETTINGS = [
-  { key: 'post_class', section: 'Who can post', name: 'Who can post class updates', type: 'roles', def: ['Teacher', 'Centre Director'], confirmed: false, used: 'Learning › Class updates', note: 'Waiting for BBA to confirm per country / centre (BBA-545).' },
-  { key: 'post_ann', section: 'Who can post', name: 'Who can post announcements', type: 'roles', def: ['HQ', 'Centre Director'], confirmed: true, used: 'Communication › Announcements', note: 'Linked to the “Create announcement” permission in Roles & permissions.' },
-  { key: 'approve', section: 'Who can post', name: 'Approve class updates before posting', type: 'bool', def: false, confirmed: true, used: 'Learning › Class updates', note: 'When on, a Centre Director or a delegated Senior Teacher approves each class update. Default off in Singapore, on in Malaysia.', centreOnly: true },
   { key: 'download', section: 'Media sharing', name: 'Parents can download photos', type: 'bool', def: true, confirmed: true, used: 'Parents App › Gallery', note: 'When off, the Parents App hides photo download.' },
   { key: 'expiry', section: 'Media sharing', name: 'Download link expiry (days)', type: 'number', def: 7, confirmed: true, used: 'Parents App › Gallery', note: 'Links expire 7 days after creation by default. Set the number of days for new links.' },
   { key: 'watermark', section: 'Media sharing', name: 'Watermark on downloaded photos', type: 'bool', def: false, confirmed: false, used: 'Parents App › Gallery', note: 'Add the brand logo to downloaded copies. The photo in the gallery stays unchanged.' },
-  { key: 'video_cu', section: 'Media sharing', name: 'Class update video length (minutes)', type: 'number', def: 2, confirmed: true, used: 'Learning › Class updates', note: 'Class updates carry photos and videos only, no audio.' },
-  { key: 'att_mb', section: 'Media sharing', name: 'Message attachment size (MB)', type: 'number', def: 25, confirmed: true, used: 'Communication › Messages', note: 'Per file.' },
-  { key: 'att_video', section: 'Media sharing', name: 'Message attachment video length (minutes)', type: 'number', def: 3, confirmed: true, used: 'Communication › Messages', note: 'Kept separate from the class update limit until BBA decides (OQ-03).' },
+  { key: 'video_cu', section: 'File limits', name: 'Class update video length (minutes)', type: 'number', def: 2, confirmed: true, used: 'Learning › Class updates', note: 'Class updates carry photos and videos only, no audio.' },
+  { key: 'att_mb', section: 'File limits', name: 'Message attachment size (MB)', type: 'number', def: 25, confirmed: true, used: 'Communication › Messages', note: 'Per file.' },
+  { key: 'att_video', section: 'File limits', name: 'Message attachment video length (minutes)', type: 'number', def: 3, confirmed: true, used: 'Communication › Messages', note: 'Kept separate from the class update limit until BBA decides (OQ-03).' },
   { key: 'reactions', section: 'Parent interactions', name: 'Parent reactions on class updates', type: 'bool', def: true, confirmed: true, used: 'Parents App › Class updates', note: 'Parents can only send a heart. Comments are never available.' },
   { key: 'hours', section: 'Operating hours', name: 'Operating hours', type: 'hours', def: { days: [0, 1, 2, 3, 4], start: '07:00', end: '19:00' }, confirmed: true, used: 'Notifications, Messages', note: 'Outside these hours, parent messages get the auto-reply and other notifications wait until the next working period.' },
   { key: 'autoreply', section: 'Operating hours', name: 'Out-of-hours auto-reply', type: 'select', options: ['None', 'Standard out-of-hours reply', 'Holiday reply'], def: 'Standard out-of-hours reply', confirmed: true, used: 'Communication › Messages', note: 'Template sent to parents who message outside operating hours.' },
   { key: 'groups', section: 'Notifications', name: 'Notification groups on for new guardians', type: 'groups', def: GROUPS, confirmed: true, used: 'Parents App › Notification settings', note: 'Guardians can still turn each group on or off. Turning a group off stops push only; the item stays in the notification centre.' },
   { key: 'sa_alert', section: 'Notifications', name: 'School Admin alert when a teacher messages a parent', type: 'bool', def: false, confirmed: true, used: 'Communication › Messages', note: 'Lets School Admin check the English of teacher messages. Default on in Malaysia, off in Singapore.', centreOnly: true }
 ];
-const sharingKeys = ['download','expiry','watermark','reactions'];
+const sharingKeys = ['download','watermark','reactions'];
 const brandName = c => c.brand+' · '+c.country;
 const scopeTarget = (level,c) => level==='centre'?c.name:level==='brand'?brandName(c):c[level];
 const ROLES = {
   brand: { label:'Brand Manager · Small Wonder Singapore', centres:CENTRES.filter(c=>c.brand==='Small Wonder' && c.country==='Singapore').map(c=>c.name), levels:['brand','centre'], settings:sharingKeys, categories:false },
   hq: { label: 'HQ Admin', centres: CENTRES.map(c => c.name), levels: ['country', 'brand', 'cluster', 'centre'], settings: SETTINGS.map(s => s.key), categories: true },
-  ops: { label: 'Operations Manager · SG East', centres: CENTRES.filter(c => c.cluster === 'SG East').map(c => c.name), levels: ['cluster', 'centre'], clusters: ['SG East'], settings: ['approve', 'download', 'expiry', 'reactions', 'hours', 'autoreply'], categories: false },
-  cd: { label: 'Centre Director · Small Wonder Tampines', centres: ['Small Wonder Tampines'], levels: ['centre'], settings: ['approve',...sharingKeys], categories: false }
+  ops: { label: 'Operations Manager · SG East', centres: CENTRES.filter(c => c.cluster === 'SG East').map(c => c.name), levels: ['cluster', 'centre'], clusters: ['SG East'], settings: ['download', 'reactions', 'hours', 'autoreply'], categories: false },
+  cd: { label: 'Centre Director · Small Wonder Tampines', centres: ['Small Wonder Tampines'], levels: ['centre'], settings: ['reactions'], categories: false }
 };
 const now = () => new Date().toISOString();
 function seed() {
   const at = '2026-11-20T09:00:00';
   return {
+    mediaVersion:1,
     values: {
-      approve: { 'country:Malaysia': { value: true, by: 'HQ Admin · Ang Wei', at } },
+      ...mediaValues(),
       sa_alert: { 'country:Malaysia': { value: true, by: 'HQ Admin · Ang Wei', at } },
-      expiry: { 'country:Singapore': { value: 7, by: 'HQ Admin · Ang Wei', at }, 'centre:Agape Clementi': { value: 3, by: 'HQ Admin · Ang Wei', at: '2026-11-28T14:20:00' } },
       reactions: { 'brand:Agape': { value: false, by: 'HQ Admin · Ang Wei', at: '2026-11-25T10:00:00' } },
       hours: { 'centre:Small Wonder Tampines': { value: { days: [0, 1, 2, 3, 4, 5], start: '07:00', end: '19:00' }, by: 'HQ Admin · Ang Wei', at: '2026-12-01T08:00:00' } }
     },
@@ -125,30 +135,34 @@ function seed() {
       announcement: [{ id: 'a1', name: 'Events', active: true, used: true }, { id: 'a2', name: 'Fees', active: true, used: true }, { id: 'a3', name: 'Health & safety', active: true, used: false }, { id: 'a4', name: 'Centre news', active: true, used: true }],
       inquiry: [{ id: 'i1', name: 'Fees', route: 'School Admin or Centre Director', active: true, used: true }, { id: 'i2', name: 'Birthday', route: 'Homeroom teacher', active: true, used: true }, { id: 'i3', name: 'General', route: 'Centre Director and Centre Admin', active: true, used: true }]
     },
-    history: [{ setting: 'Download link expiry (days)', scope: 'Centre · Agape Clementi', before: '7', after: '3', by: 'HQ Admin · Ang Wei', at: '2026-11-28T14:20:00' }],
+    history: ['Agape Clementi','Agape Little Uni','Small Wonder Kuala Lumpur'].map((name,i)=>({
+      setting:SETTINGS.find(s=>s.key===(i===2?'watermark':'download')).name,scope:'Centre · '+name,
+      before:i===2?'Off':'On',after:i===2?'On':'Off',by:'HQ Admin · Ang Wei',at:'2026-11-28T14:20:00'
+    })),
     next: 10
   };
 }
-let db = store(KEY, seed());
+let db = loadCommunication();
 let role = 'hq', tab = 'settings', view = 'list', selected = null, q = '', f = { country: '', brand: '', cluster: '', diff: false, unconfirmed: false }, dialog = null, message = '';
 const me = () => ROLES[role];
 const persist = () => save(KEY, db);
 const setting = k => SETTINGS.find(s => s.key === k);
 const centre = n => CENTRES.find(c => c.name === n);
-const canEdit = s => me().settings.includes(s.key);
-const isConfirmed = s => s.confirmed || !!db.confirmed[s.key];
+const canEdit = s => me().settings.includes(s.key) && (!isMedia(s) || (role!=='cd' && (s.key!=='expiry'||role==='hq')));
+const isConfirmed = s => s.key!=='watermark' && (s.confirmed || !!db.confirmed[s.key]);
 function show(s, v) {
   if (s.type === 'bool') return v ? 'On' : 'Off';
-  if (s.type === 'roles' || s.type === 'groups') return v.length ? v.join(', ') : 'None';
+  if (s.type === 'groups') return v.length ? v.join(', ') : 'None';
   if (s.type === 'hours') return v.days.map(d => DAYS[d]).join(', ').replace('Mon, Tue, Wed, Thu, Fri, Sat', 'Mon–Sat').replace('Mon, Tue, Wed, Thu, Fri', 'Mon–Fri') + ' ' + v.start + '–' + v.end;
   return String(v);
 }
-let scope='centre', orgQuery='';
-const labelFor=k=>LEVELS.find(x=>x[0]===k)[1];
-const scopeMembers=(level,target)=>CENTRES.filter(c=>me().centres.includes(c.name)&&scopeTarget(level,c)===target);
+let scope='country', orgQuery='';
+const labelFor=k=>k==='group'?'Group':LEVELS.find(x=>x[0]===k)[1];
+const scopeMembers=(level,target)=>CENTRES.filter(c=>me().centres.includes(c.name)&&(level==='group'?target==='All countries':scopeTarget(level,c)===target));
 const here=()=>scopeTarget(scope,centre(preview));
 const ownValue=(s,level,target)=>db.values[s.key]?.[level+':'+target];
 function effective(s,c,until='centre',values=db.values[s.key]||{}){
+  if(isMedia(s))return mediaEffective(s,c,until,values);
   let current={value:s.def,source:'default',by:'System default',at:''};
   for(const [level] of LEVELS){
     const record=values[level+':'+scopeTarget(level,c)] || (level==='brand' && values['brand:'+c.brand]);
@@ -158,6 +172,7 @@ function effective(s,c,until='centre',values=db.values[s.key]||{}){
   return current;
 }
 function context(s,level,target){
+  if(isMedia(s))return mediaContext(s,level,target);
   const members=scopeMembers(level,target);
   const own=ownValue(s,level,target);
   const records=members.map(c=>effective(s,c,level));
@@ -214,8 +229,8 @@ function targets(level) {
 }
 
 // ---- Views --------------------------------------------------------------
-const sections = ['Who can post','Media sharing','Parent interactions','Notifications','Operating hours'];
-const pages = ['posting','media','interactions','notifications','hours','categories','history','admin'];
+const sections = ['Media sharing','File limits','Parent interactions','Notifications','Operating hours'];
+const pages = ['media','limits','interactions','notifications','hours','categories','history','admin'];
 let group = 0, preview = me().centres[0], adminQuery = '', kind = 'announcement';
 let ref = { search:'', status:'', page:1, size:25 };
 const hostWindow = parent === window ? window : parent;
@@ -223,19 +238,21 @@ const dateTime = iso => new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'2-
 const sourceLabel = (e,c) => e.locked?'HQ lock · '+scopeTarget(e.source,c):e.source === 'default' ? 'Using system default' : e.source === 'centre' ? 'Custom override' : 'Inherited from ' + scopeTarget(e.source,c) + ' (' + e.source + ')';
 const scopeOptions = s => LEVELS.filter(([k])=>me().levels.includes(k) && (!s.centreOnly || k==='centre'));
 const codeOf = c => c.code || ({a1:'events',a2:'fees',a3:'health_safety',a4:'centre_news',i1:'fees',i2:'birthday',i3:'general'})[c.id] || c.id;
-function openCommunication(){if(tab==='admin')navigate('posting')}
+function openCommunication(){if(tab==='admin')navigate('media')}
 function navigate(key) {
   if(dialog){closeForm();if(dialog)return}
   const idx = pages.indexOf(key);
   tab = idx<sections.length ? 'settings' : key;
   if(idx>=0 && idx<sections.length) group=idx;
+  if(group===0&&!['centre','country'].includes(scope))scope=role==='hq'?'country':'centre';
+  mediaBrand='';
   view='list'; q=''; adminQuery=''; selected=null; message=''; render();
 }
 function restoreLocation(){
   const params=new URL(hostWindow.location.href).searchParams;
   const key=params.get('setup');
   kind=params.get('set')==='inquiry'?'inquiry':'announcement';
-  navigate(pages.includes(key)?key:'posting');
+  navigate(pages.includes(key)?key:'media');
   const s=setting(params.get('setting'));
   if(tab==='settings' && s){selected=s.key;group=sections.indexOf(s.section);view='detail';render()}
 }
@@ -256,7 +273,7 @@ function syncLocation(){
 }
 const destinations = [
   ['System Configuration',[
-    ['posting','Communication settings','Manage posting permissions, media sharing, reactions and notifications.','M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-7 0v6'],
+    ['media','Communication settings','Manage media sharing, file limits, reactions and notifications.','M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-7 0v6'],
     ['categories','Reference Data','Manage announcement and inquiry categories and route incoming questions.','M8 6h12M8 12h12M8 18h12M3 6h1M3 12h1M3 18h1'],
     ['holidays','Holiday Calendars','Manage scoped holiday calendars and recurrence.','M3 5h18v16H3zM7 3v4m10-4v4M3 10h18']
   ]],
@@ -269,7 +286,7 @@ const destinations = [
 function adminView(){
   const term=adminQuery.trim().toLowerCase();
   const cards=destinations.map(([name,items])=>{
-    const matches=items.filter(([key,label,desc])=>(name+' '+label+' '+desc+' '+(key==='posting'?SETTINGS.map(s=>s.name).join(' '):'')).toLowerCase().includes(term));
+    const matches=items.filter(([key,label,desc])=>(name+' '+label+' '+desc+' '+(key==='media'?SETTINGS.map(s=>s.name).join(' '):'')).toLowerCase().includes(term));
     return matches.length?'<section class="panel"><div class="panel-head"><h2>'+name+' <span class="badge">'+matches.length+'</span></h2></div>'+
       matches.map(([key,label,desc,path])=>'<button class="destination" data-action="destination" data-id="'+key+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg><span><strong>'+label+'</strong><small>'+desc+'</small></span><span>›</span></button>').join('')+'</section>':'';
   }).join('');
@@ -285,33 +302,35 @@ function policyRows(section){
   return policies.filter(row=>!q.trim()||row.join(' ').toLowerCase().includes(q.trim().toLowerCase())).map(([name,value,note])=>
     '<div class="setting-row policy"><div><strong>'+name+'</strong><small>'+note+'</small></div><strong>'+value+'</strong><div class="actions"><span class="badge">System policy</span></div></div>').join('');
 }
+function settingsTabs(){
+  return '<nav class="tabs">'+sections.map((name,i)=>'<button data-action="group" data-id="'+i+'" aria-pressed="'+(group===i)+'" class="'+(group===i?'active':'')+'">'+name+'</button>').join('')+'</nav>';
+}
 function listView() {
+  if(group===0)return settingsTabs()+mediaView();
 
-  const fixed=(q.trim()?sections:[sections[group]]).map(policyRows).join('');
+  const fixed=(q.trim()?sections.slice(1):[sections[group]]).map(policyRows).join('');
 
-  const rows = SETTINGS.filter(s => q.trim() ? [s.name,s.section,s.used,s.note].join(' ').toLowerCase().includes(q.trim().toLowerCase()) : s.section===sections[group]);
-  return '<div class="workspace-tree">'+organization()+'<section class="panel"><div class="filters">'+scopeHeading()+
-    '<label class="grow">Search all groups<input type="search" id="q" placeholder="Search communication settings…" value="'+esc(q)+'"></label></div>'+
-    (q.trim()?'<div class="panel-head">'+'Search results'+btn('Clear search','reset-search','','quiet')+'</div>':
-    '<nav class="tabs">'+sections.map((name,i)=>'<button data-action="group" data-id="'+i+'" aria-pressed="'+(group===i)+'" class="'+(group===i?'active':'')+'">'+name+'</button>').join('')+'</nav>')+
-    (rows.length ? rows.map(s=>settingRow(s)+(!q.trim()&&s.key==='watermark'?fixed:'')
-
-    ).join(''):fixed?'':'<p class="empty">No matching settings.</p>')+(!q.trim()&&sections[group]==='Media sharing'?'':fixed)+'</section></div>';
+  const rows = SETTINGS.filter(s => !isMedia(s)).filter(s => q.trim() ? [s.name,s.section,s.used,s.note].join(' ').toLowerCase().includes(q.trim().toLowerCase()) : s.section===sections[group]);
+  return settingsTabs()+'<div class="workspace-tree">'+organization()+'<section class="panel"><div class="filters">'+scopeHeading()+
+    '<label class="grow">Search other settings<input type="search" id="q" placeholder="Search communication settings…" value="'+esc(q)+'"></label></div>'+
+    (q.trim()?'<div class="panel-head">Search results'+btn('Clear search','reset-search','','quiet')+'</div>':'')+
+    (rows.length ? rows.map(settingRow).join(''):fixed?'':'<p class="empty">No matching settings.</p>')+fixed+'</section></div>';
 }
 function detailView() {
   const s = setting(selected);
-  const rows = CENTRES.filter(c => me().centres.includes(c.name) && (!f.country || c.country === f.country) && (!f.brand || c.brand === f.brand) && (!f.cluster || c.cluster === f.cluster) && (!f.diff || differs(s, c)) && (!f.unconfirmed || (!isConfirmed(s) && effective(s, c).source === 'default')));
+  const rows = CENTRES.filter(c => me().centres.includes(c.name) && (!f.country || c.country === f.country) && (!f.brand || c.brand === f.brand) && (!f.cluster || c.cluster === f.cluster) && (!f.diff || differs(s, c)) && (!f.unconfirmed || (!isConfirmed(s) && (isMedia(s)||effective(s, c).source === 'default'))));
   const opt = (id, lab, key) => '<label>' + lab + '<select id="' + id + '"><option value="">All</option>' + [...new Set(CENTRES.filter(c => me().centres.includes(c.name)).map(c => c[key]))].map(v => '<option' + (f[key] === v ? ' selected' : '') + '>' + esc(v) + '</option>').join('') + '</select></label>';
   return btn('← Back to settings', 'back', '', 'quiet') + '<div class="head" style="margin-top:6px"><div class="setting-desc"><h1>' + esc(s.name) + '</h1><div class="muted">' + esc(s.used) + ' · Default ' + esc(show(s, s.def)) + ' · ' + (isConfirmed(s) ? 'Confirmed' : 'To confirm') + '</div><p class="muted" style="font-size:12px">' + esc(s.note) + '</p></div><div class="row">' +
-    (canEdit(s) && !isConfirmed(s) && role === 'hq' ? btn('Confirm default', 'confirm-default') : '') + btn('Export', 'export') + '</div></div>' +
+    (!isMedia(s) && canEdit(s) && !isConfirmed(s) && role === 'hq' ? btn('Confirm default', 'confirm-default') : '') + btn('Export', 'export') + '</div></div>' +
     (canEdit(s) ? '' : '<p class="note neutral">You can view this setting. Changes are made by a role that has permission for it.</p>') +
     '<section class="panel"><div class="panel-head"><h2>Value by centre</h2><small>Editing scope: '+esc(here())+'</small></div><div class="filters">' + opt('f-country', 'Country', 'country') + opt('f-brand', 'Brand', 'brand') + opt('f-cluster', 'Cluster', 'cluster') +
     '<label style="align-self:end;display:flex;gap:6px;align-items:center;height:34px;font-weight:400;color:#404040"><input type="checkbox" id="f-diff"' + (f.diff ? ' checked' : '') + '> Different from default</label><label style="align-self:end;display:flex;gap:6px;align-items:center;height:34px;font-weight:400;color:#404040"><input type="checkbox" id="f-unconf"' + (f.unconfirmed ? ' checked' : '') + '> Not confirmed</label>' + btn('Clear filters', 'clear') + '</div>' +
     '<div class="scroll"><table><thead><tr><th>Centre</th><th>Country</th><th>Brand</th><th>Cluster</th><th>Value</th><th>Source</th><th>Set by</th><th>When</th><th>Actions</th></tr></thead><tbody>' +
     (rows.length ? rows.map(c => {
       const e = effective(s, c), own = e.source === 'centre';
-      const items = scopeMembers(scope,here()).includes(c) && !inactive(s,c) && context(s,'centre',c.name).editable ? [[own ? 'Change override' : 'Override for this centre', 'override', c.name], own && ['Remove override', 'remove-override', c.name, true]] : [];
-      return '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.country) + '</td><td>' + esc(c.brand) + '</td><td>' + esc(c.cluster) + '</td><td><strong>' + esc(displayed(s,c)) + '</strong>' + (e.source === 'default' && !isConfirmed(s) ? ' <span class="badge pending">To confirm</span>' : '') + '</td><td><span class="src ' + e.source + '">' + esc(sourceLabel(e,c)) + '</span></td><td>' + esc(e.by) + '</td><td>' + (e.at ? dateTime(e.at) : '—') + '</td><td>' + rowMenu(c.name, items) + '</td></tr>';
+      const editable = scopeMembers(scope,here()).includes(c) && !inactive(s,c) && context(s,'centre',c.name).editable;
+      const items = editable ? [(!own||!isMedia(s))&&[own ? 'Change override' : 'Override for this centre', 'override', c.name], own && ['Remove override', 'remove-override', c.name, true]] : [];
+      return '<tr><td>' + esc(c.name) + '</td><td>' + esc(c.country) + '</td><td>' + esc(c.brand) + '</td><td>' + esc(c.cluster) + '</td><td><strong>' + esc(displayed(s,c)) + '</strong>' + ((isMedia(s)||e.source === 'default') && !isConfirmed(s) ? ' <span class="badge pending">To confirm</span>' : '') + '</td><td><span class="src ' + e.source + '">' + esc(isMedia(s)?mediaSource(e,c):sourceLabel(e,c)) + '</span></td><td>' + esc(e.by) + '</td><td>' + (e.at ? dateTime(e.at) : '—') + '</td><td>' + rowMenu(c.name, items) + '</td></tr>';
     }).join('') : '<tr><td colspan="9" class="empty">No centres match the filters.</td></tr>') + '</tbody></table></div></section>' +
     historyTable(db.history.filter(h => h.setting === s.name && visibleHistory(h)), 'History of this setting');
 }
@@ -345,19 +364,22 @@ function valueControl(s, v, err) {
   if (s.type === 'bool') return '<label class="switch-row"><span>' + esc(s.name) + '</span><span class="switch"><input type="checkbox" id="v-bool"' + (v ? ' checked' : '') + '><span class="track"></span></span></label>';
   if (s.type === 'number') return '<label class="field">New value<input id="v-num" inputmode="numeric" value="' + esc(v) + '" class="' + inv + '"></label>';
   if (s.type === 'select') return '<label class="field">New value<select id="v-sel">' + s.options.map(o => '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select></label>';
-  if (s.type === 'roles' || s.type === 'groups') return '<fieldset class="field" style="border:0;padding:0;margin:0"><span>New value</span><div class="check-list' + inv + '">' + (s.type === 'roles' ? ROLES_POST : GROUPS).map(r => '<label><input type="checkbox" data-multi value="' + esc(r) + '"' + (v.includes(r) ? ' checked' : '') + '>' + esc(r) + '</label>').join('') + '</div></fieldset>';
+  if (s.type === 'groups') return '<fieldset class="field" style="border:0;padding:0;margin:0"><span>New value</span><div class="check-list' + inv + '">' + GROUPS.map(r => '<label><input type="checkbox" data-multi value="' + esc(r) + '"' + (v.includes(r) ? ' checked' : '') + '>' + esc(r) + '</label>').join('') + '</div></fieldset>';
   if (s.type === 'hours') return '<fieldset class="field" style="border:0;padding:0;margin:0"><span>Days</span><div class="check-list">' + DAYS.map((d, i) => '<label><input type="checkbox" data-day value="' + i + '"' + (v.days.includes(i) ? ' checked' : '') + '>' + d + '</label>').join('') + '</div></fieldset><div class="fields two" style="margin-top:10px"><label class="field">Start<input type="time" id="v-start" value="' + v.start + '" class="' + inv + '"></label><label class="field">End<input type="time" id="v-end" value="' + v.end + '" class="' + inv + '"></label></div>';
   return '';
 }
 function openChange(level,target,remove=false){
   if(level==='centre'&&!scopeMembers(scope,here()).some(c=>c.name===target))return;
-  const s=setting(selected),ctx=context(s,level,target);
+  const s=setting(selected);
+  if(s.key==='expiry'&&level==='country'){level='group';target='All countries'}
+  const ctx=context(s,level,target);
+  if(isMedia(s)&&level==='centre'&&ctx.own&&!remove)return;
   if(!ctx.editable || (remove?!ctx.own:ctx.off))return;
   const value=clone(ctx.mixed?s.def:ctx.record.value);
   dialog={kind:'change',level,target,value,remove,locked:!!ctx.own?.locked,initial:JSON.stringify(value),initialLock:!!ctx.own?.locked,review:remove,version:localStorage.getItem(KEY)};
   render();
 }
-const mayLock=d=>role==='hq'&&d.level!=='centre';
+const mayLock=d=>!isMedia(setting(selected))&&role==='hq'&&d.level!=='centre';
 function changedValues(s,d){
   const values={...db.values[s.key]},key=d.level+':'+d.target;
   if(d.remove)delete values[key];
@@ -365,19 +387,20 @@ function changedValues(s,d){
   return values;
 }
 function impactBody(s,d){
+  if(s.key==='expiry' && validate(s,d.value))return '<small>Enter a number from 1 to 30 to see the impact.</small>';
   const next=changedValues(s,d);
   const rows=scopeMembers(d.level,d.target).map(c=>{
     const old=effective(s,c),after=effective(s,c,'centre',next);
     const paused=inactive(s,c);
-    const status=paused?'Downloads off':after.locked?'Locked at '+labelFor(after.source):after.source===d.level?'Applies here':after.source==='centre'?'Keeps centre override':sourceLabel(after,c);
+    const status=paused?'Downloads off':isMedia(s)?mediaSource(after,c):after.locked?'Locked at '+labelFor(after.source):after.source===d.level?'Applies here':after.source==='centre'?'Keeps centre override':sourceLabel(after,c);
     return '<tr><td>'+esc(c.name)+'</td><td>'+esc(show(s,old.value))+'</td><td><strong>'+esc(show(s,after.value))+'</strong><small>'+esc(status)+'</small></td></tr>';
   });
-  return '<h3>Impact before saving</h3><table class="compare"><thead><tr><th>Centre</th><th>Current</th><th>After saving</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>'+
+  return '<h3>Impact before saving</h3>'+(isMedia(s)?mediaImpact(s,d,next):'')+'<table class="compare"><thead><tr><th>Centre</th><th>Current</th><th>After saving</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>'+
     (s.key==='download'?'<small>When downloads are off, watermark and link expiry are paused. Their saved values are retained.</small>':'');
 }
 function changeDialog(){
   const s=setting(selected),d=dialog;
-  const heading=labelFor(d.level)+' · '+d.target;
+  const heading=labelFor(d.level)+' · '+d.target+(s.key==='expiry'?' · 1–30 days':'');
   const lock=mayLock(d)?'<label class="lock"><input type="checkbox" id="lock-setting" '+(d.locked?'checked':'')+'>Prevent lower levels from overriding this setting</label>':'';
   const warning=d.locked&&!d.remove?'Lower-level overrides will be suspended. Unlock to restore them.':d.initialLock?'Unlocking restores saved lower-level overrides.':'';
   return shell(d.remove?'Remove override?':d.review?'Confirm changes':'Change value',s.name,
@@ -393,7 +416,7 @@ function submitChange(confirming){
   const ctx=context(s,d.level,d.target);
   if(!ctx.editable||(!d.remove&&ctx.off)||(!mayLock(d)&&d.locked))return;
   if(localStorage.getItem(KEY)!==d.version){
-    db=store(KEY,seed());dialog=null;message='Settings changed elsewhere. Review the latest values and try again.';render();return;
+    db=loadCommunication();dialog=null;message='Settings changed elsewhere. Review the latest values and try again.';render();return;
   }
   if(!confirming){
     d.error=validate(s,d.value);
@@ -405,8 +428,12 @@ function submitChange(confirming){
   }
   const key=d.level+':'+d.target;
   const values=changedValues(s,d);
+  if(s.key==='download'&&!d.remove&&!d.value){
+    const affected=scopeMembers(d.level,d.target).filter(c=>effective(s,c).value).map(c=>c.name);
+    db.retiredDemoLinks=[...new Set([...(db.retiredDemoLinks||[]),...affected])];
+  }
   const describe=x=>x?show(s,x.value)+(x.locked?' (locked by HQ)':''):'Inherited';
-  db.history.unshift({setting:s.name,scope:labelFor(d.level)+' · '+d.target,before:describe(ctx.own),after:describe(values[key]),by:me().label,at:now()});
+  db.history.unshift({setting:s.name,scope:labelFor(d.level)+' · '+d.target,before:isMedia(s)&&!ctx.own?show(s,ctx.record.value)+' (inherited)':describe(ctx.own),after:isMedia(s)&&d.remove?show(s,effective(s,centre(d.target),'centre',values).value)+' (inherited)':describe(values[key]),by:me().label,at:now()});
   db.values[s.key]=values;
   persist();message=(d.remove?'Override removed':'Changes saved')+' · '+s.name+' · '+d.target;dialog=null;render();
 }
@@ -477,10 +504,10 @@ function overlay() {
 function render() {
   syncLocation();
   const label=tab==='categories'?'Reference Data':tab==='history'?'Communication audit history':'Communication settings';
-  const links=[['posting','Settings'],['categories','Reference Data'],['history','Audit history']];
+  const links=[['media','Settings'],['categories','Reference Data'],['history','Audit history']];
   const header='<div class="crumb">'+btn('← System Administration','destination','admin','quiet')+'</div>'+
-    '<div class="head"><div><h1>'+label+'</h1><small>'+(tab==='categories'?'Manage communication categories and inquiry routing.':tab==='history'?'Review changes to communication settings and categories.':'Select a scope in Organization, then review how each centre will be affected.')+'</small></div><div class="row">'+
-    links.filter(([k])=>(k==='posting'?'settings':k)!==tab).map(([k,l])=>btn(l,'destination',k)).join('')+'</div></div>';
+    '<div class="head"><div><h1>'+label+'</h1><small>'+(tab==='categories'?'Manage communication categories and inquiry routing.':tab==='history'?'Review changes to communication settings and categories.':group===0?'Choose a country or centre, then review which centres will be affected.':'Select a scope in Organization, then review how each centre will be affected.')+'</small></div><div class="row">'+
+    links.filter(([k])=>(k==='media'?'settings':k)!==tab).map(([k,l])=>btn(l,'destination',k)).join('')+'</div></div>';
   const body = tab==='admin'?adminView():tab === 'categories' ? categoriesView() : tab === 'history' ? historyTable(db.history.filter(visibleHistory),'Changes') : view === 'detail' ? detailView() : listView();
   const page=(tab==='admin'?'':header)+'<p class="state" role="status">'+esc(message)+'</p>'+body;
   $('#app').innerHTML = dialog ? '<div inert>' + page + '</div>' + overlay() : page;
@@ -537,7 +564,7 @@ function closeForm(){
 }
 // ---- Save ---------------------------------------------------------------
 function validate(s, v) {
-  if (s.type === 'roles' && !v.length) return 'Select at least one role that can post.';
+  if(s.key==='expiry'&&(!/^\d+$/.test(String(v).trim())||Number(v)<1||Number(v)>30))return 'Enter a number from 1 to 30.';
   if (s.type === 'number' && !(/^\d+$/.test(String(v).trim()) && Number(v) > 0)) return 'Enter a number greater than 0.';
   if (s.type === 'hours' && (!v.days.length || !v.start || !v.end || v.start >= v.end)) return !v.days.length ? 'Select at least one day.' : 'Start time must be before end time.';
   return '';
@@ -557,6 +584,7 @@ if(a==='destination'){
   if(a==='scope'){
     const index=id.indexOf(':'),level=id.slice(0,index),target=id.slice(index+1);
     if(!me().levels.includes(level)||!targets(level).includes(target))return;
+    if(group===0&&!['country','centre'].includes(level))return;
     scope=level;preview=scopeMembers(scope,target)[0].name;message='';render();return;
   }
   if(a==='quick'||a==='quick-reset'){selected=id;openChange(scope,here(),a==='quick-reset');return}
@@ -583,11 +611,12 @@ if(a==='destination'){
   if(a==='save-change'||a==='commit-setting'){submitChange(a==='commit-setting');return}
   if(a==='revise'){dialog.review=false;render();return}
 
+  if(['confirm-default','do-confirm'].includes(a)&&(role!=='hq'||isMedia(setting(selected))))return;
   if (a === 'confirm-default') { dialog = { kind: 'confirm' }; render(); return; }
   if (a === 'do-confirm') { const s = setting(selected); db.confirmed[s.key] = { by: me().label, at: now() }; db.history.unshift({ setting: s.name, scope: 'Default', before: 'To confirm', after: 'Confirmed · ' + show(s, s.def), by: me().label, at: now() }); persist(); dialog = null; message = 'Default confirmed.'; render(); return; }
   if (a === 'export') {
     const s = setting(selected);
-    const rows = CENTRES.filter(c => me().centres.includes(c.name)).map(c => { const v = effective(s, c); return [s.name, c.name, c.country, c.brand, c.cluster, displayed(s,c), sourceLabel(v,c), v.by, v.at]; });
+    const rows = CENTRES.filter(c => me().centres.includes(c.name)).map(c => { const v = effective(s, c); return [s.name, c.name, c.country, c.brand, c.cluster, displayed(s,c), isMedia(s)?mediaSource(v,c):sourceLabel(v,c), v.by, v.at]; });
     download('communication-setting-' + s.key + '.csv', csv([['Setting', 'Centre', 'Country', 'Brand', 'Cluster', 'Value', 'Source', 'Set by', 'When']].concat(rows))); message = 'Exported ' + rows.length + ' centres.'; render(); return;
   }
   if(a==='add-cat' && me().categories){newCategory(id);return}
@@ -602,6 +631,17 @@ if(a==='destination'){
 });
 $('#app').addEventListener('change', e => {
   const t = e.target;
+  if(t.id==='media-country'&&role==='hq'){
+    scope='country';preview=scopeMembers('country',t.value)[0].name;mediaBrand='';message='';render();return;
+  }
+  if(t.id==='media-brand'){
+    mediaBrand=t.value;
+    if(mediaBrand&&centre(preview).brand!==mediaBrand){
+      preview=scopeMembers('country',centre(preview).country).find(c=>c.brand===mediaBrand).name;
+      message='';
+    }
+    render();return;
+  }
   if (t.id === 'f-country') { f.country = t.value; render(); } if (t.id === 'f-brand') { f.brand = t.value; render(); } if (t.id === 'f-cluster') { f.cluster = t.value; render(); }
   if (t.id === 'f-diff') { f.diff = t.checked; render(); } if (t.id === 'f-unconf') { f.unconfirmed = t.checked; render(); }
 
@@ -623,7 +663,7 @@ $('#app').addEventListener('change', e => {
 $('#app').addEventListener('input', e => { const t = e.target; if(t.id==='org-query')keepFocus(t.id,()=>{orgQuery=t.value;render()}); if(t.id==='admin-search')keepFocus(t.id,()=>{adminQuery=t.value;render()}); if (t.id === 'q') keepFocus('q', () => { q = t.value; render(); }); if(dialog?.kind==='cat' && t.id.startsWith('cat-')){const key=t.id.slice(4);dialog[key]=key==='active'?t.value==='active':t.value;} if (t.id === 'v-num') dialog.value = t.value; updateSave(); });
 $('#role').addEventListener('change', e => {
   if(role!==e.target.value){
-    role=e.target.value;scope='centre';orgQuery='';preview=me().centres[0];dialog=null;message='';
+    role=e.target.value;scope=role==='hq'&&group===0?'country':'centre';mediaBrand='';orgQuery='';preview=me().centres[0];dialog=null;message='';
     f={country:'',brand:'',cluster:'',diff:false,unconfirmed:false};
   }
   render();
@@ -636,6 +676,6 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){adminQuery='';render();$('#admin-search').focus()}
   if(e.key==='Enter' && e.target.id==='admin-search')$('.destination')?.click();
 });
-window.addEventListener('storage', e=>{if(e.key===KEY && !dialog){db=store(KEY,seed());render()}});
+window.addEventListener('storage', e=>{if(e.key===KEY && !dialog){db=loadCommunication();render()}});
 restoreLocation();
 </script></body></html>

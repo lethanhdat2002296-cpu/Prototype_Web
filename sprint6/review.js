@@ -45,9 +45,12 @@ const guides = {
     ['Pickup · ai được phép đón?','Chọn đúng trẻ vừa có yêu cầu được duyệt trong Authorised pickup. Mở Pickup và kiểm tra tên, quan hệ, số giấy tờ.','Chỉ người còn quyền đón xuất hiện. Thử gỡ bên Authorised pickup rồi quay lại. Nếu thiếu tab, kiểm tra vai trò trước.']
   ],
   comms: [
-    'HQ Admin để cấu hình · Operations Manager và Centre Director để kiểm tra giới hạn',
+    'HQ Admin để xem tất cả · Brand Manager, Operations Manager và Centre Director để thử từng phạm vi',
     'Chọn thiết lập → Xem nguồn → Đổi giá trị → Kiểm tra kế thừa',
     ['System Administration · tìm màn cấu hình','Chọn System Administration trong menu Administration. Nhấn / trong trang để tìm, gõ Communication rồi Enter. Dùng Esc để xóa tìm kiếm.','System Configuration dẫn đến Communication settings, Reference Data và Holiday Calendars. School Setup mở các màn cấu hình học tập.'],
+    ['Media sharing · kiểm tra quyền theo Brand và Centre','Chọn Brand Manager · Small Wonder Singapore. Mở Download link expiry → Change value, chọn Apply to là Brand và nhập 5 ngày. Đổi sang Centre Director và đặt 3 ngày riêng cho Tampines.','Tampines dùng 3 ngày, Bukit Timah dùng 5 ngày. Chuyển HQ Admin để kiểm tra Kuala Lumpur không bị thay đổi. Remove override tại Tampines để trở về 5 ngày.'],
+    ['Tắt tải ảnh và kiểm tra chính sách','Tắt Parents can download photos tại một Centre. Kiểm tra Watermark và Download link expiry rồi bật lại tải ảnh.','Hai mục tạm ngưng khi tắt tải và giữ nguyên giá trị đã lưu. Media consent luôn bắt buộc. Không chụp hoặc đăng ảnh trẻ chưa có đồng ý.'],
+    ['Parent interactions · phản ứng của phụ huynh','Chọn Parent interactions, đổi Parent reactions on class updates rồi xem Value by centre.','Reaction chỉ có biểu tượng trái tim khi được bật. Bình luận luôn tắt và không có thao tác sửa.'],
     ['Settings · tìm giá trị đang áp dụng','Chọn cơ sở ở View values for. Mở Media sharing, tìm Parents can download photos, chọn Value by centre và so sánh các cơ sở. Lọc theo country, brand hoặc cluster.','Mỗi cơ sở có giá trị hiệu lực và nguồn áp dụng. Bộ lọc khác mặc định giúp tìm các ngoại lệ.'],
     ['Thay đổi và bỏ ngoại lệ','Ghi lại giá trị ban đầu. Chọn Change value tại cấp Centre, chọn cơ sở, đổi giá trị rồi Save. Xem lại dòng đó và chọn Remove override.','Thay đổi riêng cho cơ sở ưu tiên hơn cấu hình cấp trên. Khi gỡ, cơ sở nhận lại giá trị kế thừa. Kiểm tra Audit history trước và sau.'],
     ['Kiểm tra giới hạn theo vai trò','Chọn Approve class updates before posting. Thử đổi cấp áp dụng rồi chuyển Role sang Centre Director.','Thiết lập duyệt bài chỉ cấu hình ở Centre. Giám đốc chỉ quản lý cơ sở của mình. Operations Manager bị giới hạn theo cụm.'],

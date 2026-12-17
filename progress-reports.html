@@ -34,7 +34,7 @@ dialog:has(.report){width:min(680px,calc(100% - 24px))}.rtable{width:100%;margin
 <aside class="side"><div class="identity"><span class="logo" aria-hidden="true">✿</span><div><strong>BeeHive</strong><small>BUSYBEES VN</small></div></div>
 <div class="aside-group">Navigation</div><a class="navitem" href="index.html">Learning ⌄</a><a class="navitem sub" href="index.html">Setup</a><a class="navitem sub active" href="progress-reports.html" aria-current="page">Progress reports</a></aside>
 <div><div class="topline"><span>Learning</span>/<strong>Progress reports</strong></div><main>
-<div class="head"><h1>Assessment grid</h1><p>Children down the side, objectives across the top. Objectives come from the published checklist template; ratings and skip options come from the Centre's rating scale. Tick Not taught yet on an objective to choose skip options for it instead of ratings.</p></div>
+<div class="head"><h1>Assessment grid</h1><p>Children down the side, objectives across the top. Objectives come from the published checklist template; ratings and skip options come from the Centre's rating scale. Tick Skip only for the child and objective that need a skip reason.</p></div>
 <section class="card"><div class="filters">
 <label class="field">Class<select id="class"></select></label>
 <label class="field">Assessment period<select id="period"></select></label>
@@ -95,6 +95,9 @@ function scaleFor(cls){
 }
 const reportKey=()=>state.classId+'|'+state.period;
 const record=()=>store[reportKey()]||{cells:{},columns:{}};
+function isSkipped(rec,child,key){
+ return rec.skips?.[child+'|'+key] ?? !!rec.columns?.[key]?.notTaught;
+}
 function persist(rec,templates){
  rec.templates??=templates.map(t=>t.id); // keep the checklist version once the report has started
  store[reportKey()]=rec;try{localStorage.setItem(storeKey,JSON.stringify(store))}catch{}
@@ -119,23 +122,24 @@ function render(){
  else if(!editable)notice='<div class="notice info">'+esc(state.period)+' is '+periodState(term)+'. Ratings are read-only.</div>';
  $('notice').innerHTML=notice;
  if(!templates.length||!sc){$('grid').innerHTML='';return}
- // Ticked objective (Not taught yet): every child's cell offers only the scale's skip options.
- // Unticked objective: cells offer only the scale's ordinary levels, never a skip option.
- const choicesFor=o=>rec.columns[o.key]?.notTaught?sc.skips:sc.levels;
- const valueOf=(child,o)=>{const v=rec.cells[child+'|'+o.key]||'';return choicesFor(o).some(l=>l.id===v)?v:''};
- const opt=(o,value)=>'<option value="">'+(rec.columns[o.key]?.notTaught?'Select skip option':'Not rated')+'</option>'+choicesFor(o).map(l=>'<option value="'+esc(l.id)+'"'+(l.id===value?' selected':'')+'>'+esc(l.name)+'</option>').join('');
+ const choicesFor=(child,o)=>isSkipped(rec,child,o.key)?sc.skips:sc.levels;
+
+
+ const valueOf=(child,o)=>{const v=rec.cells[child+'|'+o.key]||'';return choicesFor(child,o).some(l=>l.id===v)?v:''};
+ const opt=(child,o,value)=>'<option value="">'+(isSkipped(rec,child,o.key)?'Select skip option':'Not rated')+'</option>'+choicesFor(child,o).map(l=>'<option value="'+esc(l.id)+'"'+(l.id===value?' selected':'')+'>'+esc(l.name)+'</option>').join('');
  const noSkip=!sc.skips.length;
  let head='<tr><th class="child" scope="col">Child</th>'+cols.map(o=>{
-  const c=rec.columns[o.key]||{},done=cls.children.filter(ch=>valueOf(ch,o)).length,label=o.text;
-  return '<th scope="col" class="'+(c.notTaught?'skipped':'')+'"><div class="subdomain">'+esc(o.sub||o.domain)+'</div><div class="obj">'+esc(o.text)+'</div><div class="count">'+done+'/'+cls.children.length+' done</div><div class="colctl">'+
-  '<label class="nottaught'+(noSkip||!editable?' disabled':'')+'" title="'+(noSkip?'No level is marked Skip option in Rating scales':'')+'"><input type="checkbox" data-nottaught="'+o.key+'"'+(c.notTaught?' checked':'')+(noSkip||!editable?' disabled':'')+' aria-label="Not taught yet · '+esc(label)+'">Not taught yet</label>'+
-  '<select data-column="'+o.key+'" aria-label="Set whole column · '+esc(label)+'"'+(editable?'':' disabled')+'><option value="">Set whole column</option>'+choicesFor(o).map(l=>'<option value="'+esc(l.id)+'">'+esc(l.name)+'</option>').join('')+'</select>'+
-  (noSkip?'<span class="hint">No skip options in this rating scale.</span>':'')+'</div></th>'}).join('')+'</tr>';
+  const done=cls.children.filter(ch=>valueOf(ch,o)).length;
+  return '<th scope="col"><div class="subdomain">'+esc(o.sub||o.domain)+'</div><div class="obj">'+esc(o.text)+'</div><div class="count">'+done+'/'+cls.children.length+' done</div>'+
+
+
+  (noSkip?'<span class="hint">No skip options in this rating scale.</span>':'')+'</th>'}).join('')+'</tr>';
  let body=cls.children.map(ch=>{
   const done=cols.filter(o=>valueOf(ch,o)).length;
   return '<tr><td class="child"><strong>'+esc(ch)+'</strong><button type="button" class="link" data-report="'+esc(ch)+'">Parent report</button><small class="'+(done===cols.length&&cols.length?'done':'')+'">'+(done===cols.length&&cols.length?'✓ ':'')+done+'/'+cols.length+' objectives done</small></td>'+cols.map(o=>{
-   const c=rec.columns[o.key]||{},v=valueOf(ch,o);
-   return '<td class="'+(c.notTaught?'skipped':'')+'"><select data-cell="'+esc(ch+'|'+o.key)+'" class="'+(c.notTaught?'skip':v?'rated':'')+'" aria-label="'+(c.notTaught?'Skip option':'Rating')+' for '+esc(ch)+' · '+esc(o.text)+'"'+(editable?'':' disabled')+'>'+opt(o,v)+'</select></td>'}).join('')+'</tr>'}).join('');
+   const key=ch+'|'+o.key,skip=isSkipped(rec,ch,o.key),v=valueOf(ch,o);
+   const toggle='<label class="nottaught'+(!editable||noSkip&&!skip?' disabled':'')+'" style="margin-bottom:6px"><input type="checkbox" data-skip="'+esc(key)+'" aria-label="Skip for '+esc(ch)+' · '+esc(o.text)+'"'+(skip?' checked':'')+(!editable||noSkip&&!skip?' disabled':'')+'>Skip</label>';
+   return '<td class="'+(skip?'skipped':'')+'">'+toggle+'<select data-cell="'+esc(ch+'|'+o.key)+'" class="'+(skip?'skip':v?'rated':'')+'" aria-label="'+(skip?'Skip option':'Rating')+' for '+esc(ch)+' · '+esc(o.text)+'"'+(editable?'':' disabled')+'>'+opt(ch,o,v)+'</select></td>'}).join('')+'</tr>'}).join('');
  $('grid').innerHTML='<table><thead>'+head+'</thead><tbody>'+body+'</tbody></table>';
 }
 // Parent report simulation (BBA-115 BR-006, BR-007, BR-011): Display text or level name, printed symbol repeated, hidden levels left out.
@@ -143,10 +147,10 @@ function parentReport(child){
  const cls=classes.find(c=>c.id===state.classId),term=terms.find(t=>t[0]+' · 2026'===state.period),rec=record(),templates=templatesFor(cls,term,store[reportKey()]?.templates),sc=scaleFor(cls);
  if(!sc)return;
  const levelOf=id=>sc.scale.levels.find(l=>l.id===id),shown=[],left=[];
- for(const t of templates)t.goals.forEach((g,i)=>{const key=t.id+':'+i,taughtOff=!!rec.columns[key]?.notTaught,l=levelOf(rec.cells[child+'|'+key]);
+ for(const t of templates)t.goals.forEach((g,i)=>{const key=t.id+':'+i,taughtOff=isSkipped(rec,child,key),l=levelOf(rec.cells[child+'|'+key]);
   const valid=l&&(taughtOff?l.skip:!l.skip);
   if(!valid)left.push([g,'Not rated yet']);else if(!l.show)left.push([g,(l.skip?'Skip · ':'')+l.name+' (hidden from parents)']);else shown.push([g,l])});
- const mark=l=>l.symbol?'<span class="symbol" title="'+esc(l.display||l.name)+'">'+esc(l.symbol.repeat(Math.max(1,+l.repeat||1)))+'</span>':esc(l.display||l.name);
+ const mark=l=>!l.skip&&l.symbol?'<span class="symbol" title="'+esc(l.display||l.name)+'">'+esc(l.symbol.repeat(Math.max(1,+l.repeat||1)))+'</span>':esc(l.display||l.name);
  let domain='';
  const body=shown.map(([g,l])=>{const h=g[0]!==domain?'<tr class="rdomain"><td colspan="2">'+esc(g[0])+'</td></tr>':'';domain=g[0];return h+'<tr><td>'+esc(g[2])+'</td><td>'+mark(l)+'</td></tr>'}).join('');
  const key=sc.scale.levels.filter(l=>l.symbol&&l.show);
@@ -170,21 +174,18 @@ document.addEventListener('change',e=>{
  if(t.id==='class'){state.classId=t.value;state.domain='';$('status').textContent='';return render()}
  if(t.id==='period'){state.period=t.value;$('status').textContent='';return render()}
  if(t.id==='domain'){state.domain=t.value;return render()}
- if(d.cell)return change(r=>{if(t.value)r.cells[d.cell]=t.value;else delete r.cells[d.cell]});
- if(d.nottaught){
-  // Switching mode clears the column's choices of the other kind, after confirmation.
-  const key=d.nottaught,cls=classes.find(c=>c.id===state.classId),rec=record(),filled=cls.children.filter(ch=>rec.cells[ch+'|'+key]);
-  const apply=()=>change(r=>{filled.forEach(ch=>delete r.cells[ch+'|'+key]);if(t.checked)r.columns[key]={notTaught:true};else delete r.columns[key]});
-  if(filled.length)return ask(t.checked?'Mark as not taught yet':'Mark as taught',filled.length+' child'+(filled.length>1?'ren have':' has')+(t.checked?' a rating':' a skip option')+' for this objective. '+(t.checked?'Only skip options can be chosen once it is marked Not taught yet, so these ratings will be cleared.':'Only rating levels can be chosen once it is taught, so these skip options will be cleared.'),apply,render);
+ if(d.skip){
+  const key=d.skip,checked=t.checked;
+  const apply=()=>change(r=>{r.skips??={};r.skips[key]=checked;delete r.cells[key]});
+  if(record().cells[key])return ask('Change rating mode?', 'This clears only the current selection for '+key.split('|')[0]+' on this objective.',apply,render);
   return apply();
  }
- if(d.column){
-  const value=t.value,key=d.column,cls=classes.find(c=>c.id===state.classId),rec=record();
-  if(!value)return;
-  const overwrite=cls.children.filter(ch=>rec.cells[ch+'|'+key]&&rec.cells[ch+'|'+key]!==value).length;
-  const apply=()=>change(r=>cls.children.forEach(ch=>r.cells[ch+'|'+key]=value));
-  if(overwrite)return ask('Set whole column',overwrite+' child'+(overwrite>1?'ren already have':' already has')+' a different rating for this objective. Replace them all?',apply),t.value='';
-  return apply();
+ if(d.cell){
+  const cls=classes.find(c=>c.id===state.classId),sc=scaleFor(cls);
+  const [child,key]=d.cell.split('|');
+  const allowed=isSkipped(record(),child,key)?sc.skips:sc.levels;
+  if(t.value&&!allowed.some(l=>l.id===t.value))return render();
+  return change(r=>{if(t.value)r.cells[d.cell]=t.value;else delete r.cells[d.cell]});
  }
 });
 window.addEventListener('storage',e=>{if(['bba114-checklists-v03-demo','bba115-rating-scales-frs-v0.1'].includes(e.key)){data=setup();render()}});

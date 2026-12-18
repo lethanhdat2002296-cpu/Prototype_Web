@@ -36,6 +36,18 @@ span.chip-item{cursor:default}span.chip-item:focus-visible,button.chip-item:focu
 .hours{display:flex;gap:6px 16px;flex-wrap:wrap;padding:8px 17px;border-bottom:1px solid var(--line);font-size:11px;color:var(--muted)}
 .slot-box{border:1px solid #f3dfb4;background:#fffaf0;border-radius:7px;padding:10px 12px;margin-top:12px}
 .slot-box h3{margin:0 0 6px}.slot-table{min-width:0;margin-top:6px}.slot-table th,.slot-table td{padding:6px 8px;font-size:12px}.slot-table tr.locked td{color:#8a8a8a}
+.event-block{border:0;min-width:0;padding:0;margin:0}
+.event-block legend{padding:0;margin-bottom:10px;font-size:14px;font-weight:650;color:#30343a}
+.event-block+.event-block,.event-description{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.event-block+.event-block legend{float:left;width:100%}
+.event-block>div{clear:both}
+.event-block .fields{align-items:start;row-gap:10px}
+.event-options{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}
+.event-options label{display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer}
+.event-options input{min-height:0;width:16px;height:16px;accent-color:var(--accent);margin:0}
+.event-options label:has(:disabled){cursor:default}
+.event-block small,.event-block>.error{display:block;margin-top:6px}
+@media(max-width:600px){.event-block .fields.two{grid-template-columns:minmax(0,1fr)}}
 .allday-check{display:inline-flex;align-items:center;gap:8px;align-self:end;min-height:36px;padding:0 2px;font-size:13px;font-weight:500;color:#404040;cursor:pointer;user-select:none}
 .allday-check input{width:16px;height:16px;min-height:0;margin:0;padding:0;accent-color:var(--accent);cursor:pointer}
 .lang{margin-right:4px}.lang button{min-width:38px;font-weight:600}
@@ -97,6 +109,8 @@ const VI = {
   'You can view this event but not change it.': 'Bạn chỉ xem được sự kiện này, không sửa được.',
   'Staff only': 'Chỉ nhân viên', 'Staff and parents': 'Nhân viên và phụ huynh',
   'Add event': 'Thêm sự kiện', 'Edit event': 'Sửa sự kiện', 'Fields marked * are required.': 'Trường có dấu * là bắt buộc.',
+  'Event information':'Thông tin sự kiện', 'Event type*':'Loại sự kiện*', 'Event title*':'Tên sự kiện*',
+  'Schedule':'Thời gian', 'Centre information':'Thông tin cơ sở',
   'Type*': 'Loại*', 'Title*': 'Tiêu đề*', 'Start date*': 'Từ ngày*', 'End date*': 'Đến ngày*', 'Start time*': 'Giờ bắt đầu*', 'End time*': 'Giờ kết thúc*',
   'Audience*': 'Đối tượng*', 'Select type': 'Chọn loại', 'Select centre': 'Chọn centre', 'Select audience': 'Chọn đối tượng',
   'Staff training is for staff only. The audience cannot change.': 'Staff training chỉ dành cho nhân viên, không đổi được đối tượng.',
@@ -332,16 +346,22 @@ function eventDialog() {
   const training = d.kind === 'Staff training';
   const sel = (id, opts, val, ph, invalid, dis = '') => '<select id="' + id + '" class="' + (invalid ? 'invalid' : '') + '"' + dis + '>' + (ph ? '<option value="">' + ph + '</option>' : '') + opts.map(o => '<option value="' + esc(o) + '"' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
   return shell(dialog.reschedule ? 'Reschedule event' : dialog.editing ? 'Edit event' : 'Add event', dialog.reschedule ? 'Pending reschedule because of holiday ' + d.pending.holidayName + ' on ' + dmy(d.date) + '. Choose a new date that is not a holiday.' : 'Fields marked * are required.',
-    '<div class="fields two"><label class="field">Type*' + sel('ev-kind', me().events, d.kind, 'Select type', err.kind) + '<span class="error">' + esc(err.kind || '') + '</span></label>' +
-    '<label class="field">Title*<input id="ev-title" value="' + esc(d.title) + '" class="' + (err.title ? 'invalid' : '') + '"><span class="error">' + esc(err.title || '') + '</span></label>' +
+    '<fieldset class="event-block"><legend>Event information</legend><div class="fields two"><label class="field">Event type*' + sel('ev-kind', me().events, d.kind, 'Select type', err.kind) + '<span class="error">' + esc(err.kind || '') + '</span></label>' +
+    '<label class="field">Event title*<input id="ev-title" value="' + esc(d.title) + '" class="' + (err.title ? 'invalid' : '') + '"><span class="error">' + esc(err.title || '') + '</span></label>' +
+    '</div></fieldset><fieldset class="event-block"><legend>Schedule</legend><div class="fields two">' +
     '<label class="field">Start date*<input id="ev-date" type="date" value="' + esc(d.date) + '" min="' + TODAY_ISO + '" class="' + (err.date ? 'invalid' : '') + '"><span class="error">' + esc(err.date || '') + '</span></label>' +
     '<label class="field">End date*<input id="ev-enddate" type="date" value="' + esc(d.endDate) + '" min="' + TODAY_ISO + '" class="' + (err.endDate ? 'invalid' : '') + '"><span class="error">' + esc(err.endDate || '') + '</span></label>' +
     '<label class="allday-check span"><input type="checkbox" id="ev-allday"' + (d.allDay ? ' checked' : '') + '> All day</label>' +
     (d.allDay ? '' : '<label class="field">Start time*<input id="ev-start" type="time" value="' + esc(d.start) + '" class="' + (err.time ? 'invalid' : '') + '"></label><label class="field">End time*<input id="ev-end" type="time" value="' + esc(d.end) + '" class="' + (err.time ? 'invalid' : '') + '"><span class="error">' + esc(err.time || '') + '</span></label>') +
+    '</div></fieldset><fieldset class="event-block"><legend>Centre information</legend><div class="fields two">' +
     '<label class="field">Brand' + sel('ev-brand', brands, d.brand, '') + '</label>' +
     '<label class="field">Centre*' + sel('ev-centre', centres, d.centre, 'Select centre', err.centre) + '<span class="error">' + esc(err.centre || '') + '</span></label>' +
-    '<label class="field">Audience*' + sel('ev-aud', ['Staff only', 'Staff and parents'], d.audience, 'Select audience', err.audience, training ? ' disabled' : '') + '<span class="error">' + esc(err.audience || '') + '</span>' + (training ? '<span class="muted" style="font-weight:400">Staff training is for staff only. The audience cannot change.</span>' : '') + '</label><span></span>' +
-    '<label class="field span">Description<textarea id="ev-desc">' + esc(d.desc) + '</textarea></label></div>' +
+    '</div></fieldset><fieldset class="event-block"><legend>Audience*</legend><div class="event-options">' +
+    ['Staff only','Staff and parents'].map(value => '<label><input type="radio" name="ev-aud" value="'+value+'" required'+
+      (d.audience===value?' checked':'')+(training?' disabled':'')+'>'+value+'</label>').join('') +
+    '</div><span class="error" role="alert">'+esc(err.audience || '')+'</span>' +
+    (training?'<small class="muted">Staff training is for staff only. The audience cannot change.</small>':'') + '</fieldset>' +
+    '<label class="field event-description">Description<textarea id="ev-desc">' + esc(d.desc) + '</textarea></label>' +
     '<div id="event-impact" aria-live="polite">' + eventImpact(dialog) + '</div>',
     btn('Cancel', 'close') + btn('Save', 'save-event', '', 'primary'), 'wide');
 }
@@ -359,6 +379,7 @@ function cancelDialog() {
 }
 function overlay() { if (!dialog) return ''; return ({ item: itemDialog, event: eventDialog, keep: keepDialog, cancel: cancelDialog, pendingView: pendingDialog })[dialog.kind](); }
 function render() {
+  const eventScroll = dialog?.kind==='event' ? $('.event-block')?.closest('.dialog-body').scrollTop : 0;
   const openDdl = $('details.ddl[open]')?.id;
   const head = '<div class="crumb">Enquiry &amp; Enrolment / Visits, Open Days &amp; Trials / Visit calendar</div><div class="head"><div><h1>Visit calendar</h1><div class="muted">' + esc(me().label) + ' · ' + esc(scopeCentres().join(', ')) + '</div></div><div class="row">' + langToggle() +
     (me().io ? btn('Export', 'export') : '') + (me().events.length ? btn('＋ Add event', 'add-event', '', 'primary') : '') + '</div></div>' +
@@ -366,6 +387,7 @@ function render() {
   const page = head + (tab === 'calendar' ? calendar() : tab === 'pending' ? pendingView() : historyView());
   $('#app').innerHTML = dialog ? '<div inert>' + page + '</div>' + overlay() : page;
   translate($('#app'));
+  if (eventScroll) $('.dialog-body').scrollTop=eventScroll;
   if (openDdl && !dialog) { const d = document.getElementById(openDdl); if (d) d.open = true; }
 }
 function shift(n) {
@@ -487,7 +509,11 @@ $('#app').addEventListener('change', e => {
   if (t.id === 'ev-kind') { d.kind = t.value; if (d.kind === 'Staff training') d.audience = 'Staff only'; render(); }
   if (t.id === 'ev-brand') { d.brand = t.value; if (CENTRE_INFO[d.centre]?.brand !== d.brand) d.centre = ''; render(); }
   if (t.id === 'ev-centre') { d.centre = t.value; if (t.value) d.brand = CENTRE_INFO[t.value].brand; render(); }
-  if (t.id === 'ev-aud') { d.audience = t.value; render(); }
+  if (t.name === 'ev-aud') {
+    d.audience = t.value;
+    if(dialog.errors) delete dialog.errors.audience;
+    t.closest('fieldset').querySelector('.error').textContent = '';
+  }
   if (t.id === 'ev-allday') { d.allDay = t.checked; render(); }
   if (t.id === 'ev-date') { d.date = t.value; if (!d.endDate || d.endDate < d.date) d.endDate = d.date; render(); }
   if (t.id === 'ev-enddate') { d.endDate = t.value; render(); }

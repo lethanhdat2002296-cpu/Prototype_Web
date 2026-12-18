@@ -109,6 +109,7 @@ const VI = {
   'You can view this event but not change it.': 'Bạn chỉ xem được sự kiện này, không sửa được.',
   'Staff only': 'Chỉ nhân viên', 'Staff and parents': 'Nhân viên và phụ huynh',
   'Add event': 'Thêm sự kiện', 'Edit event': 'Sửa sự kiện', 'Fields marked * are required.': 'Trường có dấu * là bắt buộc.',
+  'Select a centre first':'Chọn cơ sở trước', 'Unassigned':'Chưa phân công', 'Select a host at this centre.':'Chọn người phụ trách thuộc cơ sở này.',
   'Event information':'Thông tin sự kiện', 'Event type*':'Loại sự kiện*', 'Event title*':'Tên sự kiện*',
   'Schedule':'Thời gian', 'Centre information':'Thông tin cơ sở',
   'Type*': 'Loại*', 'Title*': 'Tiêu đề*', 'Start date*': 'Từ ngày*', 'End date*': 'Đến ngày*', 'Start time*': 'Giờ bắt đầu*', 'End time*': 'Giờ kết thúc*',
@@ -179,7 +180,7 @@ function itemsOn(date) {
   items.push(...db.visits.filter(v => v.date === date && v.status !== 'Cancelled' && shownCentres().includes(v.centre)).map(v => ({ ...v, kindOf: 'visit', host: [v.host], title: label(v.type) + ' · ' + v.parent })));
   items.push(...db.trials.filter(v => v.date === date && v.status !== 'Cancelled' && shownCentres().includes(v.centre)).map(v => ({ ...v, kindOf: 'trial', type: 'trial', host: [v.host], title: 'Trial · ' + v.enquiry })));
   items.push(...db.opendays.filter(v => v.date === date && v.status !== 'Cancelled' && shownCentres().includes(v.centre)).map(v => ({ ...v, kindOf: 'openday', type: 'openday', status: v.registered + ' registered' })));
-  items.push(...db.events.filter(e => e.status === 'Active' && coversDate(e, date) && shownCentres().includes(e.centre)).map(e => ({ ...e, date, type: 'event', color: e.kind === 'Staff training' ? 'training' : 'event', kindOf: 'event', host: [] })));
+  items.push(...db.events.filter(e => e.status === 'Active' && coversDate(e, date) && shownCentres().includes(e.centre)).map(e => ({ ...e, date, type: 'event', color: e.kind === 'Staff training' ? 'training' : 'event', kindOf: 'event', host: e.host ? [e.host] : [] })));
   items.push(...birthdaysOn(date).filter(b => shownCentres().includes(b.centre)));
   items.push(...slotsOn(db, date).filter(s => s.visible && shownCentres().includes(s.centre)).map(s => ({ ...s, kindOf: 'slot', host: [s.host], title: label(s.type) + ' · ' + (s.cap - s.booked) + ' of ' + s.cap + ' free', status: 'Available' })));
   return items.filter(i => (!filter.hosts.length || i.host.some(h => filter.hosts.includes(h))) && (!filter.types.length || filter.types.includes(i.type)))
@@ -304,7 +305,7 @@ function pendingView() {
 function pendingDialog() {
   const e = db.events.find(x => x.id === dialog.id);
   return shell(e.title, e.kind + ' · ' + e.centre, '<p class="note warn">Pending reschedule because of holiday ' + esc(e.pending.holidayName) + '. Not shown on the calendar.</p>' +
-    kv([['Type', esc(e.kind)], ['Original date', when(e)], ['Brand', esc(e.brand)], ['Centre', esc(e.centre)], ['Audience', esc(e.audience)], ['Description', esc(e.desc || '—')], ['Created by', esc(e.by)], ['Set by', esc(e.pending.by) + ' · ' + fmtTime(e.pending.at)]]),
+    kv([['Type', esc(e.kind)], ['Original date', when(e)], ['Brand', esc(e.brand)], ['Centre', esc(e.centre)], ['Host', esc(e.host || 'Unassigned')], ['Audience', esc(e.audience)], ['Description', esc(e.desc || '—')], ['Created by', esc(e.by)], ['Set by', esc(e.pending.by) + ' · ' + fmtTime(e.pending.at)]]),
     btn('Close', 'close') + (canReschedule(e) ? btn('Reschedule', 'reschedule', e.id, 'primary') : ''), 'narrow');
 }
 function historyView() {
@@ -324,7 +325,7 @@ function itemDialog() {
   if (i.kindOf === 'birthday') return shell(i.title, i.centre, kv([['Date', fmtD(i.date)], ['Centre', esc(i.centre)], ['Source', 'Child’s date of birth, shown automatically']]), btn('Close', 'close'), 'narrow');
   const e = db.events.find(x => x.id === i.id);
   const canceled = Object.values(db.slots).filter(o => o.status === 'Canceled' && o.cause?.kind === 'event' && o.cause.id === e.id);
-  return shell(e.title, e.kind + ' · ' + e.centre, kv([['Type', esc(e.kind)], ['When', when(e)], ['Brand', esc(e.brand)], ['Centre', esc(e.centre)], ['Audience', esc(e.audience)], ['Description', esc(e.desc || '—')], ['Created by', esc(e.by)], e.movedFrom && ['Moved', 'Moved from ' + dmy(e.movedFrom.date) + ' because of holiday ' + esc(e.movedFrom.holidayName)], canceled.length && ['Visit slots canceled by this event', esc(canceled.map(s => slotLabel(s)).join('; ')) + '<div class="muted">They stay Canceled if the event changes dates or is cancelled.</div>']]) +
+  return shell(e.title, e.kind + ' · ' + e.centre, kv([['Type', esc(e.kind)], ['When', when(e)], ['Brand', esc(e.brand)], ['Centre', esc(e.centre)], ['Host', esc(e.host || 'Unassigned')], ['Audience', esc(e.audience)], ['Description', esc(e.desc || '—')], ['Created by', esc(e.by)], e.movedFrom && ['Moved', 'Moved from ' + dmy(e.movedFrom.date) + ' because of holiday ' + esc(e.movedFrom.holidayName)], canceled.length && ['Visit slots canceled by this event', esc(canceled.map(s => slotLabel(s)).join('; ')) + '<div class="muted">They stay Canceled if the event changes dates or is cancelled.</div>']]) +
     (e.date < TODAY_ISO ? '<p class="muted">This event has taken place and can no longer be edited.</p>' : !canEditEvent(e) ? '<p class="muted">You can view this event but not change it.</p>' : ''),
     btn('Close', 'close') + (canEditEvent(e) ? btn('Cancel event', 'cancel-event', e.id, 'danger-solid') + btn('Edit', 'edit-event', e.id, 'primary') : ''));
 }
@@ -343,6 +344,7 @@ function eventDialog() {
   const d = dialog.draft, err = dialog.errors || {};
   const brands = [...new Set(me().centres.map(c => CENTRE_INFO[c].brand))];
   const centres = me().centres.filter(c => !d.brand || CENTRE_INFO[c].brand === d.brand);
+  const hosts = Object.keys(HOSTS).filter(name => HOSTS[name] === d.centre);
   const training = d.kind === 'Staff training';
   const sel = (id, opts, val, ph, invalid, dis = '') => '<select id="' + id + '" class="' + (invalid ? 'invalid' : '') + '"' + dis + '>' + (ph ? '<option value="">' + ph + '</option>' : '') + opts.map(o => '<option value="' + esc(o) + '"' + (o === val ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select>';
   return shell(dialog.reschedule ? 'Reschedule event' : dialog.editing ? 'Edit event' : 'Add event', dialog.reschedule ? 'Pending reschedule because of holiday ' + d.pending.holidayName + ' on ' + dmy(d.date) + '. Choose a new date that is not a holiday.' : 'Fields marked * are required.',
@@ -356,6 +358,8 @@ function eventDialog() {
     '</div></fieldset><fieldset class="event-block"><legend>Centre information</legend><div class="fields two">' +
     '<label class="field">Brand' + sel('ev-brand', brands, d.brand, '') + '</label>' +
     '<label class="field">Centre*' + sel('ev-centre', centres, d.centre, 'Select centre', err.centre) + '<span class="error">' + esc(err.centre || '') + '</span></label>' +
+    '<label class="field span">Host' + sel('ev-host', hosts, d.host, d.centre ? 'Unassigned' : 'Select a centre first', err.host, d.centre ? '' : ' disabled') +
+    '<span class="error">' + esc(err.host || '') + '</span></label>' +
     '</div></fieldset><fieldset class="event-block"><legend>Audience*</legend><div class="event-options">' +
     ['Staff only','Staff and parents'].map(value => '<label><input type="radio" name="ev-aud" value="'+value+'" required'+
       (d.audience===value?' checked':'')+(training?' disabled':'')+'>'+value+'</label>').join('') +
@@ -403,6 +407,7 @@ function validateEvent(d, dlg = {}) {
   if (!d.endDate) err.endDate = 'Select an end date.'; else if (d.date && d.endDate < d.date) err.endDate = 'End date cannot be before the start date.';
   if (!d.allDay && (!d.start || !d.end)) err.time = 'Enter start and end times.'; else if (!d.allDay && d.end <= d.start) err.time = 'End time must be after the start time.';
   if (!d.centre) err.centre = 'Select a centre.'; else if (!me().centres.includes(d.centre)) err.centre = 'This centre is not in your scope.';
+  if (d.host && HOSTS[d.host] !== d.centre) err.host = 'Select a host at this centre.';
   if (!d.audience) err.audience = 'Select who can see this event.';
   const orig = dlg.editing && db.events.find(x => x.id === dlg.editing);
   const moved = !orig || dlg.reschedule || orig.date !== d.date || orig.endDate !== d.endDate || orig.centre !== d.centre;
@@ -411,7 +416,7 @@ function validateEvent(d, dlg = {}) {
   }
   return err;
 }
-const blankEvent = () => ({ kind: '', title: '', date: TODAY_ISO, endDate: TODAY_ISO, start: '09:00', end: '10:00', allDay: false, brand: CENTRE_INFO[me().centres[0]].brand, centre: me().centres.length === 1 ? me().centres[0] : '', audience: '', desc: '' });
+const blankEvent = () => ({ kind: '', title: '', date: TODAY_ISO, endDate: TODAY_ISO, start: '09:00', end: '10:00', allDay: false, brand: CENTRE_INFO[me().centres[0]].brand, centre: me().centres.length === 1 ? me().centres[0] : '', host: '', audience: '', desc: '' });
 // Save in steps: keep-slots question when free slots are affected (FR-009, BR-010), then write everything at once.
 function nextStep() {
   const p = dialog.pending;
@@ -423,7 +428,7 @@ function commit(p) {
   let ev;
   if (p.editing) {
     ev = db.events.find(x => x.id === p.editing);
-    const before = when(ev), title = ev.title, oldDate = ev.date;
+    const before = when(ev), title = ev.title, oldDate = ev.date, oldHost = ev.host || '—';
     Object.assign(ev, { ...d, title: d.title.trim() });
     if (p.reschedule && ev.pending) {
       const hp = { ...ev.pending, oldDate }, at = new Date().toISOString();
@@ -434,13 +439,13 @@ function commit(p) {
       log('Rescheduled event', title, ev.centre, 'Moved from ' + dmy(hp.oldDate) + ' to ' + dmy(ev.date) + ' because of holiday ' + hp.holidayName);
       notes.push('Event rescheduled to ' + dmy(ev.date) + '.');
     } else {
-      log('Edited event', title, ev.centre, before + ' → ' + when(ev));
+      log('Edited event', title, ev.centre, before + ' → ' + when(ev) + (oldHost === (ev.host || '—') ? '' : ' · Host: ' + oldHost + ' → ' + (ev.host || '—')));
       notes.push('Event updated.');
     }
   } else {
     ev = { ...d, id: 'e' + db.next++, title: d.title.trim(), food: false, status: 'Active', by: me().label };
     db.events.push(ev);
-    log('Added event', ev.kind + ' · ' + ev.title, ev.centre, when(ev) + ' · ' + ev.audience);
+    log('Added event', ev.kind + ' · ' + ev.title, ev.centre, when(ev) + ' · ' + ev.audience + (ev.host ? ' · Host: ' + ev.host : ''));
     notes.push('Event added.');
   }
   const cause = { kind: 'event', id: ev.id, name: ev.title };
@@ -495,9 +500,9 @@ $('#app').addEventListener('click', e => {
   if (a === 'export') {
     // Month view exports that month only, not the leading and trailing days of the grid (AC-016).
     const days = view === 'month' ? range().filter(d => d.getMonth() === cursor.getMonth()).map(iso) : range().map(iso), from = days[0], to = days[days.length - 1];
-    // FR-007: same filters as the calendar. Events have no host, so a Host filter leaves none; a Type filter needs Event.
-    const rows = db.events.filter(ev => ev.date <= to && (ev.endDate || ev.date) >= from && shownCentres().includes(ev.centre) && !filter.hosts.length && (!filter.types.length || filter.types.includes('event')));
-    download('events-' + from + '-to-' + to + '.csv', csv([['Type', 'Title', 'Start date', 'End date', 'Start time', 'End time', 'Brand', 'Centre', 'Audience', 'Status', 'Cancel reason', 'Created by']].concat(rows.map(ev => [ev.kind, ev.title, ev.date, ev.endDate, ev.start, ev.end, ev.brand, ev.centre, ev.audience, ev.status, ev.cancelReason || '', ev.by]))));
+    // FR-007: same filters as the calendar.
+    const rows = db.events.filter(ev => ev.date <= to && (ev.endDate || ev.date) >= from && shownCentres().includes(ev.centre) && (!filter.hosts.length || filter.hosts.includes(ev.host)) && (!filter.types.length || filter.types.includes('event')));
+    download('events-' + from + '-to-' + to + '.csv', csv([['Type', 'Title', 'Start date', 'End date', 'Start time', 'End time', 'Brand', 'Centre', 'Host', 'Audience', 'Status', 'Cancel reason', 'Created by']].concat(rows.map(ev => [ev.kind, ev.title, ev.date, ev.endDate, ev.start, ev.end, ev.brand, ev.centre, ev.host || '', ev.audience, ev.status, ev.cancelReason || '', ev.by]))));
     message = 'Exported ' + rows.length + ' events for ' + rangeLabel() + ' (cancelled events included with their reason).'; render(); return;
   }
 });
@@ -507,8 +512,9 @@ $('#app').addEventListener('change', e => {
   if (!dialog) return;
   const d = dialog.draft; if (!d) return;
   if (t.id === 'ev-kind') { d.kind = t.value; if (d.kind === 'Staff training') d.audience = 'Staff only'; render(); }
-  if (t.id === 'ev-brand') { d.brand = t.value; if (CENTRE_INFO[d.centre]?.brand !== d.brand) d.centre = ''; render(); }
-  if (t.id === 'ev-centre') { d.centre = t.value; if (t.value) d.brand = CENTRE_INFO[t.value].brand; render(); }
+  if (t.id === 'ev-brand') { d.brand = t.value; if (CENTRE_INFO[d.centre]?.brand !== d.brand) { d.centre = ''; d.host = ''; } render(); }
+  if (t.id === 'ev-host') { d.host = t.value; return; }
+  if (t.id === 'ev-centre') { if (d.centre !== t.value) d.host = ''; d.centre = t.value; if (t.value) d.brand = CENTRE_INFO[t.value].brand; render(); }
   if (t.name === 'ev-aud') {
     d.audience = t.value;
     if(dialog.errors) delete dialog.errors.audience;

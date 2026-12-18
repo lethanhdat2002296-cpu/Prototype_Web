@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Visit calendar</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Calender</title>
 <link rel="stylesheet" href="s6.css"><style>
 .cal-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 17px;border-bottom:1px solid var(--line)}
 .cal-bar .range{font-weight:600;font-size:14px;margin:0 6px}
@@ -88,8 +88,8 @@ const GRID_START = 6 * 60, GRID_ROWS = 14; // 06:00–20:00
 // Screen text is written in English; Vietnamese is applied to the rendered page.
 // FRS names (Event, PTC, Learning journey, Staff training, Other, Tour, Trial, Open day, Holiday, Brand, Centre, Host) stay as they are.
 const VI = {
-  'Enquiry & Enrolment / Visits, Open Days & Trials / Visit calendar': 'Tuyển sinh / Tham quan, Open Day & Trial / Lịch tham quan',
-  'Visit calendar': 'Lịch tham quan', 'Export': 'Xuất', '＋ Add event': '＋ Thêm sự kiện', 'Calendar': 'Lịch', 'History': 'Lịch sử',
+  'Enquiry & Enrolment / Visits, Open Days & Trials / Calender': 'Tuyển sinh / Tham quan, Open Day & Trial / Lịch',
+  'Calender': 'Lịch', 'Export': 'Xuất', '＋ Add event': '＋ Thêm sự kiện', 'Calendar': 'Lịch', 'History': 'Lịch sử',
   'Clear filters': 'Xoá bộ lọc', 'Today': 'Hôm nay', 'Previous': 'Trước', 'Next': 'Sau', 'Day': 'Ngày', 'Week': 'Tuần', 'Month': 'Tháng', 'Agenda': 'Danh sách',
   'Slot visit': 'Slot visit', 'Free slot': 'Slot còn trống', 'Not bookable': 'Không đặt được',
   'No calendar items in this period.': 'Không có lịch trong khoảng thời gian này.', 'All day': 'Cả ngày',
@@ -381,7 +381,7 @@ function overlay() { if (!dialog) return ''; return ({ item: itemDialog, event: 
 function render() {
   const eventScroll = dialog?.kind==='event' ? $('.event-block')?.closest('.dialog-body').scrollTop : 0;
   const openDdl = $('details.ddl[open]')?.id;
-  const head = '<div class="crumb">Enquiry &amp; Enrolment / Visits, Open Days &amp; Trials / Visit calendar</div><div class="head"><div><h1>Visit calendar</h1><div class="muted">' + esc(me().label) + ' · ' + esc(scopeCentres().join(', ')) + '</div></div><div class="row">' + langToggle() +
+  const head = '<div class="crumb">Enquiry &amp; Enrolment / Visits, Open Days &amp; Trials / Calender</div><div class="head"><div><h1>Calender</h1><div class="muted">' + esc(me().label) + ' · ' + esc(scopeCentres().join(', ')) + '</div></div><div class="row">' + langToggle() +
     (me().io ? btn('Export', 'export') : '') + (me().events.length ? btn('＋ Add event', 'add-event', '', 'primary') : '') + '</div></div>' +
     '<nav class="tabs">' + [['calendar', 'Calendar'], ['pending', 'Pending reschedule (' + pendingEvents().length + ')'], ['history', 'History']].map(([k, l]) => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (tab === k ? 'active' : '') + '">' + l + '</button>').join('') + '</nav><p class="state" role="status">' + esc(message) + '</p>';
   const page = head + (tab === 'calendar' ? calendar() : tab === 'pending' ? pendingView() : historyView());

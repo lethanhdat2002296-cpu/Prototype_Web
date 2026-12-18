@@ -149,7 +149,7 @@ Navigation|Điều hướng
 Dashboard|Tổng quan
 My approvals|Chờ tôi duyệt
 Enquiry & Enrolment|Tư vấn và tuyển sinh
-Visit calendar|Lịch tham quan
+Calender|Lịch
 Children & Family|Trẻ và gia đình
 Child records|Hồ sơ trẻ
 Child record|Hồ sơ trẻ

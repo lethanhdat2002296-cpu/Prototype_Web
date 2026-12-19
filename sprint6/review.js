@@ -32,7 +32,8 @@ const guides = {
     ['Duyệt một hoặc nhiều người','Chọn Approve, thử Cancel trước rồi xác nhận lại. Với nhiều yêu cầu Pending, tích từng dòng và chọn Approve selected.','Cancel giữ trạng thái cũ. Khi duyệt, các dòng rời bộ lọc Pending. Đổi sang Approved rồi kiểm tra Approved pickup by class và Child record → Pickup.'],
     ['Từ chối và xem lịch sử','Chọn Reject trên yêu cầu khác. Để trống lý do rồi thử lại với “Ảnh giấy tờ chưa rõ”. Mở History.','Không thể từ chối khi chưa nhập lý do. Sau khi lưu, người này không xuất hiện trong danh sách được đón. Lịch sử ghi quyết định và lý do.'],
     ['Kiểm tra góc nhìn giáo viên','Chuyển sang Teacher · K1 Sunflowers, xem Approved pickup by class và Export class list.','Giáo viên chỉ thấy lớp phụ trách và người đã duyệt. File xuất che số giấy tờ. Không có thao tác duyệt hoặc từ chối.'],
-    ['Thu hồi quyền đón','Với Centre Director, mở người đã duyệt và chọn Demo: parent removes this person. Xác nhận rồi kiểm tra lại danh sách lớp và History.','Người bị gỡ mất quyền ngay. Thao tác mô phỏng phụ huynh này thay đổi dữ liệu dùng chung với Child record.']
+    ['Thêm hộ và chỉnh sửa','Chọn Add pickup person, lưu không ảnh. Chọn Edit để bổ sung ảnh hoặc sửa số điện thoại.','Người đón có hiệu lực ngay. History ghi người thao tác, nguồn và nội dung thay đổi.'],
+    ['Thu hồi quyền đón','Mở Parents App, chọn người đón của Emma hoặc Mia Tan rồi xác nhận gỡ. Trên Web, dùng Delete nếu centre gỡ hộ.','Quyền đón kết thúc ngay. Centre nhận thông báo khi phụ huynh gỡ.']
   ],
   child: [
     'Centre Director để xem đủ các tab · thử lại với Teacher và Enrichment Trainer',

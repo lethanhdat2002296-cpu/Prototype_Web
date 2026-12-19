@@ -201,7 +201,33 @@ Calender|Lịch
 Children & Family|Trẻ và gia đình
 Child records|Hồ sơ trẻ
 Child record|Hồ sơ trẻ
-Authorised pickup|Ủy quyền đón trẻ
+Authorised pickup|Đưa đón trẻ
+Add pickup person|Thêm người đón
+Edit pickup person|Sửa người đón
+Delete pickup person|Xóa người đón
+Pickup access will end immediately. This record will remain in history.|Quyền đón trẻ kết thúc ngay. Hệ thống vẫn giữ lịch sử.
+Changes keep the current approval status.|Khi sửa, trạng thái duyệt vẫn giữ nguyên.
+Added on behalf of a parent. Pickup access starts immediately.|Thêm hộ phụ huynh. Quyền đón trẻ có hiệu lực ngay.
+No photo|Chưa có ảnh
+Choose photo|Chọn ảnh
+Face photo (optional)|Ảnh khuôn mặt (không bắt buộc)
+Select child|Chọn trẻ
+Full name *|Họ tên *
+Child *|Trẻ *
+Relationship *|Quan hệ *
+Phone *|Điện thoại *
+Select relationship|Chọn quan hệ
+Enter a full name.|Nhập họ tên.
+Enter a valid NRIC, FIN or MyKad.|Nhập đúng định dạng NRIC, FIN hoặc MyKad.
+Enter a valid phone number.|Nhập số điện thoại hợp lệ.
+This person is already on the pickup list for this child.|Người này đã có trong danh sách người đón của trẻ.
+Pickup person added and approved.|Đã thêm và duyệt người đón.
+Pickup access removed.|Đã gỡ quyền đón.
+Pickup person removed|Đã gỡ người đón
+New pickup request|Yêu cầu đón trẻ mới
+No notifications yet.|Chưa có thông báo.
+Reason / details|Lý do / chi tiết
+This record has changed. Please try again.|Thông tin đã thay đổi. Vui lòng thử lại.
 Daily operations|Hoạt động hằng ngày
 Fees & Payments|Học phí và thanh toán
 Reports|Báo cáo
@@ -658,6 +684,7 @@ Photo download links lose access immediately. Restoring downloads does not react
       if(!/[^\x00-\x7F]/.test(text))return value;
       return value.replace(/[^·/＋←→›‹*:\n]+/g, part=>part.replace(part.trim(),en.get(part.trim())||part.trim()));
     }
+    if(/^\d+ approved\. |^\d+ not saved:/.test(text))return text.replace(/(\d+) approved\. .*?in-app\./,'Đã duyệt $1 yêu cầu và thông báo cho phụ huynh.').replace(/(\d+) not saved: no longer pending\./,'Không lưu $1 yêu cầu vì trạng thái đã thay đổi.');
     if(text.includes('Quản lý checklist theo Brand'))return 'Quản lý bảng kiểm theo thương hiệu, cấp độ, ngôn ngữ và năm học.';
     if(/[^\x00-\x7F]/.test(text.replace(/[^\p{L}]/gu,'')))return value;
     const exact=vi.get(text.toLowerCase());

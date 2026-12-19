@@ -4,6 +4,8 @@
 const PICKUP_KEY = 's6-pickup-v1';
 const PICKUP_CENTRES = ['Small Wonder Tampines', 'Small Wonder Bukit Timah'];
 const PICKUP_CHILDREN = [
+  { id: 'miatan', name: 'Mia Tan', centre: 'Small Wonder Tampines', klass: 'Infant care · Little Sprouts', parent: 'Rachel Tan' },
+  { id: 'adam', name: 'Adam Rahman', centre: 'Small Wonder Kuala Lumpur', klass: 'K1 · Stars', parent: 'Nur Rahman' },
   { id: 'emma', name: 'Emma Tan', centre: 'Small Wonder Tampines', klass: 'K1 · Sunflowers', parent: 'Rachel Tan' },
   { id: 'ethan', name: 'Ethan Tan', centre: 'Small Wonder Tampines', klass: 'N2 · Sunbeams', parent: 'Serena Lim' },
   { id: 'mia', name: 'Mia Wong', centre: 'Small Wonder Tampines', klass: 'K1 · Sunflowers', parent: 'Daniel Wong' },
@@ -48,5 +50,28 @@ function pickupSeed() {
   history.sort((a, b) => b.at.localeCompare(a.at));
   return { requests, history, exports: [], next: 40 };
 }
-const loadPickup = () => store(PICKUP_KEY, pickupSeed());
+// Illustrations only for the original fictional parent submissions.
+function samplePortrait(r){
+  const i=Number(r.id.slice(1)),hair=r.relation.startsWith('Grand')?'#77716d':'#352932';
+  const shirt=['#486891','#637449','#74537a','#92524a'][i%4];
+  const bg=['#e7edf8','#e4efe3','#eee4f1','#f7eae4'][i%4];
+  const skin=['#dfaa84','#edc4a5','#c78361'][i%3];
+  const long=['Mother','Grandmother','Aunt','Helper'].includes(r.relation);
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+    <rect width="80" height="80" fill="${bg}"/>
+    <rect x="17" y="9" width="46" height="${long?54:33}" rx="20" fill="${hair}"/>
+    <path d="M7 82Q9 58 40 58T73 82" fill="${shirt}"/>
+    <rect x="33" y="46" width="14" height="20" rx="7" fill="${skin}"/>
+    <ellipse cx="40" cy="37" rx="19" ry="22" fill="${skin}"/>
+    <path d="M20 32Q20 8 41 10Q61 10 60 32Q50 30 44 21Q36 30 20 32" fill="${hair}"/>
+    <g fill="#332e30"><circle cx="32" cy="37" r="2"/><circle cx="48" cy="37" r="2"/></g>
+    <g fill="none" stroke="#533237" stroke-width="1.5"><path d="M35 47Q40 51 45 47"/>
+    ${i%2?'<circle cx="32" cy="37" r="6"/><circle cx="48" cy="37" r="6"/><path d="M38 37h4"/>':''}</g></svg>`;
+  return 'data:image/svg+xml,'+encodeURIComponent(svg);
+}
+function loadPickup(){
+  const data=store(PICKUP_KEY,pickupSeed());
+  for(const r of data.requests)if(!r.photo&&!r.source&&Number(r.id.slice(1))<40)r.photo=samplePortrait(r);
+  return data;
+}
 const childOf = id => PICKUP_CHILDREN.find(c => c.id === id);

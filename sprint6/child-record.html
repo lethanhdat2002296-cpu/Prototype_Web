@@ -21,10 +21,11 @@
 <option value="hqfinance">HQ Finance</option>
 <option value="hqenrol">HQ Enrolment</option>
 <option value="teacher">Teacher · N2 Sunbeams</option>
+<option value="teacherk1">Teacher · K1 Sunflowers</option>
 <option value="trainer">Enrichment Trainer · Speech &amp; Drama</option>
 </select></div>
 <main id="app" class="main"></main>
-<script src="s6.js"></script><script src="pickup-data.js"></script><script>
+<script src="s6.js"></script><script src="pickup-data.js"></script><script src="pickup-form.js"></script><script>
 'use strict';
 const TODAY = new Date(new Date().toDateString());
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -37,6 +38,7 @@ const ROLES = {
   hqfinance: { label: 'HQ Finance', tabs: ['enrolment', 'enrichment', 'attendance', 'finance', 'communication'] },
   hqenrol: { label: 'HQ Enrolment', tabs: ['enrolment', 'enrichment', 'attendance', 'communication'] },
   teacher: { label: 'Teacher · N2 Sunbeams', tabs: ['enrolment', 'enrichment', 'attendance', 'communication', 'pickup'], klass: 'N2 · Sunbeams', teacherName: 'Ms Aisha Rahman' },
+  teacherk1: { label: 'Teacher · K1 Sunflowers', tabs: ['enrolment', 'enrichment', 'attendance', 'communication', 'pickup'], klass: 'K1 · Sunflowers', teacherName: 'Ms Priya Nair' },
   trainer: { label: 'Enrichment Trainer · Speech & Drama', tabs: ['enrichment'], trainer: 'Mr Daniel Ho' }
 };
 const TAB_LABEL = { enrolment: 'Enrolment', enrichment: 'Enrichment', attendance: 'Attendance', finance: 'Finance', communication: 'Communication', pickup: 'Pickup' };
@@ -137,6 +139,10 @@ const COMMS = {
 // ---- State --------------------------------------------------------------
 let role = 'cd', childId = 'ethan', tab = 'enrolment', sub = { enrichment: 'current', comms: 'messages', guardian: '' }, page = 1, size = 20, open = null, message = '';
 const me = () => ROLES[role];
+for(const p of PICKUP_CHILDREN.filter(p=>['emma','miatan','noah','liam'].includes(p.id))){
+  CHILDREN.push({...p,ic:'',country:'SG',level:p.klass.split(' ')[0],citizen:'Singapore Citizen',status:'Enrolled',
+    enrol:{programme:'Full day',enrolled:'2025-11-24',start:'2026-01-05'},changes:[],enrichment:[],attendance:null,finance:null,comms:null,guardians:[[p.parent,'Parent',true]]});
+}
 const child = () => CHILDREN.find(c => c.id === childId);
 function visibleChildren() {
   if (me().klass) return CHILDREN.filter(c => c.klass === me().klass);
@@ -239,13 +245,13 @@ function commsTab(c) {
 }
 function pickupTab(c) {
   const db = loadPickup();
-  const ok = db.requests.filter(r => r.child === c.id && r.status === 'Approved');
-  const hist = db.history.filter(h => db.requests.some(r => r.id === h.req && r.child === c.id));
+  const ok = db.requests.filter(r => childOf(r.child)?.centre===c.centre && r.child === c.id && r.status === 'Approved');
+  const hist = db.history.filter(h => db.requests.some(r => r.id === h.req && childOf(r.child)?.centre===c.centre && r.child === c.id));
   const canHist = !me().klass;
   return '<section class="panel"><div class="panel-head"><div><h2>Approved pickup people</h2><div class="muted">Only approved people are shown to teachers and offered at check-out.</div></div></div>' +
-    (ok.length ? '<div class="scroll"><table><thead><tr><th>Photo</th><th>Name</th><th>Relationship</th><th>Phone</th><th>Approved</th></tr></thead><tbody>' + ok.map(r => '<tr><td><span class="avatar">' + initials(r.name) + '</span></td><td>' + esc(r.name) + '</td><td>' + esc(r.relation) + '</td><td>' + esc(r.phone) + '</td><td>' + fmtDate(r.decidedAt.slice(0, 10)) + '</td></tr>').join('') + '</tbody></table></div>' : empty('No approved pickup person.')) + '</section>' +
-    (canHist ? '<section class="panel"><div class="panel-head"><h2>Pickup history</h2><span class="muted">Newest first</span></div><div class="scroll"><table><thead><tr><th>Action</th><th>Person</th><th>By</th><th>When</th><th>Reason</th></tr></thead><tbody>' +
-      (hist.length ? hist.map(h => '<tr><td>' + esc(h.action) + '</td><td>' + esc(db.requests.find(r => r.id === h.req).name) + '</td><td>' + esc(h.by) + '</td><td>' + fmtTime(h.at) + '</td><td>' + esc(h.reason || '—') + '</td></tr>').join('') : '<tr><td colspan="5" class="empty">No changes yet.</td></tr>') + '</tbody></table></div></section>' : '');
+    (ok.length ? '<div class="pu-cards">'+ok.map(r=>'<article>'+pickupPhoto(r,true)+'<div><strong>'+esc(r.name)+'</strong><div>'+esc(r.relation)+'</div>'+esc(r.phone)+'<div class="muted">Approved · '+fmtDate(r.decidedAt.slice(0,10))+'</div></div></article>').join('')+'</div>' : empty('No approved pickup person.')) + '</section>' +
+    (canHist ? '<section class="panel"><div class="panel-head"><h2>Pickup history</h2><span class="muted">Newest first</span></div><div class="scroll"><table><thead><tr><th>Action</th><th>Person</th><th>By</th><th>When</th><th>Source</th><th>Reason / details</th></tr></thead><tbody>' +
+      (hist.length ? hist.map(h => '<tr><td>' + esc(h.action) + '</td><td>' + esc(db.requests.find(r => r.id === h.req).name) + '</td><td>' + esc(h.by) + '</td><td>' + fmtTime(h.at) + '</td><td>' + pickupSource(h) + '</td><td>' + esc(h.reason || '—') + '</td></tr>').join('') : '<tr><td colspan="5" class="empty">No changes yet.</td></tr>') + '</tbody></table></div></section>' : '');
 }
 // ---- Page ---------------------------------------------------------------
 function render() {

@@ -1,38 +1,38 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Authorised pickup</title>
 <link rel="stylesheet" href="s6.css"><style>
 .sel{width:34px}.photo-cell{width:44px}.bulkbar{display:flex;align-items:center;gap:10px}
-</style></head><body>
+</style></head><body class="pickup-screen">
 <div class="top"><select id="role">
 <option value="cd">Centre Director · Tampines</option>
 <option value="admin">School Admin · Tampines</option>
 <option value="cdbt">Centre Director · Bukit Timah</option>
-<option value="teacher">Teacher · K1 Sunflowers</option>
+<option value="kl">School Admin · Kuala Lumpur</option><option value="teacher">Teacher · K1 Sunflowers</option>
 </select></div>
 <main id="app" class="main"></main>
-<script src="s6.js"></script><script src="pickup-data.js"></script><script>
+<script src="s6.js"></script><script src="pickup-data.js"></script><script src="pickup-form.js"></script><script src="pickup-staff.js"></script><script>
 'use strict';
-let db = loadPickup();
+let db = loadPickup(), ascending=true;
 let role = 'cd', tab = 'requests', filter = { centre: '', status: 'Pending', q: '' }, page = 1, size = 20;
 let selected = new Set(), dialog = null, message = '', klass = '';
 const ROLES = {
   cd: { label: 'Centre Director · Tampines', centres: ['Small Wonder Tampines'], approve: true, export: true },
   admin: { label: 'School Admin · Tampines', centres: ['Small Wonder Tampines'], approve: true, export: true },
   cdbt: { label: 'Centre Director · Bukit Timah', centres: ['Small Wonder Bukit Timah'], approve: true, export: true },
+  kl: {label:'School Admin · Kuala Lumpur',centres:['Small Wonder Kuala Lumpur'],approve:true,export:true},
   teacher: { label: 'Teacher · K1 Sunflowers', centres: ['Small Wonder Tampines'], classes: ['K1 · Sunflowers'], approve: false, export: true }
 };
 const me = () => ROLES[role];
-const persist = () => save(PICKUP_KEY, db);
+const persist = () => commitPickup(db);
 const inScope = r => { const c = childOf(r.child); return me().centres.includes(c.centre) && (!me().classes || me().classes.includes(c.klass)); };
 const statusBadge = s => '<span class="badge ' + s.toLowerCase() + '">' + esc(s) + '</span>';
-function log(req, action, reason = '') { db.history.unshift({ req, action, by: me().label, at: new Date().toISOString(), reason }); }
 function rows() {
   const q = filter.q.trim().toLowerCase();
   return db.requests.filter(r => inScope(r) && (!filter.centre || childOf(r.child).centre === filter.centre) && (!filter.status || r.status === filter.status) &&
     (!q || [r.name, childOf(r.child).name, r.phone, r.phone.replace(/\s/g, '')].some(v => v.toLowerCase().includes(q))))
-    .sort((a, b) => a.submittedAt.localeCompare(b.submittedAt));
+    .sort((a, b) => (ascending?1:-1)*a.submittedAt.localeCompare(b.submittedAt));
 }
 function tabs() {
-  const items = me().approve ? [['requests', 'Pickup requests'], ['classes', 'Approved pickup by class'], ['history', 'History']] : [['classes', 'Approved pickup by class']];
+  const items = me().approve ? [['requests', 'Pickup requests'], ['classes', 'Approved pickup by class'], ['alerts', 'Notifications' + ((db.alerts||[]).filter(a=>a.recipient==='centre'&&db.requests.some(r=>r.id===a.req&&inScope(r))).length?' •':'')], ['history', 'History']] : [['classes', 'Approved pickup by class']];
   if (!items.some(([k]) => k === tab)) tab = items[0][0];
   return '<nav class="tabs">' + items.map(([k, l]) => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (tab === k ? 'active' : '') + '">' + l + '</button>').join('') + '</nav>';
 }
@@ -43,16 +43,16 @@ function requestsView() {
   const pendingShown = shown.filter(r => r.status === 'Pending');
   const allChecked = pendingShown.length && pendingShown.every(r => selected.has(r.id));
   const pendingCount = db.requests.filter(r => inScope(r) && r.status === 'Pending').length;
-  return '<section class="panel"><div class="panel-head"><div><h2>Pickup requests</h2><div class="muted">' + pendingCount + ' waiting for a decision · oldest first</div></div><div class="bulkbar">' +
+  return '<section class="panel"><div class="panel-head"><div><h2>Pickup requests</h2><div class="muted">' + pendingCount + ' waiting for a decision</div></div><div class="bulkbar">' +
     (selected.size ? '<span class="muted">' + selected.size + ' selected</span>' + btn('Approve selected', 'bulk-approve', '', 'primary') : '') + '</div></div>' +
     '<div class="filters"><label>Centre<select id="f-centre"><option value="">All centres in scope</option>' + me().centres.map(c => '<option' + (filter.centre === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></label>' +
     '<label>Status<select id="f-status"><option value="">All statuses</option>' + ['Pending', 'Approved', 'Rejected', 'Removed'].map(s => '<option' + (filter.status === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></label>' +
     '<label>Search<input id="f-q" value="' + esc(filter.q) + '" placeholder="Pickup person, child or phone"></label>' + btn('Clear filters', 'clear') + '</div>' +
-    '<div class="scroll"><table><thead><tr><th class="sel"><input type="checkbox" id="check-all" aria-label="Select all pending requests on this page"' + (allChecked ? ' checked' : '') + (pendingShown.length ? '' : ' disabled') + '></th><th>Child</th><th class="photo-cell">Photo</th><th>Pickup person</th><th>Relationship</th><th>Phone</th><th>Submitted</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
+    '<div class="scroll"><table><thead><tr><th class="sel"><input type="checkbox" id="check-all" aria-label="Select all pending requests on this page"' + (allChecked ? ' checked' : '') + (pendingShown.length ? '' : ' disabled') + '></th><th>Child</th><th class="photo-cell">Photo</th><th>Pickup person</th><th>Relationship</th><th>Phone</th><th><button class="sort-time" data-action="sort"><span>Submitted</span> '+(ascending?'↑':'↓')+'</button></th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
     (shown.length ? shown.map(r => {
       const c = childOf(r.child), pend = r.status === 'Pending';
-      return '<tr><td class="sel">' + (pend ? '<input type="checkbox" data-select="' + r.id + '" aria-label="Select ' + esc(r.name) + ' for ' + esc(c.name) + '"' + (selected.has(r.id) ? ' checked' : '') + '>' : '') + '</td><td><strong>' + esc(c.name) + '</strong><div class="muted">' + esc(c.klass) + '</div></td><td><span class="avatar">' + initials(r.name) + '</span></td><td>' + esc(r.name) + '</td><td>' + esc(r.relation) + '</td><td>' + esc(r.phone) + '</td><td>' + fmtTime(r.submittedAt) + '</td><td>' + statusBadge(r.status) + '</td><td>' +
-        rowMenu(r.name + ' for ' + c.name, [['View', 'view', r.id], pend && me().approve && ['Approve', 'approve', r.id], pend && me().approve && ['Reject', 'reject', r.id, true]]) + '</td></tr>';
+      return '<tr><td class="sel">' + (pend ? '<input type="checkbox" data-select="' + r.id + '" aria-label="Select ' + esc(r.name) + ' for ' + esc(c.name) + '"' + (selected.has(r.id) ? ' checked' : '') + '>' : '') + '</td><td><strong>' + esc(c.name) + '</strong><div class="muted">' + esc(c.klass) + '</div></td><td>' + pickupPhoto(r) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.relation) + '</td><td>' + esc(r.phone) + '</td><td>' + fmtTime(r.submittedAt) + '</td><td>' + statusBadge(r.status) + '</td><td>' +
+        rowMenu(r.name + ' for ' + c.name, [['View', 'view', r.id], pickupActive(r) && ['Edit','edit',r.id], pickupActive(r) && ['Delete','delete',r.id,true], pend && me().approve && ['Approve', 'approve', r.id], pend && me().approve && ['Reject', 'reject', r.id, true]]) + '</td></tr>';
     }).join('') : '<tr><td colspan="9" class="empty">No pickup requests match the filters.</td></tr>') + '</tbody></table></div>' +
     '<div class="pager"><span>' + (all.length ? ((page - 1) * size + 1) + '-' + Math.min(page * size, all.length) + ' of ' + all.length : '0 of 0') + '</span><label>Rows <select id="f-size">' + [20, 50, 100].map(n => '<option' + (n === size ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' +
     btn('‹ Prev', 'page', page - 1, 'small', page <= 1 ? ' disabled' : '') + btn('Next ›', 'page', page + 1, 'small', page >= pages ? ' disabled' : '') + '</div></section>' +
@@ -68,25 +68,25 @@ function classesView() {
     kids.map(c => {
       const ok = db.requests.filter(r => r.child === c.id && r.status === 'Approved');
       if (!ok.length) return '<tr><td><strong>' + esc(c.name) + '</strong></td><td colspan="5" class="muted">No approved pickup person.</td></tr>';
-      return ok.map((r, i) => '<tr><td>' + (i ? '' : '<strong>' + esc(c.name) + '</strong>') + '</td><td><span class="avatar">' + initials(r.name) + '</span></td><td>' + esc(r.name) + '</td><td>' + esc(r.relation) + '</td><td>' + esc(r.phone) + '</td><td>' + esc(r.idType) + ' ' + maskId(r.idNo) + '</td></tr>').join('');
+      return ok.map((r, i) => '<tr><td>' + (i ? '' : '<strong>' + esc(c.name) + '</strong>') + '</td><td>' + pickupPhoto(r) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.relation) + '</td><td>' + esc(r.phone) + '</td><td>' + esc(r.idType) + ' ' + maskId(r.idNo) + '</td></tr>').join('');
     }).join('') + '</tbody></table></div></section>';
 }
 function historyView() {
   const list = db.history.filter(h => { const r = db.requests.find(x => x.id === h.req); return r ? inScope(r) : h.scope && me().centres.includes(h.scope); });
-  return '<section class="panel"><div class="panel-head"><h2>History</h2><span class="muted">Newest first</span></div><div class="scroll"><table><thead><tr><th>Action</th><th>Pickup person</th><th>Child</th><th>By</th><th>When</th><th>Reason / details</th></tr></thead><tbody>' +
-    (list.length ? list.map(h => { const r = db.requests.find(x => x.id === h.req); return '<tr><td>' + esc(h.action) + '</td><td>' + esc(r?.name || '—') + '</td><td>' + esc(r ? childOf(r.child).name : '—') + '</td><td>' + esc(h.by) + '</td><td>' + fmtTime(h.at) + '</td><td>' + esc(h.reason || '—') + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="empty">No changes yet.</td></tr>') + '</tbody></table></div></section>';
+  return '<section class="panel"><div class="panel-head"><h2>History</h2><span class="muted">Newest first</span></div><div class="scroll"><table><thead><tr><th>Action</th><th>Pickup person</th><th>Child</th><th>By</th><th>When</th><th>Source</th><th>Reason / details</th></tr></thead><tbody>' +
+    (list.length ? list.map(h => { const r = db.requests.find(x => x.id === h.req); return '<tr><td>' + esc(h.action) + '</td><td>' + esc(r?.name || '—') + '</td><td>' + esc(r ? childOf(r.child).name : '—') + '</td><td>' + esc(h.by) + '</td><td>' + fmtTime(h.at) + '</td><td>' + pickupSource(h) + '</td><td>' + esc(h.reason || '—') + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="empty">No changes yet.</td></tr>') + '</tbody></table></div></section>';
 }
 function detailDialog(r) {
   const c = childOf(r.child), pend = r.status === 'Pending' && me().approve;
   const hist = db.history.filter(h => h.req === r.id);
   return '<div class="overlay"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title"><div class="dialog-head"><div><h2 id="dlg-title">Pickup request</h2><div class="muted">' + esc(c.name) + ' · ' + esc(c.klass) + ' · ' + esc(c.centre) + '</div></div>' + btn('×', 'close', '', 'dialog-close', ' aria-label="Close"') + '</div><div class="dialog-body">' +
     (dialog.error ? '<p class="state warn" role="alert">' + esc(dialog.error) + '</p>' : '') +
-    '<div class="row" style="align-items:flex-start;gap:18px;margin-bottom:14px"><span class="avatar big" aria-label="Photo of ' + esc(r.name) + '">' + initials(r.name) + '</span><dl class="kv" style="flex:1">' +
-    [['Pickup person', esc(r.name)], ['Relationship', esc(r.relation)], [esc(r.idType), maskId(r.idNo)], ['Phone', esc(r.phone)], ['Status', statusBadge(r.status)], ['Submitted by', 'Parent · ' + esc(c.parent)], ['Submitted', fmtTime(r.submittedAt)],
-      r.decidedBy && ['Decided by', esc(r.decidedBy)], r.decidedAt && ['Decided', fmtTime(r.decidedAt)], r.reason && ['Reason', esc(r.reason)], r.removedAt && ['Removed by parent', fmtTime(r.removedAt)]]
+    '<div class="row" style="align-items:flex-start;gap:18px;margin-bottom:14px">' + pickupPhoto(r,true) + '<dl class="kv" style="flex:1">' +
+    [['Pickup person', esc(r.name)], ['Relationship', esc(r.relation)], [esc(r.idType), maskId(r.idNo)], ['Phone', esc(r.phone)], ['Status', statusBadge(r.status)], ['Submitted by',esc(r.submittedBy||'Parent · '+c.parent)], ['Source',esc(r.source||'Parents App')], ['Submitted', fmtTime(r.submittedAt)],
+      r.decidedBy && ['Decided by', esc(r.decidedBy)], r.decidedAt && ['Decided', fmtTime(r.decidedAt)], r.reason && ['Reason', esc(r.reason)], r.removedAt && ['Removed', fmtTime(r.removedAt)+' · '+esc(r.removedBy||c.parent)]]
       .filter(Boolean).map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('') + '</dl></div>' +
-    '<h3 style="margin:6px 0 8px">History</h3><table style="min-width:0"><tbody>' + hist.map(h => '<tr><td>' + esc(h.action) + '</td><td>' + esc(h.by) + '</td><td>' + fmtTime(h.at) + '</td><td>' + esc(h.reason || '') + '</td></tr>').join('') + '</tbody></table>' +
-    '</div><div class="dialog-foot">' + (r.status === 'Pending' || r.status === 'Approved' ? btn('Demo: parent removes this person', 'demo-remove', r.id, 'quiet spacer') : '') + btn('Close', 'close') +
+    '<h3 style="margin:6px 0 8px">History</h3><table style="min-width:0"><tbody>' + hist.map(h => '<tr><td>' + esc(h.action) + '</td><td>' + esc(h.by) + '</td><td>' + fmtTime(h.at) + '</td><td>' + pickupSource(h) + '</td><td>' + esc(h.reason || '') + '</td></tr>').join('') + '</tbody></table>' +
+    '</div><div class="dialog-foot">' + btn('Close', 'close') +
     (pend ? btn('Reject', 'reject', r.id, 'danger-solid') + btn('Approve', 'approve', r.id, 'primary') : '') + '</div></section></div>';
 }
 function rejectDialog(r) {
@@ -104,14 +104,15 @@ function confirmDialog() {
 function overlay() {
   if (!dialog) return '';
   const r = db.requests.find(x => x.id === dialog.id);
+  if(['add','edit','delete'].includes(dialog.kind))return staffDialog(r);
   if (dialog.kind === 'view') return detailDialog(r);
   if (dialog.kind === 'reject') return rejectDialog(r);
   if (dialog.kind === 'approve') return confirmDialog();
   return '';
 }
 function render() {
-  const page = '<div class="crumb">Children &amp; Family / Authorised pickup</div><div class="head"><div><h1>Authorised pickup</h1><div class="muted">' + esc(me().label) + ' · ' + esc(me().centres.join(', ')) + '</div></div></div>' +
-    tabs() + '<p class="state" role="status">' + esc(message) + '</p>' + (tab === 'requests' ? requestsView() : tab === 'classes' ? classesView() : historyView());
+  const page = tabs()+'<div class="crumb">Children &amp; Family / Authorised pickup</div><div class="head"><div><h1>Authorised pickup</h1><div class="muted">' + esc(me().label) + ' · ' + esc(me().centres.join(', ')) + '</div></div><div class="row"><a href="../parents.html?pickup=1" target="_blank" rel="noopener" class="btn">Parents App ↗</a>'+(me().approve&&tab==='requests'?btn('Add pickup person','add','','primary'):'')+'</div></div>' +
+    '<p class="state" role="status">' + esc(message) + '</p>' + (tab === 'requests' ? requestsView() : tab === 'classes' ? classesView() : tab==='alerts'?staffAlerts():historyView());
   $('#app').innerHTML = dialog ? '<div inert>' + page + '</div>' + overlay() : page;
 }
 // Re-read storage before every decision so a request changed elsewhere is not overwritten (VAL-002).
@@ -121,9 +122,9 @@ function decide(ids, status, reason = '') {
   db = loadPickup();
   for (const id of ids) {
     const r = db.requests.find(x => x.id === id);
-    if (!r || r.status !== 'Pending' || !inScope(r)) { stale.push(r); continue; }
+    if (!me().approve || !r || r.status !== 'Pending' || !inScope(r)) { stale.push(r); continue; }
     Object.assign(r, { status, decidedBy: me().label, decidedAt: new Date().toISOString(), reason });
-    log(r.id, status === 'Approved' ? 'Approved' : 'Rejected', reason);
+    recordPickup(db,r,status,me().label,false,reason);
     done.push(r);
   }
   persist();
@@ -134,8 +135,10 @@ function openView(id, error = '') { dialog = { kind: 'view', id, error }; render
 $('#app').addEventListener('click', e => {
   const el = e.target.closest('[data-action]'); if (!el) return;
   const a = el.dataset.action, id = el.dataset.id;
+  if(['edit','add','delete'].includes(a))return staffOpen(a,id);
   if (a === 'tab') { tab = id; message = ''; render(); return; }
-  if (a === 'clear') { filter = { centre: '', status: '', q: '' }; page = 1; render(); return; }
+  if (a === 'clear') { selected.clear(); filter = { centre: '', status: '', q: '' }; page = 1; render(); return; }
+  if(a==='sort'){ascending=!ascending;page=1;render();return}
   if (a === 'page') { page = Number(id); render(); return; }
   if (a === 'view') { openView(id); return; }
   if (a === 'close') { const back = dialog?.returnTo; dialog = null; render(); if (back) openView(back); return; }
@@ -163,21 +166,12 @@ $('#app').addEventListener('click', e => {
     if (!done.length) { dialog = null; openView(id, 'This request is no longer pending. Nothing was saved.'); return; }
     dialog = null; message = 'Request rejected. The parent was notified with the reason.'; render(); return;
   }
-  if (a === 'demo-remove') {
-    const r = fresh(id);
-    if (r && (r.status === 'Pending' || r.status === 'Approved')) {
-      r.status = 'Removed'; r.removedAt = new Date().toISOString();
-      db.history.unshift({ req: r.id, action: 'Removed', by: 'Parent · ' + childOf(r.child).parent, at: r.removedAt, reason: '' });
-      persist(); selected.delete(id);
-      message = r.name + ' was removed by the parent. Centre Director and School Admin were notified.';
-    }
-    dialog = null; render(); return;
-  }
   if (a === 'export' && me().export) {
+    db=loadPickup();
     const kids = PICKUP_CHILDREN.filter(c => c.klass === klass && me().centres.includes(c.centre));
     const data = [['Class', 'Child', 'Pickup person', 'Relationship', 'Phone', 'ID type', 'ID (masked)']];
     kids.forEach(c => db.requests.filter(r => r.child === c.id && r.status === 'Approved').forEach(r => data.push([klass, c.name, r.name, r.relation, r.phone, r.idType, maskId(r.idNo)])));
-    download('approved-pickup-' + klass.replace(/[^\w]+/g, '-').toLowerCase() + '.csv', csv(data));
+    download('approved-pickup-' + klass.replace(/[^\w]+/g, '-').toLowerCase() + '.csv', csv(data.map(row=>row.map(v=>/^[=+@-]/.test(v)?"'"+v:v))));
     db.history.unshift({ req: '', scope: me().centres[0], action: 'Exported class list', by: me().label, at: new Date().toISOString(), reason: klass + ' · ' + (data.length - 1) + ' rows' });
     persist(); message = 'Exported ' + (data.length - 1) + ' approved pickup people for ' + klass + '. ID numbers are masked.'; render(); return;
   }
@@ -185,15 +179,16 @@ $('#app').addEventListener('click', e => {
 $('#app').addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'f-centre') { filter.centre = t.value; page = 1; render(); }
-  if (t.id === 'f-status') { filter.status = t.value; page = 1; render(); }
+  if (t.id === 'f-status') { selected.clear(); filter.status = t.value; page = 1; render(); }
   if (t.id === 'f-size') { size = Number(t.value); page = 1; render(); }
   if (t.id === 'f-class') { klass = t.value; render(); }
   if (t.dataset.select) { t.checked ? selected.add(t.dataset.select) : selected.delete(t.dataset.select); render(); }
   if (t.id === 'check-all') { const ids = $$('[data-select]').map(x => x.dataset.select); ids.forEach(i => t.checked ? selected.add(i) : selected.delete(i)); render(); }
 });
-$('#app').addEventListener('input', e => { if (e.target.id === 'f-q') keepFocus('f-q', () => { filter.q = e.target.value; page = 1; render(); }); if (e.target.id === 'reject-reason') dialog.reason = e.target.value; });
-$('#role').addEventListener('change', e => { role = e.target.value; tab = me().approve ? 'requests' : 'classes'; selected.clear(); dialog = null; message = ''; filter.centre = ''; page = 1; render(); });
+$('#app').addEventListener('input', e => { if (e.target.id === 'f-q') keepFocus('f-q', () => { selected.clear(); filter.q = e.target.value; page = 1; render(); }); if (e.target.id === 'reject-reason') dialog.reason = e.target.value; });
+$('#role').addEventListener('change', e => { role = e.target.value; tab = me().approve ? 'requests' : 'classes'; selected.clear(); dialog = null; message = ''; filter={centre:'',status:'Pending',q:''}; page=1; render(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && dialog) { e.preventDefault(); const back = dialog.returnTo; dialog = null; render(); if (back) openView(back); } });
-window.addEventListener('storage', e => { if (e.key === PICKUP_KEY && !dialog) { db = loadPickup(); render(); } });
+window.addEventListener('storage', e => { if (e.key === PICKUP_KEY && !dialog) { db = loadPickup(); selected.clear();render(); } });
+if(window===window.top)document.querySelector('.top').style.display='block';
 render();
 </script><script src="../language.js"></script></body></html>

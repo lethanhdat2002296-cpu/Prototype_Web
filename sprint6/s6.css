@@ -98,3 +98,50 @@ input[type=checkbox]{accent-color:var(--accent)}
 .ddl .options{position:absolute;left:0;top:37px;background:#fff;border:1px solid #D4D4D4;border-radius:6px;box-shadow:0 8px 24px #0002;padding:6px;z-index:40;min-width:220px;display:grid;gap:2px}
 .ddl .options label{display:flex;gap:8px;align-items:center;padding:6px 7px;border-radius:5px;font-weight:400;color:#404040;font-size:13px;cursor:pointer}.ddl .options label:hover{background:var(--soft)}
 .ddl .options input{width:16px;height:16px;min-width:0;margin:0}
+
+@media screen{
+:root{--accent:#ed314a;--accent-dark:#be233a;--line:#e5e5e5;--muted:#626262}
+body .main{padding:22px 20px 32px;color:#262626;font-size:14px}
+.main>.crumb:not(:has(button)),.pickup-screen .crumb{display:none}
+.main .head h1{font-size:22px;line-height:30px;letter-spacing:-.45px;color:#191919}
+.head .muted,.panel-head .muted{font-size:13px;margin-top:4px}
+.main .tabs{background:white;border-bottom:1px solid var(--line);gap:4px;margin:0 -20px 20px;padding:0 12px;overflow-x:auto;flex-wrap:nowrap}
+.pickup-screen .tabs{margin-top:-22px}
+.main .tabs button{padding:14px 15px;white-space:nowrap;color:#404040;font-weight:500;font-size:14px}
+.main .tabs button:is(.active,[aria-pressed=true]){border-bottom:2px solid var(--accent);color:var(--accent)}
+.main .panel{border-radius:8px}
+.main .panel-head{padding:16px 18px}
+.main .btn{text-decoration:none;font-weight:500;font-size:13px}
+.main .btn.primary{border-radius:6px;padding:7px 14px}
+.main .filters{padding:14px 18px;gap:10px}
+.main .filters label{font-weight:500;font-size:12px}
+.main .filters :is(input,select){font-size:13px;font-weight:400}
+.main .scroll table{font-size:13px;color:#262626}
+.main .scroll th{font-size:12px;font-weight:550;color:#404040}
+.main .scroll :is(td,th){padding:11px 10px}
+.main .scroll tbody tr:hover{background:#fafafa}
+.main .menu summary{border-color:transparent;font-weight:600}
+.main .menu summary:hover,.main .menu[open] summary{background:#f5f5f5}
+.main .badge{border-radius:5px;font-size:11px;padding:3px 6px;font-weight:550}
+.main .state:empty{display:none}
+.main .sort-time{background:none;padding:0;border:0}
+.pickup-screen .filters label:has(input){order:-1;flex:1;max-width:345px}
+.pickup-screen .filters input{width:100%;min-width:210px}
+.pickup-screen .scroll{overflow:auto}
+.pickup-screen .panel .scroll table{min-width:850px}
+.pickup-screen .menu .options{position:fixed;z-index:50}
+.pu-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:12px;padding:16px}
+.pu-cards article,.pu-upload{display:flex;align-items:center;gap:16px}
+.pu-cards article{border:1px solid #eee;padding:14px;border-radius:8px}
+.pu-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.pu-fields>:is(:first-child,.pu-upload,small){grid-column:1/-1}
+#pu-suggestions:empty{display:none}
+.pu-hint{margin:0 0 18px;color:var(--muted)}
+.pu-upload{font-size:13px}
+.pu-files label{display:inline-block;border:1px solid #ddd;padding:6px 10px;border-radius:6px;cursor:pointer;margin-top:6px}
+.pu-photo{width:38px;height:38px;object-fit:cover;border-radius:50%}
+.pu-photo.large,.pu-upload .pu-photo{width:84px;height:84px}
+.pu-none{display:inline-block;font-size:11px;text-align:center;color:#666;background:#f5f5f5;border-radius:6px;padding:5px}
+@media(max-width:720px){body .main{padding:22px 12px 20px}.main .tabs{margin-inline:-12px}.pu-fields{grid-template-columns:1fr}.main .filters label{flex:1}.main .filters :is(input,select){min-width:100px;width:100%}.main .scroll{overflow-x:auto}}
+}
+@media(max-width:600px){.pickup-screen .filters label:has(input){flex-basis:100%;max-width:none}.pickup-screen .filters label{min-width:0;flex-basis:42%}.pickup-screen .filters button{width:100%}}

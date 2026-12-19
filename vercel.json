@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/mobile-feedback",
+      "destination": "https://prototypemobi.vercel.app/api/feedback"
+    },
+    {
+      "source": "/parents.html",
+      "destination": "https://prototypemobi.vercel.app/index.html"
+    }
+  ]
+}

@@ -26,6 +26,7 @@ document.addEventListener('toggle', e => {
 }, true);
 document.addEventListener('click', e => {
   const inMenu = e.target.closest('details.menu,details.ddl');
+  if (inMenu && e.target.closest('summary')) closeMenus(inMenu);
   if (!inMenu) closeMenus();
   else if (inMenu.classList.contains('menu') && e.target.closest('.options [data-action]')) inMenu.open = false;
 });

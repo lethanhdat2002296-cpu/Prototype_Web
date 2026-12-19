@@ -145,6 +145,54 @@ Comment|Bình luận
 Comments|Bình luận
 Summary|Tổng hợp
 No matching records.|Không có bản ghi phù hợp.
+All Versions|Tất cả phiên bản
+All rating scales|Tất cả thang đánh giá
+All calendars|Tất cả lịch
+All periods|Tất cả kỳ
+Search Checklist templates...|Tìm mẫu bảng kiểm...
+Search by centre|Tìm theo cơ sở
+Search by scale name|Tìm theo tên thang đánh giá
+Search centres...|Tìm cơ sở...
+Search period...|Tìm kỳ...
+All academic years|Tất cả năm học
+All release types|Tất cả kiểu phát hành
+List options|Tùy chọn danh sách
+Copy list|Sao chép danh sách
+Rows per page|Số dòng mỗi trang
+Select page|Chọn cả trang
+Add rating scale|Thêm thang đánh giá
+Rating scale information|Thông tin thang đánh giá
+Arrange levels in the order they should appear.|Sắp xếp các mức theo thứ tự hiển thị.
+Display text|Nội dung hiển thị
+Printed symbol|Ký hiệu in
+Repeat|Số lần lặp
+Show to parents|Hiển thị cho phụ huynh
+Created at|Ngày tạo
+Updated at|Ngày cập nhật
+Release periods|Các kỳ phát hành
+Released|Đã phát hành
+Released by|Người phát hành
+Released on|Ngày phát hành
+Held|Chưa phát hành
+Hold|Tạm giữ
+Release to parents|Phát hành cho phụ huynh
+Release calendar information|Thông tin lịch phát hành
+Checklist template information|Thông tin mẫu bảng kiểm
+Create template|Tạo mẫu bảng kiểm
+Manage the rating scales used by each Brand and Centre.|Quản lý thang đánh giá theo thương hiệu và cơ sở.
+Report release calendars by Brand, Centre and Academic year.|Lịch phát hành báo cáo theo thương hiệu, cơ sở và năm học.
+Domains, sub-domains and objectives each class uses when rating reports, by Brand, Level, Language and Year.|Các lĩnh vực, lĩnh vực con và mục tiêu đánh giá của từng lớp theo thương hiệu, cấp độ, ngôn ngữ và năm.
+No domains yet. Use Add domain to start.|Chưa có lĩnh vực. Chọn Thêm lĩnh vực để bắt đầu.
+Add domain|Thêm lĩnh vực
+Add sub-domain|Thêm lĩnh vực con
+Add objective|Thêm mục tiêu
+Remove the child rows first.|Hãy xóa các dòng con trước.
+Centres whose classes use this template. Changing them does not create a new Version.|Các cơ sở có lớp dùng mẫu này. Thay đổi cơ sở không tạo phiên bản mới.
+No centres yet.|Chưa có cơ sở.
+Reports rated|Báo cáo đã đánh giá
+Centres|Cơ sở
+Manage|Quản lý
+Use|Sử dụng
 Navigation|Điều hướng
 Dashboard|Tổng quan
 My approvals|Chờ tôi duyệt

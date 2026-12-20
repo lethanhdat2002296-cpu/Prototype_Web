@@ -250,6 +250,21 @@
         "start": 0,
         "quote": "Mục đích và bối cảnh"
       }
+    },
+    {
+      "id": "51df3a0f-83d9-4a4e-bfd8-9af24fc90d46",
+      "module": "holidays",
+      "story": "purpose",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Các ngày khác đưa về event. Event thì phạm vi từ brand => centre => class",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T10:52:42.100Z",
+      "anchor": {
+        "start": 14,
+        "quote": "i cảnh"
+      }
     }
   ],
   "overrides": {},

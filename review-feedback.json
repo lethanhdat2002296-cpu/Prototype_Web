@@ -130,6 +130,21 @@
         "start": 401,
         "quote": "cluster"
       }
+    },
+    {
+      "id": "eeb6b17f-53cb-4c0b-bbb0-d1311ddf893e",
+      "module": "comms",
+      "story": "scope",
+      "author": "chưa đúng ý nghĩa",
+      "text": "bỏ => cái này thuộc phân quyền",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T10:40:11.186Z",
+      "anchor": {
+        "start": 820,
+        "quote": "Cài đặt người được đăng class update và announcement."
+      }
     }
   ],
   "overrides": {},

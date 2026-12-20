@@ -265,6 +265,21 @@
         "start": 14,
         "quote": "i cảnh"
       }
+    },
+    {
+      "id": "d4e280be-635f-428b-a9b2-a745d527c709",
+      "module": "visits",
+      "story": "6.2 BBA-156: US-002 - Quản lý sự kiện của centre",
+      "author": "chưa đúng ý nghĩa",
+      "text": "hiển thị các lịch khác trùng sự kiện thuộc cùng phạm vi trong danh sách ảnh hưởng => thông báo không được trùng, nhập lại thời gian",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T11:06:03.641Z",
+      "anchor": {
+        "start": 4585,
+        "quote": "Quản lý sự kiện của centre"
+      }
     }
   ],
   "overrides": {},

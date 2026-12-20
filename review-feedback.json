@@ -145,6 +145,21 @@
         "start": 820,
         "quote": "Cài đặt người được đăng class update và announcement."
       }
+    },
+    {
+      "id": "b8054cb9-ea2b-4d64-adca-3974c2f5eea6",
+      "module": "comms",
+      "story": "scope",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Cái này không cài đặt => nếu cần duyệt thì dùng quy trình BPMN để kích hoạt, không dùng cấu hình",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T10:41:10.732Z",
+      "anchor": {
+        "start": 973,
+        "quote": "duyệt class update trước khi đăng"
+      }
     }
   ],
   "overrides": {},

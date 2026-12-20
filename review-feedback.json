@@ -295,6 +295,21 @@
         "start": 4585,
         "quote": "Quản lý sự kiện của centre"
       }
+    },
+    {
+      "id": "d110b2c2-3556-47ba-b9e4-934ad3d7b7aa",
+      "module": "visits",
+      "story": "purpose",
+      "author": "chưa đúng ý nghĩa",
+      "text": "bỏ chức năng chờ dời",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T11:10:02.041Z",
+      "anchor": {
+        "start": 0,
+        "quote": "Mục đích và bối cảnh"
+      }
     }
   ],
   "overrides": {},

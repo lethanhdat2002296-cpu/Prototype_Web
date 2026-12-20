@@ -235,6 +235,21 @@
         "start": 5493,
         "quote": "Cài đặt reaction, danh mục và giờ yên lặng"
       }
+    },
+    {
+      "id": "46b8eb8b-09b9-4790-bf8d-ba7261a06912",
+      "module": "holidays",
+      "story": "purpose",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Đặt tên là Public holiday => chỉ cấu hình ở cấp country. Có thể apply cho nhiều country.",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T10:51:33.994Z",
+      "anchor": {
+        "start": 0,
+        "quote": "Mục đích và bối cảnh"
+      }
     }
   ],
   "overrides": {},

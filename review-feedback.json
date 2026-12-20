@@ -160,6 +160,21 @@
         "start": 973,
         "quote": "duyệt class update trước khi đăng"
       }
+    },
+    {
+      "id": "ffe580ae-bbc8-436f-9503-a5e7e66b3b99",
+      "module": "comms",
+      "story": "6.1 BBA-180: US-001 - Xem và chỉnh cài đặt truyền thông theo cấp",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Nếu tất cả hệ thống chung một cài đặt thì làm như thế nào? Hiện tại đang chỉ làm cho từng country",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T10:42:01.667Z",
+      "anchor": {
+        "start": 1499,
+        "quote": "Xem và chỉnh cài đặt truyền thông theo cấp"
+      }
     }
   ],
   "overrides": {},

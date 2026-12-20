@@ -100,6 +100,21 @@
         "start": 1324,
         "quote": "và thêm thang chấm mới, để mỗi Centre có thang dùng khi chấm báo cáo."
       }
+    },
+    {
+      "id": "5063582b-c4c3-4dc3-bfff-4f17ef5812f7",
+      "module": "comms",
+      "story": "purpose",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Đổi thuật ngữ thành Hệ thống",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T10:39:11.903Z",
+      "anchor": {
+        "start": 364,
+        "quote": "SMS"
+      }
     }
   ],
   "overrides": {},

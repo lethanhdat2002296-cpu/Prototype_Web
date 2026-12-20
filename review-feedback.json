@@ -220,6 +220,21 @@
         "start": 5018,
         "quote": "mặc định 2 phút"
       }
+    },
+    {
+      "id": "fd640356-5410-4f32-bbc8-bc509aea6acc",
+      "module": "comms",
+      "story": "6.4 BBA-180: US-004 - Cài đặt reaction, danh mục và giờ yên lặng",
+      "author": "chưa đúng ý nghĩa",
+      "text": "cài đặt reaction trên hệ thống. \n\nCòn tin nào sẽ push và gửi thông báo vào trung tâm thông báo thì sẽ được nhắc đến trong từng chức năng và cấu hình theo BPMN.\n\nCòn push notification danh mục nào (bật, tắt) hoặc khung giờ im lặng là phụ huynh cấu hình trên mobile app của phụ huynh, lưu vào hồ sơ contact (phụ huynh)",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T10:49:25.596Z",
+      "anchor": {
+        "start": 5493,
+        "quote": "Cài đặt reaction, danh mục và giờ yên lặng"
+      }
     }
   ],
   "overrides": {},

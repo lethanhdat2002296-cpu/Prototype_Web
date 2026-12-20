@@ -205,6 +205,21 @@
         "start": 3037,
         "quote": "duyệt class update"
       }
+    },
+    {
+      "id": "c7187ac2-96d1-4bce-94c0-07e12ee22e58",
+      "module": "comms",
+      "story": "6.3 BBA-180: US-003 - Cài đặt chia sẻ media",
+      "author": "chưa đúng ý nghĩa",
+      "text": "ở đây 2p, ở dưới 3p => xem lại",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T10:44:01.350Z",
+      "anchor": {
+        "start": 5018,
+        "quote": "mặc định 2 phút"
+      }
     }
   ],
   "overrides": {},

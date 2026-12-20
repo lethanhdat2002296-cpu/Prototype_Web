@@ -115,6 +115,21 @@
         "start": 364,
         "quote": "SMS"
       }
+    },
+    {
+      "id": "f6164398-3f34-4645-bc9a-0109dbc71cba",
+      "module": "comms",
+      "story": "purpose",
+      "author": "chưa đúng ý nghĩa",
+      "text": "bỏ",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T10:39:24.772Z",
+      "anchor": {
+        "start": 401,
+        "quote": "cluster"
+      }
     }
   ],
   "overrides": {},

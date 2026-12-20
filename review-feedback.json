@@ -175,6 +175,21 @@
         "start": 1499,
         "quote": "Xem và chỉnh cài đặt truyền thông theo cấp"
       }
+    },
+    {
+      "id": "a0892cde-9a0c-45b4-9216-e741fac750f0",
+      "module": "comms",
+      "story": "6.2 BBA-180: US-002 - Cài đặt người được đăng bài",
+      "author": "chưa đúng ý nghĩa",
+      "text": "thuộc phân quyền",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T10:42:34.877Z",
+      "anchor": {
+        "start": 2909,
+        "quote": "US-002 - Cài đặt người được đăng bài"
+      }
     }
   ],
   "overrides": {},

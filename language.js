@@ -2,7 +2,31 @@
   const key = 's6-lang';
   let language = 'en';
   try { if (localStorage.getItem(key) === 'vi') language = 'vi'; } catch {}
-  const entries = `Enrolment information|Thông tin ghi danh
+  const entries = `Manage photo downloads, link expiry and post likes by centre.|Quản lý quyền tải ảnh, thời hạn liên kết và lượt thích theo cơ sở.
+Search centre, value, level or set by...|Tìm cơ sở, giá trị, cấp hoặc người thiết lập...
+Save as new view|Lưu chế độ xem mới
+Saved views|Chế độ xem đã lưu
+View name|Tên chế độ xem
+Delete view|Xóa chế độ xem
+Delete view?|Xóa chế độ xem?
+Enter a unique view name.|Nhập tên chế độ xem chưa được sử dụng.
+All settings|Tất cả cài đặt
+All other centres|Các cơ sở còn lại
+All levels|Tất cả cấp
+Setting level|Cấp thiết lập
+System|Hệ thống
+Change log|Nhật ký thay đổi
+Try different keywords, or clear the filters.|Thử từ khóa khác hoặc xóa bộ lọc.
+No settings found|Không tìm thấy cài đặt
+Apply To – level *|Cấp áp dụng *
+Apply To – items *|Đối tượng áp dụng *
+Choose a level and available items.|Chọn cấp áp dụng và đối tượng phù hợp.
+See impact|Xem ảnh hưởng
+Hide impact|Ẩn ảnh hưởng
+centres affected|cơ sở bị ảnh hưởng
+Enter a number from 1 to 30.|Nhập số từ 1 đến 30.
+Settings changed elsewhere. Review the latest values and try again.|Cài đặt đã thay đổi. Vui lòng kiểm tra lại trước khi lưu.
+Enrolment information|Thông tin ghi danh
 Attending|Đang học
 Not attending|Nghỉ học
 Temp-Out|Ra ngoài tạm thời
@@ -891,6 +915,8 @@ Teachers see their class threads, group chats they are in and inquiries assigned
     if(/^\d+ approved\. |^\d+ not saved:/.test(text))return text.replace(/(\d+) approved\. .*?in-app\./,'Đã duyệt $1 yêu cầu và thông báo cho phụ huynh.').replace(/(\d+) not saved: no longer pending\./,'Không lưu $1 yêu cầu vì trạng thái đã thay đổi.');
     if(text.includes('Quản lý checklist theo Brand'))return 'Quản lý bảng kiểm theo thương hiệu, cấp độ, ngôn ngữ và năm học.';
     if(/[^\x00-\x7F]/.test(text.replace(/[^\p{L}]/gu,'')))return value;
+    if(/^Showing \d+ to \d+ of \d+ settings/.test(text))return text.replace(/Showing (\d+) to (\d+) of (\d+) settings/,'Hiển thị $1–$2 trong $3 cài đặt').replace(' (plus pinned default)',' (kèm dòng mặc định)');
+    if(/^\d+ days?$/.test(text))return text.replace(/ days?$/,' ngày');
     const exact=vi.get(text.toLowerCase());
     if(exact)return value.replace(text,exact);
     return value

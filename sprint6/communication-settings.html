@@ -123,7 +123,7 @@ button.media-node:hover,.media-expand:hover{background:#fff3f5}
 @media(max-width:710px){.media-workspace{grid-template-columns:1fr}.media-org{max-height:240px;overflow:auto;border:0;border-bottom:1px solid var(--line)}.media-nav .media-search{margin:0 0 8px;max-width:none;width:100%}.media-edit .options,.media-edit .options.up{left:0;right:auto;min-width:165px}
 .media-edit .options .btn{white-space:normal}}
 .watermark-sample{display:flex;width:124px;height:86px;align-items:end;justify-content:end;padding:6px;border-radius:6px;background:radial-gradient(circle at 70% 25%,#ffe7a8 0 10%,transparent 11%),linear-gradient(150deg,transparent 54%,#518770 55%),linear-gradient(215deg,#cce7e7 53%,#89bd89 54%)}
-</style></head><body>
+</style><link rel="stylesheet" href="communication-grid.css"></head><body>
 <div class="top"><select id="role">
 <option value="hq">HQ Admin</option>
 <option value="brand">Brand Manager · Small Wonder Singapore</option>
@@ -131,7 +131,7 @@ button.media-node:hover,.media-expand:hover{background:#fff3f5}
 <option value="cd">Centre Director · Small Wonder Tampines</option>
 </select></div>
 <main id="app" class="main"></main>
-<script src="s6.js"></script><script src="media-sharing.js"></script><script src="settings-workspace.js"></script><script>
+<script src="s6.js"></script><script src="media-sharing.js"></script><script src="settings-workspace.js"></script><script src="communication-grid.js"></script><script>
 'use strict';
 const KEY = 's6-comms-settings-v1';
 const CENTRES = [
@@ -284,7 +284,7 @@ function navigate(key) {
   tab = idx<sections.length ? 'settings' : key;
   if(idx>=0 && idx<sections.length) group=idx;
   if(group===0&&!['centre','country'].includes(scope))scope=role==='hq'?'country':'centre';
-  resetWorkspace();
+  resetWorkspace();grid=commDefault();
   view='list'; q=''; adminQuery=''; selected=null; message=''; render();
 }
 function restoreLocation(){
@@ -294,6 +294,7 @@ function restoreLocation(){
   const requested=params.get('centre');
   if(me().levels.includes('centre')&&me().centres.includes(requested)){scope='centre';preview=requested}
   navigate(pages.includes(key)?key:'media');
+  if(tab==='settings'&&me().centres.includes(requested)){grid.centre=requested;render()}
   const s=setting(params.get('setting'));
   if(tab==='settings' && s && (postRule(s)||s.key==='expiry')){selected=s.key;group=sections.indexOf(s.section);view='detail';render()}
 }
@@ -302,7 +303,7 @@ function syncLocation(){
   if(hostWindow!==window && url.searchParams.get('tab')!=='comms')return;
   const key=tab==='settings'?pages[group]:tab;
   url.searchParams.set('setup',key);
-  for(const [param,val] of [['centre',tab==='settings'&&scope==='centre'?preview:null],['set',tab==='categories'?kind:null],['setting',view==='detail'?selected:null]]){
+  for(const [param,val] of [['centre',tab==='settings'?(view==='list'?grid.centre:scope==='centre'?preview:null):null],['set',tab==='categories'?kind:null],['setting',view==='detail'?selected:null]]){
     if(val)url.searchParams.set(param,val);else url.searchParams.delete(param);
   }
   if(hostWindow.location.href!==url.href)hostWindow.history.replaceState(null,'',url);
@@ -339,7 +340,7 @@ function settingsTabs(){
   return '<nav class="tabs">'+sections.map((name,i)=>'<button data-action="group" data-id="'+i+'" aria-pressed="'+(group===i)+'" class="'+(group===i?'active':'')+'">'+name+'</button>').join('')+'</nav>';
 }
 function listView() {
-  return datePicker()+settingsWorkspace();
+  return group===0?commList():datePicker()+settingsWorkspace();
 }
 function detailCentres(){
   return scope==='centre'?scopeMembers(scope,here()):CENTRES.filter(c=>me().centres.includes(c.name));
@@ -534,6 +535,7 @@ function confirmDefaultDialog() {
 }
 function overlay() {
   if (!dialog) return '';
+  if(dialog.kind.startsWith('comm-'))return commOverlay(dialog);
   if(dialog.kind==='discard')return shell('Unsaved changes','','<p>Leave without saving your changes?</p>',btn('Keep editing','close')+btn('Leave without saving','discard','','primary'),'narrow');
 
   if(dialog.kind==='toggle'){
@@ -549,11 +551,12 @@ function render() {
     '<div class="head"><div><h1>'+label+'</h1><small>'+(tab==='categories'?'Manage communication categories and inquiry routing.':tab==='history'?'Review changes to communication settings and categories.':group===0?'Choose a country or centre, then review which centres will be affected.':'Select a scope in Organization, then review how each centre will be affected.')+'</small></div><div class="row">'+
     links.filter(([k])=>(k==='media'?'settings':k)!==tab).map(([k,l])=>btn(l,'destination',k)).join('')+'</div></div>';
   const body = tab==='admin'?adminView():tab === 'categories' ? categoriesView() : tab === 'history' ? historyTable(db.history.filter(visibleHistory),'Changes') : view === 'detail' ? detailView() : listView();
-  const page=(tab==='admin'?'':header)+'<p class="state" role="status">'+esc(message)+'</p>'+body;
+  const page=(tab==='admin'||tab==='settings'&&group===0&&view==='list'?'':header)+'<p class="state" role="status">'+esc(message)+'</p>'+body;
   $('#app').innerHTML = dialog ? '<div inert>' + page + '</div>' + overlay() : page;
   updateSave();
 }
 function dirtyForm(d){
+  if(d?.kind==='comm-edit')return d.dirty&&!d.review;
   return d?.kind==='change'?(postRule(setting(selected))||d.initial!==JSON.stringify(d.value)||d.initialLock!==d.locked):d?.kind==='cat'&&d.initial!==catSnapshot(d);
 }
 // The sprint toolbar is outside this frame, so intercept navigation before it hides a draft.
@@ -582,6 +585,7 @@ if(hostWindow!==window){
 function updateSave(){
   if(!dialog)return;
   const d=dialog;
+  if(d.kind==='comm-edit'){if(d.impact&&!d.review)$('#comm-impact').innerHTML=commImpact(d);return}
   const dirty=dirtyForm(d);
   if(dirty&&!d.review&&!$('.draft-state'))$('.dialog-foot').insertAdjacentHTML('afterbegin','<span class="draft-state" style="margin-right:auto;color:#a05b00;font-size:12px">● Unsaved changes</span>');
   if(!dirty)$('.draft-state')?.remove();
@@ -613,7 +617,8 @@ function validate(s, v) {
 $('#app').addEventListener('click', e => {
   const el = e.target.closest('[data-action]'); if (!el) return;
   const a = el.dataset.action, id = el.dataset.id;
-if(a==='destination'){
+  if(a.startsWith('comm-')){commClick(a,id);return}
+  if(a==='destination'){
     if(pages.includes(id)){navigate(id);return}
     if(hostWindow!==window)hostWindow.setSprint(id==='holidays'?6:5,id);
     else location.href=id==='holidays'?'holidays.html':'../index.html?school='+id;
@@ -686,6 +691,7 @@ if(a==='destination'){
 });
 $('#app').addEventListener('change', e => {
   const t = e.target;
+  if(commChange(t))return;
   if(t.id==='policy-date'){selectPolicyDate(db,t.value||todayAtCentre());render();return}
   if(t.id==='effective-date'){dialog.date=t.value;updateSave();return}
   if(t.id==='media-brand'){
@@ -711,15 +717,16 @@ $('#app').addEventListener('change', e => {
   if (t.id === 'cat-route') d.route = t.value;
   updateSave();
 });
-$('#app').addEventListener('input', e => { const t = e.target; if(t.id==='media-query')keepFocus(t.id,()=>{orgQuery=t.value;collapsedBranches.clear();render()}); if(t.id==='admin-search')keepFocus(t.id,()=>{adminQuery=t.value;render()}); if (t.id === 'q') keepFocus('q', () => { q = t.value; render(); }); if(dialog?.kind==='cat' && t.id.startsWith('cat-')){const key=t.id.slice(4);dialog[key]=key==='active'?t.value==='active':t.value;} if (t.id === 'v-num') dialog.value = t.value; updateSave(); });
+$('#app').addEventListener('input', e => { const t = e.target; if(t.id==='media-query')keepFocus(t.id,()=>{orgQuery=t.value;collapsedBranches.clear();render()}); if(t.id==='admin-search')keepFocus(t.id,()=>{adminQuery=t.value;render()}); if (t.id === 'q') keepFocus('q', () => { q = t.value; grid.page=1;grid.name=''; render(); }); if(dialog?.kind==='cat' && t.id.startsWith('cat-')){const key=t.id.slice(4);dialog[key]=key==='active'?t.value==='active':t.value;} if (t.id === 'v-num'){dialog.value = t.value;dialog.dirty=true;dialog.valueTouched=true;} updateSave(); });
 $('#role').addEventListener('change', e => {
   if(role!==e.target.value){
-    role=e.target.value;scope=role==='hq'?'country':'centre';resetWorkspace();q='';preview=me().centres[0];dialog=null;message='';
+    role=e.target.value;grid=commDefault();scope=role==='hq'?'country':'centre';resetWorkspace();q='';preview=me().centres[0];dialog=null;message='';
     f={country:'',brand:'',cluster:'',diff:false,unconfirmed:false};
   }
   render();
 });
 document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && $('.comm-picker[open]')){e.preventDefault();$('.comm-picker').open=false;dialog.expanded=false;return}
   if(e.key==='Escape' && dialog){e.preventDefault();closeForm();return}
   if(e.key==='Enter' && e.target.id==='ref-search')$('[data-action="ref-apply"]').click();
   if(tab!=='admin')return;

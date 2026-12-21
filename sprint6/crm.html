@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leads, Enquiries, Contacts</title>
+<link rel="stylesheet" href="s6.css">
+<style>
+.main .scroll{overflow-x:auto}
+.main td{overflow-wrap:anywhere;vertical-align:top}
+.main .menu .options{position:fixed;z-index:55}
+.main .id{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:550}
+.main .nowrap{white-space:nowrap}
+.main .filters label:has(.q){flex:1;max-width:320px}
+.main .badge.web{background:#e8f0fb;color:#234a78}
+.main .badge.new{background:#edf8f2;color:#23714a}
+.main .badge.closed,.main .badge.inactive{background:#f1f1f1;color:#666}
+.main .badge.prog{background:#fff6e5;color:#855a06}
+.main .linkish{background:none;border:0;padding:0;color:#234a78;text-decoration:underline;cursor:pointer;font:inherit}
+.main .dialog.wide{width:min(980px,100%)}
+.main .dialog h3{font-size:14px;margin:18px 0 6px}
+.main .dialog table{font-size:12px}
+.main tr.fresh td{background:#f3f8ff}
+.main .sub-note{font-size:12px;color:var(--muted)}
+</style></head><body>
+<div class="top"><select id="role">
+<option value="hq">HQ Admin</option>
+<option value="enrol">Enrolment staff · Small Wonder</option>
+<option value="cd">Centre Director · Small Wonder Tampines</option>
+</select></div>
+<main id="app" class="main"></main>
+<script src="s6.js"></script><script src="calendar-data.js"></script><script src="i18n.js"></script><script src="crm-data.js"></script>
+<script>
+'use strict';
+i18nAdd({'Leads':'Lead','Enquiries':'Enquiry','Contacts':'Contact','Child name':'Tên trẻ','Date of birth':'Ngày sinh','Centre Sharing':'Centre Sharing','Created':'Ngày tạo','Search':'Tìm kiếm','All statuses':'Mọi trạng thái','All centres':'Mọi cơ sở','View':'Xem','Phone':'Điện thoại','Visits':'Lượt tham quan','Reference Log':'Reference Log','Relationships':'Quan hệ','No records match the filters.':'Không có bản ghi khớp bộ lọc.'});
+let db = loadCal(), crm = loadCrm(), tab = (location.hash.slice(1) || 'leads'), q = '', fCentre = '', fStatus = '', open = null;
+const role = () => $('#role').value;
+const myCentres = () => role() === 'cd' ? ['Small Wonder Tampines'] : role() === 'enrol' ? ALL_CENTRES.filter(c => CENTRE_INFO[c].brand === 'Small Wonder') : ALL_CENTRES;
+const visible = list => list.some(c => myCentres().includes(c));
+const statusBadge = s => '<span class="badge ' + ({ New: 'new', 'In progress': 'prog', Closed: 'closed', Inactive: 'inactive', Enrolled: 'ok' }[s] || '') + '">' + esc(s) + '</span>';
+const webBadge = src => src === 'Website form' ? ' <span class="badge web">Website</span>' : '';
+const link = (kind, id, label) => '<button type="button" class="linkish" data-action="open" data-kind="' + kind + '" data-id="' + esc(id) + '">' + esc(label || id) + '</button>';
+const recent = at => at && Date.now() - new Date(at).getTime() < 10 * 60e3;
+const match = (...vals) => !q || vals.some(v => norm(v).includes(norm(q)));
+window.crmTab = t => { tab = t; open = null; location.hash = t; render(); };
+
+function rowsLeads() {
+  return crm.leads.filter(l => visible(l.centres) && (!fCentre || l.centres.includes(fCentre)) && (!fStatus || l.status === fStatus) && match(l.id, leadName(l), l.email))
+    .map(l => { const cs = contactsOfLead(crm, l.id), es = crm.enquiries.filter(e => e.leadId === l.id);
+      return '<tr class="' + (recent(l.createdAt) ? 'fresh' : '') + '"><td class="id">' + link('lead', l.id) + '</td><td>' + esc(leadName(l)) + webBadge(l.source) + '</td><td class="nowrap">' + esc(dmy(l.dob) || '—') + '</td><td>' + statusBadge(l.status) + '</td><td>' + esc(l.centre) + '</td><td>' + esc(l.centres.join(', ')) + '</td><td>' + (cs.map(c => link('contact', c.id, c.fullName)).join(', ') || '—') + '</td><td>' + (es.map(e => link('enquiry', e.id)).join(', ') || '—') + '</td><td class="nowrap">' + fmtTime(l.createdAt) + '</td><td>' + rowMenu(leadName(l), [['View', 'open', l.id]]).replace('data-action="open"', 'data-action="open" data-kind="lead"') + '</td></tr>'; });
+}
+function rowsEnquiries() {
+  return crm.enquiries.filter(e => myCentres().includes(e.centre) && (!fCentre || e.centre === fCentre) && (!fStatus || e.status === fStatus) && match(e.id, leadName(leadById(crm, e.leadId) || { firstName: '', lastName: '' }), e.level, e.session))
+    .map(e => { const l = leadById(crm, e.leadId), vs = visitsOfEnquiry(db, e.id).filter(v => v.status !== 'Cancelled');
+      return '<tr class="' + (recent(e.createdAt) ? 'fresh' : '') + '"><td class="id">' + link('enquiry', e.id) + '</td><td>' + (l ? link('lead', l.id, leadName(l)) : '—') + '</td><td>' + esc(e.brand) + '</td><td>' + esc(e.centre) + '</td><td>' + esc(e.level || '—') + '</td><td>' + esc(e.session || '—') + '</td><td class="nowrap">' + esc(dmy(e.startDate) || '—') + '</td><td>' + statusBadge(e.status) + '</td><td>' + esc(e.source) + ' · ' + esc(e.channel) + webBadge(e.source) + '</td><td>' + (vs.length ? vs.map(v => esc(dmy(v.date) + ' ' + v.start)).join('<br>') : '—') + '</td><td>' + esc(e.owner || '—') + '</td><td class="nowrap">' + fmtTime(e.createdAt) + '</td><td>' + rowMenu(e.id, [['View', 'open', e.id]]).replace('data-action="open"', 'data-action="open" data-kind="enquiry"') + '</td></tr>'; });
+}
+function rowsContacts() {
+  return crm.contacts.filter(c => visible(c.centres) && (!fCentre || c.centres.includes(fCentre)) && match(c.id, c.fullName, c.phone, c.email))
+    .map(c => { const ls = leadsOfContact(crm, c.id);
+      return '<tr class="' + (recent(c.createdAt) ? 'fresh' : '') + '"><td class="id">' + link('contact', c.id) + '</td><td>' + esc(c.fullName) + webBadge(c.source) + '</td><td class="nowrap">' + esc(c.phone) + '</td><td>' + esc(c.email || '—') + '</td><td>' + esc(c.idNumber ? c.idType + ' ' + maskId(c.idNumber) : '—') + '</td><td>' + esc(c.centres.join(', ')) + '</td><td>' + (ls.map(l => link('lead', l.id, leadName(l))).join(', ') || '—') + '</td><td class="nowrap">' + fmtTime(c.createdAt) + '</td><td>' + rowMenu(c.fullName, [['View', 'open', c.id]]).replace('data-action="open"', 'data-action="open" data-kind="contact"') + '</td></tr>'; });
+}
+const TABLES = {
+  leads: ['Leads', 'Child prospects. Website bookings create or reuse a Lead after the duplicate check.', ['Lead ID', 'Child name', 'Date of birth', 'Status', 'Centre', 'Centre Sharing', 'Contacts', 'Enquiries', 'Created', ''], rowsLeads, LEAD_STATUSES],
+  enquiries: ['Enquiries', 'Enrolment needs of a Lead at one Centre. A website booking links its visit to an Enquiry.', ['Enquiry ID', 'Lead', 'Brand', 'Centre', 'Preferred Level', 'Preferred Session', 'Preferred Start Date', 'Status', 'Source · Channel', 'Visits', 'Owner', 'Created', ''], rowsEnquiries, ENQUIRY_STATUSES],
+  contacts: ['Contacts', 'Parents and guardians. Linked to Leads through Relationship.', ['Contact ID', 'Name', 'Phone', 'Email', 'ID document', 'Centre Sharing', 'Leads', 'Created', ''], rowsContacts, null]
+};
+function table(head, rows) {
+  return '<div class="scroll"><table><thead><tr>' + head.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + (rows.length ? rows.join('') : '<tr><td colspan="' + head.length + '" class="empty">No records match the filters.</td></tr>') + '</tbody></table></div>';
+}
+const kv = pairs => '<dl class="kv">' + pairs.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + v + '</dd>').join('') + '</dl>';
+function detail() {
+  if (!open) return '';
+  let title = '', sub = '', body = '';
+  if (open.kind === 'lead') {
+    const l = leadById(crm, open.id); if (!l) return '';
+    title = leadName(l); sub = l.id + ' · Lead';
+    body = kv([['Status', statusBadge(l.status)], ['Date of birth', esc(dmy(l.dob) || '—')], ['Email', esc(l.email || '—')], ['Centre', esc(l.centre)], ['Centre Sharing', esc(l.centres.join(', '))], ['Source', esc(l.source || '—')], ['Created', fmtTime(l.createdAt)]]) +
+      '<h3>Relationships</h3>' + table(['Contact', 'Type', 'Relation', 'Phone', 'Email'], contactsOfLead(crm, l.id).map(c => '<tr><td>' + link('contact', c.id, c.fullName) + '</td><td>' + esc(c.type) + '</td><td>' + esc(c.relation || '—') + '</td><td>' + esc(c.phone) + '</td><td>' + esc(c.email || '—') + '</td></tr>')) +
+      '<h3>Enquiries</h3>' + table(['Enquiry', 'Centre', 'Level', 'Session', 'Start date', 'Status'], crm.enquiries.filter(e => e.leadId === l.id).map(e => '<tr><td>' + link('enquiry', e.id) + '</td><td>' + esc(e.centre) + '</td><td>' + esc(e.level || '—') + '</td><td>' + esc(e.session || '—') + '</td><td>' + esc(dmy(e.startDate) || '—') + '</td><td>' + statusBadge(e.status) + '</td></tr>')) +
+      '<h3>Reference Log</h3>' + table(['When', 'Source', 'Campaign', 'Centre', 'Note'], crm.refLogs.filter(r => r.leadId === l.id).map(r => '<tr><td class="nowrap">' + fmtTime(r.at) + '</td><td>' + esc(r.source) + '</td><td>' + esc(r.campaign || '—') + '</td><td>' + esc(r.centre) + '</td><td>' + esc(r.note) + '</td></tr>'));
+  } else if (open.kind === 'enquiry') {
+    const e = enquiryById(crm, open.id); if (!e) return '';
+    const l = leadById(crm, e.leadId);
+    title = e.id; sub = 'Enquiry · ' + (l ? leadName(l) : '');
+    body = kv([['Lead', l ? link('lead', l.id, leadName(l) + ' (' + l.id + ')') : '—'], ['Status', statusBadge(e.status)], ['Brand', esc(e.brand)], ['Centre', esc(e.centre)], ['Preferred Level', esc(e.level || '—')], ['Preferred Session', esc(e.session || '—')], ['Preferred Start Date', esc(dmy(e.startDate) || '—')], ['Source · Channel', esc(e.source + ' · ' + e.channel)], ['Owner', esc(e.owner || '—')], ['Notes', esc(e.notes || '—')], ['Created', fmtTime(e.createdAt)]]) +
+      '<h3>Visits</h3>' + table(['Date', 'Time', 'Centre', 'Host', 'Status', 'Source'], visitsOfEnquiry(db, e.id).map(v => '<tr><td class="nowrap">' + esc(dmy(v.date)) + '</td><td class="nowrap">' + esc(v.start + '–' + v.end) + '</td><td>' + esc(v.centre) + '</td><td>' + esc(v.host) + '</td><td>' + esc(v.status) + '</td><td>' + esc(v.source || 'Centre') + '</td></tr>'));
+  } else {
+    const c = contactById(crm, open.id); if (!c) return '';
+    title = c.fullName; sub = c.id + ' · Contact';
+    body = kv([['Phone', esc(c.phone)], ['Email', esc(c.email || '—')], ['ID document', esc(c.idNumber ? c.idType + ' ' + maskId(c.idNumber) : '—')], ['Centre Sharing', esc(c.centres.join(', '))], ['Source', esc(c.source || '—')], ['Created', fmtTime(c.createdAt)]]) +
+      '<h3>Leads</h3>' + table(['Lead', 'Date of birth', 'Status', 'Centre'], leadsOfContact(crm, c.id).map(l => '<tr><td>' + link('lead', l.id, leadName(l) + ' (' + l.id + ')') + '</td><td>' + esc(dmy(l.dob) || '—') + '</td><td>' + statusBadge(l.status) + '</td><td>' + esc(l.centre) + '</td></tr>'));
+  }
+  return '<div class="overlay"><section class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="dlg-title"><div class="dialog-head"><div><h2 id="dlg-title">' + esc(title) + '</h2><div class="muted">' + esc(sub) + '</div></div>' + btn('×', 'close', '', 'dialog-close', ' aria-label="Close"') + '</div><div class="dialog-body">' + body + '</div><div class="dialog-foot"><span class="spacer"></span>' + btn('Close', 'close') + '</div></section></div>';
+}
+function render() {
+  const [title, desc, head, rowsFn, statuses] = TABLES[tab] || TABLES.leads, rows = rowsFn();
+  $('#app').innerHTML = '<div class="head"><div><h1>' + esc(title) + '</h1><div class="muted">' + esc(desc) + '</div></div></div>' +
+    '<div class="tabs">' + Object.entries(TABLES).map(([k, t]) => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (k === tab ? 'active' : '') + '">' + esc(t[0]) + '</button>').join('') + '</div>' +
+    '<section class="panel"><div class="filters"><label>Search<input id="q" class="q" value="' + esc(q) + '" placeholder="ID, name, email"></label>' +
+    '<label>Centre<select id="fc"><option value="">All centres</option>' + myCentres().map(c => '<option' + (c === fCentre ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></label>' +
+    (statuses ? '<label>Status<select id="fs"><option value="">All statuses</option>' + statuses.map(s => '<option' + (s === fStatus ? ' selected' : '') + '>' + esc(s) + '</option>').join('') + '</select></label>' : '') +
+    '<span class="muted" style="align-self:end">Total ' + rows.length + '</span></div>' + table(head, rows) + '</section>' + detail();
+}
+document.addEventListener('input', e => { if (e.target.id === 'q') { q = e.target.value; keepFocus('q', render); } });
+document.addEventListener('change', e => { if (e.target.id === 'fc') { fCentre = e.target.value; render(); } if (e.target.id === 'fs') { fStatus = e.target.value; render(); } if (e.target.id === 'role') { fCentre = ''; render(); } });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-action]'); if (!b) return;
+  const a = b.dataset.action;
+  if (a === 'tab') { fStatus = ''; crmTab(b.dataset.id); }
+  else if (a === 'open') { open = { kind: b.dataset.kind, id: b.dataset.id }; render(); }
+  else if (a === 'close') { open = null; render(); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) { open = null; render(); } });
+// The API Lab writes to the same stores from another frame.
+window.addEventListener('storage', e => { if ([CRM_KEY, CAL_KEY].includes(e.key)) { db = loadCal(); crm = loadCrm(); render(); } });
+window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (TABLES[t] && t !== tab) crmTab(t); });
+render();
+</script><script src="../language.js"></script></body></html>

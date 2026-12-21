@@ -30,6 +30,7 @@ Select country first|Chọn quốc gia trước
 Select a country within your access.|Chọn quốc gia trong phạm vi được cấp quyền.
 Select centres within your access.|Chọn cơ sở trong phạm vi được cấp quyền.
 Leave blank to apply to every centre in the country.|Để trống để áp dụng cho mọi cơ sở thuộc quốc gia đã chọn.
+All Centres|Tất cả cơ sở
 Applied to|Áp dụng theo
 Link expiry *|Thời hạn liên kết *
 Country *|Quốc gia *
@@ -960,8 +961,12 @@ Teachers see their class threads, group chats they are in and inquiries assigned
       if(!/[^\x00-\x7F]/.test(text))return value;
       return value.replace(/[^·/＋←→›‹*:\n]+/g, part=>part.replace(part.trim(),en.get(part.trim())||part.trim()));
     }
-    if(/^Delete settings for /.test(text))return 'Xoá cài đặt của '+text.match(/\d+/)[0]+' centre? Các bản ghi sẽ bị xoá. Hệ thống tự áp dụng giá trị mặc định.';
-    if(/^Settings deleted for /.test(text))return 'Đã xoá cài đặt của '+text.match(/\d+/)[0]+' centre.';
+    const allCentres=t=>t.replace(/ · All Centres/g,' · Tất cả cơ sở').replace(/(\d+) centre\(s\)/,'$1 centre').replace(' and ',' và ');
+    if(/^Delete settings for /.test(text))return 'Xoá cài đặt của '+allCentres(text.replace(/^Delete settings for (.*?)\? .*$/,'$1'))+'? Các bản ghi sẽ bị xoá. Hệ thống tự áp dụng giá trị mặc định.';
+    if(/^Settings deleted for /.test(text))return 'Đã xoá cài đặt của '+allCentres(text.replace(/^Settings deleted for (.*?)\.$/,'$1'))+'.';
+    if(/^Centres with their own setting keep it: /.test(text))return text.replace(/^Centres with their own setting keep it: (.*)\.$/,'Các cơ sở có cài đặt riêng giữ nguyên cài đặt: $1.');
+    if(/^Applies to every centre in (.+)\.$/.test(text))return text.replace(/^Applies to every centre in (.+)\.$/,'Áp dụng cho mọi cơ sở thuộc $1.');
+    if(/ · All Centres$/.test(text))return text.replace(/ · All Centres$/,' · Tất cả cơ sở');
     if(/^\d+ (hours?|days?)$/.test(text))return text.replace(/hours?$/,'giờ').replace(/days?$/,'ngày');
     if(/^Sent to (.+) only$/.test(text))return text.replace(/^Sent to (.+) only$/,"Chỉ gửi cho $1");
     if(/^\d+ approved\. |^\d+ not saved:/.test(text))return text.replace(/(\d+) approved\. .*?in-app\./,'Đã duyệt $1 yêu cầu và thông báo cho phụ huynh.').replace(/(\d+) not saved: no longer pending\./,'Không lưu $1 yêu cầu vì trạng thái đã thay đổi.');

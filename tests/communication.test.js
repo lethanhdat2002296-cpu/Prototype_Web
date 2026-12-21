@@ -41,3 +41,48 @@ test('every share locks its own deadline, including the exact expiry instant',()
   assert.equal(policy.expired(post,file.expires),false);
   for(const value of [0,-1,'',1.1,'x'])assert.equal(policy.expiry({value,unit:'days'},at),null);
 });
+test('a country without centres stores one record that covers every centre of that country',()=>{
+  const db={history:[]};
+  const sg={level:'country',country:'Singapore'};
+  for(const key of ['download','reactions','expiry']){
+    policy.change(db,[sg],key,key==='expiry'?48:false,key==='expiry'?'hours':null,'Country','HQ',at);
+    assert.deepEqual(Object.keys(db.countryCommunication.Singapore).includes(key),true);
+  }
+  assert.deepEqual(Object.keys(db.countryCommunication),['Singapore']);
+  assert.equal(Object.keys(db.communication).length,0);
+  assert.equal(db.history.length,3);
+  for(const h of db.history){
+    assert.equal(h.level,'country');
+    assert.equal(h.centre,'All Centres');
+    assert.equal(h.action,'Create');
+  }
+  for(const name of ['North','South'])assert.equal(policy.canUse(db,name,'download','2026-12-22','Singapore'),false);
+  assert.equal(policy.canUse(db,'KL','download','2026-12-22','Malaysia'),true);
+  assert.equal(policy.share(db,'North','Post','HQ','Parent',at,'Singapore').expires,'2026-12-23T02:00:00.000Z');
+  assert.equal(policy.share(db,'KL','Post','HQ','Parent',at,'Malaysia').expires,'2026-12-28T02:00:00.000Z');
+});
+test('a centre record keeps precedence over the country record and is never removed by it',()=>{
+  const db={history:[]};
+  const sg={level:'country',country:'Singapore'};
+  policy.change(db,[sg],'download',false,null,'Country','HQ',at);
+  policy.change(db,[centres[0]],'download',true,null,'Centre','HQ',at);
+  assert.equal(db.history[0].action,'Create');
+  assert.equal(db.history[0].before,'Off');
+  assert.equal(policy.canUse(db,'North','download','2026-12-21','Singapore'),true);
+  assert.equal(policy.canUse(db,'South','download','2026-12-21','Singapore'),false);
+  policy.change(db,[sg],'download',true,null,'Country','HQ','2026-12-25T02:00:00Z');
+  assert.equal(db.history[0].action,'Update');
+  assert.equal(db.history.filter(h=>h.level==='country').length,2);
+  assert.equal(db.communication.North.download.value,true);
+  assert.equal(db.communication.North.download.enabledOn,'2026-12-21');
+  assert.equal(policy.canUse(db,'South','download','2026-12-24','Singapore'),false);
+  assert.equal(policy.canUse(db,'South','download','2026-12-25','Singapore'),true);
+  policy.change(db,[centres[0]],'download',null,null,'Centre','HQ','2026-12-26T02:00:00Z',true);
+  assert.equal(db.history[0].after,'On');
+  assert.equal(policy.canUse(db,'North','download','2026-12-24','Singapore'),false);
+  policy.change(db,[sg],'download',null,null,'Country','HQ','2026-12-27T02:00:00Z',true);
+  assert.equal(db.history[0].action,'Delete');
+  assert.equal(db.history[0].after,'On');
+  assert.equal(db.countryCommunication.Singapore,undefined);
+  assert.equal(policy.canUse(db,'North','download','2026-01-01','Singapore'),true);
+});

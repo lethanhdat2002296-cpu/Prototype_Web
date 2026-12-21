@@ -271,7 +271,7 @@ root.addEventListener('submit',e=>{
   const by=me().label;
   if(kind==='delete'){
     if(!requestRemoval(db,r,by)){dialog=null;render();return}
-    message='Removal requested. Waiting for parent confirmation.';
+    message='Removal requested.';
   }else{
     const allowed=PICKUP_CHILDREN.filter(c=>me().centres.includes(c.centre)).map(c=>c.id);
     const fields=readPickup(e.target,db,r?[r.child]:profile?[profile.id]:allowed,r);
@@ -300,7 +300,7 @@ function switchView(view){
 }
 if(!profile)window.openPickup=switchView;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog){e.preventDefault();root.querySelector('.dialog-close')?.click()}},{signal});
-window.addEventListener('storage',e=>{if(e.key===PICKUP_KEY&&!dialog){db=loadPickup();selected.clear();render()}},{signal});
+window.addEventListener('storage',e=>{if(e.key===PICKUP_KEY&&!dialog){db=loadPickup();selected.clear();message='';render()}},{signal});
 render();
 }
 document.addEventListener('toggle',e=>{

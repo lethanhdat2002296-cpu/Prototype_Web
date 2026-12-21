@@ -208,7 +208,7 @@ Delete pickup person|Xóa người đón
 Awaiting parent confirmation|Chờ phụ huynh xác nhận xóa
 Are you sure you want to delete this pickup person?|Bạn có chắc muốn xóa người đón này?
 Only the parent can confirm removal. The current status stays in effect until then.|Người đón chỉ bị xóa khi phụ huynh xác nhận. Trong thời gian chờ, trạng thái vẫn giữ nguyên.
-Removal requested. Waiting for parent confirmation.|Đã gửi yêu cầu xóa. Đang chờ phụ huynh xác nhận.
+Removal requested.|Đã gửi yêu cầu xóa cho phụ huynh.
 Removal requested|Đã yêu cầu xóa
 Removal confirmed|Phụ huynh xác nhận xóa
 Removal declined|Phụ huynh từ chối xóa

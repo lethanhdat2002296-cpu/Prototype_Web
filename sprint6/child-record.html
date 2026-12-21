@@ -395,12 +395,10 @@ function render() {
   const blocked = me().trainer && !trainerCanOpen(c);
   const tabsAllowed = me().tabs;
   if (!tabsAllowed.includes(tab)) tab = tabsAllowed[0];
-  const classList=tab==='pickup'&&['cd','admin','teacher','teacherk1','kl','cdbt'].includes(role)&&window!==window.top?
-    btn('Approved pickup by class','class-list'):'';
   const picker = '<label class="picker muted">Open record <select id="child">' + kids.map(k => '<option value="' + k.id + '"' + (k.id === childId ? ' selected' : '') + '>' + esc(k.name) + ' · ' + esc(k.klass) + '</option>').join('') + '</select></label>';
   if (blocked) { $('#app').innerHTML = '<div class="crumb">Children &amp; Family / Child records</div><div class="head"><h1>Child record</h1>' + picker + '</div><section class="panel"><div class="empty" role="alert">You cannot open this child record. ' + esc(c.name) + ' is not in any of your enrichment classes.</div></section>'; return; }
   $('#app').innerHTML = '<div class="crumb">Children &amp; Family / Child records / ' + esc(c.name) + '</div>' +
-    '<div class="head"><div class="child-head"><span class="avatar">' + initials(c.name) + '</span><div><h1>' + esc(c.name) + '</h1><div class="child-meta"><span>' + esc(c.centre) + '</span><span>' + esc(c.klass) + '</span><span>' + (c.ic ? (c.country === 'MY' ? 'MyKad ' : 'Birth cert. ') + maskId(c.ic) : c.id==='baby'?'Not born yet':'—') + '</span><span class="badge ' + (c.status === 'Enrolled' ? 'ok' : 'off') + '">' + esc(c.status) + '</span></div></div></div>' + picker + classList + '</div>' +
+    '<div class="head"><div class="child-head"><span class="avatar">' + initials(c.name) + '</span><div><h1>' + esc(c.name) + '</h1><div class="child-meta"><span>' + esc(c.centre) + '</span><span>' + esc(c.klass) + '</span><span>' + (c.ic ? (c.country === 'MY' ? 'MyKad ' : 'Birth cert. ') + maskId(c.ic) : c.id==='baby'?'Not born yet':'—') + '</span><span class="badge ' + (c.status === 'Enrolled' ? 'ok' : 'off') + '">' + esc(c.status) + '</span></div></div></div>' + picker + '</div>' +
     '<nav class="tabs" aria-label="Child record">' + tabsAllowed.map(k => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (tab === k ? 'active' : '') + '">' + TAB_LABEL[k] + '</button>').join('') + '</nav>' +
     ({ enrolment: enrolmentTab, enrichment: enrichmentTab, attendance: attendanceTab, finance: financeTab, communication: commsTab, pickup: relationshipTab }[tab])(c);
   if(window!==window.top&&!window.frameElement?.hidden)window.parent.relationshipLocation?.(tab==='pickup');
@@ -425,7 +423,6 @@ $('#app').addEventListener('click', e => {
   }
   const el = e.target.closest('[data-action]'); if (!el) return;
   const a = el.dataset.action, id = el.dataset.id;
-  if(a==='class-list'){window.parent.showClassList?.();return}
   if (a === 'tab') { tab = id; open = null; page = 1; render(); return; }
   if (a === 'enr') { sub.enrichment = id; render(); return; }
   if (a === 'comms') { sub.comms = id; render(); return; }

@@ -8,7 +8,7 @@ pickupController=new AbortController();
 const {signal}=pickupController;
 let db=loadPickup();
 let tab=profile?'relationship':initial;
-let selected=new Set(), dialog=null, message='', klass='';
+let selected=new Set(), dialog=null, message='';
 const inProfile=!!profile;
 const me=()=>profile?{label:profile.by,centres:[profile.centre],approve:profile.manage}:ROLES[role];
 const canDecide=()=>me().approve && (inProfile||tab==='approvals');
@@ -30,11 +30,9 @@ function actionsFor(r){
   ]);
 }
 function tabs(){
-  if(!me().approve)tab='classes';
   if(!me().approve||tab==='alerts'&&window!==window.top)return '';
   const items=[['approvals','My approvals'],['history','History']];
-  if(window===window.top)items.push(['alerts','Notifications'],['classes','Approved pickup by class']);
-  if(tab==='classes'&&window!==window.top)return '';
+  if(window===window.top)items.push(['alerts','Notifications']);
   return '<nav class="tabs">'+items.map(([k,l])=>btn(l,'tab',k,k===tab?'active':'')).join('')+'</nav>';
 }
 function pendingRequests(){
@@ -43,16 +41,21 @@ function pendingRequests(){
   return '<section class="panel"><div class="panel-head"><div class="row"><h2>Pickup requests</h2><span class="badge pending">'+pending.length+'</span></div>'+
     (selected.size?btn('Approve selected','bulk-approve','','primary'):'')+'</div>'+
     '<div class="scroll"><table><thead><tr><th class="sel"><input type="checkbox" id="check-all" aria-label="Select all pending requests" '+(all?'checked':'')+(pending.length?'':' disabled')+'></th>'+
-    (profile?'':'<th>Child</th>')+'<th>Photo</th><th>Pickup person</th><th>Relationship</th><th>Phone</th><th>Submitted by</th><th>Submitted ↑</th><th>Actions</th></tr></thead><tbody>'+
+    (profile?'':'<th>Child</th>')+'<th>Photo</th><th>Pickup person</th><th>Relationship</th><th>ID number</th><th>Phone</th><th>Submitted by</th><th>Submitted ↑</th><th>Actions</th></tr></thead><tbody>'+
     (pending.map(r=>{
       const c=childOf(r.child);
       return '<tr><td><input type="checkbox" data-select="'+r.id+'" aria-label="Select '+esc(r.name)+'" '+(selected.has(r.id)?'checked':'')+'></td>'+
       (profile?'':'<td><strong>'+esc(c.name)+'</strong><div class="muted">'+esc(c.klass)+'</div></td>')+
-      '<td>'+pickupPhoto(r)+'</td><td>'+esc(r.name)+removalLabel(r)+'</td><td>'+esc(r.relation)+'</td><td>'+esc(r.phone)+'</td><td>'+esc(r.submittedBy||c.parent)+'</td><td>'+fmtTime(r.submittedAt)+'</td><td>'+actionsFor(r)+'</td></tr>';
-    }).join('')||'<tr><td colspan="9" class="empty">No pending pickup requests.</td></tr>')+'</tbody></table></div></section>';
+      '<td>'+pickupPhoto(r)+'</td><td>'+esc(r.name)+removalLabel(r)+'</td><td>'+esc(r.relation)+'</td><td>'+esc(r.idType)+' '+maskId(r.idNo)+'</td><td>'+esc(r.phone)+'</td><td>'+esc(r.submittedBy||c.parent)+'</td><td>'+fmtTime(r.submittedAt)+'</td><td>'+actionsFor(r)+'</td></tr>';
+    }).join('')||'<tr><td colspan="10" class="empty">No pending pickup requests.</td></tr>')+'</tbody></table></div></section>';
 }
 function relationship(){
   const people=relationshipsFor(profile,db.requests);
+  // Pending requests appear oldest first. Keep all other contacts in their existing order.
+  people.sort((a,b)=>{
+    const x=a.request?.status==='Pending',y=b.request?.status==='Pending';
+    return x&&y?a.request.submittedAt.localeCompare(b.request.submittedAt):Number(y)-Number(x);
+  });
   const manage=canManage();
   const showActions=manage && people.length>0;
   const multi=manage && people.filter(p=>p.request?.status==='Pending').length>1;
@@ -64,6 +67,7 @@ function relationship(){
     const status=r?statusBadge(r.status)+(manage?removalLabel(r):''):'<span class="muted">—</span>';
     const pick=multi&&r?.status==='Pending'?'<input type="checkbox" data-select="'+esc(r.id)+'" aria-label="Select '+esc(name)+'" '+(selected.has(r.id)?'checked':'')+'> ':'';
     return '<tr><td><div class="person">'+photo+'<div><strong>'+esc(name)+'</strong>'+
+      (manage&&r?.status==='Pending'?'<div class="muted">'+esc(r.idType)+' '+maskId(r.idNo)+'</div><div class="muted"><span>Submitted by</span> '+esc(r.submittedBy||childOf(r.child).parent)+' · '+fmtTime(r.submittedAt)+'</div>':'')+
       (r?.phone?'<div class="muted">'+esc(r.phone)+'</div>':'')+'</div></div></td>'+
       '<td>'+esc(relation)+'</td><td><div class="chips">'+badges+'</div></td><td>'+pick+status+'</td>'+
       (showActions?'<td>'+(r?actionsFor(r):rowMenu(name,[['Add pickup role','assign',contactId]]))+'</td>':'')+'</tr>';
@@ -75,6 +79,10 @@ function relationship(){
 }
 function render(){
   const navigation=profile?'':tabs();
+  if(!profile&&!me().approve){
+    root.innerHTML='<section class="panel"><p class="empty">Open the child record to view approved pickup people.</p></section>';
+    return;
+  }
   const alerts=(db.alerts||[]).filter(a=>a.recipient==='centre'&&db.requests.some(r=>r.id===a.req&&inScope(r)));
   const waiting=db.requests.filter(r=>inScope(r)&&r.status==='Pending').length;
   if(window!==window.top&&window.frameElement&&!window.frameElement.hidden){
@@ -83,10 +91,10 @@ function render(){
   }
 
   if(!profile)window.currentPickupView=tab;
-  const heading=tab==='alerts'?'Notifications':tab==='classes'?'Approved pickup by class':'My approvals';
+  const heading=tab==='alerts'?'Notifications':'My approvals';
   const head=profile?'':navigation+'<div class="head"><div><h1>'+heading+'</h1><div class="muted">'+esc(me().label)+' · '+esc(me().centres.join(', '))+'</div></div><div class="row">'+
     (me().approve?linkToParent(role==='kl'?'adam':role==='cdbt'?'ava':'emma'):'')+'</div></div>';
-  const pageHTML=head+'<p class="state" role="status">'+esc(message)+'</p>'+(profile?relationship():tab==='approvals'?pendingRequests():tab==='classes'?classesView():tab==='alerts'?staffAlerts():historyView());
+  const pageHTML=head+'<p class="state" role="status">'+esc(message)+'</p>'+(profile?relationship():tab==='approvals'?pendingRequests():tab==='alerts'?staffAlerts():historyView());
   root.innerHTML=dialog?'<div inert>'+pageHTML+'</div>'+overlay():pageHTML;
   const form=root.querySelector('#staff-pickup');
   if(form?.elements.child){
@@ -95,28 +103,15 @@ function render(){
   }
 }
 const ROLES = {
-  cd: { label: 'Centre Director · Tampines', centres: ['Small Wonder Tampines'], approve: true, export: true },
-  admin: { label: 'School Admin · Tampines', centres: ['Small Wonder Tampines'], approve: true, export: true },
-  cdbt: { label: 'Centre Director · Bukit Timah', centres: ['Small Wonder Bukit Timah'], approve: true, export: true },
-  kl: {label:'School Admin · Kuala Lumpur',centres:['Small Wonder Kuala Lumpur'],approve:true,export:true},
-  teachern2: { label:'Teacher · N2 Sunbeams',centres:['Small Wonder Tampines'],classes:['N2 · Sunbeams'],approve:false,export:true },
-  teacher: { label: 'Teacher · K1 Sunflowers', centres: ['Small Wonder Tampines'], classes: ['K1 · Sunflowers'], approve: false, export: true }
+  cd: { label: 'Centre Director · Tampines', centres: ['Small Wonder Tampines'], approve: true },
+  admin: { label: 'School Admin · Tampines', centres: ['Small Wonder Tampines'], approve: true },
+  cdbt: { label: 'Centre Director · Bukit Timah', centres: ['Small Wonder Bukit Timah'], approve: true },
+  kl: {label:'School Admin · Kuala Lumpur',centres:['Small Wonder Kuala Lumpur'],approve:true},
+  teachern2: { label:'Teacher · N2 Sunbeams',centres:['Small Wonder Tampines'],classes:['N2 · Sunbeams'],approve:false },
+  teacher: { label: 'Teacher · K1 Sunflowers', centres: ['Small Wonder Tampines'], classes: ['K1 · Sunflowers'], approve: false }
 };
 const persist = () => commitPickup(db);
 const statusBadge = s => '<span class="badge ' + s.toLowerCase() + '">' + esc(s) + '</span>';
-function classesView() {
-  const classes = [...new Set(PICKUP_CHILDREN.filter(c => me().centres.includes(c.centre) && (!me().classes || me().classes.includes(c.klass))).map(c => c.klass))].sort();
-  if (!classes.includes(klass)) klass = classes[0];
-  const kids = PICKUP_CHILDREN.filter(c => c.klass === klass && me().centres.includes(c.centre));
-  return '<section class="panel"><div class="panel-head"><div><h2>Approved pickup by class</h2><div class="muted">Only approved people. Use this list when releasing children.</div></div>' +
-    (me().export ? btn('Export class list', 'export') : '') + '</div><div class="filters"><label>Class<select id="f-class">' + classes.map(k => '<option' + (k === klass ? ' selected' : '') + '>' + esc(k) + '</option>').join('') + '</select></label></div>' +
-    '<div class="scroll"><table><thead><tr><th>Child</th><th class="photo-cell">Photo</th><th>Approved pickup person</th><th>Relationship</th><th>Phone</th><th>ID</th></tr></thead><tbody>' +
-    kids.map(c => {
-      const ok = db.requests.filter(r => r.child === c.id && r.status === 'Approved');
-      if (!ok.length) return '<tr><td><strong>' + esc(c.name) + '</strong></td><td colspan="5" class="muted">No approved pickup person.</td></tr>';
-      return ok.map((r, i) => '<tr><td>' + (i ? '' : '<strong>' + esc(c.name) + '</strong>') + '</td><td>' + pickupPhoto(r) + '</td><td>' + esc(r.name) + '</td><td>' + esc(r.relation) + '</td><td>' + esc(r.phone) + '</td><td>' + esc(r.idType) + ' ' + maskId(r.idNo) + '</td></tr>').join('');
-    }).join('') + '</tbody></table></div></section>';
-}
 function historyView() {
   const list = db.history.filter(h => { const r = db.requests.find(x => x.id === h.req); return r ? inScope(r) : !profile && h.scope && me().centres.includes(h.scope); });
   return '<section class="panel"><div class="panel-head"><h2>History</h2><span class="muted">Newest first</span></div><div class="scroll"><table><thead><tr><th>Action</th><th>Pickup person</th><th>Child</th><th>By</th><th>When</th><th>Source</th><th>Reason / details</th></tr></thead><tbody>' +
@@ -215,19 +210,9 @@ root.addEventListener('click', e => {
     if (!done.length) { dialog = null; openView(id, 'This request is no longer pending. Nothing was saved.'); return; }
     dialog = null; message = 'Request rejected. The parent was notified with the reason.'; render(); return;
   }
-  if (a === 'export' && me().export && tab==='classes') {
-    db=loadPickup();
-    const kids = PICKUP_CHILDREN.filter(c => c.klass === klass && me().centres.includes(c.centre));
-    const data = [['Class', 'Child', 'Pickup person', 'Relationship', 'Phone', 'ID type', 'ID (masked)']];
-    kids.forEach(c => db.requests.filter(r => r.child === c.id && r.status === 'Approved').forEach(r => data.push([klass, c.name, r.name, r.relation, r.phone, r.idType, maskId(r.idNo)])));
-    download('approved-pickup-' + klass.replace(/[^\w]+/g, '-').toLowerCase() + '.csv', csv(data.map(row=>row.map(v=>/^[=+@-]/.test(v)?"'"+v:v))));
-    db.history.unshift({ req: '', scope: me().centres[0], action: 'Exported class list', by: me().label, at: new Date().toISOString(), reason: klass + ' · ' + (data.length - 1) + ' rows' });
-    persist(); message = 'Exported ' + (data.length - 1) + ' approved pickup people for ' + klass + '. ID numbers are masked.'; render(); return;
-  }
 });
 root.addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'f-class') { klass = t.value; render(); }
   if (t.dataset.select&&canDecide()) { t.checked ? selected.add(t.dataset.select) : selected.delete(t.dataset.select); render(); }
   if (t.id === 'check-all'&&canDecide()) { const ids = $$('[data-select]').map(x => x.dataset.select); ids.forEach(i => t.checked ? selected.add(i) : selected.delete(i)); render(); }
 });
@@ -296,7 +281,7 @@ root.addEventListener('submit',e=>{
 
 function switchView(view){
   db=loadPickup();dialog=null;selected.clear();message='';
-  tab=me().approve?(['history','alerts','classes'].includes(view)?view:'approvals'):'classes';render();
+  tab=['history','alerts'].includes(view)?view:'approvals';render();
 }
 if(!profile)window.openPickup=switchView;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog){e.preventDefault();root.querySelector('.dialog-close')?.click()}},{signal});

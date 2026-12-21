@@ -197,7 +197,7 @@ transferred.changes=[
 ];
 const child = () => CHILDREN.find(c => c.id === childId);
 function visibleChildren() {
-  if (me().klass) return CHILDREN.filter(c => c.klass === me().klass);
+  if (me().klass) return CHILDREN.filter(c => c.centre==='Small Wonder Tampines' && c.klass === me().klass);
   if (me().trainer) return CHILDREN; // listed, but only children in the trainer's classes open (VAL-001)
   if (role === 'cdbt') return CHILDREN.filter(c=>c.centre==='Small Wonder Bukit Timah');
   if (role === 'kl') return CHILDREN.filter(c=>c.centre==='Small Wonder Kuala Lumpur');
@@ -404,7 +404,7 @@ function render() {
   if(window!==window.top&&!window.frameElement?.hidden)window.parent.relationshipLocation?.(tab==='pickup');
   if(tab==='pickup'){
     const id=c.id==='ava'&&c.centre==='Small Wonder Tampines'?'ava-tam':c.id==='ava-bt'?'ava':c.id;
-    mountPickup($('#relationship-pickup'),role,{id,centre:c.centre,guardians:c.guardians,otherContacts:c.otherContacts,by:me().label+' · '+c.centre,manage:['cd','admin','kl','cdbt'].includes(role)});
+    mountPickup($('#relationship-pickup'),role,{id,centre:c.centre,guardians:c.guardians,otherContacts:c.otherContacts,teacher:!!me().klass,by:me().label+' · '+c.centre,manage:['cd','admin','kl','cdbt'].includes(role)});
   }
 }
 // Keep the shared menu visible for short or horizontally scrolled tables.

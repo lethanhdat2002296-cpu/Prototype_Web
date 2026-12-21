@@ -13,11 +13,15 @@
 'use strict';
 function initPickup(view){
   $('#app').innerHTML='<div id="pickup-root"></div>';
-  mountPickup($('#pickup-root'),$('#role').value,null,['alerts','history','classes'].includes(view)?view:'approvals');
+  mountPickup($('#pickup-root'),$('#role').value,null,['alerts','history'].includes(view)?view:'approvals');
 }
 if(window===window.top)document.querySelector('.top').style.display='block';
 $('#role').addEventListener('change',()=>initPickup(window.currentPickupView));
 const params = new URLSearchParams(location.search);
 if(window===window.top&&['kl','cdbt','cd'].includes(params.get('centre')))$('#role').value=params.get('centre');
-initPickup(params.get('view'));
+if(window===window.top&&params.get('view')==='classes'){
+  const target=new URL('../',location.href);
+  target.search=new URLSearchParams({sprint:'6',tab:'child',view:'relationship',centre:$('#role').value});
+  location.replace(target);
+}else initPickup(params.get('view'));
 </script><script src="../language.js"></script></body></html>

@@ -20,7 +20,7 @@ test('Approval is child-specific and removing pickup leaves other roles intact',
   assert.equal(family()[0].request,undefined);
   requests.push({...linked,id:'r500',status:'Pending',original:linked.id});
   assert.equal(family()[0].request.status,'Pending');
-  const teacher=relationshipsFor({...profile,manage:false},requests);
+  const teacher=relationshipsFor({...profile,manage:false,teacher:true},requests);
   assert.ok(!teacher.some(c=>c.request?.status==='Pending'));
   assert.ok(teacher.every(c=>!c.request||c.request.child==='emma'));
 });
@@ -30,4 +30,16 @@ test('Explicit contact links combine roles without merging namesakes or mutating
   assert.equal(list.filter(c=>c.name==='Grace Teo').length,2);
   assert.equal(list[1].roles.join(','),'Emergency contact,Pickup person');
   assert.equal(profile.otherContacts[0].roles.length,1);
+});
+
+test('Teacher sees approved pickup roles until the parent confirms removal',()=>{
+  const role={...profile,manage:false,teacher:true};
+  const person={id:'r50',child:'emma',name:'Grace Teo',relation:'Aunt',contactId:'extra',status:'Approved',removal:{id:'request'}};
+  const people=[person,{...person,id:'r51',child:'miatan'},{...person,id:'r52',status:'Pending'}];
+  const visible=()=>relationshipsFor(role,people);
+  assert.equal(visible().length,1);
+  assert.equal(visible()[0].request.id,'r50');
+  person.status='Removed';
+  assert.equal(visible().length,0);
+  assert.equal(relationshipsFor(profile,people).find(c=>c.contactId==='extra').roles[0],'Emergency contact');
 });

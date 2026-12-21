@@ -23,11 +23,11 @@ const guides = {
   ],
   pickup: [
     'Centre Director · Tampines hoặc School Admin để duyệt · Teacher để kiểm tra kết quả',
-    'Tìm yêu cầu → Xác minh → Quyết định → Kiểm tra theo lớp',
+    'Tìm yêu cầu → Xác minh → Quyết định → Kiểm tra trong hồ sơ trẻ',
     ['Xác minh một yêu cầu','Mở My approvals hoặc Hồ sơ trẻ → Relationship để xem yêu cầu Pending. Mở ⋯ → View, đối chiếu ảnh, quan hệ và giấy tờ.','Chỉ thấy yêu cầu thuộc cơ sở được phân quyền. Giấy tờ che phần đầu. Ghi lại tên trẻ và lớp để kiểm tra sau khi duyệt.'],
-    ['Duyệt một hoặc nhiều người','Chọn Approve, thử Cancel trước rồi xác nhận lại. Với nhiều yêu cầu Pending, tích từng dòng và chọn Approve selected.','Cancel giữ trạng thái cũ. Sau khi duyệt, yêu cầu rời danh sách chờ. Kiểm tra Approved pickup by class và Child record → Relationship.'],
-    ['Từ chối và xem lịch sử','Chọn Reject trên yêu cầu khác. Để trống lý do rồi thử lại với “Ảnh giấy tờ chưa rõ”. Mở History.','Không thể từ chối khi chưa nhập lý do. Sau khi lưu, người này không xuất hiện trong danh sách được đón. Lịch sử ghi quyết định và lý do.'],
-    ['Kiểm tra góc nhìn giáo viên','Chuyển sang Teacher · K1 Sunflowers, xem Approved pickup by class và Export class list.','Giáo viên chỉ thấy lớp phụ trách và người đã duyệt. File xuất che số giấy tờ. Không có thao tác duyệt hoặc từ chối.'],
+    ['Duyệt một hoặc nhiều người','Chọn Approve, thử Cancel trước rồi xác nhận lại. Với nhiều yêu cầu Pending, tích từng dòng và chọn Approve selected.','Cancel giữ trạng thái cũ. Sau khi duyệt, yêu cầu rời danh sách chờ. Mở Hồ sơ trẻ → Quan hệ để kiểm tra trạng thái đã duyệt.'],
+    ['Từ chối và xem lịch sử','Chọn Reject trên yêu cầu khác. Để trống lý do rồi thử lại với “Ảnh giấy tờ chưa rõ”. Mở My approvals → History.','Không thể từ chối khi chưa nhập lý do. Sau khi lưu, người này không xuất hiện trong danh sách được đón. Lịch sử ghi quyết định và lý do.'],
+    ['Kiểm tra góc nhìn giáo viên','Trong Hồ sơ trẻ, chọn Teacher · K1 Sunflowers và mở Quan hệ của Emma Tan.','Giáo viên chỉ thấy người đã duyệt của trẻ trong lớp mình, kèm ảnh hoặc nhãn Chưa có ảnh. Không có thao tác duyệt hoặc từ chối.'],
     ['Thêm hộ và chỉnh sửa','Vào Hồ sơ trẻ → Relationship, chọn Add pickup person, lưu không ảnh. Chọn Edit để bổ sung ảnh hoặc sửa số điện thoại.','Người đón có hiệu lực ngay. History ghi người thao tác, nguồn và nội dung thay đổi.'],
     ['Thu hồi quyền đón','Mở Parents App, chọn người đón của Emma hoặc Mia Tan rồi xác nhận gỡ. Trong Relationship, dùng Remove pickup role rồi mở Parents App để xác nhận hoặc từ chối.','Phụ huynh tự gỡ có hiệu lực ngay. Centre yêu cầu xóa thì trạng thái giữ nguyên đến khi phụ huynh xác nhận.']
   ],

@@ -528,7 +528,7 @@ Total|Tổng cộng
 Subtotal|Tạm tính
 invoices|hóa đơn
 Pickup requests|Yêu cầu đón trẻ
-Approved pickup by class|Người đón đã duyệt theo lớp
+Open the child record to view approved pickup people.|Mở hồ sơ trẻ để xem người đón đã được duyệt.
 waiting for a decision|chờ xét duyệt
 oldest first|cũ nhất trước
 All centres in scope|Tất cả cơ sở trong phạm vi

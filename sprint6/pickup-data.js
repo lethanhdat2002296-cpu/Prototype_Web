@@ -121,5 +121,5 @@ function relationshipsFor(profile, requests) {
       contacts.push({name:request.name, relation:request.relation, roles:['Pickup person'], request});
     }
   }
-  return contacts;
+  return profile.teacher ? contacts.filter(c=>c.request?.status==='Approved') : contacts;
 }

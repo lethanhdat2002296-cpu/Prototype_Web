@@ -310,6 +310,21 @@
         "start": 0,
         "quote": "Mục đích và bối cảnh"
       }
+    },
+    {
+      "id": "c656f6b4-dcc7-41b7-9fc2-80f5d5a4dad0",
+      "module": "holidays",
+      "story": "purpose",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Public Holiday cấu hình ở cấp Country. Mọi ngày khác tạo event",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-21T03:23:15.075Z",
+      "anchor": {
+        "start": 310,
+        "quote": "Holiday có cấu hình riêng: một danh mục chứa Holiday của Country, Brand và Centre,"
+      }
     }
   ],
   "overrides": {},

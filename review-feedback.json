@@ -259,12 +259,15 @@
       "text": "Các ngày khác đưa về event. Event thì phạm vi từ brand => centre => class",
       "proposal": "",
       "action": "comment",
-      "status": "pending",
+      "status": "confirmed",
       "at": "2026-12-20T10:52:42.100Z",
       "anchor": {
         "start": 14,
         "quote": "i cảnh"
-      }
+      },
+      "confirmedBy": "Đạt",
+      "confirmedAt": "2026-12-21T03:31:05.186Z",
+      "version": 1
     },
     {
       "id": "d4e280be-635f-428b-a9b2-a745d527c709",

@@ -11,15 +11,19 @@ const guides = {
     ['Xóa ngày lễ','Xóa một ngày lễ chưa diễn ra và kiểm tra Lịch cùng Lịch sử.','Ngày lễ biến mất khỏi lịch. Lịch sử vẫn ghi nhận lần xóa. Khung giờ và lượt tham quan đã hủy không được khôi phục.']
   ],
   visits: [
-    'Enrolment staff để xem lịch · Centre Director hoặc HQ Admin để tạo và xử lý sự kiện',
-    'Lọc lịch → Đọc thẻ → Tạo sự kiện → Đối chiếu thay đổi',
+    'Chọn vai trò để xem lịch theo phạm vi được cấp quyền.',
+    'Xem lịch → Lọc → Mở chi tiết',
     ['Đọc lịch tuần có nhiều hoạt động','Chọn Today → Week. Lọc Centre còn Small Wonder Tampines. Đọc từ trên xuống theo giờ bắt đầu, bấm tiêu đề ngày để vào Day.','Mỗi thẻ ghi khoảng giờ thực tế. Chiều cao thẻ phụ thuộc nội dung. Các mục cùng giờ nằm dưới nhau. Nét đứt là slot còn chỗ, nền gạch chéo là thời gian không đặt được hoặc có cơ sở nghỉ.'],
     ['Lọc theo người phụ trách','Chọn Host rồi chuyển qua Day, Week, Month và Agenda. Bỏ Host rồi chọn Event và Public holiday.','Khi lọc theo Host, chỉ lượt tham quan và khung giờ còn trống của người đó được hiển thị.'],
     ['So sánh Day, Week, Month, Agenda','Dùng ‹ và › để đổi kỳ. Ở Month chọn + more của ngày đông lịch. Chuyển sang Agenda và kiểm tra các dòng theo ngày.','Day mở đúng ngày đã chọn. Agenda liệt kê giờ, cơ sở, người phụ trách và trạng thái. Event, Holiday và sinh nhật mở được chi tiết. Tour, Trial, Open day và slot chỉ để xem.'],
-    ['Tạo lịch có giờ hoặc cả ngày','Đổi Role sang Centre Director · Tampines. Chọn Add event, loại Event, nhập “Workshop thử”, chọn ngày, giờ và đối tượng. Host mặc định là người tạo. Có thể chọn nhân viên khác. Thử All day hoặc chọn nhiều ngày rồi Save.','Lịch hiển thị sự kiện ở đúng ngày. All day nằm ở đầu cột. Staff training chỉ dành cho nhân viên. Teacher chỉ tạo Event, Learning journey và Other. Enrolment staff không có nút tạo.'],
-    ['Thử lỗi và quyết định giữ slot','Thử giờ kết thúc trước giờ bắt đầu trong cùng ngày. Thử sự kiện 09:00–09:30 với slot 10:00–10:45. Đổi giờ kết thúc sang 10:00 rồi 10:15 và lưu.','Lỗi ngày hoặc giờ chặn lưu. Slot 10:00 chỉ bị ảnh hưởng khi sự kiện kéo dài đến 10:15. Nếu chọn All day, xét mọi slot trống trong ngày. Yes giữ slot, No hủy các slot trong danh sách. Đóng hộp khi chưa xác nhận để sửa lại. Hủy sự kiện sau đó không tự mở lại slot đã hủy.'],
-    ['Tạo sự kiện trùng ngày lễ','Tạo hai sự kiện cùng khung giờ vào ngày Public holiday. Chuyển sang Day.','Ngày lễ và cả hai sự kiện đều xuất hiện. Khi sửa thời gian, lịch chỉ hỏi giữ hay hủy những slot còn trống bị ảnh hưởng.'],
-    ['Kiểm tra thay đổi và xuất lịch','Mở thẻ sự kiện vừa tạo, sửa tên rồi thử hủy với lý do. So sánh Calendar và History. Chọn Export bằng HQ Admin hoặc Centre Director.','Sự kiện đã hủy biến mất khỏi lịch, lịch sử vẫn ghi người thực hiện. Kiểm tra kỳ và bộ lọc đang chọn trước khi so file với màn hình.']
+  ],
+  events: [
+    'Centre Director, Centre Admin hoặc HQ Admin để quản lý. Teacher tạo Event, Learning journey và Other.',
+    'Lọc danh mục → Tạo sự kiện → Kiểm tra lịch → Xuất danh sách',
+    ['Tìm sự kiện','Kết hợp cơ sở, loại, khoảng ngày, trạng thái và tiêu đề. Chọn một dòng để xem.','Kết quả gồm cả sự kiện đã hủy khi chọn mọi trạng thái.'],
+    ['Thêm sự kiện','Chọn Staff training, nhập tên và thời gian. Thử đổi người phụ trách.','Đối tượng cố định là nhân viên. Người tạo được chọn làm người phụ trách mặc định.'],
+    ['Kiểm tra khung giờ','Chọn khung giờ trùng slot còn trống. Chọn Lưu và thử giữ hoặc hủy.','Slot đã hủy không tự khôi phục khi sửa thời gian hoặc hủy sự kiện.'],
+    ['Hủy và xuất','Mở ⋯ trên một sự kiện sắp tới, chọn hủy và nhập lý do. Lọc trạng thái đã hủy rồi xuất.','Sự kiện rời lịch, vẫn xem được trong danh mục và có trong file xuất theo bộ lọc.']
   ],
   pickup: [
     'Centre Director · Tampines hoặc School Admin để duyệt · Teacher để kiểm tra kết quả',
@@ -128,7 +132,7 @@ const reset=tools.querySelector('#fresh-data');
 tools.querySelector('#open-guide').onclick=showGuide;
 function syncTools(){
   tools.hidden=!guides[active];
-  reset.hidden=!['visits','holidays','comms'].includes(active);
+  reset.hidden=!['visits','events','holidays','comms'].includes(active);
   if(guide.open) tools.hidden?guide.close():showGuide();
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-pane]'))syncTools()});
@@ -137,14 +141,14 @@ syncTools();
 reset.onclick=()=>{
   guide.close();
   const comms=active==='comms';
-  const targets=comms?['comms']:['holidays','visits'];
+  const targets=comms?['comms']:['holidays','visits','events'];
   const busy=()=>targets.some(k=>frames[k].contentDocument?.querySelector('.overlay,[aria-modal=true]'));
-  fresh.innerHTML='<h2>Fresh Data</h2><p>'+(comms?'Chỉ dọn danh mục bạn đã thêm trong Communication settings.':'Dọn dữ liệu bạn đã tạo trong cả Public Holidays và Calender. Hoàn tác ảnh hưởng của các bản ghi này lên lịch mẫu.')+'</p><section></section><p>Áp dụng cho mọi vai trò demo trên trình duyệt này. Giữ dữ liệu mẫu, lịch sử và bình luận GitHub. Không thể hoàn tác.</p><p role="alert"></p><footer><button autofocus>Đóng</button><button class="confirm" disabled>Xóa dữ liệu thử</button></footer>';
+  fresh.innerHTML='<h2>Fresh Data</h2><p>'+(comms?'Chỉ dọn danh mục bạn đã thêm trong Communication settings.':'Dọn dữ liệu bạn đã tạo trong cả Public Holidays, Danh mục sự kiện và Calender. Hoàn tác ảnh hưởng của các bản ghi này lên lịch mẫu.')+'</p><section></section><p>Áp dụng cho mọi vai trò demo trên trình duyệt này. Giữ dữ liệu mẫu, lịch sử và bình luận GitHub. Không thể hoàn tác.</p><p role="alert"></p><footer><button autofocus>Đóng</button><button class="confirm" disabled>Xóa dữ liệu thử</button></footer>';
   const [cancel,ok]=fresh.querySelectorAll('button'), alert=fresh.querySelector('[role=alert]');
   cancel.onclick=()=>fresh.close();
   fresh.showModal();
   try{
-    if(busy()) throw new Error('Hãy đóng biểu mẫu đang mở ở '+(comms?'Communication settings':'Public Holidays hoặc Calender')+' trước khi dọn.');
+    if(busy()) throw new Error('Hãy đóng biểu mẫu đang mở ở '+(comms?'Communication settings':'Public Holidays, Danh mục sự kiện hoặc Calender')+' trước khi dọn.');
     const preview=frames[active].contentWindow.previewFreshData();
     fresh.querySelector('section').innerHTML=preview.rows.map(([label,n])=>'<div>'+label+'<b>'+n+'</b></div>').join('');
     ok.disabled=!preview.rows.some(([,n])=>n);

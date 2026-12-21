@@ -1,0 +1,19 @@
+.main .filters{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr 1fr 1.25fr auto;gap:12px;align-items:end}
+.main .filters label,.main .filters input,.main .filters select{width:100%;min-width:0}
+.main .filters+ .error{padding:8px 18px}
+.main .menu .options{position:fixed;z-index:40}
+.main .menu .options.up{bottom:auto}
+.event-table{min-width:970px}
+.event-table td{overflow-wrap:anywhere;padding-block:14px}
+.event-table th:nth-child(2){width:19%}
+.event-table .dates{font-variant-numeric:tabular-nums;min-width:125px}
+.event-table tr[data-record]{cursor:pointer}
+.event-table .open-title{border:0;background:none;font:inherit;font-weight:550;color:#233954;text-align:left;padding:0;cursor:pointer;overflow-wrap:anywhere;max-width:100%}
+.event-table .open-title:hover{color:var(--accent-dark);text-decoration:underline}
+.type{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.type:before{content:"";width:9px;height:9px;border-radius:3px;background:var(--evt,#b31d3a)}
+.training{--evt:#a16207}.journey{--evt:#156f83}.ptc{--evt:#7d4f23}.other{--evt:#5d6380}
+.dialog .kv dd{overflow-wrap:anywhere;white-space:pre-line}
+.slot-box{overflow:auto}
+@media(max-width:1320px){.main .filters{grid-template-columns:repeat(4,minmax(135px,1fr))}.main .filters .query{grid-column:span 2}}
+@media(max-width:760px){.main .filters{grid-template-columns:repeat(2,minmax(115px,1fr))}.main .filters .query{grid-column:auto}.main .head{flex-wrap:wrap}}

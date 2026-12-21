@@ -67,7 +67,7 @@ module.exports = async (req, res) => {
     const moduleName = String(input.module || '');
     const story = String(input.story || '');
     const overview = ['purpose','scope'].includes(story) ||
-      (moduleName === 'visits' && ['related','roles','terms','types'].includes(story)) ||
+      (['visits','events'].includes(moduleName) && ['related','roles','terms','types'].includes(story)) ||
       (moduleName === 'holidays' && ['related','roles','terms','copy-errors'].includes(story));
     const mobile = MOBILE_MODULES.has(moduleName);
     const validStory = mobile

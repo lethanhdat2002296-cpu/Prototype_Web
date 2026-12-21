@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Event catalogue</title>
+<link rel="stylesheet" href="s6.css"><style>
+.slot-box{border:1px solid #f3dfb4;background:#fffaf0;border-radius:7px;padding:10px 12px;margin-top:12px}
+.slot-box h3{margin:0 0 6px}.slot-table{min-width:0;margin-top:6px}.slot-table th,.slot-table td{padding:6px 8px;font-size:12px}.slot-table tr.locked td{color:#8a8a8a}
+.event-block{border:0;min-width:0;padding:0;margin:0}
+.event-block legend{padding:0;margin-bottom:10px;font-size:14px;font-weight:650;color:#30343a}
+.event-block+.event-block,.event-description{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.event-block+.event-block legend{float:left;width:100%}
+.event-block>div{clear:both}
+.event-block .fields{align-items:start;row-gap:10px}
+.event-options{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}
+.event-options label{display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer}
+.event-options input{min-height:0;width:16px;height:16px;accent-color:var(--accent);margin:0}
+.event-options label:has(:disabled){cursor:default}
+.event-block small,.event-block>.error{display:block;margin-top:6px}
+@media(max-width:600px){.event-block .fields.two{grid-template-columns:minmax(0,1fr)}}
+.allday-check{display:inline-flex;align-items:center;gap:8px;align-self:end;min-height:36px;padding:0 2px;font-size:13px;font-weight:500;color:#404040;cursor:pointer;user-select:none}
+.allday-check input{width:16px;height:16px;min-height:0;margin:0;padding:0;accent-color:var(--accent);cursor:pointer}
+.lang{margin-right:4px}.lang button{min-width:38px;font-weight:600}
+</style><link rel="stylesheet" href="events.css"></head><body>
+<div class="top"><select id="role">
+<option value="enrol">Enrolment staff · Small Wonder</option>
+<option value="principal">Principal · Agape Little Uni</option>
+<option value="cd" selected>Centre Director · Tampines</option>
+<option value="cadmin">Centre Admin · Tampines</option>
+<option value="teacher">Teacher · Tampines</option>
+<option value="hq">HQ Admin</option>
+</select></div>
+<main id="app" class="main"></main>
+<script src="s6.js"></script><script src="calendar-data.js"></script><script src="i18n.js"></script><script src="calendar-common.js"></script><script src="events.js"></script><script src="../language.js"></script></body></html>

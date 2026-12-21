@@ -218,6 +218,7 @@ Navigation|Điều hướng
 Dashboard|Tổng quan
 My approvals|Chờ tôi duyệt
 Enquiry & Enrolment|Tư vấn và tuyển sinh
+Event catalogue|Danh mục sự kiện
 Calender|Lịch
 Children & Family|Trẻ và gia đình
 Child records|Hồ sơ trẻ

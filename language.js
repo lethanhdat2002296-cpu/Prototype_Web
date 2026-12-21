@@ -702,6 +702,157 @@ Enter a number from 1 to 30 to see the impact.|Nhập số từ 1 đến 30 đ�
 Enter a whole number from 1 to 30.|Nhập số nguyên từ 1 đến 30.
 Turning off photo downloads pauses watermarking. The saved watermark setting is retained.|Khi tắt tải ảnh, hệ thống tạm dừng chèn hình mờ và giữ nguyên cài đặt.
 Photo download links lose access immediately. Restoring downloads does not reactivate old links.|Liên kết tải ảnh mất hiệu lực ngay. Bật lại tải ảnh không khôi phục liên kết cũ.`.split('\n').map(row => row.split('|'));
+  if(document.getElementById('record-detail'))entries.push(...`Enrolment|Ghi danh
+Enrolment history|Lịch sử ghi danh
+Enrolment date|Ngày ghi danh
+Last day|Ngày học cuối
+Leaving reason|Lý do rời trường
+Expected date of birth|Ngày dự sinh
+Changes after enrolment|Thay đổi sau ghi danh
+No changes after enrolment.|Chưa có thay đổi sau ghi danh.
+Class transfer|Chuyển lớp
+Centre transfer|Chuyển cơ sở
+Withdrawn|Đã thôi học
+Withdrawal|Thôi học
+Temporary withdrawal|Tạm nghỉ
+Family relocated|Gia đình chuyển nơi ở
+Half day|Nửa ngày
+Change|Thay đổi
+Effective date|Ngày hiệu lực
+Enrichment programmes|Chương trình ngoại khóa
+Schedule|Lịch học
+Trainer|Giáo viên
+Class closed|Lớp đã đóng
+Removed from class|Đã rời lớp theo yêu cầu
+Left school|Đã thôi học
+Left|Đã rời lớp
+No enrichment programme for this child.|Trẻ chưa tham gia chương trình ngoại khóa nào.
+No current enrichment classes.|Trẻ không có lớp ngoại khóa đang học.
+No past enrichment classes.|Trẻ chưa rời lớp ngoại khóa nào.
+Read only. Enrichment classes and students are managed in Learning › Enrichment.|Chỉ xem. Quản lý lớp và học sinh tại Học tập › Ngoại khóa.
+Attendance history|Lịch sử điểm danh
+Centre attendance only · enrichment attendance is kept separately|Chỉ hiển thị điểm danh tại cơ sở. Điểm danh ngoại khóa được lưu riêng.
+Check-in|Giờ vào
+Check-out|Giờ ra
+Late arrival|Đi muộn
+Late pickup|Đón muộn
+Flags|Ghi chú
+On leave|Nghỉ có phép
+Medical|Nghỉ ốm
+Personal|Việc riêng
+Absent|Vắng
+Pending void|Chờ hủy
+Voided|Đã hủy
+Corrected|Đã chỉnh sửa
+Temperature|Nhiệt độ
+Fever|Sốt
+On arrival|Khi đến lớp
+After nap|Sau giờ ngủ
+Ear thermometer|Đo tai
+Felt warm|Trẻ nóng người
+Photo · demo|Ảnh minh họa
+Open in Child attendance ›|Mở màn Điểm danh trẻ ›
+No attendance recorded yet.|Chưa có dữ liệu điểm danh.
+This child is below the minimum attendance required for the subsidy this month.|Trẻ chưa đi học đủ số ngày tối thiểu để nhận trợ cấp tháng này.
+Days attended|Số ngày đã đi học
+Minimum days|Số ngày tối thiểu
+Days left this month|Số ngày còn lại trong tháng
+Pending void · counted as a day attended.|Đang chờ hủy, vẫn tính là một ngày đi học.
+How this family pays|Thông tin thanh toán của gia đình
+Payment method|Phương thức thanh toán
+Citizenship used for fees|Quốc tịch dùng để tính phí
+Singapore Citizen|Công dân Singapore
+Bill to|Người nhận hóa đơn
+Deposit held|Tiền cọc đang giữ
+Outstanding|Còn phải trả
+What needs doing|Việc cần xử lý
+Nothing needs doing.|Không có việc cần xử lý.
+Invoices|Hóa đơn
+Invoice|Hóa đơn
+Due date|Hạn thanh toán
+Account|Tài khoản
+Amount|Số tiền
+Balance|Còn lại
+School fees|Học phí
+Ad hoc|Phí phát sinh
+Partially paid|Đã thanh toán một phần
+Billed|Đã xuất hóa đơn
+Paid|Đã thanh toán
+Open in Receivables|Mở mục Công nợ
+Open in Refunds|Mở mục Hoàn tiền
+Open in GIRO accounts|Mở tài khoản GIRO
+Open in Deposits|Mở mục Tiền đặt cọc
+Ageing|Tuổi nợ
+Not due|Chưa đến hạn
+Nothing outstanding.|Không có khoản cần thanh toán.
+Reminders sent|Lịch sử nhắc phí
+GIRO and CDA accounts|Tài khoản GIRO và CDA
+No linked accounts.|Chưa liên kết tài khoản.
+Bank · account|Ngân hàng · tài khoản
+DDA reference|Mã tham chiếu DDA
+Submitted as|Cách nộp
+Pays by GIRO|Thanh toán qua GIRO
+Subsidies|Trợ cấp
+Subsidy|Trợ cấp
+Basic subsidy|Trợ cấp cơ bản
+Additional subsidy|Trợ cấp bổ sung
+Per month|Mỗi tháng
+Expires|Hết hạn
+Expires soon|Sắp hết hạn
+ECDA form|Mẫu ECDA
+Reference|Mã tham chiếu
+Discounts|Ưu đãi
+Discount|Giảm giá
+Rate|Mức giảm
+Period|Kỳ
+Added by|Người thêm
+Applied|Đã áp dụng
+Not applied|Không áp dụng
+No discounts.|Không có ưu đãi.
+Deposit|Tiền đặt cọc
+Received|Ngày nhận
+Remaining|Còn lại
+Payment schedule|Lịch thanh toán
+Open schedule|Mở lịch
+Fee|Học phí
+To pay|Phải trả
+No billing yet for this child.|Trẻ chưa có thông tin thanh toán.
+Announcements|Thông báo chung
+Surveys & consents|Khảo sát và đồng ý
+Inquiries|Yêu cầu
+Conversation|Cuộc trò chuyện
+People|Người tham gia
+Last message|Tin nhắn gần nhất
+Current class|Lớp hiện tại
+Previous class|Lớp trước
+Class thread|Nhóm chat của lớp
+Private chat|Trò chuyện riêng
+Group chat|Trò chuyện nhóm
+Recipients|Người nhận
+Read only|Chỉ xem
+Waiting on a reply|Đang chờ trả lời
+Open in Communication|Mở mục Liên lạc
+Also sent by email|Đã gửi kèm email
+Recalled|Đã thu hồi
+Parent read|Phụ huynh đã đọc
+Inquiry|Yêu cầu
+Routed to|Chuyển tới
+Handled by|Người phụ trách
+Answer for this child|Câu trả lời cho trẻ này
+Linked announcement|Thông báo liên quan
+Answered|Đã trả lời
+Agreed|Đã đồng ý
+Sent awaiting parent|Đã gửi, chờ phụ huynh
+What one guardian sees|Nội dung người giám hộ nhìn thấy
+Viewing as guardian|Xem với vai trò người giám hộ
+Needs you|Việc cần làm
+Feed|Bảng tin
+has not activated the Parents App.|chưa kích hoạt ứng dụng phụ huynh.
+Nothing to do.|Không có việc cần làm.
+Nothing yet.|Chưa có thông báo.
+A task leaves this list only when it is done, not when it is read.|Việc đã đọc vẫn hiển thị cho đến khi hoàn tất.
+Read only. Replies, new messages and changes are made in Communication.|Chỉ xem. Trả lời, gửi tin nhắn và chỉnh sửa tại mục Liên lạc.
+Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
   const en = new Map(entries.map(([a,b])=>[b,a]));
   const vi = new Map(entries.map(([a,b])=>[a.toLowerCase(),b]));
   const phrases = [...vi.keys()].sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^$()|[\]\\]/g,'\\$&'));
@@ -714,6 +865,7 @@ Photo download links lose access immediately. Restoring downloads does not react
       if(!/[^\x00-\x7F]/.test(text))return value;
       return value.replace(/[^·/＋←→›‹*:\n]+/g, part=>part.replace(part.trim(),en.get(part.trim())||part.trim()));
     }
+    if(/^Sent to (.+) only$/.test(text))return text.replace(/^Sent to (.+) only$/,"Chỉ gửi cho $1");
     if(/^\d+ approved\. |^\d+ not saved:/.test(text))return text.replace(/(\d+) approved\. .*?in-app\./,'Đã duyệt $1 yêu cầu và thông báo cho phụ huynh.').replace(/(\d+) not saved: no longer pending\./,'Không lưu $1 yêu cầu vì trạng thái đã thay đổi.');
     if(text.includes('Quản lý checklist theo Brand'))return 'Quản lý bảng kiểm theo thương hiệu, cấp độ, ngôn ngữ và năm học.';
     if(/[^\x00-\x7F]/.test(text.replace(/[^\p{L}]/gu,'')))return value;
@@ -733,7 +885,8 @@ Photo download links lose access immediately. Restoring downloads does not react
     if(!original.has(node))original.set(node,new Map());
     const cache=original.get(node), prior=cache.get(attr);
     const source=prior?.output===value?prior.source:value;
-    const output=translate(source);
+    const docId=node.parentElement?.closest('#requirement-switch button')?.dataset.doc;
+    const output=docId&&language==='vi'?(docId==='child'?'Hồ sơ trẻ':'Đưa đón trẻ'):translate(source);
     cache.set(attr,{source,output});
     if(output===value)return;
     if(attr)node.setAttribute(attr,output);

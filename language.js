@@ -244,6 +244,8 @@ Rating scale|Thang đánh giá
 Checklist templates|Mẫu bảng kiểm
 Release calendar|Lịch phát hành
 Communication settings|Cài đặt liên lạc
+Public Holidays|Ngày nghỉ lễ
+Manage public holidays by country and copy them to next year.|Quản lý ngày nghỉ lễ theo quốc gia và sao chép sang năm sau.
 Holidays|Ngày nghỉ
 Fresh Data|Đặt lại dữ liệu
 Guide|Hướng dẫn

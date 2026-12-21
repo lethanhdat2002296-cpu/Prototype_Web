@@ -106,7 +106,7 @@ const VI = {
   'Added event': 'Thêm sự kiện', 'Edited event': 'Sửa sự kiện', 'Cancelled event': 'Huỷ sự kiện', 'Canceled visit slots': 'Huỷ Slot visit', 'Kept visit slots': 'Giữ Slot visit',
   'Close': 'Đóng', 'Dates': 'Ngày', 'Level': 'Cấp áp dụng', 'Applies to': 'Áp dụng cho', 'Centres in your scope': 'Centre trong phạm vi của bạn',
   'Show to parents': 'Hiển thị cho phụ huynh', 'Note': 'Ghi chú', 'Yes': 'Có', 'No': 'Không',
-  'From the Holiday catalog (Administration › Holidays). View only here.': 'Lấy từ danh mục Holiday (Administration › Holidays). Chỉ xem tại đây.',
+  'From Administration › Public Holidays. View only here.': 'Lấy từ Quản trị › Ngày nghỉ lễ. Chỉ xem tại đây.',
   'Date': 'Ngày', 'Source': 'Nguồn', 'Child’s date of birth, shown automatically': 'Ngày sinh của trẻ, hệ thống tự hiển thị',
   'Type': 'Loại', 'Audience': 'Đối tượng', 'Description': 'Mô tả', 'Created by': 'Người tạo',
   'Visit slots canceled by this event': 'Slot visit bị huỷ do sự kiện này',
@@ -185,7 +185,7 @@ function birthdaysOn(date) {
 // Everything shown on one day for the current role and filters. Cancelled events and non-free slots never show (BR-002).
 function itemsOn(date) {
   const items = [], seen = new Set();
-  for (const c of shownCentres()) for (const h of publicHolidaysOn(db, c, date)) if (!seen.has(h.id)) { seen.add(h.id); items.push({ id: h.id, kindOf: 'holiday', type: 'holiday', date, allDay: true, title: h.name, centre: holidayAppliesTo(h), host: [], status: 'Public holiday · ' + h.level + (h.repeat === 'yearly' ? ' · Yearly' : ''), yearly: h.repeat === 'yearly', holiday: h }); }
+  for (const c of shownCentres()) for (const h of holidaysOn(db, c, date)) if (!seen.has(h.id)) { seen.add(h.id); items.push({ id: h.id, kindOf: 'holiday', type: 'holiday', date, allDay: true, title: h.name, centre: holidayAppliesTo(h), host: [], status: 'Public holiday', holiday: h }); }
   items.push(...db.visits.filter(v => v.date === date && v.status !== 'Cancelled' && shownCentres().includes(v.centre)).map(v => ({ ...v, kindOf: 'visit', host: [v.host], title: label(v.type) + ' · ' + v.parent })));
   items.push(...db.trials.filter(v => v.date === date && v.status !== 'Cancelled' && shownCentres().includes(v.centre)).map(v => ({ ...v, kindOf: 'trial', type: 'trial', host: [v.host], title: 'Trial · ' + v.enquiry })));
   items.push(...db.opendays.filter(v => v.date === date && v.status !== 'Cancelled' && shownCentres().includes(v.centre)).map(v => ({ ...v, kindOf: 'openday', type: 'openday', status: v.registered + ' registered' })));
@@ -221,9 +221,9 @@ function tip(i) {
   return [i.allDay ? fmtD(i.date) + ' · All day' : fmtD(i.date) + ' · ' + i.start + '–' + i.end, i.title, i.centre, i.host?.length ? 'Host: ' + i.host.join(', ') : '', i.status && i.kindOf !== 'event' ? 'Status: ' + i.status : '', i.klass ? 'Class: ' + i.klass : ''].filter(Boolean).join('\n');
 }
 function chip(i, stacked) {
-  const text = (i.yearly ? '↻ ' : '') + (i.start && !i.allDay ? i.start + ' ' : '') + i.title + (i.kindOf === 'visit' || i.kindOf === 'trial' ? ' · ' + i.status : '');
+  const text = (i.start && !i.allDay ? i.start + ' ' : '') + i.title + (i.kindOf === 'visit' || i.kindOf === 'trial' ? ' · ' + i.status : '');
   const body = stacked ? (i.allDay ? '' : '<b>' + esc(i.start + '–' + i.end) + '</b>') +
-    esc((i.yearly ? '↻ ' : '') + i.title + (['visit','trial'].includes(i.kindOf) ? ' · ' + i.status : '')) +
+    esc(i.title + (['visit','trial'].includes(i.kindOf) ? ' · ' + i.status : '')) +
     (shownCentres().length > 1 ? '<small>' + esc(i.centre) + '</small>' : '') : esc(text);
   const cls = 'chip-item t-' + (i.color || i.type) + (i.kindOf === 'slot' ? ' slot' : '');
   // Visits, trials, open days and free slots are view-only; events, holidays and birthdays open their detail.
@@ -273,7 +273,7 @@ function monthView(days) {
 function agendaView(days) {
   const rows = days.map(d => [d, itemsOn(iso(d))]).filter(([, l]) => l.length);
   return { any: rows.length > 0, html: '<div class="scroll"><table><thead><tr><th>Time</th><th>Item</th><th>Centre</th><th>Host</th><th>Status</th><th>Actions</th></tr></thead><tbody>' +
-    rows.map(([d, l]) => '<tr class="agenda-day"><td colspan="6">' + d.toLocaleDateString(S6_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }) + '</td></tr>' + l.map(i => '<tr><td>' + (i.allDay ? 'All day' : i.start + '–' + i.end) + '</td><td class="t-' + (i.color || i.type) + '"><span class="swatch"></span>' + (i.yearly ? '↻ ' : '') + esc(i.title) + (i.kindOf === 'event' ? ' <span class="muted">· ' + esc(i.kind) + '</span>' : '') + '</td><td>' + esc(i.centre) + '</td><td>' + esc(i.host.join(', ') || '—') + '</td><td>' + esc(i.kindOf === 'event' ? i.audience : i.status || '—') + '</td><td>' + rowMenu(i.title + ' on ' + i.date, actionsFor(i)) + '</td></tr>').join('')).join('') + '</tbody></table></div>' };
+    rows.map(([d, l]) => '<tr class="agenda-day"><td colspan="6">' + d.toLocaleDateString(S6_LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }) + '</td></tr>' + l.map(i => '<tr><td>' + (i.allDay ? 'All day' : i.start + '–' + i.end) + '</td><td class="t-' + (i.color || i.type) + '"><span class="swatch"></span>' + esc(i.title) + (i.kindOf === 'event' ? ' <span class="muted">· ' + esc(i.kind) + '</span>' : '') + '</td><td>' + esc(i.centre) + '</td><td>' + esc(i.host.join(', ') || '—') + '</td><td>' + esc(i.kindOf === 'event' ? i.audience : i.status || '—') + '</td><td>' + rowMenu(i.title + ' on ' + i.date, actionsFor(i)) + '</td></tr>').join('')).join('') + '</tbody></table></div>' };
 }
 const canEditEvent = e => me().io && e?.status === 'Active' && e.date >= TODAY_ISO && me().events.includes(e.kind) && me().centres.includes(e.centre);
 function actionsFor(i) {
@@ -296,7 +296,7 @@ function calendar() {
     (filter.hosts.length ? '<div class="muted" style="padding:10px 17px 0">Only visits and free slots are shown when filtering by host.</div>' : '') +
     '<div class="cal-bar">' + btn('Today', 'today') + btn('‹', 'prev', '', '', ' aria-label="Previous"') + btn('›', 'next', '', '', ' aria-label="Next"') + '<span class="range">' + esc(rangeLabel()) + '</span><span style="margin-left:auto"></span><div class="segmented" role="group" aria-label="View">' +
     [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['agenda', 'Agenda']].map(([k, l]) => '<button type="button" data-action="view" data-id="' + k + '" aria-pressed="' + (view === k) + '">' + l + '</button>').join('') + '</div></div>' +
-    '<div class="legend">' + [['holiday', 'Public holiday'], ['trial', 'Trial'], ['event', 'Event'], ['slotvisit', 'Slot visit'], ['training', 'Staff training'], ['openday', 'Open day']].map(([k, l]) => '<span class="t-' + k + '"><i style="background:var(--c)"></i>' + l + '</span>').join('') + '<span class="t-holiday" title="Repeats on the same day every year">↻ Yearly holiday</span><span class="t-slotvisit"><i style="background:#fff;border:1px dashed var(--c)"></i>Free slot</span><span><i style="background:repeating-linear-gradient(135deg,#ddd 0 3px,#f6f6f6 3px 6px)"></i>Not bookable</span></div>' +
+    '<div class="legend">' + [['holiday', 'Public holiday'], ['trial', 'Trial'], ['event', 'Event'], ['slotvisit', 'Slot visit'], ['training', 'Staff training'], ['openday', 'Open day']].map(([k, l]) => '<span class="t-' + k + '"><i style="background:var(--c)"></i>' + l + '</span>').join('') + '<span class="t-slotvisit"><i style="background:#fff;border:1px dashed var(--c)"></i>Free slot</span><span><i style="background:repeating-linear-gradient(135deg,#ddd 0 3px,#f6f6f6 3px 6px)"></i>Not bookable</span></div>' +
     '<div class="hours">' + shownCentres().map(c => '<span><strong>' + esc(c) + '</strong> · Mon–Fri ' + HOURS[c][1] + '–' + HOURS[c][2] + '</span>').join('') + '</div>' +
     (v.any ? '' : '<p class="note neutral" style="margin:12px 17px">No calendar items in this period.</p>') + v.html + '</section>';
 }
@@ -313,7 +313,7 @@ const when = e => fmtD(e.date) + (e.endDate && e.endDate !== e.date ? ' – ' + 
 function itemDialog() {
   const i = itemsOn(dialog.date).find(x => x.id === dialog.id);
   if (!i) return '';
-  if (i.kindOf === 'holiday') { const h = i.holiday; return shell(h.name, 'Holiday · ' + h.level, kv([['Dates', esc(dmy(h.from) + (h.to !== h.from ? ' – ' + dmy(h.to) : ''))], ['Repeat', h.repeat === 'yearly' ? 'Yearly · since ' + h.startYear : 'One-time'], h.repeat === 'yearly' && ['Every year', 'Every year on ' + h.from.slice(8, 10) + '/' + h.from.slice(5, 7) + (h.to !== h.from ? ' – ' + h.to.slice(8, 10) + '/' + h.to.slice(5, 7) : '')], ['Level', esc(h.level)], ['Applies to', esc(holidayAppliesTo(h))], ['Centres in your scope', esc(scopeCentres().filter(c => holidayApplies(h, c)).join(', '))], ['Show to parents', h.show ? 'Yes' : 'No'], ['Note', esc(h.note || '—')]]) + '<p class="muted">From the Holiday catalog (Administration › Holidays). View only here.</p>', btn('Close', 'close'), 'narrow'); }
+  if (i.kindOf === 'holiday') { const h = i.holiday; return shell(h.name, 'Public holiday', kv([['Dates', esc(dmy(h.from) + (h.to !== h.from ? ' – ' + dmy(h.to) : ''))], ['Applies to', esc(holidayAppliesTo(h))], ['Centres in your scope', esc(scopeCentres().filter(c => holidayApplies(h, c)).join(', '))], ['Note', esc(h.note || '—')]]) + '<p class="muted">From Administration › Public Holidays. View only here.</p>', btn('Close', 'close'), 'narrow'); }
   if (i.kindOf === 'birthday') return shell(i.title, i.centre, kv([['Date', fmtD(i.date)], ['Centre', esc(i.centre)], ['Source', 'Child’s date of birth, shown automatically']]), btn('Close', 'close'), 'narrow');
   const e = db.events.find(x => x.id === i.id);
   const canceled = Object.values(db.slots).filter(o => o.status === 'Canceled' && o.cause?.kind === 'event' && o.cause.id === e.id);

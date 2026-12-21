@@ -19,10 +19,10 @@ const HOURS = {
   'Agape Little Uni': [[1, 2, 3, 4, 5], '07:00', '18:00'], 'Learning Vision Woodlands': [[1, 2, 3, 4, 5], '07:00', '19:00'], 'Small Wonder Kuala Lumpur': [[1, 2, 3, 4, 5], '07:30', '18:30']
 };
 const HOSTS = { 'Rachel Goh': 'Small Wonder Tampines', 'Ms Wong (Principal)': 'Small Wonder Tampines', 'Kumar Sela': 'Small Wonder Bukit Timah', 'Mr Lee (Principal)': 'Small Wonder Bukit Timah', 'Siti Rahim': 'Agape Little Uni', 'Mrs Tan (Principal)': 'Agape Little Uni', 'Daniel Lau': 'Learning Vision Woodlands', 'Aminah Yusof': 'Small Wonder Kuala Lumpur' };
-// Visit Slot Schedules (BBA-63). All exclude public holidays. One schedule is no longer Active.
+// Visit Slot Schedules (BBA-63). Schedules exclude public holidays unless explicitly opted out. One schedule is no longer Active.
 const SCHEDULES = [
   { id: 'S-TAM-1', centre: 'Small Wonder Tampines', host: 'Rachel Goh', days: [1, 2, 3, 4, 5], times: [['10:00', '10:45', 'tour', 2], ['11:00', '11:45', 'tour', 2], ['14:00', '14:45', 'tour', 2]], active: true },
-  { id: 'S-TAM-2', centre: 'Small Wonder Tampines', host: 'Ms Wong (Principal)', days: [2, 4], times: [['15:30', '16:30', 'tourtrial', 1]], active: true },
+  { id: 'S-TAM-2', excludePublicHolidays: false, centre: 'Small Wonder Tampines', host: 'Ms Wong (Principal)', days: [2, 4], times: [['15:30', '16:30', 'tourtrial', 1]], active: true },
   { id: 'S-BT-1', centre: 'Small Wonder Bukit Timah', host: 'Kumar Sela', days: [1, 2, 3, 4, 5], times: [['10:30', '11:15', 'tour', 2], ['14:30', '15:15', 'tour', 2]], active: true },
   { id: 'S-BT-2', centre: 'Small Wonder Bukit Timah', host: 'Mr Lee (Principal)', days: [3], times: [['15:00', '16:00', 'tourtrial', 1]], active: true },
   { id: 'S-BT-OLD', centre: 'Small Wonder Bukit Timah', host: 'Mr Lee (Principal)', days: [2], times: [['09:00', '09:45', 'tour', 1]], active: false },
@@ -45,19 +45,13 @@ const dmy = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) 
 const daysIn = (from, to) => { const out = []; for (let d = parse(from); iso(d) <= (to || from); d = addDays(d, 1)) out.push(iso(d)); return out; };
 const hash = s => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const slotPassed = s => parse(s.date).getTime() + mins(s.start) * 6e4 <= Date.now();
-// ---- Holidays (BR-002: Country + Brand + Centre add up) --------------------
-const holidayApplies = (h, centre) => {
-  const c = CENTRE_INFO[centre];
-  if (!c) return false;
-  if (h.level === 'Country') return h.country === c.country;
-  if (h.level === 'Brand') return h.country === c.country && h.brand === c.brand;
-  return h.centres.includes(centre);
-};
-const holidayCentres = h => ALL_CENTRES.filter(c => holidayApplies(h, c));
-const holidayAppliesTo = h => h.level === 'Country' ? h.country : h.level === 'Brand' ? h.brand + ' · ' + h.country : h.centres.join(', ');
-// A holiday is one-time or yearly. A yearly holiday keeps older definitions in prev (each with startYear / endYear),
-// so an edit or a delete applies from the next occurrence and past years stay as they were (BR-014, BR-015).
-// Occurrences start at the holiday's first year; there are none before it.
+// A public holiday is a single country-wide period. Copying creates a separate record.
+const holidayApplies = (h, centre) => h.countries.includes(CENTRE_INFO[centre]?.country);
+const holidayCentres = h => ALL_CENTRES.filter(c => holidayApplies(h,c));
+const holidayAppliesTo = h => h.countries.join(', ');
+const holidaysOn = (db, centre, date) => db.holidays.filter(h=>date>=h.from && date<=h.to && holidayApplies(h,centre));
+const overlap = (a,b) => a.from<=b.to && a.to>=b.from && a.countries.some(c=>b.countries.includes(c));
+// One-time migration of older repeated definitions, up through the current year.
 const holidayDefs = h => [...(h.prev || []), { ...h, startYear: h.repeat === 'yearly' ? +(h.from.slice(0, 4)) : null, endYear: h.endYear ?? null }];
 function occurrencesOf(h, yFrom, yTo) {
   const out = [];
@@ -70,22 +64,13 @@ function occurrencesOf(h, yFrom, yTo) {
   }
   return out;
 }
-const holidaysOn = (db, centre, date) => { const y = +date.slice(0, 4); return db.holidays.flatMap(h => occurrencesOf(h, y - 1, y)).filter(o => date >= o.from && date <= o.to && holidayApplies(o, centre)); };
-// Only national holidays are classified as Public holiday on the visit calendar.
-const publicHolidaysOn = (db,centre,date) => holidaysOn(db,centre,date).filter(h=>h.level==='Country');
-// Occurrences from today up to a horizon, used for duplicate, slot and event checks (BR-005, BR-007, BR-010).
-const HORIZON_YEARS = 2;
-const futureOccurrences = h => occurrencesOf(h, TODAY.getFullYear(), TODAY.getFullYear() + HORIZON_YEARS).filter(o => o.to >= TODAY_ISO);
-const hasStarted = h => occurrencesOf(h, 1990, TODAY.getFullYear() + 1).some(o => o.from <= TODAY_ISO);
-// Year of the next occurrence that has not started yet (yearly holidays).
-const nextOccurrenceYear = h => { const md = h.from.slice(4); let y = Math.max(+h.from.slice(0, 4), TODAY.getFullYear()); while (y + md <= TODAY_ISO) y++; return y; };
 const eventOverlaps = (e, from, to) => e.date <= to && (e.endDate || e.date) >= from;
 // ---- Slots -----------------------------------------------------------------
 function baseSlots(date) {
   const d = parse(date), out = [];
   for (const s of SCHEDULES) {
     if (!s.active || !s.days.includes(d.getDay())) continue;
-    for (const [start, end, type, cap] of s.times) out.push({ id: 'slot|' + s.centre + '|' + date + '|' + start, scheduleId: s.id, centre: s.centre, date, start, end, type, host: s.host, cap });
+    for (const [start, end, type, cap] of s.times) out.push({ id: 'slot|' + s.centre + '|' + date + '|' + start, scheduleId: s.id, centre: s.centre, date, start, end, type, host: s.host, cap, excludePublicHolidays:s.excludePublicHolidays!==false });
   }
   return out;
 }
@@ -96,7 +81,7 @@ function slotsOn(db, date) {
     const manual = h % 23 === 0 ? 'Canceled' : h % 19 === 0 ? 'Pending approve' : '';
     const status = o ? o.status : manual || 'Available';
     const booked = db.visits.filter(v => v.slot === s.id && v.status !== 'Cancelled').length;
-    const excluded = holidaysOn(db,s.centre,date).some(h=>h.level==='Country'||!db.kept[s.id]);
+    const excluded = !o && !booked && s.excludePublicHolidays && holidaysOn(db,s.centre,date).length>0;
     const shown = status === 'Available' && !excluded && booked < s.cap;
     return { ...s, status: status === 'Available' && booked >= s.cap ? 'Booked' : status, booked, excluded, visible: shown && date >= TODAY_ISO };
   });
@@ -120,36 +105,48 @@ function eventSlots(db, event, from = event.date, to = event.endDate || from) {
     .sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
 }
 const slotSnapshot = s => ({ id: s.id, scheduleId: s.scheduleId, centre: s.centre, date: s.date, start: s.start, end: s.end, type: s.type, host: s.host });
-function cancelSlots(db, slots, cause, by) {
-  const at = new Date().toISOString();
+function cancelSlots(db, slots, cause, by, at = new Date().toISOString()) {
   for (const s of slots) {
     db.slots[s.id] = { ...slotSnapshot(s), status: 'Canceled', cause, by, at };
     db.slotHistory.unshift({ slot: s.id, action: 'Canceled', note: 'Canceled by ' + cause.kind + ' ' + cause.name, by, at });
   }
 }
 // ---- Bookings with parents ------------------------------------------------
-// Holiday comes first: booked visits, trials and open days on a holiday of their centre are cancelled.
-const BOOKING_KINDS = { visit: 'visits', trial: 'trials', openday: 'opendays' };
-const bookingActive = b => !['Cancelled', 'Attended'].includes(b.status);
-const bookingType = b => b.kind === 'trial' ? 'Trial' : b.kind === 'openday' ? 'Open day' : VISIT_TYPES[b.type];
-const bookingWho = b => b.kind === 'trial' ? b.enquiry : b.kind === 'openday' ? b.title + ' · ' + b.registered + ' registered' : b.parent + ' (' + b.enquiry + ')';
-function bookingsIn(db, centres, from, to) {
-  if (!from || !centres.length) return [];
-  const end = to && to >= from ? to : from;
-  return Object.entries(BOOKING_KINDS).flatMap(([kind, key]) => db[key].filter(b => bookingActive(b) && centres.includes(b.centre) && b.date >= from && b.date <= end && b.date >= TODAY_ISO).map(b => ({ ...b, kind })));
-}
-const uniqueBookings = list => [...new Map(list.map(b => [b.kind + b.id, b])).values()].sort((a, b) => (a.date + a.start + a.centre).localeCompare(b.date + b.start + b.centre));
-function cancelBookings(db, list, holiday, by) {
-  const at = new Date().toISOString();
-  for (const x of list) {
-    const b = db[BOOKING_KINDS[x.kind]].find(y => y.id === x.id);
-    Object.assign(b, { status: 'Cancelled', cancelReason: 'Overlaps holiday ' + holiday.name, cause: { kind: 'holiday', id: holiday.id, name: holiday.name }, cancelledBy: by, cancelledAt: at });
-    db.history.unshift({ action: 'Cancelled booking', item: bookingType(x) + ' · ' + bookingWho(x), centre: x.centre, details: dmy(x.date) + ' ' + x.start + '–' + x.end + ' · Reason: Overlaps holiday ' + holiday.name, by, at });
+// Public holidays include booked slots, unlike the free-slot check for centre events.
+function publicImpact(db, rows) {
+  const slots = new Map(), events = new Map();
+  for (const h of rows) {
+    if (!h.from || h.to<h.from || !h.countries.length) continue;
+    for (const date of daysIn(h.from,h.to)) {
+      for (const slot of slotsOn(db,date)) {
+        if (holidayApplies(h,slot.centre) && !slot.excluded && ['Available','Booked'].includes(slot.status) && !slots.has(slot.id))
+          slots.set(slot.id, {...slot,holidayId:h.id});
+      }
+    }
+    for (const e of db.events) {
+      if (e.status==='Active' && holidayApplies(h,e.centre) && eventOverlaps(e,h.from,h.to)) events.set(e.id,e);
+    }
   }
+  return {slots:[...slots.values()].sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)),
+    events:[...events.values()].sort((a,b)=>a.date.localeCompare(b.date))};
 }
-function bookingTable(list) {
-  return '<table class="slot-table"><thead><tr><th>Centre</th><th>Type</th><th>Date and time</th><th>Parent / enquiry</th><th>Host</th><th>Status</th></tr></thead><tbody>' +
-    list.map(b => '<tr><td>' + esc(b.centre) + '</td><td>' + esc(bookingType(b)) + '</td><td>' + esc(dmy(b.date) + ' ' + b.start + '–' + b.end) + '</td><td>' + esc(bookingWho(b)) + '</td><td>' + esc([].concat(b.host).join(', ')) + '</td><td><span class="badge ' + (b.status === 'Cancelled' ? 'bad' : 'ok') + '">' + esc(b.status) + '</span></td></tr>').join('') + '</tbody></table>';
+
+function applyPublicHoliday(db,h,slots,by,at) {
+  const cause={kind:'holiday',id:h.id,name:h.name};
+  cancelSlots(db,slots,cause,by,at);
+  const ids = new Set(slots.map(s=>s.id)), visits=[];
+  for (const v of db.visits) {
+    if (!ids.has(v.slot) || ['Cancelled','Attended'].includes(v.status)) continue;
+    visits.push(v.id);
+    Object.assign(v,{status:'Cancelled',cause,cancelReason:'Overlaps holiday '+h.name,cancelledBy:by,cancelledAt:at});
+    db.history.unshift({action:'Cancelled booking',item:VISIT_TYPES[v.type]+' · '+v.parent,centre:v.centre,
+      details:slotLabel(v)+' · Reason: Overlaps holiday '+h.name,by,at});
+  }
+  for (const centre of new Set(slots.map(s=>s.centre))) {
+    db.history.unshift({action:'Canceled visit slots',item:h.name,centre,by,at,
+      details:slots.filter(s=>s.centre===centre).map(slotLabel).join(', ')});
+  }
+  return {slotIds:[...ids], visitIds:visits};
 }
 const slotLabel = s => dmy(s.date) + ' ' + s.start + '–' + s.end;
 // Table of affected slots.
@@ -164,17 +161,17 @@ function calendarSeed() {
   const H = (id, name, level, country, brand, centres, from, to, show, note, by, at, repeat = 'once') => ({ id, name, level, country, brand: brand || '', centres: centres || [], from, to: to || from, repeat, show, note: note || '', createdBy: by, updatedBy: by, updatedAt: at });
   const hq = 'HQ Admin · Ang Wei';
   const holidays = [
-    H('h1', 'New Year’s Day', 'Country', 'Singapore', '', [], '2026-01-01', '', true, '', hq, '2025-11-20T10:00:00'),
-    H('h2', 'Chinese New Year', 'Country', 'Singapore', '', [], '2026-02-17', '2026-02-18', true, '', hq, '2025-11-20T10:00:00'),
+    {...H('h1', 'New Year’s Day', 'Country', 'Singapore', '', [], '2026-01-01', '', true, '', hq, '2025-11-20T10:00:00'),countries:['Singapore','Malaysia']},
+    {...H('h2', 'Chinese New Year', 'Country', 'Singapore', '', [], '2026-02-17', '2026-02-18', true, '', hq, '2025-11-20T10:00:00'),countries:['Singapore','Malaysia']},
     H('h3', 'Good Friday', 'Country', 'Singapore', '', [], '2026-04-03', '', true, '', hq, '2025-11-20T10:00:00'),
-    H('h4', 'Labour Day', 'Country', 'Singapore', '', [], '2026-05-01', '', true, '', hq, '2025-11-20T10:00:00', 'yearly'),
+    H('h4', 'Labour Day', 'Country', 'Singapore', '', [], '2026-05-01', '', true, '', hq, '2025-11-20T10:00:00', 'once'),
     H('h5', 'National Day', 'Country', 'Singapore', '', [], '2026-08-09', '2026-08-10', true, 'Includes the observed day.', hq, '2025-11-20T10:00:00'),
     H('h6', 'Deepavali', 'Country', 'Singapore', '', [], '2026-11-08', '2026-11-09', true, 'Includes the observed day.', hq, '2026-10-02T15:10:00'),
-    H('h7', 'Christmas Day', 'Country', 'Singapore', '', [], '2025-12-25', '', true, 'Yearly since 2025.', hq, '2025-11-20T10:00:00', 'yearly'),
+    H('h7', 'Christmas Day', 'Country', 'Singapore', '', [], '2025-12-25', '', true, '', hq, '2025-11-20T10:00:00', 'once'),
     H('h8', 'Chinese New Year', 'Country', 'Singapore', '', [], '2027-02-06', '2027-02-08', true, 'Includes the observed day.', hq, '2026-11-30T09:00:00'),
     H('h9', 'Good Friday', 'Country', 'Singapore', '', [], '2027-03-26', '', true, '', hq, '2026-11-30T09:00:00'),
     H('h10', 'Merdeka Day', 'Country', 'Malaysia', '', [], '2026-08-31', '', true, '', hq, '2025-11-20T10:00:00'),
-    H('h11', 'Christmas Day', 'Country', 'Malaysia', '', [], '2026-12-25', '', true, '', hq, '2025-11-20T10:00:00', 'yearly'),
+    {...H('h11', 'Christmas Day', 'Country', 'Malaysia', '', [], '2026-12-25', '', true, '', hq, '2025-11-20T10:00:00'),countries:['Singapore','Malaysia']},
     H('h12', 'Chinese New Year', 'Country', 'Malaysia', '', [], '2027-02-06', '2027-02-07', true, '', hq, '2026-11-30T09:00:00'),
     H('h13', 'Small Wonder Founders’ Day', 'Brand', 'Singapore', 'Small Wonder', [], '2027-01-22', '', false, 'Staff day. Not shown to parents.', hq, '2026-12-01T11:00:00'),
     H('h14', 'Agape staff retreat', 'Brand', 'Singapore', 'Agape', [], '2027-01-29', '', true, '', hq, '2026-12-01T11:05:00'),
@@ -224,6 +221,7 @@ function calendarSeed() {
   const handled = (id, ev, title, kind, action, newDate, status) => ({ id, holidayId: 'h19', holidayName: 'Tampines staff day', eventId: ev, title, kind, centre: 'Small Wonder Tampines', oldDate: '2026-12-24', oldEnd: '2026-12-24', action, newDate, status, by: 'Centre Director · Small Wonder Tampines', at: '2026-12-12T09:30:00' });
   const affected = [handled('a1', 'e11', 'Year-end concert', 'Event', 'Keep', '', 'Kept'), handled('a2', 'eM', 'Parent coffee morning', 'Event', 'Move', '2027-01-05', 'Moved'), handled('a3', 'eQ', 'Science week assembly', 'Other', 'Keep', '', 'Kept')];
   const db = { holidays, holidayHistory, affected, importLog: [], events, slots: {}, kept: {}, slotHistory: [], visits: [], trials: [], opendays: [], history: [], next: 200 };
+  upgradeHolidays(db);
   const slotAt = (centre, date, start) => baseSlots(date).find(s => s.centre === centre && s.start === start) || SCHEDULES.filter(x => x.centre === centre).flatMap(x => x.times.filter(t => t[0] === start).map(t => ({ id: 'slot|' + centre + '|' + date + '|' + start, scheduleId: x.id, centre, date, start, end: t[1], type: t[2], host: x.host })))[0];
   const cancel = (centre, date, start, cause, by, at) => { const s = slotAt(centre, date, start); db.slots[s.id] = { ...slotSnapshot(s), status: 'Canceled', cause, by, at }; };
   const A = { kind: 'event', id: 'eA', name: 'Kitchen renovation' }, B = { kind: 'event', id: 'eB', name: 'Staff wellness afternoon' };
@@ -275,15 +273,47 @@ function calendarSeed() {
   ];
   return db;
 }
-// Holiday comes first: a booking still active on a holiday of its centre (data saved before this rule) is cancelled on load.
-function enforceHolidays(db) {
-  const late = Object.entries(BOOKING_KINDS).flatMap(([kind, key]) => db[key].filter(b => bookingActive(b) && b.date >= TODAY_ISO).map(b => ({ ...b, kind, hol: holidaysOn(db, b.centre, b.date)[0] }))).filter(b => b.hol);
-  for (const b of late) cancelBookings(db, [b], { id: b.hol.id, name: b.hol.name }, 'System');
-  if (late.length) saveCal(db);
-  return db;
+// FRS_Public_Holiday v0.1. Convert the old demo store once without resetting reviews or bookings.
+function upgradeHolidays(db) {
+  if (db.publicHolidayVersion) return false;
+  const catalog = [];
+  for (const original of db.holidays) {
+    const rows = original.repeat === 'yearly' || original.prev?.length
+      ? occurrencesOf(original, +((original.prev?.[0] || original).from.slice(0,4)), Math.max(TODAY.getFullYear(), +original.from.slice(0,4)))
+      : [original];
+    for (const row of rows) {
+      const {holiday, prev, startYear, endYear, year, repeat, show, ...h} = row;
+      if (row.year && row.year !== +original.from.slice(0,4)) h.id += '-' + row.year;
+      if (h.level !== 'Country') {
+        const centres = h.level === 'Brand' ? centresOf(h.country,h.brand) : h.centres;
+        for (const centre of centres) {
+          const id = 'local-' + h.id + '-' + ALL_CENTRES.indexOf(centre);
+          if (!CENTRE_INFO[centre] || db.events.some(e=>e.id===id)) continue;
+          db.events.push({id, centre, brand:CENTRE_INFO[centre].brand, title:h.name, kind:'Other',
+            date:h.from, endDate:h.to||h.from, start:'',end:'', allDay:true, status:'Active',
+            audience:show?'Staff and parents':'Staff only', desc:h.note||'', by:h.createdBy, host:h.createdBy, legacyHoliday:h.id});
+        }
+        continue;
+      }
+      h.countries = h.countries || [h.country];
+      h.to ||= h.from;
+      h.createdAt ||= db.holidayHistory.find(r=>r.holiday===h.id && r.action.startsWith('Created'))?.at || h.updatedAt;
+      delete h.country; delete h.brand; delete h.centres;
+      catalog.push(h);
+      if (!db.holidayHistory.some(r=>r.holiday===h.id)) db.holidayHistory.push({
+        holiday:h.id, name:h.name, action:'Created', field:'', before:'', after:holidaySummary(h), by:h.createdBy, at:h.createdAt
+      });
+    }
+  }
+  db.holidays=catalog;
+  db.publicHolidayVersion=1;
+  return true;
 }
+const holidaySummary = h => [h.name, h.countries.join(', '), dmy(h.from)+(h.from===h.to?'':' – '+dmy(h.to)), h.note].filter(Boolean).join(' · ');
 const loadCal = () => {
-  const data = store(CAL_KEY, calendarSeed());
+  const saved = store(CAL_KEY, null);
+  const data = saved || calendarSeed();
+  const changed = upgradeHolidays(data);
   addReviewExamples(data);
   // Keep records from pre-update browsers visible on their original dates.
   for (const e of data.events) {
@@ -294,7 +324,8 @@ const loadCal = () => {
       r.status='Kept';r.action='Keep';
     }
   }
-  return enforceHolidays(data);
+  if (!saved || changed) saveCal(data);
+  return data;
 };
 const saveCal = db => save(CAL_KEY, db);
 
@@ -306,25 +337,6 @@ function addReviewExamples(db) {
     while (holidaysOn(db, centre, date(n)).length || [0,6].includes(parse(date(n)).getDay())) n++;
     return date(n);
   };
-  // Keep these closures clear of existing events, bookings and user-defined holidays.
-  const closures = [
-    ['Learning Vision planning day',3,'2026-12-18',1,false],
-    ['Agape centre maintenance',2,'2026-12-22',2,true],
-    ['Annual staff retreat',4,'2027-01-14',1,false],
-    ['Tampines facilities upgrade',0,'2027-02-18',2,true],
-    ['Bukit Timah staff conference',1,'2027-03-15',1,false],
-    ['Learning Vision training day',3,'2027-04-16',1,false],
-    ['Agape mid-year break',2,'2027-06-10',2,true],
-    ['Tampines centre anniversary',0,'2027-09-03',1,true]
-  ];
-  closures.forEach(([name,index,from,length,show],i)=>{
-    const centre=ALL_CENTRES[index], to=iso(addDays(parse(from),length-1));
-    if(daysIn(from,to).some(day=>holidaysOn(db,centre,day).length ||
-      db.events.some(e=>e.centre===centre && e.date<=day && e.endDate>=day) ||
-      Object.values(BOOKING_KINDS).some(key=>db[key].some(b=>b.centre===centre && b.date===day)))) return;
-    db.holidays.push({id:'demo-closure-'+i,name,level:'Centre',...CENTRE_INFO[centre],centres:[centre],
-      from,to,show,repeat:'once',note:'Demo centre closure',createdBy:'HQ Admin',updatedBy:'HQ Admin',updatedAt:'2026-12-10T10:00:00'});
-  });
   const examples = [
     [-7,0,'Event','Family reading circle','08:15','09:00'],
     [-3,1,'PTC','K1 family consultations','16:00','17:30'],
@@ -363,9 +375,9 @@ function addReviewExamples(db) {
 
 // The original seed reserves e/h IDs below 200. Imports share the same sequence.
 function cleanCalendar(data) {
-  const test = id => /^[eh]\d+$/.test(id) && +id.slice(1) >= 200;
-  const removed = data.events.filter(e=>test(e.id)).length + data.holidays.filter(h=>test(h.id)).length;
-  data.events = data.events.filter(e=>!test(e.id));
+  const test = id => +(/^[eh](\d+)/.exec(id)?.[1]) >= 200;
+  const removed = data.events.filter(e=>test(e.id)||test(e.legacyHoliday)).length + data.holidays.filter(h=>test(h.id)).length;
+  data.events = data.events.filter(e=>!test(e.id)&&!test(e.legacyHoliday));
   data.holidays = data.holidays.filter(h=>!test(h.id));
   // Undo effects of test holidays in reverse order, retaining unrelated edits.
   for (const r of [...data.affected].reverse()) {
@@ -387,7 +399,7 @@ function cleanCalendar(data) {
   data.affected=data.affected.filter(r=>!test(r.holidayId) && !test(r.eventId));
   for (const [k,v] of Object.entries(data.kept)) if(test(v)) delete data.kept[k];
   for (const [k,v] of Object.entries(data.slots)) if(test(v.cause?.id)||test(v.cause?.holidayId)) delete data.slots[k];
-  for (const key of Object.values(BOOKING_KINDS)) for (const b of data[key]) if(test(b.cause?.id)) {
+  for (const key of ['visits','trials','opendays']) for (const b of data[key]) if(test(b.cause?.id)) {
     if(key==='opendays') delete b.status; else b.status=key==='visits'?'Confirmed':'Scheduled';
     delete b.cause; delete b.cancelledBy; delete b.cancelledAt; delete b.cancelReason;
   }

@@ -2,17 +2,13 @@
 (() => {
 const guides = {
   holidays: [
-    'HQ Admin · thử thêm Centre Director để kiểm tra phạm vi',
-    'Chọn phạm vi → Chọn ngày → Xử lý xung đột → Kiểm tra lịch',
-    ['Đọc danh mục và lịch sử','Chọn năm 2026, tìm Tampines staff day rồi mở ⋯ → View. Xem từng mục trong Affected events và đối chiếu với Calender ngày 24/12.','Year-end concert giữ nguyên. Parent coffee morning chuyển sang 05/01/2027. Science week assembly vẫn diễn ra ngày 24/12. History cho biết ai đã thay đổi và khi nào.'],
-    ['Tạo ngày nghỉ cho một cơ sở','Chọn Create holiday, nhập “Ngày hội nội bộ”, chọn Centre → Singapore → Small Wonder → Small Wonder Tampines. Chọn một ngày làm việc sắp tới còn trống, để trống To. Kiểm tra tùy chọn hiển thị cho phụ huynh và lưu.','Ngày kết thúc bằng ngày bắt đầu. Lọc Tampines để kiểm tra giờ không đặt được. Bộ lọc Public holiday chỉ hiển thị ngày lễ cấp quốc gia. Đổi sang Bukit Timah để kiểm tra phạm vi. Tùy chọn phụ huynh được lưu trong chi tiết, Parents App nằm ngoài màn này.'],
-    ['So sánh Country, Brand và Centre','Thử cùng một ngày với Country Singapore, rồi Brand Small Wonder tại Singapore. Sau đó đổi Role sang Centre Director và mở lại form.','Country áp dụng cho mọi cơ sở trong nước. Brand chỉ áp dụng cho cơ sở cùng thương hiệu trong nước đó. Giám đốc chỉ tạo được ngày nghỉ cho cơ sở của mình.'],
-    ['Kiểm tra trùng và ngày sai','Nhập lại cùng tên, đổi chữ hoa thành chữ thường, giữ nguyên phạm vi và ngày. Thử tên khác cùng ngày, ngày đã qua và To trước From.','Trùng tên cùng phạm vi và giao ngày sẽ bị chặn. Khác tên có cảnh báo. Ngày không hợp lệ phải sửa trước khi lưu.'],
-    ['Phân biệt chỗ trống với lịch đã đặt','Chọn ngày có cả thẻ nét đứt và lịch đã đặt trên Calender. Tạo ngày nghỉ cấp Centre cho đúng cơ sở, đọc danh sách ảnh hưởng trước khi Save.','Yes giữ slot trống, No hủy slot trống. Lịch đã đặt, buổi học thử và Open day trùng ngày bị hủy theo quy tắc riêng. Kiểm tra History. Xóa Holiday thông thường không khôi phục slot đã hủy.'],
-    ['Ngày nghỉ riêng của cơ sở','Tạo ngày nghỉ cấp Centre trùng với sự kiện. Chọn Keep, Move hoặc Cancel cho từng sự kiện.','Khi chọn Move, cần nhập ngày mới. Lịch kiểm tra những slot còn trống vào ngày đó.'],
-    ['Ngày lễ cấp quốc gia','Với HQ Admin, chọn Country và chọn ngày có sự kiện. Xem danh sách trước khi lưu.','Sự kiện giữ nguyên lịch. Các slot tham quan trùng ngày lễ bị hủy tự động.'],
-    ['Lặp hằng năm, chỉnh sửa và xóa','Tạo ngày nghỉ Yearly vào một ngày tương lai, đổi năm để đối chiếu. Thử 29/02/2028. Mở một ngày nghỉ một lần đã qua và so với ngày chưa tới.','Yearly lặp cùng ngày tháng, không nhận 29/02. Khi đã bắt đầu, đổi lịch hoặc ngừng lặp chỉ tác động từ lần chưa bắt đầu kế tiếp. Ngày nghỉ một lần đã qua bị khóa ngày và không có Delete.'],
-    ['Nhập Excel và xử lý dòng lỗi','Mở Import Excel → Download template hoặc Use sample file. Kiểm tra số dòng hợp lệ, dòng lỗi và slot ảnh hưởng. Tải file lỗi, rồi Confirm import. Thử thêm Demo 1,200-row file.','Chỉ dòng hợp lệ tạo Holiday một lần. Dòng lỗi bị bỏ qua. File trên 1.000 dòng bị chặn. Import giữ nguyên sự kiện trùng ngày. Fresh Data dọn cả Holiday nhập thử.']
+    'HQ Admin quản lý ngày nghỉ lễ · Các vai trò khác chỉ xem theo quốc gia của cơ sở',
+    'Lọc theo năm và quốc gia → Kiểm tra ảnh hưởng → Lưu → Đối chiếu với Lịch',
+    ['Xem danh mục','Lọc Singapore năm 2026. Mở chi tiết Deepavali rồi đổi sang Centre Director.','Lịch sử có hai lần sửa tên. Giám đốc tại Singapore chỉ xem được các ngày lễ áp dụng cho Singapore.'],
+    ['Kiểm tra trước khi lưu','Chọn Tạo mới, chọn Singapore và Malaysia, chọn ngày làm việc sắp tới có lượt tham quan và sự kiện trên Lịch.','Danh sách chỉ gồm khung giờ còn trống hoặc đã đặt. Khi lưu, các khung giờ và lượt tham quan gắn với chúng bị hủy. Sự kiện giữ nguyên.'],
+    ['Ngày trùng và ngày đã qua','Thử chọn khoảng ngày trùng một ngày lễ khác cùng quốc gia, sau đó mở sửa một ngày lễ đã qua.','Trùng ngày có cảnh báo nhưng vẫn lưu được. Ngày lễ đã bắt đầu chỉ sửa được tên và ghi chú.'],
+    ['Sao chép sang năm sau','Chọn nhiều dòng, mở bản xem trước, chỉnh lại ngày Tết, bỏ chọn một dòng và lưu.','Chỉ các dòng hợp lệ đang chọn được tạo. Bản gốc giữ nguyên. Nếu sao chép 29/02 thì phải nhập ngày thay thế.'],
+    ['Xóa ngày lễ','Xóa một ngày lễ chưa diễn ra và kiểm tra Lịch cùng Lịch sử.','Ngày lễ biến mất khỏi lịch. Lịch sử vẫn ghi nhận lần xóa. Khung giờ và lượt tham quan đã hủy không được khôi phục.']
   ],
   visits: [
     'Enrolment staff để xem lịch · Centre Director hoặc HQ Admin để tạo và xử lý sự kiện',
@@ -150,12 +146,12 @@ reset.onclick=()=>{
   const comms=active==='comms';
   const targets=comms?['comms']:['holidays','visits'];
   const busy=()=>targets.some(k=>frames[k].contentDocument?.querySelector('.overlay,[aria-modal=true]'));
-  fresh.innerHTML='<h2>Fresh Data</h2><p>'+(comms?'Chỉ dọn danh mục bạn đã thêm trong Communication settings.':'Dọn dữ liệu bạn đã tạo hoặc nhập trong cả Holidays và Calender. Hoàn tác ảnh hưởng của các bản ghi này lên lịch mẫu.')+'</p><section></section><p>Áp dụng cho mọi vai trò demo trên trình duyệt này. Giữ dữ liệu mẫu, lịch sử và bình luận GitHub. Không thể hoàn tác.</p><p role="alert"></p><footer><button autofocus>Đóng</button><button class="confirm" disabled>Xóa dữ liệu thử</button></footer>';
+  fresh.innerHTML='<h2>Fresh Data</h2><p>'+(comms?'Chỉ dọn danh mục bạn đã thêm trong Communication settings.':'Dọn dữ liệu bạn đã tạo trong cả Public Holidays và Calender. Hoàn tác ảnh hưởng của các bản ghi này lên lịch mẫu.')+'</p><section></section><p>Áp dụng cho mọi vai trò demo trên trình duyệt này. Giữ dữ liệu mẫu, lịch sử và bình luận GitHub. Không thể hoàn tác.</p><p role="alert"></p><footer><button autofocus>Đóng</button><button class="confirm" disabled>Xóa dữ liệu thử</button></footer>';
   const [cancel,ok]=fresh.querySelectorAll('button'), alert=fresh.querySelector('[role=alert]');
   cancel.onclick=()=>fresh.close();
   fresh.showModal();
   try{
-    if(busy()) throw new Error('Hãy đóng biểu mẫu đang mở ở '+(comms?'Communication settings':'Holidays hoặc Calender')+' trước khi dọn.');
+    if(busy()) throw new Error('Hãy đóng biểu mẫu đang mở ở '+(comms?'Communication settings':'Public Holidays hoặc Calender')+' trước khi dọn.');
     const preview=frames[active].contentWindow.previewFreshData();
     fresh.querySelector('section').innerHTML=preview.rows.map(([label,n])=>'<div>'+label+'<b>'+n+'</b></div>').join('');
     ok.disabled=!preview.rows.some(([,n])=>n);

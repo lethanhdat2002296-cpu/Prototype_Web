@@ -1,5 +1,6 @@
 // Shared by SMS and the bundled Parents App prototype.
-const pickupActive=r=>r && ['Pending','Approved'].includes(r.status);
+const pickupActive=r=>r && ['Pending','Approved'].includes(r.status) &&
+  (r.relationshipType!=='Parent/guardian'||!Array.isArray(r.roles)||r.roles.includes('Pickup'));
 const pickupSource=h=>h.source || (h.by.startsWith('Parent ·')?'Parents App':'SMS web');
 const masked=v=>'••••'+v.slice(-4);
 const pickupPhoto=(r,big=false)=>r.photo?'<img alt="'+esc(r.name)+'" class="pu-photo '+(big?'large':'')+'" src="'+esc(r.photo)+'">':'<span class="pu-none">No photo</span>';
@@ -43,12 +44,12 @@ function typeFields(type,r={}){
   const rel=({Grandfather:'Grandparent',Grandmother:'Grandparent','Domestic helper':'Helper','Older sibling (18+)':'Sibling',Other:'Others',Guardian:'Legal Guardian'})[r.relation]||r.relation;
   const choices=(relationOptions[type]||[]).map(v=>'<option value="'+esc(v)+'" '+(v===rel?'selected':'')+'>'+esc(v)+'</option>').join('');
   return '<label class="field"><span>Relationship *</span><select name="relation" '+(type?'':'disabled')+'><option value="">Select relationship</option>'+choices+'</select><small class="error" data-err="relation"></small></label>'+
-    (parent?'<fieldset class="guardian-roles"><legend>Roles</legend>'+guardianRoles.map(v=>'<label><input type="checkbox" name="guardianRole" value="'+v+'" '+(roles.includes(v)?'checked ':'')+(v==='Pickup'&&r.id?'disabled':'')+'><span>'+v+'</span></label>').join('')+'</fieldset>':'');
+    (parent?'<fieldset class="guardian-roles"><legend>Roles</legend>'+guardianRoles.map(v=>'<label><input type="checkbox" name="guardianRole" value="'+v+'" '+(roles.includes(v)?'checked ':'')+(v==='Pickup'&&(r.id||r.contactId)?'disabled':'')+'><span>'+v+'</span></label>').join('')+'</fieldset>':'');
 }
 document.addEventListener('change',e=>{
   if(!e.target.matches('#staff-pickup [name=relationshipType]'))return;
   const form=e.target.form;
-  form.querySelector('.type-fields').innerHTML=typeFields(e.target.value);
+  form.querySelector('.type-fields').innerHTML=typeFields(e.target.value,form.dataset.assign?{contactId:form.dataset.assign}:{});
   form.querySelector('[data-err=relationshipType]').textContent='';
 });
 function pickupFields(kids,r={},app=false,locked=false){
@@ -95,7 +96,7 @@ document.addEventListener('change',async e=>{
 function readPickup(form,data,allowed,old={},app=false){
   const value=k=>form.elements.namedItem(k).value.trim();
   const child=value('child'),name=value('name'),relation=value('relation'),phone=value('phone'),photo=form.photo||old.photo||'';
-  const idNo=(value('idNo')||old.idNo||'').toUpperCase().replace(/[ -]/g,'');
+  const idNo=(value('idNo')||old.idNo||'').toUpperCase().replace(/[\s-]/g,'');
   const idType=/^\d{12}$/.test(idNo)?'MyKad':/^[FGM]/.test(idNo)?'FIN':'NRIC';
   const errors={};
   if(!allowed.includes(child))errors.child='Select child';
@@ -107,16 +108,16 @@ function readPickup(form,data,allowed,old={},app=false){
   if(form.loading||app&&!photo)errors.photo='Choose a valid image.';
   const malaysia=childOf(child)?.centre==='Small Wonder Kuala Lumpur';
   if(!(malaysia?/^\d{12}$/:/^[STFGM]\d{7}[A-Z]$/).test(idNo))errors.idNo='Enter a valid NRIC, FIN or MyKad.';
-  else if(data.requests.some(r=>r.child===child && pickupActive(r) && r.id!==old.id && r.idNo.toUpperCase().replace(/[ -]/g,'')===idNo))errors.idNo='This person is already on the pickup list for this child.';
-  if(!(malaysia?/^(?:\+?60|0)1\d{8,9}$/:/^(?:\+?65)?[3689]\d{7}$/).test(phone.replace(/[ -]/g,'')))errors.phone='Enter a valid phone number.';
+  else if(data.requests.some(r=>r.child===child && pickupActive(r) && r.id!==old.id && r.idNo.toUpperCase().replace(/[\s-]/g,'')===idNo))errors.idNo='This person is already on the pickup list for this child.';
+  if(!(malaysia?/^(?:\+?60|0)1\d{8,9}$/:/^(?:\+?65)?[3689]\d{7}$/).test(phone.replace(/[\s-]/g,'')))errors.phone='Enter a valid phone number.';
   if(app&&!form.elements.terms.checked)errors.terms='Accept the terms to continue.';
   for(const el of form.querySelectorAll('[data-err]'))el.textContent=errors[el.dataset.err]||'';
   if(Object.keys(errors).length){form.querySelector('[data-err]:not(:empty)').scrollIntoView({block:'center'});return}
-  return {child,name,relationshipType,roles,relation,idType,idNo,phone,photo};
+  return {child,name,relationshipType,...(relationshipType==='Parent/guardian'?{roles}:{}),relation,idType,idNo,phone,photo};
 }
 function addPickup(data,fields,by,app=false,original=''){
   const now=new Date().toISOString();
-  const r={...fields,id:'r'+data.next++,submittedAt:now,submittedBy:by,source:app?'Parents App':'SMS web',original,terms:app,status:app?'Pending':'Approved',decidedAt:app?'':now,decidedBy:app?'':by,reason:''};
+  const r={...fields,...(app?{relationshipType:'Authorised pickup'}:{}),id:'r'+data.next++,submittedAt:now,submittedBy:by,source:app?'Parents App':'SMS web',original,terms:app,status:app?'Pending':'Approved',decidedAt:app?'':now,decidedBy:app?'':by,reason:''};
   data.requests.unshift(r);recordPickup(data,r,'Added',by,app);
   return r;
 }

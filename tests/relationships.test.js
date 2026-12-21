@@ -4,8 +4,9 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const {relationshipsFor,pickupSeed}=vm.runInNewContext(
   fs.readFileSync(require.resolve('../sprint6/pickup-data.js'),'utf8')+
+  '\n'+fs.readFileSync(require.resolve('../sprint6/pickup-form.js'),'utf8')+
   '\n({relationshipsFor,pickupSeed})',
-  {pickupActive:r=>['Approved','Pending'].includes(r.status)}
+  {document:{addEventListener(){}}}
 );
 const profile={id:'emma',manage:true,guardians:[['Rachel Tan','Parent',true]],
   otherContacts:[{contactId:'extra',name:'Grace Teo',relation:'Aunt',roles:['Emergency contact']}]};
@@ -42,4 +43,21 @@ test('Teacher sees approved pickup roles until the parent confirms removal',()=>
   person.status='Removed';
   assert.equal(visible().length,0);
   assert.equal(relationshipsFor(profile,people).find(c=>c.contactId==='extra').roles[0],'Emergency contact');
+});
+
+test('Explicit guardian roles control pickup access and replace previous contact roles',()=>{
+  const parent={child:'emma',contactId:'guardian-0',name:'Rachel Tan',relation:'Mother',
+    relationshipType:'Parent/guardian',roles:['Billing contact']};
+  const saved={rachel:parent};
+  const request={...parent,id:'r200',status:'Approved'};
+  const family=()=>relationshipsFor({...profile,guardians:[['Rachel Tan','Mother · primary contact']]},[request],saved);
+  const teacher=()=>relationshipsFor({...profile,manage:false,teacher:true},[request],saved);
+  assert.equal(teacher().length,0);
+  assert.equal(family()[0].roles.join(','),'Guardian,Billing contact');
+  request.roles=['Billing contact','Pickup'];
+  assert.equal(teacher().length,1);
+  assert.equal(family()[0].roles.join(','),'Guardian,Billing contact,Pickup person');
+  request.status='Removed';
+  assert.equal(teacher().length,0);
+  assert.equal(family()[0].roles.join(','),'Guardian,Billing contact');
 });

@@ -64,14 +64,14 @@ function relationship(){
   const multi=manage && people.filter(p=>p.request?.status==='Pending').length>1;
   const tools=(selected.size?btn('Approve selected','bulk-approve'):'')+
     (manage?btn('Add pickup person','add','','primary'):'');
-  const body=people.map(({name,relation,roles,contactId,request:r})=>{
-    const photo=r?pickupPhoto(r):'<span class="avatar" aria-hidden="true">'+esc(initials(name))+'</span>';
+  const body=people.map(({name,relation,roles,contactId,request:r,phone,photo:portrait})=>{
+    const photo=r?pickupPhoto(r):portrait?pickupPhoto({name,photo:portrait}):'<span class="avatar" aria-hidden="true">'+esc(initials(name))+'</span>';
     const badges=roles.map(role=>'<span class="chip">'+esc(role)+'</span>').join('');
     const status=r?statusBadge(r.status)+(manage?removalLabel(r):''):'<span class="muted">—</span>';
     const pick=multi&&r?.status==='Pending'?'<input type="checkbox" data-select="'+esc(r.id)+'" aria-label="Select '+esc(name)+'" '+(selected.has(r.id)?'checked':'')+'> ':'';
     return '<tr><td><div class="person">'+photo+'<div><strong>'+esc(name)+'</strong>'+
       (manage&&r?.status==='Pending'?'<div class="muted">'+esc(r.idType)+' '+maskId(r.idNo)+'</div><div class="muted"><span>Submitted by</span> '+esc(r.submittedBy||childOf(r.child).parent)+' · '+fmtTime(r.submittedAt)+'</div>':'')+
-      (r?.phone?'<div class="muted">'+esc(r.phone)+'</div>':'')+'</div></div></td>'+
+      ((r?.phone||phone)?'<div class="muted">'+esc(r?.phone||phone)+'</div>':'')+'</div></div></td>'+
       '<td>'+esc(relation)+'</td><td><div class="chips">'+badges+'</div></td><td>'+pick+status+'</td>'+
       (showActions?'<td>'+(r?actionsFor(r):rowMenu(name,[['Add pickup role','assign',contactId]]))+'</td>':'')+'</tr>';
   }).join('');
@@ -102,7 +102,11 @@ function render(){
   const form=root.querySelector('#staff-pickup');
   if(form?.elements.child){
     pickupIdLabel(form);
-    if(dialog.contact)form.elements.namedItem('name').readOnly=true;
+    if(dialog.contact){
+      form.dataset.assign=dialog.contact.contactId;
+      form.elements.namedItem('name').readOnly=true;
+      if(dialog.contact.relationshipType)form.elements.relationshipType.disabled=true;
+    }
   }
 }
 const ROLES = {
@@ -126,7 +130,7 @@ function detailDialog(r) {
   return '<div class="overlay"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title"><div class="dialog-head"><div><h2 id="dlg-title">Pickup request</h2><div class="muted">' + esc(c.name) + ' · ' + esc(c.klass) + ' · ' + esc(c.centre) + '</div></div>' + btn('×', 'close', '', 'dialog-close', ' aria-label="Close"') + '</div><div class="dialog-body">' +
     (dialog.error ? '<p class="state warn" role="alert">' + esc(dialog.error) + '</p>' : '') +
     '<div class="row" style="align-items:flex-start;gap:18px;margin-bottom:14px">' + pickupPhoto(r,true) + '<dl class="kv" style="flex:1">' +
-    [['Pickup person', esc(r.name)], ['Relationship type',esc(relationTypeFor(r))], ['Relationship', esc(r.relation)], [esc(r.idType), maskId(r.idNo)], ['Phone', esc(r.phone)], ['Status', statusBadge(r.status)+removalLabel(r)], ['Submitted by',esc(r.submittedBy||'Parent · '+c.parent)], ['Source',esc(r.source||'Parents App')], ['Submitted', fmtTime(r.submittedAt)],
+    [['Pickup person', esc(r.name)], ['Relationship type',esc(relationTypeFor(r))], ['Relationship', esc(r.relation)], relationTypeFor(r)==='Parent/guardian'&&['Roles',esc((r.roles||['Pickup']).join(', '))], [esc(r.idType), maskId(r.idNo)], ['Phone', esc(r.phone)], ['Status', statusBadge(r.status)+removalLabel(r)], ['Submitted by',esc(r.submittedBy||'Parent · '+c.parent)], ['Source',esc(r.source||'Parents App')], ['Submitted', fmtTime(r.submittedAt)],
       r.decidedBy && ['Decided by', esc(r.decidedBy)], r.decidedAt && ['Decided', fmtTime(r.decidedAt)], r.reason && ['Reason', esc(r.reason)], r.removedAt && ['Removed', fmtTime(r.removedAt)+' · '+esc(r.removedBy||c.parent)]]
       .filter(Boolean).map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('') + '</dl></div>' +
     (profile?'':'<h3 style="margin:6px 0 8px">History</h3><table style="min-width:0"><tbody>' + hist.map(h => '<tr><td>' + esc(h.action) + '</td><td>' + esc(h.by) + '</td><td>' + fmtTime(h.at) + '</td><td>' + pickupSource(h) + '</td><td>' + esc(h.reason || '') + '</td></tr>').join('') + '</tbody></table>') +
@@ -256,7 +260,11 @@ root.addEventListener('submit',e=>{
     if(!requestRemoval(db,r,by)){dialog=null;render();return}
     selected.delete(id);message='Removal requested.';
   }else{
-    const fields=readPickup(e.target,db,[profile.id],r);
+    const savedContact=dialog.contact&&contacts().find(c=>c.contactId===dialog.contact.contactId&&!c.request);
+    if(dialog.contact&&JSON.stringify(savedContact)!==JSON.stringify(dialog.contact)){
+      dialog=null;message='This record has changed. Please try again.';render();return
+    }
+    const fields=readPickup(e.target,db,[profile.id],r||savedContact||{});
     if(!fields)return;
     const parent=fields.relationshipType==='Parent/guardian';
     const allowPickup=!parent||fields.roles.includes('Pickup');
@@ -267,20 +275,19 @@ root.addEventListener('submit',e=>{
       db.guardians[profile.id+":"+contactId]={...fields,contactId,roles:fields.roles.filter(x=>x!=='Pickup')};
     }
     if(r){
-      const changes=[];
+      const changes=[],values={};
       for(const [key,label] of Object.entries({roles:'Roles',relationshipType:'Relationship type',name:'Name',relation:'Relationship',idNo:'ID',phone:'Phone',photo:'Photo'})){
         if(String(r[key]||'')===String(fields[key]||''))continue;
         const show=v=>key==='photo'?(v?'Photo':'No photo'):key==='idNo'?masked(v):v;
+        values[key]={before:r[key]??null,after:fields[key]??null};
         changes.push(key==='photo'&&r.photo?'Photo updated':label+': '+show(r[key])+' → '+show(fields[key]));
       }
-      if(changes.length){Object.assign(r,fields);recordPickup(db,r,'Edited',by,false,changes.join(' · '))}
+      if(changes.length){Object.assign(r,fields);recordPickup(db,r,'Edited',by,false,changes.join(' · '));db.history[0].changes=values}
       message='Changes saved.';
     }else{
-      if(dialog.contact){
-        const contact=contacts().find(c=>c.contactId===dialog.contact.contactId&&!c.request);
-        if(!contact){dialog=null;message='This record has changed. Please try again.';render();return}
-        fields.contactId=contact.contactId;
-        fields.name=contact.name;
+      if(savedContact){
+        fields.contactId=savedContact.contactId;
+        fields.name=savedContact.name;
       }
       if(allowPickup)addPickup(db,fields,by);
       else db.history.unshift({action:'Guardian added',scope:profile.centre,by,at:new Date().toISOString(),source:'SMS web',reason:fields.name});

@@ -98,7 +98,7 @@ function relationshipsFor(profile, requests, guardians={}) {
   for(const record of Object.values(guardians)){
     if(record.child!==profile.id)continue;
     const linked=contacts.find(x=>x.contactId===record.contactId);
-    const contact={...record,roles:[...new Set(['Guardian',...(linked?.roles||[]),...record.roles])]};
+    const contact={...record,roles:[...new Set(['Guardian',...record.roles.filter(role=>role!=='Pickup')])]};
     if(linked)Object.assign(linked,contact);else contacts.push(contact);
   }
   for (const request of records) {
@@ -120,11 +120,13 @@ function relationshipsFor(profile, requests, guardians={}) {
     });
     if (match) {
       match.request = request;
+      if(request.relationshipType==='Parent/guardian'&&Array.isArray(request.roles))match.roles=['Guardian',...request.roles.filter(role=>role!=='Pickup')];
       match.roles.push('Pickup person');
       match.name = request.name;
       match.relation = request.relation;
     } else {
-      contacts.push({name:request.name, relation:request.relation, roles:['Pickup person'], request});
+      const roles=request.relationshipType==='Parent/guardian'?['Guardian',...(request.roles||[]).filter(role=>role!=='Pickup')]:[];
+      contacts.push({name:request.name, relation:request.relation, roles:[...roles,'Pickup person'], request});
     }
   }
   return profile.teacher ? contacts.filter(c=>c.request?.status==='Approved') : contacts;

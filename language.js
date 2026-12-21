@@ -49,6 +49,7 @@ Link|Liên kết
 Preview links work in this browser only.|Liên kết mẫu chỉ dùng được trên trình duyệt này.
 Our school garden|Vườn trường của bé
 No changes found.|Chưa có thay đổi.
+No settings found.|Không tìm thấy cài đặt.
 No centres found.|Không tìm thấy cơ sở.
 Manage photo downloads, link expiry and post likes by centre.|Quản lý quyền tải ảnh, thời hạn liên kết và lượt thích theo cơ sở.
 Search centre, value, level or set by...|Tìm cơ sở, giá trị, cấp hoặc người thiết lập...
@@ -959,7 +960,7 @@ Teachers see their class threads, group chats they are in and inquiries assigned
       if(!/[^\x00-\x7F]/.test(text))return value;
       return value.replace(/[^·/＋←→›‹*:\n]+/g, part=>part.replace(part.trim(),en.get(part.trim())||part.trim()));
     }
-    if(/^Delete settings for /.test(text))return 'Xoá cài đặt của '+text.match(/\d+/)[0]+' centre? Centre sẽ dùng giá trị mặc định.';
+    if(/^Delete settings for /.test(text))return 'Xoá cài đặt của '+text.match(/\d+/)[0]+' centre? Các bản ghi sẽ bị xoá. Hệ thống tự áp dụng giá trị mặc định.';
     if(/^Settings deleted for /.test(text))return 'Đã xoá cài đặt của '+text.match(/\d+/)[0]+' centre.';
     if(/^\d+ (hours?|days?)$/.test(text))return text.replace(/hours?$/,'giờ').replace(/days?$/,'ngày');
     if(/^Sent to (.+) only$/.test(text))return text.replace(/^Sent to (.+) only$/,"Chỉ gửi cho $1");

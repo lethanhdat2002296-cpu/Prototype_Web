@@ -51,7 +51,7 @@ const guides = {
     ['US-001 · Tải ảnh · FR-001–004','Chọn Add setting. Gõ để tìm Country, chọn Singapore, để trống Centre rồi xem lại. Quay lại và chọn hai centre.','Lần đầu có 4 centre, lần sau chỉ có 2. Khi bật, ngày bật là ngày lưu. Thiếu Country sẽ báo lỗi (VAL-001).'],
     ['US-002 · Thích bài đăng · FR-005–008','Chọn Post likes. Mở Edit từ menu của một dòng, tắt và xác nhận. Bật lại.','Country và Centre chỉ đọc. Chỉ bài đăng từ ngày bật lại mới được thích. Cài đặt tải ảnh không đổi.'],
     ['US-003 · Thời hạn link · FR-009–013','Mở View tại Agape Clementi để tạo link mẫu. Sửa thời hạn, thử nhập 0 rồi đổi sang 3 ngày.','VAL-003 yêu cầu số nguyên dương. Link đã chia sẻ giữ hạn cũ, kể cả sau khi xoá cài đặt.'],
-    ['BR-003 · Xoá về mặc định','Ở Photo downloads, chọn Small Wonder Tampines. Thử huỷ, sau đó xác nhận xoá. Chọn nhiều dòng để thử xoá hàng loạt.','Dòng vẫn còn. System áp dụng Bật cho mọi bài đăng hoặc 7 ngày cho link. Không thể xoá dòng System. Centre Director chỉ xem không có thao tác xoá (VAL-002).'],
+    ['BR-003 · Xoá bản ghi','Ở Photo downloads, chọn Small Wonder Tampines. Thử huỷ, sau đó xác nhận xoá. Chọn nhiều dòng để thử xoá hàng loạt.','Dòng đã xoá biến mất khỏi danh sách. Hệ thống ngầm cho phép tải ảnh, thích mọi bài đăng hoặc áp dụng 7 ngày cho link mới, tuỳ cài đặt đã xoá. Centre Director chỉ xem không có thao tác xoá (VAL-002).'],
     ['BR-004 · Lịch sử','Mở History từ một dòng. Mở Change log, lọc theo Setting, Country, Centre và Action.','History chỉ có thay đổi của dòng đó. Change log tổng hợp cả ba cài đặt, mới nhất trước. Khi xoá, giá trị mới là mặc định.'],
     ['Reference Data · phân tuyến câu hỏi','Với HQ Admin, mở Reference Data → Inquiry categories → New value. Nhập Code, Label và chọn Goes to. Kiểm tra Display order, Parent và JSON nếu có. Thử lưu tên trống hoặc trùng, rồi tạo một tên mới. So sánh với Announcement.','Tên trống hoặc trùng tên đang dùng bị chặn. Inquiry có nơi nhận. Announcement dùng để phân loại thông báo.'],
     ['Ngừng sử dụng và kiểm tra History','Dùng ↑ ↓ để sắp xếp, ⊘ để ngừng sử dụng và ↻ để kích hoạt lại. Xem Audit history để đối chiếu giá trị cũ và mới.','Danh mục ngừng sử dụng không còn để chọn cho mục mới. Fresh Data chỉ xóa danh mục tự tạo, giữ cấu hình và lịch sử.']
@@ -171,7 +171,7 @@ if(typeof sourceRequirements!=='undefined'){
     ],
     "FR": [
       "FR-001",
-      "Hệ thống phải hiển thị cài đặt Cho phép tải ảnh của từng centre gồm giá trị hiện tại, ngày bật, người đổi gần nhất và thời điểm.",
+      "Hệ thống phải hiển thị cài đặt Cho phép tải ảnh của từng centre đã cấu hình gồm giá trị hiện tại, ngày bật, người đổi gần nhất và thời điểm.",
       "FR-002",
       "Hệ thống phải cho bật / tắt Cho phép tải ảnh cho cả country hoặc cho từng centre của country.",
       "FR-003",
@@ -201,7 +201,7 @@ if(typeof sourceRequirements!=='undefined'){
       "BR-002",
       "Khi bật, phụ huynh tải được ảnh của bài đăng có ngày đăng từ ngày bật trở đi; bài đăng trước ngày bật không tải được. Khi tắt, phụ huynh không tải được ảnh của mọi bài đăng. Bật lại sau khi tắt: ngày bật là ngày bật lại. Ví dụ: centre C1 bật ngày 21/12/2026; bài đăng từ 21/12 tải được, bài 19/12, 20/12 không tải được; ngày 25/12/2026 C1 tắt thì không bài đăng nào tải được.",
       "BR-003",
-      "Chỉ xoá được cài đặt do người dùng đặt cho centre; dòng có người đặt là System không có chức năng Xoá. Xoá một hoặc nhiều dòng cần xác nhận. Sau khi xoá, centre dùng giá trị mặc định của hệ thống (Phụ lục 8.1) và hiển thị người đặt là System: Cho phép tải ảnh và Cho phép thích bài đăng là Bật, áp cho mọi bài đăng; Thời hạn hiệu lực link là 7 Ngày. Thao tác xoá được ghi lịch sử theo BR-004 với giá trị mới là giá trị mặc định.",
+      "Danh sách chỉ hiển thị các cài đặt đã lưu. Sau khi xác nhận xoá một hoặc nhiều bản ghi, các dòng đã xoá biến mất. Khi không có bản ghi, hệ thống ngầm cho phép tải ảnh và thích mọi bài đăng, thời hạn link mới là 7 ngày. Thao tác xoá được ghi lịch sử theo BR-004 với giá trị mới là giá trị mặc định.",
       "BR-004",
       "Mỗi lần đổi cài đặt web được ghi lịch sử gồm cài đặt, country / centre, giá trị cũ, giá trị mới, người đổi và thời điểm. Lịch sử chỉ xem, không sửa, không xoá."
     ],
@@ -217,7 +217,7 @@ if(typeof sourceRequirements!=='undefined'){
       "Centre · Chọn nhiều · Không · Trống · VAL-001; BR-001 · Centre của country đã chọn. Để trống thì áp cho mọi centre của country.",
       "Cho phép tải ảnh · Công tắc · — · Bật · BR-002 · Bật thì áp cho bài đăng từ ngày bật; tắt thì áp cho mọi bài đăng.",
       "Lịch sử · Nút · — · — · FR-003; BR-004 · Mở danh sách các lần thay đổi, mới nhất trước.",
-      "Xoá · Mục trong menu của dòng; nút khi chọn nhiều dòng · — · Ẩn với dòng có người đặt System · FR-004; BR-003; VAL-002 · Mở hộp xác nhận “Xoá cài đặt của {số} centre? Centre sẽ dùng giá trị mặc định.” với nút Huỷ, Xoá."
+      "Xoá · Mục trong menu của dòng; nút khi chọn nhiều dòng · — · Chỉ với bản ghi đã lưu · FR-004; BR-003; VAL-002 · Mở hộp xác nhận “Xoá cài đặt của {số} centre? Các bản ghi sẽ bị xoá. Hệ thống tự áp dụng giá trị mặc định.” với nút Huỷ, Xoá."
     ],
     "DATA": [
       "DATA-001",
@@ -237,11 +237,11 @@ if(typeof sourceRequirements!=='undefined'){
       "AC-006",
       "Given: Cài đặt của C1 đã đổi 2 lần.\nWhen: Mở lịch sử.\nThen: Hiển thị 2 dòng, mới nhất trước; không có nút sửa, xoá.\nRule: FR-003; BR-004",
       "AC-007",
-      "Given: C1 có Cho phép tải ảnh = Tắt do HQ Admin đặt.\nWhen: HQ Admin chọn Xoá ở dòng C1 và xác nhận.\nThen: Dòng C1 hiển thị Bật, người đặt System; phụ huynh của C1 tải được ảnh của mọi bài đăng; lịch sử có dòng Xoá: giá trị cũ Tắt, giá trị mới Bật.\nRule: FR-004; BR-003; BR-004; DATA-001",
+      "Given: C1 có Cho phép tải ảnh = Tắt do HQ Admin đặt.\nWhen: HQ Admin chọn Xoá ở dòng C1 và xác nhận.\nThen: Dòng C1 biến mất khỏi danh sách; phụ huynh của C1 tải được ảnh của mọi bài đăng; lịch sử có dòng Xoá: giá trị cũ Tắt, giá trị mới Bật.\nRule: FR-004; BR-003; BR-004; DATA-001",
       "AC-008",
-      "Given: C1, C2 có cài đặt do HQ Admin đặt.\nWhen: HQ Admin chọn dòng C1, C2, chọn Xoá rồi chọn Huỷ; sau đó chọn Xoá lại và xác nhận.\nThen: Lần chọn Huỷ: không xoá. Lần xác nhận: C1, C2 về giá trị mặc định, người đặt System.\nRule: FR-004; BR-003",
+      "Given: C1, C2 có cài đặt do HQ Admin đặt.\nWhen: HQ Admin chọn dòng C1, C2, chọn Xoá rồi chọn Huỷ; sau đó chọn Xoá lại và xác nhận.\nThen: Lần chọn Huỷ: không xoá. Lần xác nhận: hai dòng C1, C2 biến mất, hệ thống ngầm cho phép tải ảnh.\nRule: FR-004; BR-003",
       "AC-009",
-      "Given: C3 có người đặt là System.\nWhen: HQ Admin mở menu của dòng C3.\nThen: Menu không có Xoá.\nRule: BR-003",
+      "Given: C3 chưa cấu hình tải ảnh.\nWhen: HQ Admin mở danh sách.\nThen: C3 không có trong danh sách. Phụ huynh vẫn tải được ảnh của mọi bài đăng.\nRule: BR-003",
       "AC-010",
       "Given: Centre Director của C1 không được cấp quyền cài đặt cấp centre.\nWhen: Chọn Xoá ở dòng C1 và xác nhận.\nThen: Không xoá; hiển thị “Bạn không có quyền xoá cài đặt của centre này.”\nRule: VAL-002"
     ]
@@ -253,7 +253,7 @@ if(typeof sourceRequirements!=='undefined'){
     ],
     "FR": [
       "FR-005",
-      "Hệ thống phải hiển thị cài đặt Cho phép thích bài đăng của từng centre gồm giá trị hiện tại, ngày bật, người đổi gần nhất và thời điểm.",
+      "Hệ thống phải hiển thị cài đặt Cho phép thích bài đăng của từng centre đã cấu hình gồm giá trị hiện tại, ngày bật, người đổi gần nhất và thời điểm.",
       "FR-006",
       "Hệ thống phải cho bật / tắt Cho phép thích bài đăng cho cả country hoặc cho từng centre của country.",
       "FR-007",
@@ -287,7 +287,7 @@ if(typeof sourceRequirements!=='undefined'){
       "Centre · Chọn nhiều · Không · Trống · VAL-001; BR-001 · Centre của country đã chọn. Để trống thì áp cho mọi centre của country.",
       "Cho phép thích bài đăng · Công tắc · — · Bật · BR-005 · Bật thì áp cho bài đăng từ ngày bật; tắt thì áp cho mọi bài đăng.",
       "Lịch sử · Nút · — · — · FR-007; BR-004 · Mở danh sách các lần thay đổi, mới nhất trước.",
-      "Xoá · Mục trong menu của dòng; nút khi chọn nhiều dòng · — · Ẩn với dòng có người đặt System · FR-008; BR-003; VAL-002 · Mở hộp xác nhận “Xoá cài đặt của {số} centre? Centre sẽ dùng giá trị mặc định.” với nút Huỷ, Xoá."
+      "Xoá · Mục trong menu của dòng; nút khi chọn nhiều dòng · — · Chỉ với bản ghi đã lưu · FR-008; BR-003; VAL-002 · Mở hộp xác nhận “Xoá cài đặt của {số} centre? Các bản ghi sẽ bị xoá. Hệ thống tự áp dụng giá trị mặc định.” với nút Huỷ, Xoá."
     ],
     "DATA": [
       "DATA-002",
@@ -301,7 +301,7 @@ if(typeof sourceRequirements!=='undefined'){
       "AC-013",
       "Given: Như AC-012; ngày 25/12/2026 C1 tắt.\nWhen: Phụ huynh của C1 mở bài 22/12 ngày 26/12.\nThen: Bài 22/12 không có nút thích.\nRule: BR-005",
       "AC-014",
-      "Given: C1 có Cho phép thích bài đăng = Tắt do HQ Admin đặt.\nWhen: HQ Admin chọn Xoá ở dòng C1 và xác nhận.\nThen: Dòng C1 hiển thị Bật, người đặt System; mọi bài đăng của C1 có nút thích; lịch sử có dòng Xoá.\nRule: FR-008; BR-003; BR-004; DATA-002"
+      "Given: C1 có Cho phép thích bài đăng = Tắt do HQ Admin đặt.\nWhen: HQ Admin chọn Xoá ở dòng C1 và xác nhận.\nThen: Dòng C1 biến mất khỏi danh sách; mọi bài đăng của C1 có nút thích; lịch sử có dòng Xoá.\nRule: FR-008; BR-003; BR-004; DATA-002"
     ]
   },
   {
@@ -311,7 +311,7 @@ if(typeof sourceRequirements!=='undefined'){
     ],
     "FR": [
       "FR-009",
-      "Hệ thống phải hiển thị thời hạn hiệu lực link của từng centre gồm giá trị, đơn vị, người đổi gần nhất và thời điểm.",
+      "Hệ thống phải hiển thị thời hạn hiệu lực link của từng centre đã cấu hình gồm giá trị, đơn vị, người đổi gần nhất và thời điểm.",
       "FR-010",
       "Hệ thống phải cho nhập thời hạn hiệu lực link theo giờ hoặc theo ngày, cho cả country hoặc cho từng centre của country.",
       "FR-011",
@@ -358,7 +358,7 @@ if(typeof sourceRequirements!=='undefined'){
       "Thời hạn hiệu lực · Ô nhập số · Có · 7 · VAL-003; BR-006 · —",
       "Đơn vị · Chọn · Có · Ngày · BR-006 · Giờ hoặc Ngày.",
       "Lịch sử · Nút · — · — · FR-012; BR-004 · Mở danh sách các lần thay đổi, mới nhất trước.",
-      "Xoá · Mục trong menu của dòng; nút khi chọn nhiều dòng · — · Ẩn với dòng có người đặt System · FR-013; BR-003; VAL-002 · Mở hộp xác nhận “Xoá cài đặt của {số} centre? Centre sẽ dùng giá trị mặc định.” với nút Huỷ, Xoá."
+      "Xoá · Mục trong menu của dòng; nút khi chọn nhiều dòng · — · Chỉ với bản ghi đã lưu · FR-013; BR-003; VAL-002 · Mở hộp xác nhận “Xoá cài đặt của {số} centre? Các bản ghi sẽ bị xoá. Hệ thống tự áp dụng giá trị mặc định.” với nút Huỷ, Xoá."
     ],
     "DATA": [
       "DATA-003",
@@ -372,7 +372,7 @@ if(typeof sourceRequirements!=='undefined'){
       "AC-017",
       "Given: HQ Admin đang sửa thời hạn của C1.\nWhen: Nhập 0 và lưu.\nThen: Không lưu; hiển thị “Nhập số lớn hơn 0.”\nRule: VAL-003",
       "AC-018",
-      "Given: Thời hạn của C1 là 48 Giờ do HQ Admin đặt. Nhân viên C1 chia sẻ link A lúc 09:00 ngày 21/12/2026.\nWhen: HQ Admin xoá cài đặt của C1 lúc 10:00 cùng ngày; nhân viên chia sẻ link B lúc 11:00.\nThen: Dòng C1 hiển thị 7 Ngày, người đặt System; link A hết hạn lúc 09:00 ngày 23/12/2026; link B hết hạn lúc 11:00 ngày 28/12/2026.\nRule: FR-013; BR-003; BR-008; DATA-003"
+      "Given: Thời hạn của C1 là 48 Giờ do HQ Admin đặt. Nhân viên C1 chia sẻ link A lúc 09:00 ngày 21/12/2026.\nWhen: HQ Admin xoá cài đặt của C1 lúc 10:00 cùng ngày; nhân viên chia sẻ link B lúc 11:00.\nThen: Dòng C1 biến mất khỏi danh sách; link A hết hạn lúc 09:00 ngày 23/12/2026; link B hết hạn lúc 11:00 ngày 28/12/2026.\nRule: FR-013; BR-003; BR-008; DATA-003"
     ]
   },
   {

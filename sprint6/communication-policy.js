@@ -18,7 +18,10 @@ const Communication = (()=>{
       const before=record(db,c.name,k);
       const after=remove?defaults(k):{value,unit:k==='expiry'?unit:null,scope,by,at,enabledOn:k!=='expiry'&&value?day(at):null};
       db.communication[c.name]??={};
-      if(remove)delete db.communication[c.name][k];
+      if(remove){
+        delete db.communication[c.name][k];
+        if(!Object.keys(db.communication[c.name]).length)delete db.communication[c.name];
+      }
       else db.communication[c.name][k]=after;
       const action=remove?'Delete':before.by==='System'?'Create':'Update';
       db.history.unshift({action,setting:{download:'Parents can download photos',reactions:'Parents can like posts',expiry:'Link expiry'}[k],key:k,country:c.country,centre:c.name,

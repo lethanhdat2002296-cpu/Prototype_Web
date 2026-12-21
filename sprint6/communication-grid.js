@@ -5,6 +5,8 @@ const commDefault=()=>({key:'download',country:'',centre:'',history:false});
 let grid=commDefault();
 const commCentres=()=>CENTRES.filter(c=>me().centres.includes(c.name));
 const commCountries=()=>[...new Set(commCentres().map(c=>c.country))];
+// Defaults are effective policy only. The catalogue lists saved settings.
+const hasCommSetting=(name,key=grid.key)=>!!db.communication?.[name]?.[key];
 const commRecord=(name,key=grid.key)=>Communication.record(db,name,key);
 const commLabel=(r,k=grid.key)=>k==='expiry'?r.value+' '+(Number(r.value)===1?r.unit.slice(0,-1):r.unit):r.value?'On':'Off';
 const commTime=at=>at?'<span data-order="'+esc(at)+'">'+dateTime(at)+'</span>':'—';
@@ -87,8 +89,8 @@ function commList(){
       commSelect('action-filter',['Create','Update','Delete'],grid.action,'All actions'):'');
   const rows=history?commLogs(centres).filter(h=>(!grid.setting||grid.setting===h.key)&&(!grid.action||grid.action===(h.action||'Update'))).map(h=>({
     name:h.centre,cells:[esc(h.country),esc(h.centre),commTitles[h.key],...logCells(h)],actions:''
-  })):centres.map(c=>{
-    const n=c.name,r=commRecord(n),disabled=!editable||r.by==='System';
+  })):centres.filter(c=>hasCommSetting(c.name,k)).map(c=>{
+    const n=c.name,r=commRecord(n),disabled=!editable;
     const fields=expiry?['<span data-order="'+(r.value*(r.unit==='days'?24:1))+'">'+esc(commLabel(r))+'</span>']:['<span class="comm-status '+(r.value?'on':'')+'">'+commLabel(r)+'</span>',r.enabledOn?'<span data-order="'+r.enabledOn+'">'+fmtDate(r.enabledOn)+'</span>':r.value?'All posts':'—'];
     return {name:n,disabled,cells:[esc(c.country),btn(n,'comm-view',n,'title-link'),...fields,esc(r.by),commTime(r.at)],
       actions:rowMenu(n,[['View','comm-view',n],editable&&['Edit','comm-edit',n],['History','comm-history',n],!disabled&&['Delete','comm-delete',n,true]])};
@@ -99,7 +101,7 @@ function commList(){
     actions:!history&&editable&&role!=='cdEdit'?btn('＋ Add setting','comm-new','','primary'):'',
     view:history?'All settings':commTitles[k],placeholder:'Search by centre name',filters,searchAt:1,
     columns:['Country','Centre',...(history?['Setting',...logFields]:[...(expiry?['Link expiry']:['Status','Enabled on']),'Set by','Updated at'])],
-    rows,empty:history?'No changes found.':'No centres found.',
+    rows,empty:history?'No changes found.':'No settings found.',
     compactMenu:true,selectable:!history,bulk:!history&&editable?btn('Delete','comm-delete','','danger'):'',
     extra:btn('Export','comm-export')
   });
@@ -113,7 +115,7 @@ function commOverlay(d){
   if(d.kind==='comm-share')return commShareDialog(d);
   if(d.kind==='comm-delete'){
     const n=d.names.length;
-    return shell('Delete settings',title,'<p>'+esc("Delete settings for "+n+" centre(s)? These centres will use the default value.")+'</p>'+
+    return shell('Delete settings',title,'<p>'+esc("Delete settings for "+n+" centre(s)? The selected records will be removed. Default values will apply automatically.")+'</p>'+
       '<ul>'+d.names.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>',cancel+btn('Delete','comm-remove','','comm-red'),'narrow');
   }
   if(d.kind==='comm-history'){
@@ -182,7 +184,7 @@ function commSubmit(d,commit){
 function commDelete(names,commit){
   const denied="You don't have permission to delete this centre's settings.";
   if(!canEdit(setting(grid.key))||names.some(n=>!me().centres.includes(n)))return toast(denied);
-  const targets=commCentres().filter(c=>names.includes(c.name)&&commRecord(c.name).by!=='System');
+  const targets=commCentres().filter(c=>names.includes(c.name)&&hasCommSetting(c.name));
   if(!targets.length)return;
   if(!commit){
     dialog={kind:'comm-delete',names:targets.map(c=>c.name),key:grid.key,version:localStorage.getItem(KEY)};

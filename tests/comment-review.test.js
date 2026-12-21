@@ -23,7 +23,10 @@ test('Review an existing comment without changing the requirement or its author'
     });
   }
   assert.equal((await post('editComment', 0, { text: ' ' })).code, 400);
-  assert.equal((await post('confirmComment', 0, { story: 'scope' })).code, 404);
+  for (const story of ['scope','related','roles','terms','types']) {
+    assert.equal((await post('confirmComment', 0, { story })).code, 404);
+  }
+  assert.equal((await post('confirmComment', 0, { module: 'events', story: 'terms' })).code, 400);
   assert.equal((await post('confirmComment', 0, { reviewer: ' ' })).code, 400);
   assert.equal(writes, 0);
   const { result: confirmed } = await post('confirmComment', 0);

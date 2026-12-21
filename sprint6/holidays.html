@@ -25,6 +25,11 @@ const ROLES = {
 const FIELD = { name: 'Name', level: 'Level', country: 'Country', brand: 'Brand', centres: 'Centre', from: 'From' };
 // Vietnamese for this screen. Where the FRS gives the wording, it is used as written.
 i18nAdd({
+  'Events stay on their original dates. No action is required.':'Các sự kiện giữ nguyên lịch. Bạn không cần thao tác thêm.',
+  'Free visit slots on public holidays will be canceled automatically.':'Khung giờ tham quan còn trống vào ngày nghỉ lễ sẽ tự động bị hủy.',
+  'Choose a new date.':'Chọn ngày mới.',
+  'Choose a date when moving an event.':'Khi dời sự kiện, hãy chọn ngày mới.',
+  'Public holiday slots will be canceled. You can choose whether to keep other slots.':'Các khung giờ vào ngày nghỉ lễ sẽ bị hủy. Bạn có thể chọn giữ các khung giờ khác.',
   'Administration / Holidays': 'Administration / Danh mục Holiday', 'Holidays': 'Danh mục Holiday', 'Import Excel': 'Nhập Excel', '＋ Create holiday': '＋ Tạo Holiday',
   'Country, Brand and Centre holidays add up for each centre': 'Holiday cấp Country, Brand và Centre được cộng dồn cho từng centre',
   'Year': 'Năm', 'All years': 'Tất cả các năm', 'Level: All': 'Cấp áp dụng: Tất cả', 'All countries': 'Tất cả country', 'All brands': 'Tất cả brand', 'All centres': 'Tất cả centre',
@@ -65,17 +70,16 @@ i18nAdd({
   'Repeat': 'Lặp lại', 'Repeat*': 'Lặp lại*', 'One-time': 'Một lần', 'Yearly': 'Hằng năm', 'Earlier versions': 'Phiên bản trước',
   'Affected events': 'Sự kiện bị ảnh hưởng', 'Event': 'Sự kiện', 'Type': 'Loại', 'Original date': 'Ngày cũ', 'Handling': 'Xử lý', 'New date': 'Ngày mới',
   'Handled by': 'Người xử lý', 'Handled at': 'Thời điểm', 'Keep': 'Giữ', 'Move': 'Dời', 'Cancel event': 'Hủy', 'Kept': 'Đã giữ', 'Moved': 'Đã dời',
-  'Pending reschedule': 'Chờ dời', 'Cancelled': 'Đã hủy', 'All statuses': 'Tất cả trạng thái', 'Choose…': 'Chọn…', 'Apply to all': 'Áp dụng cho tất cả',
-  'Date and time': 'Ngày giờ', 'Empty = Pending reschedule.': 'Để trống = Chờ dời.', 'All day': 'Cả ngày', 'Holiday': 'Holiday',
+  'Cancelled': 'Đã hủy', 'All statuses': 'Tất cả trạng thái', 'Choose…': 'Chọn…', 'Apply to all': 'Áp dụng cho tất cả',
+  'Date and time': 'Ngày giờ', 'All day': 'Cả ngày', 'Holiday': 'Holiday',
   'Please choose how to handle every affected event.': 'Vui lòng chọn cách xử lý cho tất cả sự kiện bị ảnh hưởng.',
   'Invalid new date: the date has passed.': 'Ngày dời không hợp lệ: ngày đã qua.', 'A yearly holiday cannot use 29/02.': 'Holiday lặp hằng năm không chọn ngày 29/02.',
   'No events match the filters.': 'Không có sự kiện phù hợp với bộ lọc.', 'No events were affected by this holiday.': 'Holiday này chưa ảnh hưởng sự kiện nào.',
   'Events of the centres above on the holiday dates. Choose Keep, Move or Cancel for each event; none is chosen by default.': 'Sự kiện của các centre trên trong ngày Holiday. Chọn Giữ, Dời hoặc Hủy cho từng sự kiện; mặc định chưa chọn.',
-  'Keep: the event stays on its date. Move: the event moves to the new date, or waits as Pending reschedule if the date is empty. Cancel: the event is cancelled with reason “Overlaps holiday”.': 'Giữ: sự kiện giữ nguyên ngày. Dời: sự kiện sang ngày mới, hoặc chuyển Chờ dời nếu để trống ngày. Hủy: sự kiện chuyển Đã hủy với lý do “Trùng Holiday”.',
-  'Events handled when this holiday was created or edited. Pending events change to Moved when a new date is set on the calendar.': 'Sự kiện đã xử lý khi tạo hoặc sửa Holiday. Sự kiện Chờ dời chuyển Đã dời khi được đổi ngày trên lịch.',
+  'Events handled when this holiday was created or edited.': 'Sự kiện đã xử lý khi tạo hoặc sửa Holiday.',
   'No: the slots change to Canceled. Yes: the slots stay and show on the calendar with the holiday.': 'Không: các Slot chuyển Canceled. Có: các Slot giữ nguyên và hiển thị trên lịch cùng Holiday.',
   'No: the slots change to Canceled. Yes: the slots stay and show on the calendar with the moved events.': 'Không: các Slot chuyển Canceled. Có: các Slot giữ nguyên và hiển thị trên lịch cùng sự kiện đã dời.',
-  'Visit slots it canceled stay Canceled. Events it moved or cancelled stay as they are; pending events stay pending.': 'Slot đã huỷ do Holiday giữ Canceled. Sự kiện đã dời hoặc đã hủy giữ nguyên; sự kiện Chờ dời vẫn Chờ dời.', 'Mau_Nhap_Holiday.xlsx: sheets Holiday, Hướng dẫn and Danh mục (demo, no file is generated).': 'Mau_Nhap_Holiday.xlsx gồm các sheet Holiday, Hướng dẫn và Danh mục (demo, không tạo file thật).'
+  'Visit slots it canceled stay Canceled. Events it moved or cancelled stay as they are.': 'Slot đã huỷ do Holiday giữ Canceled. Sự kiện đã dời hoặc đã hủy giữ nguyên.', 'Mau_Nhap_Holiday.xlsx: sheets Holiday, Hướng dẫn and Danh mục (demo, no file is generated).': 'Mau_Nhap_Holiday.xlsx gồm các sheet Holiday, Hướng dẫn và Danh mục (demo, không tạo file thật).'
 }, [
   [/^Level: (.+)$/, 'Cấp áp dụng: $1'], [/^(\d+) holidays?$/, '$1 Holiday'], [/ · all countries$/, ' · mọi country'], [/ · holidays that apply to (.+)$/, ' · Holiday áp cho $1'],
   [/^Applies to (\d+) centre\(s\): (.*)$/, 'Áp dụng cho $1 centre: $2'], [/^Affected visit slots · (\d+)$/, 'Slot còn trống bị ảnh hưởng · $1'],
@@ -94,7 +98,7 @@ i18nAdd({
   [/^This yearly holiday has already occurred\. Changes to dates, scope or repeat apply from (\d+); earlier occurrences stay\.$/, 'Holiday hằng năm đã có lần diễn ra. Thay đổi ngày, phạm vi hoặc kiểu lặp áp dụng từ năm $1; các lần đã qua giữ nguyên.'],
   [/^It leaves the catalog and no longer repeats from (\d+)\. Earlier occurrences stay on the calendar and the history is kept\.$/, 'Holiday rời danh mục và ngừng lặp từ năm $1. Các lần đã qua vẫn hiển thị trên lịch, lịch sử vẫn được giữ.'],
   [/^(\d+) visit slots? on the calendar fall within the new dates of the moved events\.$/, '$1 Slot visit trên lịch nằm trong ngày mới của các sự kiện được dời.'],
-  [/^(\d+) affected events? handled: (\d+) kept, (\d+) moved, (\d+) pending reschedule, (\d+) cancelled\.$/, 'Đã xử lý $1 sự kiện bị ảnh hưởng: giữ $2, dời $3, chờ dời $4, hủy $5.'],
+  [/^(\d+) affected events? handled: (\d+) kept, (\d+) moved, (\d+) cancelled\.$/, 'Đã xử lý $1 sự kiện bị ảnh hưởng: giữ $2, dời $3, hủy $4.'],
   [/^(\d+) visit slots? canceled\.$/, 'Đã huỷ $1 Slot visit.'], [/^Applies from (\d+); earlier occurrences unchanged$/, 'Áp dụng từ năm $1; các lần đã qua giữ nguyên'],
   [/^Stops from (\d+)$/, 'Ngừng từ năm $1'], [/^Booked visits, trials and open days · (\d+)$/, 'Lượt tham quan, học thử và Open day đã đặt · $1'], [/^(\d+) booked visits?(, trials or open days|, trial or open day) cancelled\.$/, 'Đã huỷ $1 lịch hẹn (tham quan, học thử, Open day).'], [/ · (\d+) registered$/, ' · $1 đã đăng ký'], [/^Handling for (.+)$/, 'Xử lý cho $1'], [/^New date for (.+)$/, 'Ngày mới cho $1'], [/: Kept\b/g, ': Đã giữ'], [/: Moved /g, ': Đã dời '], [/: Pending reschedule/g, ': Chờ dời'], [/: Cancelled\b/g, ': Đã hủy'], [/^Overlaps holiday (.+)$/, 'Trùng Holiday $1']
 ]);
@@ -118,7 +122,7 @@ const canDelete = h => canEdit(h) && (isYearly(h) || h.from > TODAY_ISO);
 const live = () => db.holidays.filter(h => !h.deleted);
 const REPEAT = { once: 'One-time', yearly: 'Yearly' };
 const repeatLabel = h => isYearly(h) ? 'Yearly' : 'One-time';
-const STATUS = { Kept: ['Kept', 'ok'], Moved: ['Moved', 'info'], Pending: ['Pending reschedule', 'pending'], Cancelled: ['Cancelled', 'bad'] };
+const STATUS = { Kept: ['Kept', 'ok'], Moved: ['Moved', 'info'], Cancelled: ['Cancelled', 'bad'] };
 const HANDLING = { Keep: 'Keep', Move: 'Move', Cancel: 'Cancel event' };
 const EVENT_KINDS = ['Event', 'PTC', 'Learning journey', 'Staff training', 'Other'];
 const dates = (a, b) => dmy(a) + (b && b !== a ? '–' + dmy(b) : '');
@@ -183,7 +187,7 @@ function detailView() {
 const affectedRows = h => db.affected.filter(r => r.holidayId === h.id && (role === 'hq' || me().centres.includes(r.centre)));
 function affectedView(h, all) {
   const list = all.filter(r => (!ef.status || r.status === ef.status) && (!ef.centre || r.centre === ef.centre));
-  return '<section class="panel"><div class="panel-head"><h2>Affected events</h2><span class="muted">Events handled when this holiday was created or edited. Pending events change to Moved when a new date is set on the calendar.</span></div>' +
+  return '<section class="panel"><div class="panel-head"><h2>Affected events</h2><span class="muted">Events handled when this holiday was created or edited.</span></div>' +
     '<div class="filters"><label>Status<select id="ef-status">' + optKV(Object.entries(STATUS).map(([k, v]) => [k, v[0]]), ef.status, 'All statuses') + '</select></label>' +
     '<label>Centre<select id="ef-centre">' + opt([...new Set(all.map(r => r.centre))], ef.centre, 'All centres') + '</select></label>' + btn('Clear filters', 'ef-clear') + '</div>' +
     '<div class="scroll"><table><thead><tr><th>Event</th><th>Type</th><th>Centre</th><th>Original date</th><th>Handling</th><th>New date</th><th>Status</th><th>Handled by</th><th>Handled at</th></tr></thead><tbody>' +
@@ -256,8 +260,9 @@ const span = e => daysIn(e.date, e.endDate || e.date).length - 1;
 const movedEnd = (e, date) => iso(addDays(parse(date), span(e)));
 // VAL-008: the new date cannot be in the past or on a holiday of the event's centre (the draft included).
 function moveError(e, date, d, editing) {
+  if (!date) return 'Choose a new date.';
   if (date < TODAY_ISO) return 'Invalid new date: the date has passed.';
-  const defs = [...db.holidays.filter(h => h.id !== editing), draftDef(d)];
+  const defs = [...db.holidays.filter(h => h.id !== editing && h.level!=='Country'), draftDef(d)];
   for (const day of daysIn(date, movedEnd(e, date))) {
     const y = +day.slice(0, 4), hit = defs.flatMap(h => occurrencesOf(h, y - 1, y)).find(o => day >= o.from && day <= o.to && holidayApplies(o, e.centre));
     if (hit) return 'Invalid new date: overlaps holiday ' + (hit.name || d.name.trim()) + '.';
@@ -274,7 +279,7 @@ function formDialog() {
   const centres = d.country ? scopeCentres(d.country, d.brand) : [];
   const others = sameDayOthers(d, dialog.editing);
   const affected = lock ? [] : affectedFor(d, dialog.base);
-  const events = lock ? [] : eventsFor(d, dialog.base, dialog.editing);
+  const events = d.level==='Country'?publicEvents(d):lock ? [] : eventsFor(d, dialog.base, dialog.editing);
   const bookings = lock ? [] : bookingsFor(d, dialog.base);
   const e = k => '<span class="error">' + esc(err[k] || '') + '</span>';
   const sub = lock ? 'This holiday has started or passed: only Name, Note and Show to parents can change.' : dialog.applyFrom ? 'This yearly holiday has already occurred. Changes to dates, scope or repeat apply from ' + dialog.applyFrom + '; earlier occurrences stay.' : 'Fields marked * are required.';
@@ -291,14 +296,23 @@ function formDialog() {
     '<label class="field span">Note<textarea id="h-note" maxlength="500">' + esc(d.note) + '</textarea><span class="counter">' + d.note.length + '/500</span>' + e('note') + '</label></div>' +
     (others.length ? '<p class="warnline" role="status">⚠ <span>Another holiday has the same day and scope:</span> ' + esc(others.map(h => h.name + ' (' + dmy(h.from) + ')').join(', ')) + '. <span>You can still save.</span></p>' : '') +
     (d.level && d.from ? '<p class="muted">Applies to ' + draftCentres(d).length + ' centre(s): ' + esc(draftCentres(d).join(', ') || '—') + '</p>' : '') +
-    (affected.length ? '<div class="slot-box" id="affected"><h3>Affected visit slots · ' + affected.length + '</h3><div class="muted">Free visit slots on the calendar of the centres above within the holiday dates. When you save, you choose to keep or cancel them.</div>' + slotTable(affected) + '</div>' : '') +
+    (affected.length ? '<div class="slot-box" id="affected"><h3>Affected visit slots · ' + affected.length + '</h3><div class="muted">' + (d.level==='Country'?'Free visit slots on public holidays will be canceled automatically.':'Free visit slots on the calendar of the centres above within the holiday dates. When you save, you choose to keep or cancel them.') + '</div>' + slotTable(affected) + '</div>' : '') +
     (bookings.length ? bookingBox(bookings) : '') +
     (events.length ? eventsBox(events) : ''),
     btn('Cancel', 'close') + btn('Save', 'save', '', 'primary'), 'wide');
 }
 const bookingBox = list => '<div class="slot-box" id="aff-bookings"><h3>Booked visits, trials and open days · ' + list.length + '</h3><div class="muted">The holiday comes first: these bookings are cancelled with reason “Overlaps holiday” when you save.</div>' + bookingTable(list) + '</div>';
 // Affected events with Keep / Move / Cancel for each row (FR-009, BR-011, VAL-007, VAL-008).
+function publicEvents(d){
+  if(!d.from || !d.country)return [];
+  const dates=draftOccurrences(d);
+  return db.events.filter(e=>e.status==='Active'&&hitsEvent(e,dates)).sort((a,b)=>a.date.localeCompare(b.date));
+}
 function eventsBox(events) {
+  if(dialog.draft.level==='Country')return '<div class="slot-box" id="aff-events"><h3>Affected events · '+events.length+
+    '</h3><p class="muted">Events stay on their original dates. No action is required.</p>'+
+    '<table class="slot-table"><thead><tr><th>Centre</th><th>Event</th><th>Type</th><th>Date and time</th><th>Host</th></tr></thead><tbody>'+
+    events.map(e=>'<tr>'+[e.centre,e.title,e.kind,eventWhen(e),e.host||e.by].map(value=>'<td>'+esc(value)+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
   const ch = dialog.choices, bad = dialog.evErr || {};
   const sel = e => { const c = ch[e.id] || {}; return '<select data-ev-action="' + e.id + '" aria-label="Handling for ' + esc(e.title) + '"' + (dialog.evMissing && !c.action ? ' class="invalid"' : '') + '>' + optKV(Object.entries(HANDLING), c.action || '', 'Choose…') + '</select>'; };
   return '<div class="slot-box" id="aff-events"><h3>Affected events · ' + events.length + '</h3><div class="muted">Events of the centres above on the holiday dates. Choose Keep, Move or Cancel for each event; none is chosen by default.</div>' +
@@ -306,8 +320,8 @@ function eventsBox(events) {
     '<div class="row" style="margin:8px 0;gap:6px;align-items:center"><select id="aa-action" aria-label="Apply to all">' + optKV(Object.entries(HANDLING), '', 'Choose…') + '</select>' + btn('Apply to all', 'apply-all') + '</div>' +
     '<table class="slot-table ev-table"><thead><tr><th>Centre</th><th>Event</th><th>Type</th><th>Date and time</th><th>Created by</th><th>Handling</th><th>New date</th></tr></thead><tbody>' +
     events.map(e => { const c = ch[e.id] || {}; return '<tr data-event="' + e.id + '" class="' + (dialog.evMissing && !c.action ? 'missing' : '') + '"><td>' + esc(e.centre) + '</td><td><strong>' + esc(e.title) + '</strong></td><td>' + esc(e.kind) + '</td><td>' + esc(eventWhen(e)) + '</td><td>' + esc(e.by) + '</td><td>' + sel(e) + '</td><td>' +
-      (c.action === 'Move' ? '<input type="date" data-ev-date="' + e.id + '" value="' + esc(c.date || '') + '" aria-label="New date for ' + esc(e.title) + '"' + (bad[e.id] ? ' class="invalid"' : '') + '><small class="muted" style="display:block">Empty = Pending reschedule.</small>' : '—') + (bad[e.id] ? '<span class="error" role="alert">' + esc(bad[e.id]) + '</span>' : '') + '</td></tr>'; }).join('') +
-    '</tbody></table><p class="muted" style="margin:6px 0 0">Keep: the event stays on its date. Move: the event moves to the new date, or waits as Pending reschedule if the date is empty. Cancel: the event is cancelled with reason “Overlaps holiday”.</p></div>';
+      (c.action === 'Move' ? '<input type="date" data-ev-date="' + e.id + '" value="' + esc(c.date || '') + '" aria-label="New date for ' + esc(e.title) + '"' + (bad[e.id] ? ' class="invalid"' : '') + '><small class="muted" style="display:block">Choose a new date.</small>' : '—') + (bad[e.id] ? '<span class="error" role="alert">' + esc(bad[e.id]) + '</span>' : '') + '</td></tr>'; }).join('') +
+    '</tbody></table><p class="muted" style="margin:6px 0 0">Choose a date when moving an event.</p></div>';
 }
 function keepDialog() {
   const p = dialog.pending, moved = dialog.moved, list = moved ? p.movedSlots : p.affected;
@@ -319,7 +333,7 @@ function deleteDialog() {
   const h = db.holidays.find(x => x.id === dialog.id), stops = isYearly(h) && hasStarted(h);
   return shell('Delete holiday', h.level + ' · ' + holidayAppliesTo(h) + ' · ' + dates(h.from, h.to) + ' · ' + repeatLabel(h),
     '<p><strong>Are you sure you want to delete holiday ' + esc(h.name) + '?</strong></p><p class="muted">' + (stops ? 'It leaves the catalog and no longer repeats from ' + nextOccurrenceYear(h) + '. Earlier occurrences stay on the calendar and the history is kept.' : 'It leaves the catalog and the calendar of ' + holidayCentres(h).length + ' centre(s). The history is kept.') + '</p>' +
-    '<p class="muted">Visit slots it canceled stay Canceled. Events it moved or cancelled stay as they are; pending events stay pending.</p>',
+    '<p class="muted">Visit slots it canceled stay Canceled. Events it moved or cancelled stay as they are.</p>',
     btn('Cancel', 'close') + btn('Delete', 'confirm-delete', h.id, 'primary'), 'narrow', 'alertdialog');
 }
 // Import sample rows (FRS 8.1) plus one row without From.
@@ -362,7 +376,10 @@ function importDialog() {
   const s = dialog.state;
   const valid = s.rows ? s.rows.filter(r => !r.error) : [];
   const affected = s.rows && !s.tooMany ? uniqueSlots(valid.flatMap(r => affectedSlots(db, draftCentres(r.d), r.d.from, r.d.to))) : [];
-  dialog.affected = affected;
+  const national = valid.filter(r=>r.d.level==='Country');
+  const isNational = s=>national.some(r=>s.date>=r.d.from&&s.date<=(r.d.to||r.d.from)&&holidayApplies(r.d,s.centre));
+  dialog.nationalSlots=affected.filter(isNational);
+  dialog.affected=affected.filter(s=>!isNational(s));
   const bookings = s.rows && !s.tooMany ? uniqueBookings(valid.flatMap(r => bookingsIn(db, draftCentres(r.d), r.d.from, r.d.to))) : [];
   dialog.bookings = bookings;
   const canConfirm = s.rows && valid.length && !s.tooMany;
@@ -375,7 +392,7 @@ function importDialog() {
     (s.tooMany ? '<p class="state warn" role="alert">The file has ' + s.count + ' data rows, more than 1000 per import. Import cannot be confirmed.</p>' : '') +
     (s.rows && !s.tooMany ? '<table class="preview"><thead><tr><th>Row</th><th>Name</th><th>Dates</th><th>Level</th><th>Applies to</th><th>Check</th></tr></thead><tbody>' + s.rows.map(r => '<tr><td>' + r.row + '</td><td>' + esc(r.d.name || '—') + '</td><td>' + esc((r.raw[2] || '—') + (r.raw[3] && r.raw[3] !== r.raw[2] ? ' – ' + r.raw[3] : '')) + '</td><td>' + esc(r.d.level) + '</td><td>' + esc(r.d.level === 'Centre' ? r.d.centres.join(', ') : r.d.level === 'Brand' ? r.d.brand + ' · ' + r.d.country : r.d.country) + '</td><td>' + (r.error ? '<span class="badge bad">Error</span> <span class="error">' + esc(r.error) + '</span>' : '<span class="badge ok">Valid</span>') + '</td></tr>').join('') + '</tbody></table>' +
       (s.rows.length && !valid.length ? '<p class="state warn">Every row has an error. Import cannot be confirmed.</p>' : '') +
-      (affected.length ? '<div class="slot-box"><h3>Affected visit slots · ' + affected.length + '</h3><div class="muted">Free visit slots within the dates of the valid rows. You choose once for the whole file whether to keep them.</div>' + slotTable(affected) + '</div>' : '') + (bookings.length ? bookingBox(bookings) : '') : ''),
+      (affected.length ? '<div class="slot-box"><h3>Affected visit slots · ' + affected.length + '</h3><div class="muted">Public holiday slots will be canceled. You can choose whether to keep other slots.</div>' + slotTable(affected) + '</div>' : '') + (bookings.length ? bookingBox(bookings) : '') : ''),
     btn('Cancel', 'close') + (s.rows && s.rows.some(r => r.error) ? btn('Download error file', 'error-file') : '') + btn('Confirm import', 'confirm-import', '', 'primary', canConfirm ? '' : ' disabled'), 'wide');
 }
 const uniqueSlots = list => [...new Map(list.map(s => [s.id, s])).values()].sort((a, b) => (a.date + a.start + a.centre).localeCompare(b.date + b.start + b.centre));
@@ -410,7 +427,7 @@ const calLog = (action, e, details, at) => db.history.unshift({ action, item: e.
 // Keep / Move / Cancel each affected event and record it for the Affected events tab (BR-011, BR-012, DATA-003).
 function handleEvents(p, h, at, notes) {
   if (!p.events.length) return;
-  const n = { Kept: 0, Moved: 0, Pending: 0, Cancelled: 0 }, lines = [];
+  const n = { Kept: 0, Moved: 0, Cancelled: 0 }, lines = [];
   for (const x of p.events) {
     const ev = db.events.find(e => e.id === x.id), c = p.choices[x.id];
     const row = { beforeEvent: clone(ev), id: 'a' + db.next++, holidayId: h.id, holidayName: h.name, eventId: ev.id, title: ev.title, kind: ev.kind, centre: ev.centre, oldDate: ev.date, oldEnd: ev.endDate || ev.date, action: c.action, newDate: '', status: '', by: me().who, at };
@@ -427,15 +444,11 @@ function handleEvents(p, h, at, notes) {
       const slots = p.movedSlots.filter(s => s.eventId === ev.id);
       if (slots.length && p.keepMoved === false) { cancelSlots(db, slots, { kind: 'event', holidayId: h.id, id: ev.id, name: ev.title }, me().who); calLog('Canceled visit slots', ev, slots.map(slotLabel).join('; '), at); }
     }
-    if (c.action === 'Move' && !c.date) {
-      Object.assign(ev, { status: 'Pending reschedule', pending: { holidayId: h.id, holidayName: h.name, by: me().who, at } });
-      row.status = 'Pending'; calLog('Pending reschedule', ev, dates(ev.date, ev.endDate) + ' · holiday ' + h.name, at);
-    }
     n[row.status]++; db.affected.push(row);
     lines.push(ev.title + ': ' + STATUS[row.status][0] + (row.newDate ? ' ' + dmy(row.newDate) : ''));
   }
   db.holidayHistory.unshift({ holiday: h.id, name: h.name, action: 'Handled affected events', field: 'Events', before: '', after: lines.join('; '), by: me().who, at });
-  notes.push(p.events.length + ' affected event' + (p.events.length > 1 ? 's' : '') + ' handled: ' + n.Kept + ' kept, ' + n.Moved + ' moved, ' + n.Pending + ' pending reschedule, ' + n.Cancelled + ' cancelled.');
+  notes.push(p.events.length + ' affected event' + (p.events.length > 1 ? 's' : '') + ' handled: ' + n.Kept + ' kept, ' + n.Moved + ' moved, ' + n.Cancelled + ' cancelled.');
 }
 function commit(p) {
   const d = { ...p.draft, name: p.draft.name.trim(), to: p.draft.to || p.draft.from, repeat: p.draft.repeat || 'once' }, notes = [], at = now();
@@ -478,7 +491,11 @@ function commit(p) {
 function commitImport(p) {
   const at = now(), notes = [];
   const made = p.valid.map(r => { const h = { ...r.d, repeat: 'once', id: 'h' + db.next++, createdBy: me().who, updatedBy: me().who, updatedAt: at }; db.holidays.push(h); db.holidayHistory.unshift({ holiday: h.id, name: h.name, action: 'Created (import)', field: '', before: '', after: h.level + ' · ' + holidayAppliesTo(h) + ' · ' + dmy(h.from) + (h.to !== h.from ? '–' + dmy(h.to) : ''), by: me().who, at }); return h; });
-  // One keep / cancel choice for the whole file; each slot is linked to the holiday that covers it.
+  for(const s of p.nationalSlots){
+    const h=made.find(x=>x.level==='Country'&&s.date>=x.from&&s.date<=x.to&&holidayApplies(x,s.centre));
+    cancelSlots(db,[s],{kind:'holiday',id:h.id,name:h.name},me().who);
+  }
+  // One keep / cancel choice for local holidays; each slot is linked to the holiday that covers it.
   if (p.affected.length) {
     for (const s of p.affected) {
       const h = made.find(x => s.date >= x.from && s.date <= x.to && holidayApplies(x, s.centre)), cause = { kind: 'holiday', id: h.id, name: h.name };
@@ -523,12 +540,12 @@ $('#app').addEventListener('click', e => {
     db = loadCal();
     const d = dialog.draft, err = validate(d, dialog.editing);
     const locked = datesLocked(dialog.editing && db.holidays.find(h => h.id === dialog.editing));
-    const events = locked ? [] : eventsFor(d, dialog.base, dialog.editing), evErr = {};
+    const events = locked || d.level==='Country' ? [] : eventsFor(d, dialog.base, dialog.editing), evErr = {};
     let missing = false;
     for (const e of events) {
       const c = dialog.choices[e.id];
       if (!c?.action) { missing = true; continue; }
-      if (c.action === 'Move' && c.date) { const m = moveError(e, c.date, d, dialog.editing); if (m) evErr[e.id] = m; }
+      if (c.action === 'Move') { const m = moveError(e, c.date, d, dialog.editing); if (m) evErr[e.id] = m; }
     }
     dialog.evMissing = missing; dialog.evErr = evErr; dialog.errors = err;
     if (Object.keys(err).length || missing || Object.keys(evErr).length) { render(); ($('.dialog .invalid') || $('#aff-events'))?.focus?.(); return; }
@@ -536,7 +553,7 @@ $('#app').addEventListener('click', e => {
     const movedSlots = uniqueSlots(events.filter(e => dialog.choices[e.id].action === 'Move' && dialog.choices[e.id].date)
       .flatMap(e => eventSlots(db, e, dialog.choices[e.id].date, movedEnd(e, dialog.choices[e.id].date)).map(s => ({ ...s, eventId: e.id }))));
     dialog.pending = { form: { ...dialog, errors: {}, evMissing: false, evErr: {} }, draft: clone(d), editing: dialog.editing, base: dialog.base, applyFrom: dialog.applyFrom,
-      affected: locked ? [] : affectedFor(d, dialog.base), bookings: locked ? [] : bookingsFor(d, dialog.base), events, choices: clone(dialog.choices), movedSlots, keep: null, keepMoved: null };
+      affected: locked ? [] : affectedFor(d, dialog.base), bookings: locked ? [] : bookingsFor(d, dialog.base), events, choices: clone(dialog.choices), movedSlots, keep: d.level==='Country'?false:null, keepMoved: null };
     nextStep(); return;
   }
   if (a === 'keep-no' || a === 'keep-yes') { const p = dialog.pending; if (dialog.moved) p.keepMoved = a === 'keep-yes'; else p.keep = a === 'keep-yes'; dialog = { kind: 'form', pending: p }; nextStep(); return; }
@@ -566,7 +583,7 @@ $('#app').addEventListener('click', e => {
     const s = dialog.state, valid = s.rows.filter(r => !r.error);
     if (!valid.length || s.tooMany) return;
     const form = { ...dialog };
-    dialog.pending = { form, importing: true, file: s.file, total: s.rows.length, valid, affected: dialog.affected || [], bookings: dialog.bookings || [], keep: null };
+    dialog.pending = { form, importing: true, file: s.file, total: s.rows.length, valid, nationalSlots: dialog.nationalSlots || [], affected: dialog.affected || [], bookings: dialog.bookings || [], keep: null };
     nextStep(); return;
   }
 });

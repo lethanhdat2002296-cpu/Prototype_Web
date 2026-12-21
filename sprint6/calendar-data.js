@@ -71,6 +71,8 @@ function occurrencesOf(h, yFrom, yTo) {
   return out;
 }
 const holidaysOn = (db, centre, date) => { const y = +date.slice(0, 4); return db.holidays.flatMap(h => occurrencesOf(h, y - 1, y)).filter(o => date >= o.from && date <= o.to && holidayApplies(o, centre)); };
+// Only national holidays are classified as Public holiday on the visit calendar.
+const publicHolidaysOn = (db,centre,date) => holidaysOn(db,centre,date).filter(h=>h.level==='Country');
 // Occurrences from today up to a horizon, used for duplicate, slot and event checks (BR-005, BR-007, BR-010).
 const HORIZON_YEARS = 2;
 const futureOccurrences = h => occurrencesOf(h, TODAY.getFullYear(), TODAY.getFullYear() + HORIZON_YEARS).filter(o => o.to >= TODAY_ISO);
@@ -94,7 +96,7 @@ function slotsOn(db, date) {
     const manual = h % 23 === 0 ? 'Canceled' : h % 19 === 0 ? 'Pending approve' : '';
     const status = o ? o.status : manual || 'Available';
     const booked = db.visits.filter(v => v.slot === s.id && v.status !== 'Cancelled').length;
-    const excluded = holidaysOn(db, s.centre, date).length > 0 && !db.kept[s.id];
+    const excluded = holidaysOn(db,s.centre,date).some(h=>h.level==='Country'||!db.kept[s.id]);
     const shown = status === 'Available' && !excluded && booked < s.cap;
     return { ...s, status: status === 'Available' && booked >= s.cap ? 'Booked' : status, booked, excluded, visible: shown && date >= TODAY_ISO };
   });
@@ -109,13 +111,13 @@ function affectedSlots(db, centres, from, to) {
   }
   return out;
 }
-// Event times apply on each displayed day. Touching endpoints do not overlap.
-// Holidays continue to use affectedSlots for the entire date range.
+// Date-time intervals are continuous, with an exclusive end.
 function eventSlots(db, event, from = event.date, to = event.endDate || from) {
   const { centre, allDay, start, end } = event;
-  if (!centre || !from || to < from || (!allDay && (!start || !end || end <= start))) return [];
+  if (!centre || !from || to < from || (!allDay && (!start || !end || (from===to && end <= start)))) return [];
   const slots = affectedSlots(db, [centre], from, to);
-  return allDay ? slots : slots.filter(slot => start < slot.end && slot.start < end);
+  return slots.filter(s=>allDay || ((s.date>from || start<s.end) && (s.date<to || s.start<end)))
+    .sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
 }
 const slotSnapshot = s => ({ id: s.id, scheduleId: s.scheduleId, centre: s.centre, date: s.date, start: s.start, end: s.end, type: s.type, host: s.host });
 function cancelSlots(db, slots, cause, by) {
@@ -205,10 +207,10 @@ function calendarSeed() {
     ev('e4', 'Staff training', 'Staff development day', day(24), '', '', '', 'Small Wonder Tampines', [], 'Staff only', cdT),
     ev('e5', 'PTC', 'Parent-teacher conferences', day(2), '', '14:00', '18:00', 'Small Wonder Tampines', ['N2 · Sunbeams'], 'Staff and parents', cdT),
     ev('e6', 'Event', 'Christmas craft morning', day(3), '', '09:30', '10:30', 'Small Wonder Bukit Timah', ['K2 · Explorers'], 'Staff and parents', cdB),
-    // Tampines staff day (24/12) handled three events: Year-end concert kept, Parent coffee morning moved, Science week assembly pending.
+    // Tampines staff day (24/12) handled three events: Year-end concert kept, Parent coffee morning moved, Science week assembly kept.
     ev('e11', 'Event', 'Year-end concert', '2026-12-24', '', '10:00', '12:00', 'Small Wonder Tampines', [], 'Staff and parents', cdT, { desc: 'All classes perform in the hall. Kept when the Tampines staff day was created.' }),
     ev('eM', 'Event', 'Parent coffee morning', '2027-01-05', '', '09:00', '10:00', 'Small Wonder Tampines', [], 'Staff and parents', cdT, { more: { movedFrom: { date: '2026-12-24', holidayId: 'h19', holidayName: 'Tampines staff day' } } }),
-    ev('eQ', 'Other', 'Science week assembly', '2026-12-24', '', '14:00', '15:00', 'Small Wonder Tampines', [], 'Staff and parents', cdT, { more: { status: 'Pending reschedule', pending: { holidayId: 'h19', holidayName: 'Tampines staff day', by: 'Centre Director · Small Wonder Tampines', at: '2026-12-12T09:30:00' } } }),
+    ev('eQ', 'Other', 'Science week assembly', '2026-12-24', '', '14:00', '15:00', 'Small Wonder Tampines', [], 'Staff and parents', cdT),
     ev('e13', 'PTC', 'K2 progress meetings', day(15), '', '13:00', '17:00', 'Small Wonder Bukit Timah', ['K2 · Explorers'], 'Staff and parents', cdB),
     ev('e14', 'Learning journey', 'Science Centre visit', day(22), '', '09:00', '12:30', 'Agape Little Uni', ['K1 · Doves'], 'Staff and parents', cdA),
     ev('e15', 'Staff training', 'Curriculum planning', day(8), '', '16:00', '18:00', 'Agape Little Uni', [], 'Staff only', cdA),
@@ -220,7 +222,7 @@ function calendarSeed() {
     ev('e21', 'Other', 'Photographer visit', day(11), '', '09:00', '12:00', 'Learning Vision Woodlands', [], 'Staff and parents', 'Centre Director · Learning Vision Woodlands')
   ];
   const handled = (id, ev, title, kind, action, newDate, status) => ({ id, holidayId: 'h19', holidayName: 'Tampines staff day', eventId: ev, title, kind, centre: 'Small Wonder Tampines', oldDate: '2026-12-24', oldEnd: '2026-12-24', action, newDate, status, by: 'Centre Director · Small Wonder Tampines', at: '2026-12-12T09:30:00' });
-  const affected = [handled('a1', 'e11', 'Year-end concert', 'Event', 'Keep', '', 'Kept'), handled('a2', 'eM', 'Parent coffee morning', 'Event', 'Move', '2027-01-05', 'Moved'), handled('a3', 'eQ', 'Science week assembly', 'Other', 'Move', '', 'Pending')];
+  const affected = [handled('a1', 'e11', 'Year-end concert', 'Event', 'Keep', '', 'Kept'), handled('a2', 'eM', 'Parent coffee morning', 'Event', 'Move', '2027-01-05', 'Moved'), handled('a3', 'eQ', 'Science week assembly', 'Other', 'Keep', '', 'Kept')];
   const db = { holidays, holidayHistory, affected, importLog: [], events, slots: {}, kept: {}, slotHistory: [], visits: [], trials: [], opendays: [], history: [], next: 200 };
   const slotAt = (centre, date, start) => baseSlots(date).find(s => s.centre === centre && s.start === start) || SCHEDULES.filter(x => x.centre === centre).flatMap(x => x.times.filter(t => t[0] === start).map(t => ({ id: 'slot|' + centre + '|' + date + '|' + start, scheduleId: x.id, centre, date, start, end: t[1], type: t[2], host: x.host })))[0];
   const cancel = (centre, date, start, cause, by, at) => { const s = slotAt(centre, date, start); db.slots[s.id] = { ...slotSnapshot(s), status: 'Canceled', cause, by, at }; };
@@ -264,7 +266,7 @@ function calendarSeed() {
   const ago = n => addDays(TODAY, n).toISOString();
   db.history = [
     { action: 'Moved by holiday', item: 'Event · Parent coffee morning', centre: 'Small Wonder Tampines', by: 'Centre Director · Small Wonder Tampines', at: '2026-12-12T09:30:00', details: 'Moved from 24/12/2026 to 05/01/2027 by holiday Tampines staff day' },
-    { action: 'Pending reschedule', item: 'Other · Science week assembly', centre: 'Small Wonder Tampines', by: 'Centre Director · Small Wonder Tampines', at: '2026-12-12T09:30:00', details: 'Holiday Tampines staff day on 24/12/2026; no new date yet' },
+    { action: 'Kept on holiday', item: 'Other · Science week assembly', centre: 'Small Wonder Tampines', by: 'Centre Director · Small Wonder Tampines', at: '2026-12-12T09:30:00', details: '24/12/2026 · holiday Tampines staff day' },
     { action: 'Cancelled event', item: 'Event · Sports day', centre: 'Small Wonder Tampines', by: cdT, at: ago(-2), details: 'Field booking withdrawn by the town council.' },
     { action: 'Edited event', item: 'Parent-teacher conferences', centre: 'Small Wonder Tampines', by: cdT, at: ago(-3), details: 'Time 13:00–17:00 → 14:00–18:00' },
     { action: 'Canceled visit slots', item: 'Staff training · Staff wellness afternoon', centre: 'Small Wonder Tampines', by: cdT, at: '2026-12-09T09:00:00', details: '2 slots on 21/12/2026 (11:00, 14:00). Slot creator and event creator notified.' },
@@ -283,6 +285,15 @@ function enforceHolidays(db) {
 const loadCal = () => {
   const data = store(CAL_KEY, calendarSeed());
   addReviewExamples(data);
+  // Keep records from pre-update browsers visible on their original dates.
+  for (const e of data.events) {
+    if (!e.host) e.host=e.by;
+    if (e.status!=='Pending reschedule')continue;
+    e.status='Active';delete e.pending;
+    for(const r of data.affected||[])if(r.eventId===e.id&&r.status==='Pending'){
+      r.status='Kept';r.action='Keep';
+    }
+  }
   return enforceHolidays(data);
 };
 const saveCal = db => save(CAL_KEY, db);

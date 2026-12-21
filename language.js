@@ -539,8 +539,24 @@ Removed|Đã gỡ
 Photo|Ảnh
 Pickup person|Người đón
 Relationship|Quan hệ
+Relationships|Danh sách quan hệ
+Roles|Vai trò
+Approval status|Trạng thái duyệt
+Emergency contact|Liên hệ khẩn cấp
+No relationships yet.|Chưa có mối quan hệ nào.
+Remove pickup role|Gỡ vai trò người đón
+Request removal|Gửi yêu cầu gỡ
+Remove pickup access for this contact?|Bạn có muốn gỡ quyền đón trẻ của người này?
+Pickup access changes only after the parent confirms. Other roles stay the same.|Quyền đón trẻ chỉ thay đổi sau khi phụ huynh xác nhận. Các vai trò khác vẫn giữ nguyên.
 Phone|Điện thoại
 Submitted|Ngày gửi
+Aunt|Dì
+Sibling|Anh chị em
+Domestic helper|Người giúp việc
+Older sibling (18+)|Anh chị từ 18 tuổi
+Family friend|Bạn của gia đình
+Other|Khác
+Add pickup role|Thêm vai trò người đón
 Uncle|Chú
 Grandfather|Ông
 Grandmother|Bà

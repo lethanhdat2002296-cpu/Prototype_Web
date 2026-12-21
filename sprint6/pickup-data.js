@@ -77,3 +77,49 @@ function loadPickup(){
   return data;
 }
 const childOf = id => PICKUP_CHILDREN.find(c => c.id === id);
+
+// A guardian can hold a separate pickup authorisation. Link the original demo records
+// by ID, never by name. A re-submission can refer back to the same contact.
+const familyPickupLinks = {
+  ethan: ['r5', 'r26', 'r19'], emma: ['r25'], mia: ['r20'], chloe: ['r12'],
+  liam: ['r11'], noah: ['r22'], ava: ['r15'], zoe: ['r17']
+};
+function relationshipsFor(profile, requests) {
+  const records = requests.filter(r => r.child === profile.id);
+  const byId = new Map(records.map(r => [r.id, r]));
+  const links = familyPickupLinks[profile.id] || [];
+  const contacts = profile.guardians.map(([name, label], i) => {
+    const [relation, primary] = label.split(' · ');
+    const roles = ['Guardian'];
+    if (primary === 'primary contact') roles.push('Primary contact');
+    return {name, relation, roles, linked: links[i], contactId:'guardian-'+i};
+  });
+  for (const contact of profile.otherContacts || []) contacts.push({...contact,roles:[...contact.roles]});
+  for (const request of records) {
+    if (!pickupActive(request) || (!profile.manage && request.status !== 'Approved')) continue;
+    const seen = new Set();
+    let current = request, contactId = request.contactId;
+    while (current && !seen.has(current.id)) {
+      seen.add(current.id);
+      contactId ||= current.contactId;
+      current = byId.get(current.original);
+    }
+    const match = contacts.find(c => {
+      if (c.request) return false;
+      if (contactId) return c.contactId === contactId;
+      if (c.contactId && records.some(r=>r.contactId===c.contactId && r.idNo && r.idNo===request.idNo)) return true;
+      if (!c.linked) return false;
+      const original = byId.get(c.linked);
+      return seen.has(c.linked) || (original?.idNo && original.idNo === request.idNo);
+    });
+    if (match) {
+      match.request = request;
+      match.roles.push('Pickup person');
+      match.name = request.name;
+      match.relation = request.relation;
+    } else {
+      contacts.push({name:request.name, relation:request.relation, roles:['Pickup person'], request});
+    }
+  }
+  return contacts;
+}

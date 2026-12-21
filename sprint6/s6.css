@@ -150,3 +150,11 @@ body .main{padding:22px 20px 32px;color:#262626;font-size:14px}
 .pickup-screen article .menu{align-self:flex-start}
 .pickup-screen .sel{width:34px}
 .pickup-screen .photo-cell{width:44px}
+
+.relationships .person{gap:12px}
+.relationships .person .muted{margin-top:3px;font-size:12px}
+.relationships .person .avatar,.relationships .person .pu-photo{width:38px;height:38px;flex:none}
+.relationships td:first-child{min-width:185px;overflow-wrap:anywhere}
+.relationships .chip{font-size:12px;padding:3px 9px;background:#f6f7f9;border-color:#e6e8ec;border-radius:6px}
+.relationships .person strong{font-weight:550}
+.relationships .menu .options{min-width:160px}

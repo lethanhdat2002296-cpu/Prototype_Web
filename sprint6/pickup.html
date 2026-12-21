@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Authorised pickup</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My approvals</title>
 <link rel="stylesheet" href="s6.css"><style>
 .sel{width:34px}.photo-cell{width:44px}.bulkbar{display:flex;align-items:center;gap:10px}
 </style></head><body class="pickup-screen">
@@ -13,7 +13,7 @@
 'use strict';
 function initPickup(view){
   $('#app').innerHTML='<div id="pickup-root"></div>';
-  mountPickup($('#pickup-root'),$('#role').value,null,['approvals','alerts'].includes(view)?view:'requests');
+  mountPickup($('#pickup-root'),$('#role').value,null,['alerts','history','classes'].includes(view)?view:'approvals');
 }
 if(window===window.top)document.querySelector('.top').style.display='block';
 $('#role').addEventListener('change',()=>initPickup(window.currentPickupView));

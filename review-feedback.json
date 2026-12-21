@@ -244,12 +244,15 @@
       "text": "Đặt tên là Public holiday => chỉ cấu hình ở cấp country. Có thể apply cho nhiều country.",
       "proposal": "",
       "action": "comment",
-      "status": "pending",
+      "status": "confirmed",
       "at": "2026-12-20T10:51:33.994Z",
       "anchor": {
         "start": 0,
         "quote": "Mục đích và bối cảnh"
-      }
+      },
+      "confirmedBy": "Đạt",
+      "confirmedAt": "2026-12-21T03:31:08.883Z",
+      "version": 1
     },
     {
       "id": "51df3a0f-83d9-4a4e-bfd8-9af24fc90d46",

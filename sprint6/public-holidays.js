@@ -62,6 +62,25 @@ function catalog(){
   </tr>`);
   return filterBar()+table(cols,rows,tr('No public holidays match the filters.','Không có Public holiday phù hợp với bộ lọc.'));
 }
+// Resolve saved IDs, including decisions made before the audit UI was added.
+function decisionDetails(entry){
+  const kept=!!entry.keptIds?.length;
+  const ids=kept?entry.keptIds:entry.slotIds;
+  if(!ids?.length)return '';
+  const allowed=item=>item&&scope().includes(CENTRE_INFO[item.centre]?.country);
+  const slots=ids.map(id=>db.slots[id]).filter(allowed);
+  if(!slots.length)return '';
+  const cancelled=new Set(entry.visitIds||[]);
+  const visits=db.visits.filter(v=>cancelled.has(v.id)&&allowed(v));
+  const title=kept?tr('Kept slots','Đã giữ slot')+' · '+slots.length:
+    tr('Canceled slots / visits','Đã hủy slot / lượt tham quan')+' · '+slots.length+' / '+visits.length;
+  const lines=slots.map(slot=>{
+    const bookings=visits.filter(v=>v.slot===slot.id).map(v=>v.id).join(', ');
+    return '<li>'+esc(slot.centre+' · '+slotLabel(slot))+
+      (bookings?'<div>'+tr('Canceled visits','Lượt tham quan đã hủy')+' · '+esc(bookings)+'</div>':'')+'</li>';
+  });
+  return '<details class="slot-decision"><summary>'+esc(title)+'</summary><ul>'+lines.join('')+'</ul></details>';
+}
 function audit(id){
   const entries=db.holidayHistory.filter(r=>id?r.holiday===id:((admin()&&(r.action==='Deleted'||r.action==='Copy batch'||r.countries))||get(r.holiday)))
     .sort((a,b)=>b.at.localeCompare(a.at));
@@ -71,9 +90,8 @@ function audit(id){
     const batch=r.action==='Copy batch';
     const after=batch?tr(r.created+' created · '+r.skipped+' skipped','Đã tạo '+r.created+' · Bỏ qua '+r.skipped):r.after;
     const info=r.source?tr('Copied from ','Sao chép từ ')+r.source:'';
-    const cancelled=r.keptIds?.length?tr('Kept slots','Đã giữ khung giờ')+' · '+r.keptIds.length:r.slotIds?.length?tr('Canceled slots / visits','Đã hủy khung giờ / lượt tham quan')+' · '+r.slotIds.length+' / '+r.visitIds.length:'';
     return `<tr>${!id?'<td>'+esc(r.name)+'</td>':''}<td>${esc(label(r.action))}<div class="muted">${esc(label(r.field))}</div></td>
-      <td>${esc(r.before||'—')}</td><td>${esc(after||'—')}<div class="muted">${esc([info,cancelled].filter(Boolean).join('\n'))}</div></td>
+      <td>${esc(r.before||'—')}</td><td>${esc(after||'—')}<div class="muted">${esc(info)}</div>${decisionDetails(r)}</td>
       <td>${esc(r.by)}<div class="muted">${fmtTime(r.at)}</div></td></tr>`;
   });
   return '<div class="audit">'+table([...(id?[]:[nameLabel()]),tr('Action','Thao tác'),tr('Old value','Giá trị cũ'),tr('New value','Giá trị mới'),tr('By / When','Người thực hiện / Thời gian')],rows,tr('No changes yet.','Chưa có thay đổi.'))+'</div>';
@@ -92,9 +110,15 @@ function showDialog(){
   let heading,body,buttons='',size='wide';
   const cancel=btn(tr('Cancel','Hủy'),'close');
   if(kind==='choice'){
-    heading=tr('Keep these visit slots?','Giữ các khung giờ tham quan này?');
-    body='<div class="note warn">'+tr('Keeping slots preserves current bookings. Canceling slots also cancels their booked visits. Overlapping events stay unchanged.','Giữ khung giờ sẽ giữ các lượt đã đặt. Hủy khung giờ sẽ hủy cả lượt tham quan đã đặt. Các sự kiện trùng ngày vẫn giữ nguyên.')+'</div>'+holidaySlots(dialog.impact.slots);
-    buttons=btn(tr('Back','Quay lại'),'close')+btn(tr('Cancel slots','Hủy khung giờ'),'drop-slots','','danger')+btn(tr('Keep slots','Giữ khung giờ'),'keep-slots','','primary');
+    heading=tr('Do you want to keep these visit slots?','Bạn có muốn giữ các slot visit này lại không?');
+    const ids=new Set(dialog.impact.slots.map(s=>s.id));
+    const bookings=db.visits.filter(v=>ids.has(v.slot)&&!['Cancelled','Attended'].includes(v.status)).length;
+    const count=dialog.impact.slots.length;
+    body='<div class="note warn">'+tr(
+      'Yes keeps all slots and bookings. No cancels '+count+' slot'+(count===1?'':'s')+' and '+bookings+' booked visit'+(bookings===1?'':'s')+'. Overlapping events stay unchanged.',
+      'Chọn Có để giữ nguyên các slot và lượt đã đặt. Chọn Không sẽ hủy '+count+' slot và '+bookings+' lượt tham quan đã đặt. Các sự kiện trùng ngày vẫn giữ nguyên.'
+    )+'</div>'+holidaySlots(dialog.impact.slots);
+    buttons=btn(tr('Back','Quay lại'),'close')+btn(tr('No, cancel slots','Không, hủy slot'),'drop-slots','','danger')+btn(tr('Yes, keep slots','Có, giữ slot'),'keep-slots','','primary');
   }else if(kind==='view'){
     heading=h.name;
     const data=[[countriesLabel(),countryList(h)],[tr('Dates','Thời gian'),dateRange(h)],[noteLabel(),h.note||'—'],
@@ -135,7 +159,7 @@ function dateField(value,label,attributes,locked=false){
 }
 function readDate(input){
   const raw=input.value.trim();
-  const isoDate=/^\d\d\/\d\d\/\d{4}$/.test(raw)?raw.split('/').reverse().join('-'):raw;
+  const isoDate=/^\d\d\/\d\d\/\d{4}$/.test(raw)?raw.split('/').reverse().join('-'):raw ? 'invalid' : '';
   input.nextElementSibling.value=validDate(isoDate)?isoDate:'';
   return isoDate;
 }
@@ -182,7 +206,7 @@ function errors(d,copy=false){
   return err;
 }
 const normalized=d=>({...d,name:d.name.trim(),note:d.note.trim(),to:d.to||d.from});
-const different=(a,b)=>!a||a.from!==b.from||a.to!==b.to||countryList(a)!==countryList(b);
+const different=(a,b)=>!a||a.from!==b.from||a.to!==b.to||a.countries.length!==b.countries.length||a.countries.some(c=>!b.countries.includes(c));
 function warnings(d,others){
   const clashes=others.filter(h=>d.id!==h.id&&overlap(d,h));
   return clashes.length?tr('Overlaps ','Trùng với ')+clashes.map(h=>h.name+' ('+dateRange(h)+')').join(', '):'';
@@ -248,7 +272,9 @@ function commitRows(rows,impact,keep){
     const {name,from,to,countries,note}=row;
     const h={...old,id:old?.id||'h'+db.next++,name,from,to,countries,note,level:'Country',
       createdAt:old?.createdAt||at,createdBy:old?.createdBy||by,updatedBy:by,updatedAt:at};
-    const changes=applyPublicHoliday(db,h,impact.slots.filter(s=>s.holidayId===row.id),by,at,keep);
+    const slots=impact.slots.filter(s=>s.holidayId===row.id);
+    const changes=slots.length?applyPublicHoliday(db,h,slots,by,at,keep):{};
+    if(slots.length)changes.slotDecision=keep?'keep':'cancel';
     if(old){
       const fields=['name','countries','from','to','note'];
       const value=(obj,key)=>key==='countries'?countryList(obj):['from','to'].includes(key)?dmy(obj[key]):obj[key]||'';
@@ -284,12 +310,13 @@ app.addEventListener('click',e=>{
   if(revision!==snapshot()){
     reload();dialog=null;render();toast(tr('The calendar changed. Review the updated list and try again.','Lịch vừa thay đổi. Vui lòng kiểm tra lại trước khi lưu.'));return;
   }
+  if(!dialog)message='';
   const h=get(id);
   if(action==='close'){dialog=dialog.form||null;render();return}
   if(action==='tab'){tab=id;resetSelection();return}
   if(action==='clear'){f=filters();resetSelection();return}
   if(action==='view'&&h){dialog={kind:'view',h};render();return}
-  if(dialog?.kind==='choice'&&['keep-slots','drop-slots'].includes(action)){
+  if(admin()&&dialog?.kind==='choice'&&['keep-slots','drop-slots'].includes(action)){
     const {rows,impact,form}=dialog;dialog=form;commitRows(rows,impact,action==='keep-slots');return
   }
   if(!admin())return;
@@ -335,7 +362,13 @@ app.addEventListener('input',e=>{
   }
   if(dialog.kind==='copy'&&t.dataset.row!==undefined){
     const d=dialog.rows[+t.dataset.row];
-    if(t.dataset.key)d[t.dataset.key]=readDate(t);else d.on=t.checked;
+    if(t.dataset.key){
+      d[t.dataset.key]=readDate(t);
+      if(t.dataset.key==='from'&&d.source.from===d.source.to&&d.source.from.endsWith('-02-29')&&!d.to&&validDate(d.from)){
+        const end=t.closest('tr').querySelector('[data-key="to"]');
+        d.to=d.from;end.value=dmy(d.to);end.nextElementSibling.value=d.to;
+      }
+    }else d.on=t.checked;
     preview();
   }else if(dialog.kind==='editor'){
     const d=dialog.draft;

@@ -88,3 +88,23 @@ test('Keep preserves bookings and free places on the holiday', () => {
   assert.equal(db.visits[0].status,'Confirmed');
   assert.equal(snapshot(),before);
 });
+
+test('Extending a kept holiday reviews existing slots, while previous cancellations stay final', () => {
+  const db=setup();
+  const first=model.publicImpact(db,[holiday]).slots;
+  assert.ok(first.length);
+  const booked=first[0];
+  db.visits.push({slot:booked.id,id:'visit',status:'Confirmed'});
+  db.holidays.push(holiday);
+  model.applyPublicHoliday(db,holiday,first,'HQ Admin',model.TODAY_ISO,true);
+  const extension={...holiday,to:model.iso(model.addDays(new Date(date+'T00:00:00'),1))};
+  const expanded=model.publicImpact(db,[extension]).slots;
+  assert.ok(expanded.some(s=>s.id===booked.id));
+  assert.ok(expanded.some(s=>s.date===extension.to));
+  const decision=model.applyPublicHoliday(db,extension,expanded,'HQ Admin',model.TODAY_ISO,false);
+  assert.ok(decision.visitIds.includes('visit'));
+  db.holidays=[];
+  assert.equal(model.publicImpact(db,[extension]).slots.length,0);
+  assert.equal(db.visits[0].status,'Cancelled');
+  assert.equal(db.visits[0].cause.id,holiday.id);
+});

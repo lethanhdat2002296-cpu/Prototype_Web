@@ -75,6 +75,46 @@ module.exports = async (req, res) => {
       return res.status(400).json({ error: 'Invalid requirement.' });
     }
     const storyKey = `${moduleName}:${story}`;
+    // Public review is separate from privileged changes to the requirements.
+    // Keep every version and attribute changes to the name provided by the reviewer.
+    if (['editComment', 'confirmComment'].includes(input.operation)) {
+      const editing = input.operation === 'editComment';
+      const reviewer = typeof input.reviewer === 'string' ? input.reviewer.trim() : '';
+      const text = typeof input.text === 'string' ? input.text.trim() : '';
+      if (mobile || !reviewer || reviewer.length > 80 || typeof input.id !== 'string' ||
+          !Number.isSafeInteger(input.version) || input.version < 0 ||
+          (editing && (!text || text.length > 2000))) {
+        return res.status(400).json({ error: 'Invalid comment update.' });
+      }
+      const output = await commit(REPO, data => {
+        const c = data.comments.find(x => x.id === input.id && x.module === moduleName && x.story === story);
+        if (!c || c.action !== 'comment' || !['pending','confirmed'].includes(c.status)) {
+          throw Object.assign(new Error('Comment is not available.'), { reviewStatus: 404 });
+        }
+        const version = c.version ?? 0;
+        if (input.version !== version || (!editing && c.status === 'confirmed')) {
+          throw Object.assign(new Error('Comment has changed. Reload before continuing.'), { reviewStatus: 409 });
+        }
+        if (editing && c.text === text) {
+          throw Object.assign(new Error('Comment is unchanged.'), { reviewStatus: 400 });
+        }
+        const at = new Date().toISOString();
+        if (editing) {
+          (c.history ??= []).push({
+            text: c.text, by: c.editedBy || c.author, at: c.editedAt || c.at,
+            confirmedBy: c.confirmedBy, confirmedAt: c.confirmedAt
+          });
+          Object.assign(c, { text, editedBy: reviewer, editedAt: at, status: 'pending' });
+          delete c.confirmedBy;
+          delete c.confirmedAt;
+        } else {
+          Object.assign(c, { status: 'confirmed', confirmedBy: reviewer, confirmedAt: at });
+        }
+        c.version = version + 1;
+        return c;
+      }, `${editing ? 'Edit' : 'Confirm'} feedback: ${moduleName} ${overview ? story : story.match(/US-\d{3}/)[0]}`);
+      return res.status(200).json(output.result);
+    }
     if (input.operation === 'comment') {
       const author = String(input.author || '').trim(), text = String(input.text || '').trim();
       const proposal = String(input.proposal || '').trim();
@@ -120,6 +160,7 @@ module.exports = async (req, res) => {
     }
     return res.status(400).json({ error: 'Unknown operation.' });
   } catch (error) {
+    if (error.reviewStatus) return res.status(error.reviewStatus).json({ error: error.message });
     console.error('Feedback API:', error.message);
     return res.status(error.status === 404 ? 503 : 502).json({ error: 'Cannot read or save feedback in GitHub right now.' });
   }

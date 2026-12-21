@@ -40,7 +40,7 @@ const s5Grid = (() => {
     const all=table.tHead.querySelector('input'),n=shown.filter(r=>r.querySelector('input').checked).length;
     all.disabled=!count;all.checked=!!n&&n===shown.length;all.indeterminate=!!n&&!all.checked;
     const vn=document.documentElement.lang==='vi';
-    const label={templates:'templates',scales:'rating scales',calendars:'release calendars',periods:'release periods',levels:'levels',assigned:'centres'}[root.dataset.grid];
+    const label={templates:'templates',scales:'rating scales',calendars:'release calendars',periods:'release periods',levels:'levels',assigned:'centres',changes:'changes'}[root.dataset.grid];
     root.querySelector('footer span').textContent=vn?'Hiển thị '+(count?start+1:0)+' đến '+(start+shown.length)+' trong '+count+(selected.length?' · Đã chọn '+selected.length:''):
       'Showing '+(count?start+1:0)+' to '+(start+shown.length)+' of '+count+' '+label+(selected.length?' · '+selected.length+' selected':'');
     root.querySelectorAll('[data-grid-sort]').forEach(b=>b.parentElement.setAttribute('aria-sort',+b.dataset.gridSort===s.sort?s.dir===1?'ascending':'descending':'none'));

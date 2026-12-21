@@ -1,0 +1,43 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const policy=vm.runInNewContext(fs.readFileSync(require.resolve('../sprint6/communication-policy.js'),'utf8')+'\nCommunication',{crypto:require('node:crypto')});
+const centres=['North','South'].map(name=>({name,country:'Singapore'}));
+const at='2026-12-21T02:00:00Z';
+
+for(const key of ['download','reactions'])test(key+' respects the latest activation for each centre',()=>{
+  const db={history:[]};
+  const change=(targets,on,time)=>policy.change(db,targets,key,on,null,targets.length>1?'Country':'Centre','HQ',time);
+  const can=(date,name='North')=>policy.canUse(db,name,key,date);
+  assert.equal(can('2026-12-20'),true);
+  change(centres,false,at);
+  assert.equal(db.history.length,2);
+  assert.equal(can('2026-12-21','South'),false);
+  change([centres[0]],true,at);
+  assert.equal(can('2026-12-21','South'),false);
+  assert.equal(can('2026-12-20'),false);
+  assert.equal(can('2026-12-21'),true);
+  change(centres,false,'2026-12-25T02:00:00Z');
+  assert.equal(can('2026-12-21'),false);
+  change([centres[0]],true,'2026-12-27T02:00:00Z');
+  assert.equal(can('2026-12-21'),false);
+  assert.equal(can('2026-12-27'),true);
+  assert.equal(db.history[0].before,'Off');
+  assert.equal(db.history[0].after,'On');
+  assert.equal(db.history[0].centre,'North');
+});
+test('every share locks its own deadline, including the exact expiry instant',()=>{
+  const db={history:[]};
+  const share=type=>policy.share(db,'North',type,'HQ','Teacher',at);
+  const post=share('Post');
+  policy.change(db,centres,'expiry',48,'hours','Country','HQ',at);
+  const file=share('Download'),other=share('Other');
+  assert.notEqual(file.id,other.id);
+  assert.equal(post.expires,'2026-12-28T02:00:00.000Z');
+  assert.equal(file.expires,'2026-12-23T02:00:00.000Z');
+  assert.equal(policy.expired(file,Date.parse(file.expires)-1),false);
+  assert.equal(policy.expired(file,file.expires),true);
+  assert.equal(policy.expired(post,file.expires),false);
+  for(const value of [0,-1,'',1.1,'x'])assert.equal(policy.expiry({value,unit:'days'},at),null);
+});

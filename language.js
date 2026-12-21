@@ -2,7 +2,42 @@
   const key = 's6-lang';
   let language = 'en';
   try { if (localStorage.getItem(key) === 'vi') language = 'vi'; } catch {}
-  const entries = `Manage photo downloads, link expiry and post likes by centre.|Quản lý quyền tải ảnh, thời hạn liên kết và lượt thích theo cơ sở.
+  const entries = `＋ Add setting|＋ Thêm cài đặt
+Add setting|Thêm cài đặt
+Edit setting|Sửa cài đặt
+Search by centre name|Tìm theo tên cơ sở
+All posts|Tất cả bài đăng
+Enabled on|Ngày bật
+When on, parents can download photos posted from the activation date. Turning it off disables downloads for all posts.|Khi bật, phụ huynh tải được ảnh của các bài đăng từ ngày bật. Khi tắt, mọi bài đăng đều ngừng cho tải ảnh.
+When on, parents can like posts published from the activation date. Turning it off hides likes on all posts.|Khi bật, phụ huynh có thể thích các bài đăng từ ngày bật. Khi tắt, nút thích sẽ ẩn trên mọi bài đăng.
+Applies to new download links, post links and other shared links. Existing links keep their expiry time.|Áp dụng cho liên kết tải về, bài đăng và các liên kết khác được chia sẻ từ lúc lưu. Liên kết cũ giữ nguyên thời điểm hết hạn.
+Changes are shown newest first.|Thay đổi mới nhất hiển thị trước.
+Select country|Chọn quốc gia
+Select country first|Chọn quốc gia trước
+Select a country within your access.|Chọn quốc gia trong phạm vi được cấp quyền.
+Select centres within your access.|Chọn cơ sở trong phạm vi được cấp quyền.
+Leave blank to apply to every centre in the country.|Để trống để áp dụng cho mọi cơ sở thuộc quốc gia đã chọn.
+Applied to|Áp dụng theo
+Link expiry *|Thời hạn liên kết *
+Country *|Quốc gia *
+Unit|Đơn vị
+Hours|Giờ
+Days|Ngày
+Changes saved.|Đã lưu thay đổi.
+Enter a number greater than 0.|Nhập số lớn hơn 0.
+Share link|Chia sẻ liên kết
+Create link|Tạo liên kết
+Link type|Loại liên kết
+Recipient|Người nhận
+Post|Bài đăng
+Shared at|Chia sẻ lúc
+Expires at|Hết hạn lúc
+Link|Liên kết
+Preview links work in this browser only.|Liên kết mẫu chỉ dùng được trên trình duyệt này.
+Our school garden|Vườn trường của bé
+No changes found.|Chưa có thay đổi.
+No centres found.|Không tìm thấy cơ sở.
+Manage photo downloads, link expiry and post likes by centre.|Quản lý quyền tải ảnh, thời hạn liên kết và lượt thích theo cơ sở.
 Search centre, value, level or set by...|Tìm cơ sở, giá trị, cấp hoặc người thiết lập...
 Save as new view|Lưu chế độ xem mới
 Saved views|Chế độ xem đã lưu

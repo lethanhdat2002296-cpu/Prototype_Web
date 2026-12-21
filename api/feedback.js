@@ -66,7 +66,8 @@ module.exports = async (req, res) => {
     const input = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
     const moduleName = String(input.module || '');
     const story = String(input.story || '');
-    const overview = ['purpose','scope'].includes(story) ||
+    const overview = (moduleName === 'comms' && ['related','roles','terms','types'].includes(story)) ||
+      ['purpose','scope'].includes(story) ||
       (['visits','events'].includes(moduleName) && ['related','roles','terms','types'].includes(story)) ||
       (moduleName === 'pickup' && ['related','roles','terms','notices','states'].includes(story)) ||
       (moduleName === 'holidays' && ['related','roles','terms','copy-errors'].includes(story));

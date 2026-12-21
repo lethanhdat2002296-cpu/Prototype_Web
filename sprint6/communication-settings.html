@@ -123,7 +123,7 @@ button.media-node:hover,.media-expand:hover{background:#fff3f5}
 @media(max-width:710px){.media-workspace{grid-template-columns:1fr}.media-org{max-height:240px;overflow:auto;border:0;border-bottom:1px solid var(--line)}.media-nav .media-search{margin:0 0 8px;max-width:none;width:100%}.media-edit .options,.media-edit .options.up{left:0;right:auto;min-width:165px}
 .media-edit .options .btn{white-space:normal}}
 .watermark-sample{display:flex;width:124px;height:86px;align-items:end;justify-content:end;padding:6px;border-radius:6px;background:radial-gradient(circle at 70% 25%,#ffe7a8 0 10%,transparent 11%),linear-gradient(150deg,transparent 54%,#518770 55%),linear-gradient(215deg,#cce7e7 53%,#89bd89 54%)}
-</style><link rel="stylesheet" href="communication-grid.css"></head><body>
+</style><link id="comm-style" rel="stylesheet" href="../s5-grid.css"><link rel="stylesheet" href="communication-grid.css"></head><body>
 <div class="top"><select id="role">
 <option value="hq">HQ Admin</option>
 <option value="brand">Brand Manager · Small Wonder Singapore</option>
@@ -131,7 +131,7 @@ button.media-node:hover,.media-expand:hover{background:#fff3f5}
 <option value="cd">Centre Director · Small Wonder Tampines</option>
 </select></div>
 <main id="app" class="main"></main>
-<script src="s6.js"></script><script src="media-sharing.js"></script><script src="settings-workspace.js"></script><script src="communication-grid.js"></script><script>
+<script src="s6.js"></script><script src="media-sharing.js"></script><script src="settings-workspace.js"></script><script src="../s5-grid.js"></script><script src="communication-policy.js"></script><script src="communication-grid.js"></script><script>
 'use strict';
 const KEY = 's6-comms-settings-v1';
 const CENTRES = [
@@ -212,7 +212,7 @@ function selectPolicyDate(data,date){
   Object.assign(data.values,rulesOn(data,date));
   return data;
 }
-let db=selectPolicyDate(loadCommunication(),policyDate);
+let db;
 function datePicker(){
   return '<div class="panel-head"><label class="field"><span>Post publication date</span><input type="date" id="policy-date" value="'+policyDate+'"></label><small>Downloads and likes use the settings in effect on the post date. Link expiry starts when a link is created.</small></div>';
 }
@@ -296,14 +296,14 @@ function restoreLocation(){
   navigate(pages.includes(key)?key:'media');
   if(tab==='settings'&&me().centres.includes(requested)){grid.centre=requested;render()}
   const s=setting(params.get('setting'));
-  if(tab==='settings' && s && (postRule(s)||s.key==='expiry')){selected=s.key;group=sections.indexOf(s.section);view='detail';render()}
+  if(tab==='settings'&&s&&commKeys.includes(s.key)){grid.key=s.key;render()}
 }
 function syncLocation(){
   const url=new URL(hostWindow.location.href);
   if(hostWindow!==window && url.searchParams.get('tab')!=='comms')return;
   const key=tab==='settings'?pages[group]:tab;
   url.searchParams.set('setup',key);
-  for(const [param,val] of [['centre',tab==='settings'?(view==='list'?grid.centre:scope==='centre'?preview:null):null],['set',tab==='categories'?kind:null],['setting',view==='detail'?selected:null]]){
+  for(const [param,val] of [['centre',tab==='settings'?(view==='list'?grid.centre:scope==='centre'?preview:null):null],['set',tab==='categories'?kind:null],['setting',tab==='settings'?grid.key:null]]){
     if(val)url.searchParams.set(param,val);else url.searchParams.delete(param);
   }
   if(hostWindow.location.href!==url.href)hostWindow.history.replaceState(null,'',url);
@@ -457,7 +457,7 @@ function submitChange(confirming){
     d.error='No editable setting on this date.';render();return;
   }
   if(localStorage.getItem(KEY)!==d.version){
-    db=selectPolicyDate(loadCommunication(),policyDate);dialog=null;message='Settings changed elsewhere. Review the latest values and try again.';render();return;
+    db=loadCommPolicy();dialog=null;message='Settings changed elsewhere. Review the latest values and try again.';render();return;
   }
   if(!confirming){
     d.error=validate(s,d.value);
@@ -544,6 +544,7 @@ function overlay() {
   }
   return ({ change: changeDialog, cat: categoryDialog, confirm: confirmDefaultDialog })[dialog.kind](); }
 function render() {
+  $('#comm-style').disabled=!(tab==='settings'&&group===0);
   syncLocation();
   const label=tab==='categories'?'Reference Data':tab==='history'?'Communication audit history':'Communication settings';
   const links=[['media','Settings'],['categories','Reference Data'],['history','Audit history']];
@@ -553,6 +554,7 @@ function render() {
   const body = tab==='admin'?adminView():tab === 'categories' ? categoriesView() : tab === 'history' ? historyTable(db.history.filter(visibleHistory),'Changes') : view === 'detail' ? detailView() : listView();
   const page=(tab==='admin'||tab==='settings'&&group===0&&view==='list'?'':header)+'<p class="state" role="status">'+esc(message)+'</p>'+body;
   $('#app').innerHTML = dialog ? '<div inert>' + page + '</div>' + overlay() : page;
+  s5Grid.init();
   updateSave();
 }
 function dirtyForm(d){
@@ -585,7 +587,7 @@ if(hostWindow!==window){
 function updateSave(){
   if(!dialog)return;
   const d=dialog;
-  if(d.kind==='comm-edit'){if(d.impact&&!d.review)$('#comm-impact').innerHTML=commImpact(d);return}
+  if(d.kind==='comm-edit')return;
   const dirty=dirtyForm(d);
   if(dirty&&!d.review&&!$('.draft-state'))$('.dialog-foot').insertAdjacentHTML('afterbegin','<span class="draft-state" style="margin-right:auto;color:#a05b00;font-size:12px">● Unsaved changes</span>');
   if(!dirty)$('.draft-state')?.remove();
@@ -734,6 +736,6 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){adminQuery='';render();$('#admin-search').focus()}
   if(e.key==='Enter' && e.target.id==='admin-search')$('.destination')?.click();
 });
-window.addEventListener('storage', e=>{if(e.key===KEY && !dialog){db=selectPolicyDate(loadCommunication(),policyDate);render()}});
-restoreLocation();
+window.addEventListener('storage', e=>{if(e.key===KEY && !dialog){db=loadCommPolicy();render()}});
+db=loadCommPolicy();restoreLocation();
 </script><script src="../language.js"></script></body></html>

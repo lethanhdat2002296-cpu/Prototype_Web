@@ -1,7 +1,242 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>BBA-180 — Cài đặt liên lạc</title><style>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>BBA-180 — Cài đặt trao đổi và chia sẻ nội dung đa phương tiện</title><style>
 *{box-sizing:border-box}body{background:#f5f5f6;color:#232933;font:16px/1.62 "Segoe UI",Arial,sans-serif;margin:0}main{margin:28px auto;max-width:940px;padding:48px 66px;background:white;border:1px solid #e3e4e6;border-top:5px solid #b71e3b;border-radius:8px}header{font-weight:600;color:#9e1933;letter-spacing:1px;font-size:13px}button{float:right;color:#9e1933;background:white;cursor:pointer;border:1px solid #dadbdd;border-radius:7px;padding:9px 15px}h1{font-size:32px;line-height:1.25;margin:21px 0}h2{font-size:23px;margin:36px 0 15px;line-height:1.35}h3{font-size:17px;margin:23px 0 6px;color:#972039}h1,h2,h3{break-after:avoid}p{margin:0 0 10px;white-space:pre-line}nav{padding:16px 22px;background:#f7f8fa;border-radius:8px}a{display:block;color:#234a78;text-decoration:underline;text-underline-offset:3px;padding:4px 0}article{border-top:1px solid #e3e4e6;padding:12px 0 4px;display:grid;grid-template-columns:94px 1fr;break-inside:avoid}article b{font-size:14px}pre{background:#f6f7fa;white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;font-size:14px;break-inside:avoid}@media(max-width:680px){main{padding:22px;margin:0}h1{font-size:24px}article{display:block}button{float:none;display:block}}@page{size:A4;margin:18mm}@media print{body{font-size:11pt;background:white}button{display:none}main{padding:0;margin:0;border:0}a{color:inherit}nav{break-inside:avoid}h1{font-size:20pt}h2{font-size:16pt}h3{font-size:13pt}}</style></head><body><main>
-<header><button onclick="window.print()">In / Lưu PDF</button>BUSY BEES ASIA &nbsp; / &nbsp; SPRINT 6</header><h1>BBA-180 — Cài đặt liên lạc</h1><p>Web quyết định quyền tương tác với từng bài đăng. Phụ huynh quản lý ảnh và thông báo trong Profile.</p>
-<nav><a href="#us0">6.1 BBA-180: US-001 - Chính sách theo ngày đăng</a><a href="#us1">6.2 BBA-180: US-002 - Lựa chọn trên Parents App</a></nav>
-<h3>Trong phạm vi</h3><p>Tải ảnh, hiệu lực liên kết, thích bài đăng, nhật ký thay đổi và lựa chọn của phụ huynh.</p><h3>Ngoài phạm vi</h3><p>Cấu hình danh mục tham chiếu và giới hạn tệp không thuộc ba cài đặt này.</p>
-<h2 id="us0">6.1 BBA-180: US-001 - Chính sách theo ngày đăng</h2><section><h3>Nhu cầu người dùng</h3><p>Người quản lý chọn phạm vi, loại cấu hình, giá trị và ngày có hiệu lực.</p></section><section><h3>Yêu cầu chức năng</h3><article><b>FR-001</b><div><p>Tải ảnh và thích bài đăng dùng công tắc. Xem trước cơ sở bị ảnh hưởng trước khi xác nhận. Chọn ngày đăng để tra cứu giá trị áp dụng.</p></div></article><article><b>FR-002</b><div><p>Hiệu lực link chia sẻ là số ngày, áp dụng độc lập cho link bài viết, liên kết chia sẻ và tải xuống. HQ đặt mặc định và ngoại lệ từng cơ sở.</p></div></article></section><section><h3>Quy tắc nghiệp vụ</h3><article><b>BR-001</b><div><p>Tra cứu phiên bản gần nhất có ngày hiệu lực không muộn hơn ngày đăng theo giờ địa phương của cơ sở. Nếu trùng ngày, lần lưu cuối cùng trong cùng phạm vi được áp dụng. Không thu hồi quyền của các bài cũ.</p></div></article><article><b>BR-002</b><div><p>Tính ngày hết hạn theo ngày tạo link. Thay đổi chỉ áp dụng cho liên kết mới.</p></div></article></section><section><h3>Kiểm tra dữ liệu</h3><article><b>VAL-001</b><div><p>Số ngày là số nguyên từ 1 đến 30. Không lưu khi sai phạm vi, thiếu ngày hoặc dữ liệu đã thay đổi.</p></div></article></section><section><h3>Dữ liệu và nhật ký</h3><article><b>DATA-001</b><div><p>Lưu phạm vi, tên cấu hình, trước và sau, người thực hiện, thời điểm ghi và ngày hiệu lực.</p></div></article></section><section><h3>Tiêu chí nghiệm thu</h3><article><b>AC-001</b><div><p>Bật tải ảnh từ 21/12/2026, tắt từ 25/12/2026. Bài đăng ngày 21 đến 24 vẫn tải được. Từ ngày 25 không tải được. Thích bài đăng áp dụng cùng nguyên tắc.</p></div></article><article><b>AC-002</b><div><p>Tắt tải ảnh không thay đổi hạn sử dụng của liên kết bài viết.</p></div></article></section><h2 id="us1">6.2 BBA-180: US-002 - Lựa chọn trên Parents App</h2><section><h3>Nhu cầu người dùng</h3><p>Phụ huynh chọn quyền dùng ảnh của trẻ, nhận thông báo đẩy và giờ yên lặng.</p></section><section><h3>Yêu cầu chức năng</h3><article><b>FR-003</b><div><p>Mở Profile để bật hoặc tắt từng lựa chọn. Khi bật giờ yên lặng, nhập giờ bắt đầu và kết thúc.</p></div></article></section><section><h3>Quy tắc nghiệp vụ</h3><article><b>BR-003</b><div><p>Quyền ảnh theo trẻ. Cài đặt thông báo theo phụ huynh. Giờ yên lặng hỗ trợ qua đêm. Các thông báo vẫn nằm trong hộp thư.</p></div></article></section><section><h3>Kiểm tra dữ liệu</h3><article><b>VAL-002</b><div><p>Không lưu khung giờ thiếu đầu hoặc cuối hay hai giờ trùng nhau.</p></div></article></section><section><h3>Tiêu chí nghiệm thu</h3><article><b>AC-003</b><div><p>Chọn 21:00–07:00. Tắt thông báo đẩy trong khoảng này, cho nhận lại từ 07:00 nếu đã bật nhận thông báo.</p></div></article></section>
-<h2>Tài liệu tham chiếu</h2><a href="https://docs.google.com/document/d/13SlN4d_SuH5lYGzmCAdtMAxe5he4DdKD/edit?usp=drivesdk&amp;ouid=114329811858618832401&amp;rtpof=true&amp;sd=true">Tài liệu nguồn trên Google Drive</a></main></body></html>
+<header><button onclick="window.print()">In / Lưu PDF</button>BUSY BEES ASIA &nbsp; / &nbsp; SPRINT 6</header><h1>[FRS-S6-08] Cài đặt trao đổi và chia sẻ nội dung đa phương tiện - BBA-180_v0.1</h1><a href="https://docs.google.com/document/d/1KsuaCgYbYOuClvmVCYLqKtS_Re4uxx4u/edit">Mở tài liệu gốc</a>
+<h2>Mục đích và bối cảnh</h2><p>Mỗi country và centre của BBA có cách chia sẻ nội dung với phụ huynh khác nhau. BBA-180 cho HQ Admin cấu hình trên web ba cài đặt riêng: cho phép tải ảnh, cho phép thích bài đăng và thời hạn hiệu lực của link. Mỗi cài đặt đặt cho cả country hoặc cho từng centre. Cài đặt tải ảnh và thích bài đăng áp cho bài đăng từ ngày bật; khi tắt, chức năng không dùng được trên mọi bài đăng. Mọi thay đổi cài đặt được ghi lịch sử.<br>Trên Parents App, phụ huynh tự cài đặt cho tài khoản của mình: cho phép sử dụng hình ảnh của trẻ, nhận thông báo và nhận thông báo trong khoảng thời gian.</p>
+<h2>Trong phạm vi</h2><p>Web: ba cài đặt riêng, đặt cho cả country hoặc từng centre: cho phép tải ảnh, cho phép thích bài đăng (áp cho bài đăng từ ngày bật), thời hạn hiệu lực của link theo giờ hoặc ngày; lịch sử thay đổi. Parents App: phụ huynh bật / tắt cho phép sử dụng hình ảnh của trẻ, nhận thông báo, nhận thông báo trong khoảng thời gian (Sáng, Trưa, Chiều, Tùy chọn).</p>
+<h2>Ngoài phạm vi</h2><p>Người được đăng bài và duyệt bài trước khi đăng. Watermark ảnh. Giới hạn video và tệp đính kèm. Danh mục announcement, inquiry. Giờ hoạt động, trả lời tự động ngoài giờ. Cảnh báo School Admin. Đăng class update, Gallery, announcement, message. Phân quyền vai trò (Roles &amp; permissions). Màn cài đặt trên Centre Director App. Cài đặt web ở cấp khác country và centre.</p>
+<h2>4. Tác nhân, vai trò và quyền truy cập</h2><h3>HQ Admin</h3><p>Mọi country, centre. · Xem và chỉnh mọi cài đặt trao đổi trên web; xem lịch sử thay đổi.</p>
+<h3>Centre Director</h3><p>Centre của mình. · Xem cài đặt của centre; chỉnh cài đặt cấp centre được cấp quyền.</p>
+<h3>Parent (Parents App)</h3><p>Tài khoản của mình. · Tải ảnh, thích bài đăng theo cài đặt của centre; mở link được chia sẻ trong thời hạn hiệu lực; bật / tắt cài đặt cá nhân trên Parents App.</p>
+<h3>Teacher</h3><p>Lớp của mình. · Không in, không sử dụng ảnh cá nhân của trẻ khi phụ huynh tắt cho phép sử dụng hình ảnh; mở link được chia sẻ trong thời hạn hiệu lực.</p>
+<h3>Hệ thống</h3><p>Mọi centre. · Áp cài đặt cho từng bài đăng và từng link theo centre, áp cài đặt của phụ huynh cho Parents App, ghi lịch sử.</p><h2>5. Tổng quan và phân rã tính năng</h2><h3>Cho phép tải ảnh</h3><p>Communication settings · US-001 · BBA-180 · Bật / tắt tải ảnh cho cả country hoặc từng centre; áp cho bài đăng từ ngày bật; lịch sử thay đổi.</p>
+<h3>Cho phép thích bài đăng</h3><p>Communication settings · US-002 · BBA-180 · Bật / tắt thích bài đăng cho cả country hoặc từng centre; áp cho bài đăng từ ngày bật; lịch sử thay đổi.</p>
+<h3>Thời hạn hiệu lực link</h3><p>Communication settings · US-003 · BBA-180 · Thời hạn theo giờ hoặc ngày cho mọi link nhà trường chia sẻ, đặt cho cả country hoặc từng centre; lịch sử thay đổi.</p>
+<h3>Cho phép sử dụng hình ảnh của trẻ</h3><p>Parents App · US-004 · BBA-180 · Phụ huynh bật / tắt việc nhà trường sử dụng ảnh cá nhân của từng trẻ.</p>
+<h3>Nhận thông báo</h3><p>Parents App · US-005 · BBA-180 · Phụ huynh bật / tắt hiển thị thông báo trên màn hình điện thoại.</p>
+<h3>Nhận thông báo trong khoảng thời gian</h3><p>Parents App · US-006 · BBA-180 · Phụ huynh chọn khoảng thời gian không hiển thị thông báo trên màn hình điện thoại: Sáng, Trưa, Chiều, Tùy chọn.</p><h2>7. Thuật ngữ</h2><h3>Bài đăng</h3><p>Class update, ảnh Gallery hoặc announcement gửi phụ huynh trên Parents App.</p>
+<h3>Ngày bật</h3><p>Ngày cài đặt Cho phép tải ảnh hoặc Cho phép thích bài đăng của centre được bật gần nhất.</p>
+<h3>Link chia sẻ</h3><p>Link nhà trường gửi tới phụ huynh hoặc giáo viên: link tải về, link bài đăng hoặc link khác.</p>
+<h3>Thời điểm chia sẻ</h3><p>Thời điểm hệ thống tạo link để nhà trường gửi tới phụ huynh hoặc giáo viên; thời hạn hiệu lực link tính từ thời điểm này.</p>
+<h3>Nhận thông báo trong khoảng thời gian</h3><p>Khoảng thời gian phụ huynh chọn để thông báo không hiển thị trên màn hình điện thoại; thông báo vẫn có trong Parents App.</p><h2>8.1 Danh mục cài đặt</h2><h3>Cho phép tải ảnh</h3><p>Web, theo country / centre · Công tắc · Mặc định: Bật</p>
+<h3>Cho phép thích bài đăng</h3><p>Web, theo country / centre · Công tắc · Mặc định: Bật</p>
+<h3>Thời hạn hiệu lực link</h3><p>Web, theo country / centre · Ô nhập số + đơn vị Giờ / Ngày · Mặc định: 7 Ngày</p>
+<h3>Cho phép sử dụng hình ảnh của trẻ</h3><p>Parents App, theo trẻ · Công tắc · Mặc định: Bật</p>
+<h3>Nhận thông báo</h3><p>Parents App, theo phụ huynh · Công tắc · Mặc định: Bật</p>
+<h3>Nhận thông báo trong khoảng thời gian</h3><p>Parents App, theo phụ huynh · Công tắc + khoảng thời gian + giờ bắt đầu / kết thúc · Mặc định: Tắt</p><nav><a href="#us0">6.1 BBA-180: US-001 - Cài đặt cho phép tải ảnh</a><a href="#us1">6.2 BBA-180: US-002 - Cài đặt cho phép thích bài đăng</a><a href="#us2">6.3 BBA-180: US-003 - Cài đặt thời hạn hiệu lực link</a><a href="#us3">6.4 BBA-180: US-004 - Cho phép sử dụng hình ảnh của trẻ</a><a href="#us4">6.5 BBA-180: US-005 - Nhận thông báo</a><a href="#us5">6.6 BBA-180: US-006 - Nhận thông báo trong khoảng thời gian</a></nav>
+<section id="us0"><h2>6.1 BBA-180: US-001 - Cài đặt cho phép tải ảnh</h2>
+<h3>US</h3><p>Là HQ Admin, tôi muốn bật / tắt việc phụ huynh tải ảnh của bài đăng cho cả country hoặc cho từng centre, để ảnh được tải về đúng quy định của từng nơi.</p>
+<h3>FR</h3><strong>FR-001</strong>
+<p>Hệ thống phải hiển thị cài đặt Cho phép tải ảnh của từng centre gồm giá trị hiện tại, ngày bật, người đổi gần nhất và thời điểm.</p>
+<strong>FR-002</strong>
+<p>Hệ thống phải cho bật / tắt Cho phép tải ảnh cho cả country hoặc cho từng centre của country.</p>
+<strong>FR-003</strong>
+<p>Hệ thống phải hiển thị lịch sử thay đổi của cài đặt Cho phép tải ảnh.</p>
+<h3>FLOW</h3><p>Functional Flow - Main</p>
+<p>HQ Admin mở Settings › Communication › Cho phép tải ảnh. Hệ thống hiển thị giá trị của từng centre (FR-001).</p>
+<p>HQ Admin chọn country; chọn thêm centre khi cấu hình riêng cho centre. HQ Admin bật / tắt công tắc và lưu (FR-002, BR-001).</p>
+<p>Hệ thống lưu giá trị cho các centre áp dụng; với giá trị Bật, ghi ngày bật là ngày lưu. Hệ thống ghi lịch sử (FR-002, BR-002, BR-003).</p>
+<p>HQ Admin mở lịch sử. Hệ thống hiển thị các lần thay đổi, mới nhất trước (FR-003, BR-003).</p>
+<p>Functional Flow - Alternative</p>
+<p>HQ Admin chỉ chọn country, không chọn centre. Hệ thống áp giá trị cho mọi centre của country đó (FR-002, BR-001).</p>
+<p>Phụ huynh mở bài đăng có ngày đăng từ ngày bật trở đi khi cài đặt của centre đang bật. Parents App hiển thị chức năng tải ảnh (BR-002).</p>
+<p>Phụ huynh mở bài đăng có ngày đăng trước ngày bật, hoặc cài đặt của centre đang tắt. Parents App không hiển thị chức năng tải ảnh (BR-002).</p>
+<p>Functional Flow - Exceptions</p>
+<p>Chưa chọn country, hoặc người dùng không có quyền với country, centre đã chọn. Hệ thống không lưu và báo lỗi (VAL-001).</p>
+<h3>BR</h3><strong>BR-001</strong>
+<p>Cài đặt web chỉ đặt ở cấp country hoặc centre. Lưu khi chỉ chọn country: giá trị áp cho mọi centre của country đó. Lưu khi chọn centre: giá trị chỉ áp cho các centre đã chọn.</p>
+<strong>BR-002</strong>
+<p>Khi bật, phụ huynh tải được ảnh của bài đăng có ngày đăng từ ngày bật trở đi; bài đăng trước ngày bật không tải được. Khi tắt, phụ huynh không tải được ảnh của mọi bài đăng. Bật lại sau khi tắt: ngày bật là ngày bật lại. Ví dụ: centre C1 bật ngày 21/12/2026; bài đăng từ 21/12 tải được, bài 19/12, 20/12 không tải được; ngày 25/12/2026 C1 tắt thì không bài đăng nào tải được.</p>
+<strong>BR-003</strong>
+<p>Mỗi lần đổi cài đặt web được ghi lịch sử gồm cài đặt, country / centre, giá trị cũ, giá trị mới, người đổi và thời điểm. Lịch sử chỉ xem, không sửa, không xoá.</p>
+<h3>VAL</h3><strong>VAL-001</strong>
+<p>Chưa chọn country; người dùng không có quyền với country, centre đã chọn.<br>Không lưu. Hiển thị lỗi dưới trường Country / Centre.</p>
+<h3>UI</h3><p>BBA-180: UI-US-001-01 - Settings › Communication › Cho phép tải ảnh</p>
+<p>Country · Chọn · Bắt buộc: Có · VAL-001; BR-001 · Chỉ country trong phạm vi người dùng.</p>
+<p>Centre · Chọn nhiều · Bắt buộc: Không · Mặc định: Trống · VAL-001; BR-001 · Centre của country đã chọn. Để trống thì áp cho mọi centre của country.</p>
+<p>Cho phép tải ảnh · Công tắc · Mặc định: Bật · BR-002 · Bật thì áp cho bài đăng từ ngày bật; tắt thì áp cho mọi bài đăng.</p>
+<p>Lịch sử · Nút · FR-003; BR-003 · Mở danh sách các lần thay đổi, mới nhất trước.</p>
+<h3>DATA</h3><strong>DATA-001</strong>
+<p>Lưu cài đặt Cho phép tải ảnh theo centre: giá trị, ngày bật, người đổi, thời điểm. Ghi lịch sử theo BR-003.</p>
+<h3>AC</h3><strong>AC-001</strong>
+<p>Given: Country Singapore có centre C1, C2, C3.<br>When: HQ Admin chọn Singapore, không chọn centre, tắt Cho phép tải ảnh và lưu.<br>Then: C1, C2, C3 hiển thị Tắt; lịch sử có dòng thay đổi của từng centre.<br>Quy tắc: FR-002; BR-001; BR-003; DATA-001</p>
+<strong>AC-002</strong>
+<p>Given: C1, C2, C3 đang Tắt.<br>When: HQ Admin chọn Singapore và centre C1, bật Cho phép tải ảnh và lưu ngày 21/12/2026.<br>Then: C1 hiển thị Bật, ngày bật 21/12/2026; C2, C3 giữ Tắt.<br>Quy tắc: FR-001; FR-002; BR-001; BR-002</p>
+<strong>AC-003</strong>
+<p>Given: C1 bật ngày 21/12/2026. C1 có bài đăng ngày 19/12, 20/12, 21/12, 22/12.<br>When: Phụ huynh của C1 mở từng bài đăng ngày 22/12.<br>Then: Bài 21/12, 22/12 có chức năng tải ảnh; bài 19/12, 20/12 không có.<br>Quy tắc: BR-002</p>
+<strong>AC-004</strong>
+<p>Given: Như AC-003; ngày 25/12/2026 C1 tắt.<br>When: Phụ huynh của C1 mở bài 21/12 và 22/12 ngày 26/12.<br>Then: Không bài nào có chức năng tải ảnh.<br>Quy tắc: BR-002</p>
+<strong>AC-005</strong>
+<p>Given: HQ Admin chưa chọn country.<br>When: Lưu cài đặt.<br>Then: Không lưu; hiển thị lỗi dưới trường Country / Centre.<br>Quy tắc: VAL-001</p>
+<strong>AC-006</strong>
+<p>Given: Cài đặt của C1 đã đổi 2 lần.<br>When: Mở lịch sử.<br>Then: Hiển thị 2 dòng, mới nhất trước; không có nút sửa, xoá.<br>Quy tắc: FR-003; BR-003</p>
+</section>
+<section id="us1"><h2>6.2 BBA-180: US-002 - Cài đặt cho phép thích bài đăng</h2>
+<h3>US</h3><p>Là HQ Admin, tôi muốn bật / tắt việc phụ huynh thích bài đăng cho cả country hoặc cho từng centre, để trao đổi với phụ huynh đúng thói quen của từng nơi.</p>
+<h3>FR</h3><strong>FR-004</strong>
+<p>Hệ thống phải hiển thị cài đặt Cho phép thích bài đăng của từng centre gồm giá trị hiện tại, ngày bật, người đổi gần nhất và thời điểm.</p>
+<strong>FR-005</strong>
+<p>Hệ thống phải cho bật / tắt Cho phép thích bài đăng cho cả country hoặc cho từng centre của country.</p>
+<strong>FR-006</strong>
+<p>Hệ thống phải hiển thị lịch sử thay đổi của cài đặt Cho phép thích bài đăng.</p>
+<h3>FLOW</h3><p>Functional Flow - Main</p>
+<p>HQ Admin mở Settings › Communication › Cho phép thích bài đăng. Hệ thống hiển thị giá trị của từng centre (FR-004).</p>
+<p>HQ Admin chọn country; chọn thêm centre khi cấu hình riêng cho centre. HQ Admin bật / tắt công tắc và lưu (FR-005, BR-001).</p>
+<p>Hệ thống lưu giá trị cho các centre áp dụng; với giá trị Bật, ghi ngày bật là ngày lưu. Hệ thống ghi lịch sử (FR-005, BR-003, BR-004).</p>
+<p>HQ Admin mở lịch sử. Hệ thống hiển thị các lần thay đổi, mới nhất trước (FR-006, BR-003).</p>
+<p>Functional Flow - Alternative</p>
+<p>HQ Admin chỉ chọn country, không chọn centre. Hệ thống áp giá trị cho mọi centre của country đó (FR-005, BR-001).</p>
+<p>Phụ huynh mở bài đăng có ngày đăng từ ngày bật trở đi khi cài đặt của centre đang bật. Parents App hiển thị nút thích (BR-004).</p>
+<p>Phụ huynh mở bài đăng có ngày đăng trước ngày bật, hoặc cài đặt của centre đang tắt. Parents App không hiển thị nút thích (BR-004).</p>
+<p>Functional Flow - Exceptions</p>
+<p>Chưa chọn country, hoặc người dùng không có quyền với country, centre đã chọn. Hệ thống không lưu và báo lỗi (VAL-001).</p>
+<h3>BR</h3><strong>BR-004</strong>
+<p>Khi bật, phụ huynh thích được bài đăng có ngày đăng từ ngày bật trở đi; bài đăng trước ngày bật không hiển thị nút thích. Khi tắt, mọi bài đăng không hiển thị nút thích. Bật lại sau khi tắt: ngày bật là ngày bật lại. Phạm vi áp dụng theo BR-001; lịch sử theo BR-003.</p>
+<h3>UI</h3><p>BBA-180: UI-US-002-01 - Settings › Communication › Cho phép thích bài đăng</p>
+<p>Country · Chọn · Bắt buộc: Có · VAL-001; BR-001 · Chỉ country trong phạm vi người dùng.</p>
+<p>Centre · Chọn nhiều · Bắt buộc: Không · Mặc định: Trống · VAL-001; BR-001 · Centre của country đã chọn. Để trống thì áp cho mọi centre của country.</p>
+<p>Cho phép thích bài đăng · Công tắc · Mặc định: Bật · BR-004 · Bật thì áp cho bài đăng từ ngày bật; tắt thì áp cho mọi bài đăng.</p>
+<p>Lịch sử · Nút · FR-006; BR-003 · Mở danh sách các lần thay đổi, mới nhất trước.</p>
+<h3>DATA</h3><strong>DATA-002</strong>
+<p>Lưu cài đặt Cho phép thích bài đăng theo centre: giá trị, ngày bật, người đổi, thời điểm. Lưu lượt thích: bài đăng, phụ huynh, thời điểm. Ghi lịch sử theo BR-003.</p>
+<h3>AC</h3><strong>AC-007</strong>
+<p>Given: Country Singapore có centre C1, C2, C3.<br>When: HQ Admin chọn Singapore, không chọn centre, bật Cho phép thích bài đăng và lưu.<br>Then: C1, C2, C3 hiển thị Bật; lịch sử có dòng thay đổi của từng centre.<br>Quy tắc: FR-004; FR-005; FR-006; BR-001; BR-003; DATA-002</p>
+<strong>AC-008</strong>
+<p>Given: C1 bật ngày 21/12/2026. C1 có bài đăng ngày 20/12 và 22/12.<br>When: Phụ huynh của C1 mở hai bài đăng ngày 22/12.<br>Then: Bài 22/12 có nút thích; bài 20/12 không có.<br>Quy tắc: FR-005; BR-004</p>
+<strong>AC-009</strong>
+<p>Given: Như AC-008; ngày 25/12/2026 C1 tắt.<br>When: Phụ huynh của C1 mở bài 22/12 ngày 26/12.<br>Then: Bài 22/12 không có nút thích.<br>Quy tắc: BR-004</p>
+</section>
+<section id="us2"><h2>6.3 BBA-180: US-003 - Cài đặt thời hạn hiệu lực link</h2>
+<h3>US</h3><p>Là HQ Admin, tôi muốn đặt thời hạn hiệu lực cho link nhà trường chia sẻ, cho cả country hoặc cho từng centre, để link ảnh và bài đăng chỉ mở được trong thời gian cho phép.</p>
+<h3>FR</h3><strong>FR-007</strong>
+<p>Hệ thống phải hiển thị thời hạn hiệu lực link của từng centre gồm giá trị, đơn vị, người đổi gần nhất và thời điểm.</p>
+<strong>FR-008</strong>
+<p>Hệ thống phải cho nhập thời hạn hiệu lực link theo giờ hoặc theo ngày, cho cả country hoặc cho từng centre của country.</p>
+<strong>FR-009</strong>
+<p>Hệ thống phải gắn thời điểm hết hạn cho mỗi link khi nhà trường chia sẻ và chặn mở link đã hết hạn.</p>
+<strong>FR-010</strong>
+<p>Hệ thống phải hiển thị lịch sử thay đổi của thời hạn hiệu lực link.</p>
+<h3>FLOW</h3><p>Functional Flow - Main</p>
+<p>HQ Admin mở Settings › Communication › Thời hạn hiệu lực link. Hệ thống hiển thị giá trị của từng centre (FR-007).</p>
+<p>HQ Admin chọn country; chọn thêm centre khi cấu hình riêng cho centre. HQ Admin nhập số, chọn đơn vị Giờ hoặc Ngày và lưu (FR-008, BR-001, BR-005).</p>
+<p>Hệ thống lưu giá trị cho các centre áp dụng và ghi lịch sử (FR-008, BR-003).</p>
+<p>Nhân viên centre chia sẻ link tới phụ huynh hoặc giáo viên. Hệ thống tạo link và ghi thời điểm hết hạn bằng thời điểm chia sẻ cộng thời hạn đang đặt của centre (FR-009, BR-006).</p>
+<p>Người nhận mở link còn hạn. Hệ thống mở nội dung của link (FR-009, BR-006).</p>
+<p>Functional Flow - Alternative</p>
+<p>Người nhận mở link đã hết hạn. Hệ thống hiển thị “Link đã hết hạn.” (FR-009, BR-006).</p>
+<p>HQ Admin đổi thời hạn. Link đã chia sẻ giữ thời điểm hết hạn cũ; link chia sẻ sau thời điểm lưu dùng thời hạn mới (FR-008, BR-007).</p>
+<p>HQ Admin mở lịch sử. Hệ thống hiển thị các lần thay đổi, mới nhất trước (FR-010, BR-003).</p>
+<p>Functional Flow - Exceptions</p>
+<p>Thời hạn trống hoặc không phải số nguyên dương. Hệ thống không lưu và báo lỗi (VAL-002).</p>
+<p>Chưa chọn country, hoặc người dùng không có quyền với country, centre đã chọn. Hệ thống không lưu và báo lỗi (VAL-001).</p>
+<h3>BR</h3><strong>BR-005</strong>
+<p>Thời hạn hiệu lực link nhập theo số giờ hoặc số ngày; người cấu hình chọn đơn vị. Thời hạn áp cho mọi link nhà trường chia sẻ: link tải về, link bài đăng và các link chia sẻ khác.</p>
+<strong>BR-006</strong>
+<p>Thời hạn bắt đầu tính khi nhà trường chia sẻ link tới phụ huynh hoặc giáo viên. Thời điểm hết hạn bằng thời điểm chia sẻ cộng thời hạn của centre sở hữu nội dung tại thời điểm chia sẻ. Mỗi lần chia sẻ tạo một link mới với thời điểm hết hạn riêng. Từ thời điểm hết hạn, link không mở được.</p>
+<strong>BR-007</strong>
+<p>Đổi thời hạn chỉ áp cho link chia sẻ sau thời điểm lưu; link đã chia sẻ giữ thời điểm hết hạn đã ghi.</p>
+<h3>VAL</h3><strong>VAL-002</strong>
+<p>Thời hạn trống hoặc không phải số nguyên dương.<br>Không lưu. Hiển thị “Nhập số lớn hơn 0.”</p>
+<h3>UI</h3><p>BBA-180: UI-US-003-01 - Settings › Communication › Thời hạn hiệu lực link</p>
+<p>Country · Chọn · Bắt buộc: Có · VAL-001; BR-001 · Chỉ country trong phạm vi người dùng.</p>
+<p>Centre · Chọn nhiều · Bắt buộc: Không · Mặc định: Trống · VAL-001; BR-001 · Centre của country đã chọn. Để trống thì áp cho mọi centre của country.</p>
+<p>Thời hạn hiệu lực · Ô nhập số · Bắt buộc: Có · Mặc định: 7 · VAL-002; BR-005</p>
+<p>Đơn vị · Chọn · Bắt buộc: Có · Mặc định: Ngày · BR-005 · Giờ hoặc Ngày.</p>
+<p>Lịch sử · Nút · FR-010; BR-003 · Mở danh sách các lần thay đổi, mới nhất trước.</p>
+<h3>DATA</h3><strong>DATA-003</strong>
+<p>Lưu thời hạn hiệu lực link theo centre: giá trị, đơn vị, người đổi, thời điểm; ghi lịch sử theo BR-003. Với mỗi link: nội dung, loại link, centre, người chia sẻ, người nhận, thời điểm chia sẻ, thời điểm hết hạn.</p>
+<h3>AC</h3><strong>AC-010</strong>
+<p>Given: Thời hạn của C1 là 48 Giờ.<br>When: Nhân viên C1 chia sẻ link tải về cho phụ huynh lúc 09:00 ngày 21/12/2026; người nhận mở link lúc 08:00 ngày 23/12, rồi lúc 09:01 ngày 23/12.<br>Then: Lần mở lúc 08:00 mở được nội dung; lần mở lúc 09:01 hiển thị “Link đã hết hạn.”<br>Quy tắc: FR-009; BR-005; BR-006; DATA-003</p>
+<strong>AC-011</strong>
+<p>Given: Thời hạn của C1 là 7 Ngày. Nhân viên C1 chia sẻ link A lúc 10:00 ngày 01/01/2027.<br>When: HQ Admin đổi thời hạn của C1 thành 3 Ngày lúc 09:00 ngày 02/01/2027; nhân viên chia sẻ link B lúc 10:00 cùng ngày.<br>Then: Link A hết hạn lúc 10:00 ngày 08/01/2027; link B hết hạn lúc 10:00 ngày 05/01/2027. C1 hiển thị 3 Ngày; lịch sử có dòng: giá trị cũ 7 Ngày, giá trị mới 3 Ngày.<br>Quy tắc: FR-007; FR-008; FR-010; BR-003; BR-006; BR-007</p>
+<strong>AC-012</strong>
+<p>Given: HQ Admin đang sửa thời hạn của C1.<br>When: Nhập 0 và lưu.<br>Then: Không lưu; hiển thị “Nhập số lớn hơn 0.”<br>Quy tắc: VAL-002</p>
+</section>
+<section id="us3"><h2>6.4 BBA-180: US-004 - Cho phép sử dụng hình ảnh của trẻ</h2>
+<h3>US</h3><p>Là phụ huynh, tôi muốn bật / tắt việc nhà trường sử dụng hình ảnh của con, để kiểm soát hình ảnh cá nhân của con.</p>
+<h3>FR</h3><strong>FR-011</strong>
+<p>Parents App phải cho phụ huynh bật / tắt Cho phép sử dụng hình ảnh của từng trẻ.</p>
+<h3>FLOW</h3><p>Functional Flow - Main</p>
+<p>Phụ huynh mở Cài đặt trên Parents App và chọn trẻ. Hệ thống hiển thị giá trị hiện tại (FR-011).</p>
+<p>Phụ huynh bật / tắt Cho phép sử dụng hình ảnh và lưu. Hệ thống áp giá trị mới từ thời điểm lưu và ghi lịch sử (FR-011, BR-008, BR-009).</p>
+<p>Functional Flow - Alternative</p>
+<p>Phụ huynh tắt. Hệ thống không hiển thị ảnh đại diện của trẻ, hiển thị ảnh mặc định; nhà trường không in và không sử dụng được ảnh cá nhân của trẻ (BR-008).</p>
+<p>Phụ huynh bật lại. Hệ thống hiển thị lại ảnh đại diện; nhà trường in và sử dụng được ảnh cá nhân của trẻ (BR-008).</p>
+<h3>BR</h3><strong>BR-008</strong>
+<p>Cho phép sử dụng hình ảnh đặt theo từng trẻ, mặc định Bật. Khi tắt: ảnh đại diện của trẻ không hiển thị, thay bằng ảnh mặc định; nhà trường không in và không sử dụng được ảnh cá nhân của trẻ. Khi bật: ảnh đại diện và ảnh cá nhân của trẻ dùng như bình thường.</p>
+<strong>BR-009</strong>
+<p>Mỗi lần phụ huynh đổi cài đặt trên Parents App được ghi lịch sử gồm phụ huynh, trẻ (với cài đặt hình ảnh), cài đặt, giá trị cũ, giá trị mới và thời điểm.</p>
+<h3>UI</h3><p>BBA-180: UI-US-004-01 - Parents App › Cài đặt</p>
+<p>Cho phép sử dụng hình ảnh của trẻ · Công tắc theo từng trẻ · Mặc định: Bật · BR-008</p>
+<h3>DATA</h3><strong>DATA-004</strong>
+<p>Lưu Cho phép sử dụng hình ảnh theo trẻ: giá trị, phụ huynh đổi, thời điểm. Ghi lịch sử theo BR-009.</p>
+<h3>AC</h3><strong>AC-013</strong>
+<p>Given: Phụ huynh của Mia tắt Cho phép sử dụng hình ảnh của Mia lúc 10:00 ngày 22/12/2026.<br>When: Nhân viên centre mở hồ sơ của Mia và chọn in ảnh của Mia lúc 11:00.<br>Then: Hồ sơ hiển thị ảnh mặc định; không in được ảnh của Mia; lịch sử ghi lần đổi của phụ huynh.<br>Quy tắc: FR-011; BR-008; BR-009; DATA-004</p>
+<strong>AC-014</strong>
+<p>Given: Như AC-013.<br>When: Phụ huynh bật lại Cho phép sử dụng hình ảnh của Mia.<br>Then: Hồ sơ hiển thị lại ảnh đại diện của Mia; nhân viên in được ảnh của Mia.<br>Quy tắc: FR-011; BR-008</p>
+</section>
+<section id="us4"><h2>6.5 BBA-180: US-005 - Nhận thông báo</h2>
+<h3>US</h3><p>Là phụ huynh, tôi muốn bật / tắt hiển thị thông báo trên màn hình điện thoại, để không bị làm phiền nhưng vẫn xem được thông báo trong Parents App.</p>
+<h3>FR</h3><strong>FR-012</strong>
+<p>Parents App phải cho phụ huynh bật / tắt Nhận thông báo.</p>
+<strong>FR-013</strong>
+<p>Parents App phải hiển thị số thông báo đã nhận chưa đọc khi phụ huynh mở app.</p>
+<h3>FLOW</h3><p>Functional Flow - Main</p>
+<p>Phụ huynh mở Cài đặt trên Parents App, bật / tắt Nhận thông báo và lưu (FR-012, BR-009, BR-010).</p>
+<p>Có thông báo mới khi Nhận thông báo tắt. Hệ thống không hiển thị thông báo trên màn hình điện thoại; thông báo có trong danh sách thông báo của Parents App (BR-010).</p>
+<p>Phụ huynh mở Parents App. Hệ thống hiển thị số thông báo đã nhận chưa đọc (FR-013, BR-010).</p>
+<p>Functional Flow - Alternative</p>
+<p>Phụ huynh tắt Nhận thông báo khi Nhận thông báo trong khoảng thời gian đang bật. Hệ thống tắt Nhận thông báo trong khoảng thời gian theo và giữ khoảng thời gian đã lưu (BR-011).</p>
+<p>Phụ huynh bật lại Nhận thông báo. Hệ thống đưa Nhận thông báo trong khoảng thời gian về trạng thái và khoảng thời gian trước khi tắt (BR-011).</p>
+<h3>BR</h3><strong>BR-010</strong>
+<p>Nhận thông báo mặc định Bật. Khi tắt, thông báo không hiển thị trên màn hình điện thoại; thông báo vẫn có trong danh sách thông báo của Parents App và được tính vào số thông báo chưa đọc.</p>
+<strong>BR-011</strong>
+<p>Khi phụ huynh tắt Nhận thông báo, Nhận thông báo trong khoảng thời gian tắt theo và không chỉnh được; hệ thống giữ khoảng thời gian và giờ đã lưu. Khi phụ huynh bật lại Nhận thông báo, Nhận thông báo trong khoảng thời gian trở về đúng trạng thái, khoảng thời gian và giờ trước khi tắt.</p>
+<h3>UI</h3><p>BBA-180: UI-US-004-01 - Parents App › Cài đặt</p>
+<p>Nhận thông báo · Công tắc · Mặc định: Bật · BR-010; BR-011 · Tắt thì Nhận thông báo trong khoảng thời gian tắt theo và không chỉnh được.</p>
+<p>Số thông báo chưa đọc · Nhãn số · FR-013; BR-010 · Hiển thị khi phụ huynh mở Parents App.</p>
+<h3>DATA</h3><strong>DATA-005</strong>
+<p>Lưu Nhận thông báo theo phụ huynh: giá trị, thời điểm đổi. Ghi lịch sử theo BR-009.</p>
+<h3>AC</h3><strong>AC-015</strong>
+<p>Given: Phụ huynh tắt Nhận thông báo; Parents App có 2 thông báo chưa đọc.<br>When: Centre gửi announcement; phụ huynh mở Parents App.<br>Then: Announcement không hiển thị trên màn hình điện thoại; announcement có trong danh sách thông báo; số thông báo chưa đọc là 3.<br>Quy tắc: FR-012; FR-013; BR-010; DATA-005</p>
+<strong>AC-016</strong>
+<p>Given: Nhận thông báo trong khoảng thời gian đang bật, khoảng Sáng 06:00–09:00.<br>When: Phụ huynh tắt Nhận thông báo, rồi bật lại.<br>Then: Khi tắt: Nhận thông báo trong khoảng thời gian tắt và không chỉnh được. Khi bật lại: Nhận thông báo trong khoảng thời gian bật, khoảng Sáng 06:00–09:00.<br>Quy tắc: BR-011; BR-012</p>
+</section>
+<section id="us5"><h2>6.6 BBA-180: US-006 - Nhận thông báo trong khoảng thời gian</h2>
+<h3>US</h3><p>Là phụ huynh, tôi muốn chọn khoảng thời gian thông báo không hiển thị trên màn hình điện thoại, để không bị làm phiền vào lúc đó.</p>
+<h3>FR</h3><strong>FR-014</strong>
+<p>Parents App phải cho phụ huynh bật / tắt Nhận thông báo trong khoảng thời gian khi Nhận thông báo đang bật.</p>
+<strong>FR-015</strong>
+<p>Parents App phải cho phụ huynh chọn khoảng thời gian Sáng, Trưa, Chiều hoặc Tùy chọn và chỉnh giờ bắt đầu, giờ kết thúc.</p>
+<h3>FLOW</h3><p>Functional Flow - Main</p>
+<p>Phụ huynh bật Nhận thông báo trong khoảng thời gian (FR-014, BR-012).</p>
+<p>Phụ huynh chọn Sáng, Trưa hoặc Chiều. Hệ thống điền giờ mặc định của khoảng đã chọn; phụ huynh chỉnh giờ khi cần và lưu (FR-015, BR-013, BR-009).</p>
+<p>Có thông báo phát sinh trong khoảng đã chọn. Hệ thống không hiển thị thông báo trên màn hình điện thoại; thông báo có trong danh sách thông báo của Parents App (BR-014).</p>
+<p>Functional Flow - Alternative</p>
+<p>Phụ huynh chọn Tùy chọn, nhập giờ bắt đầu, giờ kết thúc bất kỳ và lưu (FR-015, BR-013).</p>
+<p>Nhận thông báo đang tắt. Nhận thông báo trong khoảng thời gian tắt và không chỉnh được (FR-014, BR-011, BR-012).</p>
+<p>Functional Flow - Exceptions</p>
+<p>Thiếu giờ bắt đầu, giờ kết thúc, hoặc giờ bắt đầu bằng giờ kết thúc. Hệ thống không lưu và báo lỗi (VAL-003).</p>
+<h3>BR</h3><strong>BR-012</strong>
+<p>Nhận thông báo trong khoảng thời gian mặc định Tắt; chỉ chỉnh được khi Nhận thông báo bật.</p>
+<strong>BR-013</strong>
+<p>Khoảng thời gian mặc định: Sáng 00:00–10:59; Trưa 11:00–13:59; Chiều 14:00–23:59. Phụ huynh chỉnh được giờ bắt đầu, giờ kết thúc của khoảng đã chọn. Tùy chọn: phụ huynh nhập khoảng bất kỳ; giờ bắt đầu sau giờ kết thúc được hiểu là kéo qua ngày hôm sau (ví dụ 21:00–07:00).</p>
+<strong>BR-014</strong>
+<p>Khi bật, thông báo phát sinh trong khoảng đã chọn không hiển thị trên màn hình điện thoại; thông báo vẫn có trong danh sách thông báo của Parents App và được tính vào số thông báo chưa đọc. Ngoài khoảng đã chọn, thông báo hiển thị theo Nhận thông báo.</p>
+<h3>VAL</h3><strong>VAL-003</strong>
+<p>Nhận thông báo trong khoảng thời gian bật nhưng thiếu giờ bắt đầu, giờ kết thúc, hoặc giờ bắt đầu bằng giờ kết thúc.<br>Không lưu. Hiển thị lỗi dưới trường giờ.</p>
+<h3>UI</h3><p>BBA-180: UI-US-004-01 - Parents App › Cài đặt</p>
+<p>Nhận thông báo trong khoảng thời gian · Công tắc · Mặc định: Tắt · BR-011; BR-012 · Không chỉnh được khi Nhận thông báo tắt.</p>
+<p>Khoảng thời gian · Chọn một · Bắt buộc: Có khi bật · BR-013 · Sáng, Trưa, Chiều, Tùy chọn. Chọn Sáng, Trưa hoặc Chiều thì điền giờ mặc định.</p>
+<p>Giờ bắt đầu / Giờ kết thúc · Chọn giờ · Bắt buộc: Có khi bật · Mặc định: Theo khoảng đã chọn · VAL-003; BR-013</p>
+<h3>DATA</h3><strong>DATA-006</strong>
+<p>Lưu Nhận thông báo trong khoảng thời gian theo phụ huynh: bật / tắt, khoảng đã chọn, giờ bắt đầu, giờ kết thúc, thời điểm đổi. Giữ khoảng và giờ đã lưu khi Nhận thông báo tắt (BR-011). Ghi lịch sử theo BR-009.</p>
+<h3>AC</h3><strong>AC-017</strong>
+<p>Given: Nhận thông báo đang bật.<br>When: Phụ huynh bật Nhận thông báo trong khoảng thời gian và chọn lần lượt Sáng, Trưa, Chiều.<br>Then: Giờ được điền lần lượt 00:00–10:59, 11:00–13:59, 14:00–23:59.<br>Quy tắc: FR-015; BR-013</p>
+<strong>AC-018</strong>
+<p>Given: Phụ huynh chọn Sáng, chỉnh thành 06:00–09:00 và lưu.<br>When: Có thông báo lúc 07:30 và lúc 09:30.<br>Then: Thông báo 07:30 không hiển thị trên màn hình điện thoại, có trong danh sách thông báo; thông báo 09:30 hiển thị trên màn hình điện thoại.<br>Quy tắc: FR-014; FR-015; BR-014; DATA-006</p>
+<strong>AC-019</strong>
+<p>Given: Phụ huynh chọn Tùy chọn 21:00–07:00 và lưu.<br>When: Có thông báo lúc 22:30.<br>Then: Thông báo không hiển thị trên màn hình điện thoại, có trong danh sách thông báo.<br>Quy tắc: BR-013; BR-014</p>
+<strong>AC-020</strong>
+<p>Given: Phụ huynh chọn Tùy chọn.<br>When: Nhập giờ bắt đầu 21:00, giờ kết thúc 21:00 và lưu.<br>Then: Không lưu; hiển thị lỗi dưới trường giờ.<br>Quy tắc: VAL-003</p>
+</section>
+</main></body></html>

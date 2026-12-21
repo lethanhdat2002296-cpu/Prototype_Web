@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BeeHive · Shared link</title>
+<style>
+body{background:#f7f7f8;color:#2b2a33;font:16px/1.5 system-ui;margin:6vh auto;padding:16px;max-width:600px}
+main{background:white;border:1px solid #eee;border-radius:16px;padding:24px}img{width:100%;border-radius:12px}
+strong,a{color:#bd1d39}small{display:block;color:#666}h1{font-size:24px}
+</style></head><body><main aria-live="polite"></main>
+<script src="communication-policy.js"></script><script>
+const id=new URL(location.href).searchParams.get('id'),main=document.querySelector('main');
+const vi=localStorage.getItem('s6-lang')==='vi';
+document.documentElement.lang=vi?'vi':'en';
+function add(tag,value){const el=document.createElement(tag);el.textContent=value;main.append(el);return el}
+let timer;
+function render(){
+  clearTimeout(timer);
+  const link=JSON.parse(localStorage.getItem('s6-school-links')||'[]').find(l=>l.id===id);
+  main.replaceChildren();add('strong','BeeHive');
+  if(!link||Communication.expired(link)){add('h1',vi?'Link đã hết hạn.':'Link expired.');return}
+  add('h1',link.title);add('small',link.centre+' · '+link.by);
+  add('p',link.content);const img=add('img','');img.src=Communication.artwork();img.alt='Sunflowers';
+  if(link.type==='Download'){
+    const a=add('a',vi?'Tải xuống':'Download');a.download='garden.svg';a.href=img.src;
+    a.onclick=e=>{if(Communication.expired(link)){e.preventDefault();render()}};
+  }
+  add('small',(vi?'Hết hạn lúc ':'Expires ')+new Date(link.expires).toLocaleString(vi?'vi-VN':'en-GB'));
+  timer=setTimeout(render,Math.min(2147483647,Math.max(1,Date.parse(link.expires)-Date.now())));
+}
+window.addEventListener('pageshow',render);
+document.addEventListener('visibilitychange',render);
+window.addEventListener('storage',render);
+</script></body></html>

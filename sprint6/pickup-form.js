@@ -30,6 +30,27 @@ function commitPickup(data){
   try{localStorage.setItem(PICKUP_KEY,JSON.stringify(data));return true}
   catch{alert('Unable to save. Check available browser storage.');return false}
 }
+const relationOptions={
+  'Parent/guardian':['Mother','Father','Legal Guardian','MSF Foster Parent','Head','Children Home','Any Other Caregiver'],
+  'Authorised pickup':['Grandparent','Sibling','Uncle','Aunt','Cousin','Helper','Others']
+};
+const guardianRoles=['Primary contact','Emergency contact','Billing contact','Pickup'];
+function relationTypeFor(r){
+  return r.relationshipType||(!r.relation?'':relationOptions['Parent/guardian'].includes(r.relation)||['Parent','Guardian'].includes(r.relation)?'Parent/guardian':'Authorised pickup');
+}
+function typeFields(type,r={}){
+  const parent=type==='Parent/guardian',roles=r.roles||['Emergency contact','Pickup'];
+  const rel=({Grandfather:'Grandparent',Grandmother:'Grandparent','Domestic helper':'Helper','Older sibling (18+)':'Sibling',Other:'Others',Guardian:'Legal Guardian'})[r.relation]||r.relation;
+  const choices=(relationOptions[type]||[]).map(v=>'<option value="'+esc(v)+'" '+(v===rel?'selected':'')+'>'+esc(v)+'</option>').join('');
+  return '<label class="field"><span>Relationship *</span><select name="relation" '+(type?'':'disabled')+'><option value="">Select relationship</option>'+choices+'</select><small class="error" data-err="relation"></small></label>'+
+    (parent?'<fieldset class="guardian-roles"><legend>Roles</legend>'+guardianRoles.map(v=>'<label><input type="checkbox" name="guardianRole" value="'+v+'" '+(roles.includes(v)?'checked ':'')+(v==='Pickup'&&r.id?'disabled':'')+'><span>'+v+'</span></label>').join('')+'</fieldset>':'');
+}
+document.addEventListener('change',e=>{
+  if(!e.target.matches('#staff-pickup [name=relationshipType]'))return;
+  const form=e.target.form;
+  form.querySelector('.type-fields').innerHTML=typeFields(e.target.value);
+  form.querySelector('[data-err=relationshipType]').textContent='';
+});
 function pickupFields(kids,r={},app=false,locked=false){
   const field=(k,label,html)=>'<label class="field"><span>'+label+'</span>'+html+'<small class="error" data-err="'+k+'"></small></label>';
   const opt=(v,label,current)=>'<option value="'+esc(v)+'" '+(v===current?'selected':'')+'>'+esc(label)+'</option>';
@@ -39,7 +60,8 @@ function pickupFields(kids,r={},app=false,locked=false){
     '<div id="pu-suggestions"></div>'+
     '<div class="pu-upload"><div id="pu-preview">'+pickupPhoto(r)+'</div><div><strong>'+(app?'Face photo *':'Face photo (optional)')+'</strong><div class="pu-files"><label>Choose photo<input hidden type="file" accept="image/*" data-photo></label>'+(app?'<label>Take photo<input hidden type="file" accept="image/*" capture="user" data-photo></label>':'')+'</div><small class="error" data-err="photo"></small></div></div>'+
     field('name','Full name *',input('name',r.name,'Full name'))+
-    field('relation','Relationship *','<select name="relation">'+opt('','Select relationship',r.relation)+['Mother','Father','Grandmother','Grandfather','Aunt','Uncle','Sibling','Helper','Guardian','Older sibling (18+)','Domestic helper','Family friend','Other'].map(x=>opt(x,x,r.relation)).join('')+'</select>')+
+    field('relationshipType','Relationship type *','<select name="relationshipType" '+(r.id?'disabled':'')+'>'+opt('','Select type',relationTypeFor(r))+Object.keys(relationOptions).map(x=>opt(x,x,relationTypeFor(r))).join('')+'</select>')+
+    '<div class="type-fields">'+typeFields(relationTypeFor(r),r)+'</div>'+
     field('idNo','NRIC / FIN / MyKad *',input('idNo','',r.idNo?masked(r.idNo):'S1234567A / 900101-01-1234','password'))+
     field('phone','Phone *',input('phone',r.phone,'+65 9123 4567','tel'))+
     (app?'<label class="pu-consent"><input type="checkbox" name="terms"> I authorise this person to collect my child after centre approval until I remove them. I agree to share these details with the centre for pickup verification.</label><small class="error" data-err="terms"></small>':'')+
@@ -78,7 +100,10 @@ function readPickup(form,data,allowed,old={},app=false){
   const errors={};
   if(!allowed.includes(child))errors.child='Select child';
   if(!name)errors.name='Enter a full name.';
-  if(!relation)errors.relation='Select relationship';
+  const relationshipType=app?'Authorised pickup':value('relationshipType');
+  const roles=relationshipType==='Parent/guardian'?[...form.querySelectorAll('[name="guardianRole"]:checked')].map(x=>x.value):[];
+  if(!Object.hasOwn(relationOptions,relationshipType))errors.relationshipType='Select type';
+  else if(!relationOptions[relationshipType].includes(relation))errors.relation='Select relationship';
   if(form.loading||app&&!photo)errors.photo='Choose a valid image.';
   const malaysia=childOf(child)?.centre==='Small Wonder Kuala Lumpur';
   if(!(malaysia?/^\d{12}$/:/^[STFGM]\d{7}[A-Z]$/).test(idNo))errors.idNo='Enter a valid NRIC, FIN or MyKad.';
@@ -87,7 +112,7 @@ function readPickup(form,data,allowed,old={},app=false){
   if(app&&!form.elements.terms.checked)errors.terms='Accept the terms to continue.';
   for(const el of form.querySelectorAll('[data-err]'))el.textContent=errors[el.dataset.err]||'';
   if(Object.keys(errors).length){form.querySelector('[data-err]:not(:empty)').scrollIntoView({block:'center'});return}
-  return {child,name,relation,idType,idNo,phone,photo};
+  return {child,name,relationshipType,roles,relation,idType,idNo,phone,photo};
 }
 function addPickup(data,fields,by,app=false,original=''){
   const now=new Date().toISOString();

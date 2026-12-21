@@ -74,3 +74,17 @@ test('Legacy centre closures become events once and yearly holidays stop repeati
   const next=(Number(date.slice(0,4))+1)+date.slice(4);
   assert.equal(model.holidaysOn(db,'Small Wonder Tampines',next).length,0);
 });
+
+test('Keep preserves bookings and free places on the holiday', () => {
+  const db=setup();
+  const slots=model.publicImpact(db,[holiday]).slots;
+  db.visits=[{id:'demo',slot:slots[0].id,status:'Confirmed'}];
+  const snapshot=()=>JSON.stringify(model.slotsOn(db,date).map(s=>[s.id,s.status,s.booked,s.visible]));
+  const before=snapshot();
+  db.holidays.push(holiday);
+  const log=model.applyPublicHoliday(db,holiday,slots,'HQ Admin',model.TODAY_ISO,true);
+  assert.equal(log.keptIds.length,slots.length);
+  assert.equal(log.visitIds.length,0);
+  assert.equal(db.visits[0].status,'Confirmed');
+  assert.equal(snapshot(),before);
+});

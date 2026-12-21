@@ -96,11 +96,11 @@ function mediaActions(s){
 }
 function mediaImpact(s,d,next){
   const members=scopeMembers(d.level,d.target);
-  const changed=members.filter(c=>!inactive(s,c)&&effective(s,c).value!==effective(s,c,'centre',next).value);
+  const changed=members.filter(c=>!inactive(s,c)&&effective(s,c,'centre',postRule(s)?rulesOn(db,d.date)[s.key]:db.values[s.key]).value!==effective(s,c,'centre',next).value);
   const count=changed.length;
   const summary=s.key==='expiry'?'New links only. Existing expiry dates stay unchanged.':
-    'Demo impact · '+(count*7)+' downloadable photos · '+changed.filter(c=>!db.retiredDemoLinks?.includes(c.name)).length+' active photo download links';
-  const warning=count&&s.key==='download'&&!d.value&&!d.remove?'<small>Photo download links lose access immediately. Restoring downloads does not reactivate old links.</small>':'';
+    'Applies to posts published from '+esc(d.date)+'.';
+  const warning='';
   const brands=[...new Set(members.map(c=>c.brand))];
   const logos=s.key==='watermark'&&d.value&&!d.remove?'<div class="row">'+brands.map(b=>{
     const mark=b==='Agape'?'AG':'SW';

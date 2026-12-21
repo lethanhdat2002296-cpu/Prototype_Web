@@ -88,6 +88,7 @@ function attendanceFor(seed, { from, lateDays = [], fever = [], leave = [], void
       if(i===6)Object.assign(rec,{status:'Absent',in:'',out:'',temps:[]});
       if (fever.includes(i)) rec.temps.push(['13:05', '37.8']);
       if (leave.includes(i)) Object.assign(rec, { status: 'On leave', leaveType: i % 2 ? 'Personal' : 'Medical', in: '', out: '', dropBy: '', pickBy: '', temps: [] });
+      if(i===0||i===7)rec.tempOut=i===0?'11:15–12:00':'14:10–14:40';
       if (voided.includes(i)) rec.void = { by: 'Centre Admin · Lim Hui', approved: 'Centre Director · Ms Wong', at: key + 'T10:15:00', reason: 'Wrong child checked in' };
       if (corrected.includes(i)) rec.fixes = [
         { field:'Check-in',from:'08:40',to:rec.in,by:'Centre Admin · Lim Hui',at:key+'T16:30:00',reason:'Time entered late at the gate' },
@@ -181,7 +182,7 @@ const COMMS = {
   }
 };
 // ---- State --------------------------------------------------------------
-let role = 'cd', childId = 'ethan', tab = 'enrolment', sub = { enrichment: 'current', comms: 'messages', guardian: '' }, page = 1, size = 20, open = null, message = '';
+let role = 'cd', childId = 'ethan', tab = 'enrolment', sub = { enrichment:'all', comms: 'messages', guardian: '' }, page = 1, size = 20, open = null, message = '';
 const me = () => ROLES[role];
 for(const p of PICKUP_CHILDREN.filter(p=>['emma','miatan','noah','liam','ava','ben','zoe'].includes(p.id))){
   CHILDREN.push({...p,otherContacts:p.id==='emma'?[{contactId:'emergency-1',name:'Grace Teo',relation:'Aunt',roles:['Emergency contact']}]:[],id:p.id==='ava'?'ava-bt':p.id,ic:'',country:'SG',level:p.klass.split(' ')[0],citizen:'Singapore Citizen',status:'Enrolled',
@@ -245,30 +246,31 @@ function showRecord(screen,html){
 const empty = text => '<div class="empty">' + esc(text) + '</div>';
 // ---- Tabs ---------------------------------------------------------------
 function enrolmentTab(c) {
-  const rows=[{...c.enrol,centre:c.centre,klass:c.klass,level:c.level,status:c.status},...(c.previous||[])]
-    .sort((a,b)=>b.enrolled.localeCompare(a.enrolled));
-  const changes=[...c.changes].sort((a,b)=>b.date.localeCompare(a.date));
-  const history=rows.map(e=>`<tr data-action="go" data-id="Enrolment · ${esc(e.centre)} · ${fmtDate(e.enrolled)}">
+  const records=[{...c.enrol,centre:c.centre,klass:c.klass,level:c.level,status:c.status},...(c.previous||[])];
+  const rows=records.map(r=>({...r,date:r.enrolled}));
+  for(const change of c.changes){
+    const record=records.find(r=>r.enrolled<=change.date&&(!r.last||r.last>=change.date))||records[0];
+    rows.push({...record,...change,status:change.type==='Withdrawal'||change.type==='Temporary withdrawal'?'Withdrawn':'Enrolled'});
+  }
+  rows.sort((a,b)=>b.date.localeCompare(a.date));
+  const history=rows.map(e=>`<tr data-action="go" data-id="Enrolment · ${esc(e.centre)} · ${fmtDate(e.date)}">
+    <td><strong>${fmtDate(e.date)}</strong><div class="muted">${esc(e.type||'Enrolment')}</div></td>
     <td><button type="button" class="linkish">${esc(e.centre)}</button></td><td>${esc(e.level)}</td>
     <td>${esc(e.klass)}</td><td>${esc(e.programme)}</td><td>${fmtDate(e.enrolled)}</td>
     <td>${fmtDate(e.start)}${e.expected?'<div class="muted"><span>Expected date of birth</span><br>'+fmtDate(e.expected)+'</div>':''}</td>
-    <td>${fmtDate(e.last)}</td><td>${esc(e.reason||'—')}</td>
-    <td><span class="badge ${e.status==='Enrolled'?'ok':'off'}">${esc(e.status)}</span></td></tr>`).join('');
-  const updates=changes.map(x=>`<tr data-action="go" data-id="Joining &amp; leaving · ${esc(x.type)} · ${fmtDate(x.date)}">
-    <td><button type="button" class="linkish">${esc(x.type)}</button></td><td>${fmtDate(x.date)}</td><td>${esc(x.note||'—')}</td></tr>`).join('');
-  return `<div class="section-gap"><section class="panel"><div class="panel-head"><h2>Enrolment history</h2><span class="muted">Newest first</span></div>
-    <div class="scroll"><table class="history"><thead><tr><th>Centre</th><th>Level</th><th>Class</th><th>Programme</th><th>Enrolment date</th><th>Start date</th><th>Last day</th><th>Leaving reason</th><th>Status</th></tr></thead><tbody>${history}</tbody></table></div></section>
-    <section class="panel"><div class="panel-head"><h2>Changes after enrolment</h2></div>
-    ${updates?'<div class="scroll"><table><thead><tr><th>Change</th><th>Effective date</th><th>Details</th></tr></thead><tbody>'+updates+'</tbody></table></div>':empty('No changes after enrolment.')}</section></div>`;
+    <td>${fmtDate(e.last)}</td><td>${esc(e.note||e.reason||'—')}</td>
+    <td><span class="badge ${e.status==='Enrolled'?'ok':'off'}">${e.status==='Enrolled'?'Attending':'Not attending'}</span></td></tr>`).join('');
+  return `<div class="section-gap"><section class="panel"><div class="panel-head"><h2>Enrolment information</h2><span class="muted">Newest first</span></div>
+    <div class="scroll"><table class="history"><thead><tr><th>Effective date</th><th>Centre</th><th>Level</th><th>Class</th><th>Programme</th><th>Enrolment date</th><th>Start date</th><th>Last day</th><th>Details</th><th>Status</th></tr></thead><tbody>${history}</tbody></table></div></section></div>`;
 }
 
 function enrichmentTab(c) {
-  const list = c.enrichment.filter(e => (sub.enrichment === 'current' ? e.status === 'Active' : e.status === 'Left') && (!me().trainer || e.trainer === me().trainer)).sort((a, b) => b.start.localeCompare(a.start));
+  const list = c.enrichment.filter(e => (sub.enrichment === 'all' || (sub.enrichment === 'current' ? e.status === 'Active' : e.status === 'Left')) && (!me().trainer || e.trainer === me().trainer)).sort((a, b) => (b.end||b.start).localeCompare(a.end||a.start));
 
-  return '<section class="panel programmes"><div class="panel-head"><h2>Enrichment programmes</h2><div class="segmented" role="group" aria-label="Show">' +
-    [['current', 'Current'], ['past', 'Past']].map(([k, l]) => '<button type="button" data-action="enr" data-id="' + k + '" aria-pressed="' + (sub.enrichment === k) + '">' + l + '</button>').join('') + '</div></div>' +
+  return '<section class="panel programmes"><div class="panel-head"><h2>Enrolment information</h2><div class="segmented" role="group" aria-label="Show">' +
+    [['all','All'],['current', 'Current'], ['past', 'Past']].map(([k, l]) => '<button type="button" data-action="enr" data-id="' + k + '" aria-pressed="' + (sub.enrichment === k) + '">' + l + '</button>').join('') + '</div></div>' +
     (!c.enrichment.length ? empty('No enrichment programme for this child.') : '<div class="scroll"><table><thead><tr><th>Class name</th><th>Programme</th><th>Schedule</th><th>Trainer</th><th>Start date</th><th>End date</th><th>Status</th></tr></thead><tbody>' +
-      (list.length ? list.map(e => '<tr><td><button type="button" class="linkish" data-action="go" data-id="Learning › Enrichment › ' + esc(e.cls) + '">' + esc(e.cls) + '</button>' + (e.how ? '<div class="muted">' + esc(e.how) + '</div>' : '') + '</td><td>' + esc(e.prog) + '</td><td>' + esc(e.sched) + '</td><td>' + esc(e.trainer) + '</td><td>' + fmtDate(e.start) + '</td><td>' + (e.end ? fmtDate(e.end) : '—') + '</td><td><span class="badge ' + (e.status === 'Active' ? 'ok' : 'off') + '">' + e.status + '</span></td></tr>').join('') : '<tr><td colspan="7" class="empty">No ' + sub.enrichment + ' enrichment classes.</td></tr>') + '</tbody></table></div>') +
+      (list.length ? list.map(e => '<tr><td><button type="button" class="linkish" data-action="go" data-id="Learning › Enrichment › ' + esc(e.cls) + '">' + esc(e.cls) + '</button>' + (e.how ? '<div class="muted">' + esc(e.how) + '</div>' : '') + '</td><td>' + esc(e.prog) + '</td><td>' + esc(e.sched) + '</td><td>' + esc(e.trainer) + '</td><td>' + fmtDate(e.start) + '</td><td>' + (e.end ? fmtDate(e.end) : '—') + '</td><td><span class="badge ' + (e.status === 'Active' ? 'ok' : 'off') + '">' + (e.status==='Active'?'Attending':'Not attending') + '</span></td></tr>').join('') : '<tr><td colspan="7" class="empty">No ' + sub.enrichment + ' enrichment classes.</td></tr>') + '</tbody></table></div>') +
     '</section><p class="muted">Read only. Enrichment classes and students are managed in Learning › Enrichment.</p>';
 }
 const subsidyRules = {'Small Wonder Tampines':{fromDay:18,minimum:1},'Small Wonder Bukit Timah':{fromDay:18,minimum:1}};
@@ -282,7 +284,7 @@ function subsidyAlert(c){
     <div><span><span>Days attended</span> · ${count}</span><span><span>Minimum days</span> · ${rule.minimum}</span><span><span>Days left this month</span> · ${remaining}</span></div></aside>`;
 }
 function attendanceTab(c) {
-  const days = (c.days||[]).filter(d=>!(c.breaks||[]).some(([start,end])=>start<=d.date&&d.date<=end));
+  const days = (c.days||[]).filter(d=>!d.void&&!(c.breaks||[]).some(([start,end])=>start<=d.date&&d.date<=end));
 
   const pages = Math.max(1, Math.ceil(days.length / size)); page = Math.min(page, pages);
   const shown = days.slice((page - 1) * size, page * size);
@@ -293,23 +295,19 @@ function attendanceTab(c) {
   ].map(([show,style,label])=>show?'<span class="flag '+style+'">'+label+'</span>':'').join('');
   const gate=(label,time,person,source)=>`<div class="stat"><small>${label}</small><strong>${esc(time)} · ${source}</strong>
     <small>${esc(person)}</small>${source==='App'?'<span class="photo"><svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="#e6edf2"/><circle cx="20" cy="15" r="8" fill="#edba95"/><path d="M11 16Q10 3 21 5Q30 5 29 16L21 10Q17 15 11 16" fill="#58453e"/><path d="M6 40Q7 24 20 24Q33 24 34 40" fill="#7b9eb6"/></svg><span>Photo · demo</span></span>':''}</div>`;
-  const detail = d => `<tr class="day-detail"><td colspan="6"><div class="detail-grid">
+  const detail = d => `<tr class="day-detail"><td colspan="8"><div class="detail-grid">
     ${d.status!=='Present'?'<div class="stat"><strong>'+esc(d.status)+'</strong><small>'+esc(d.leaveType||'—')+'</small></div>':
       gate('Check-in',d.in,d.dropBy,d.source)+gate('Check-out',d.out,d.pickBy,d.source)+
       '<div class="stat"><small>Temperature</small>'+d.temps.map((t,i)=>
         '<div><strong><span>'+(i?'After nap':'On arrival')+'</span> · '+t[0]+' · '+t[1]+' °C</strong><small><span>Ear thermometer</span>'+
         (fever(t)?' · <span>Felt warm</span> <span class="flag fever">Fever</span>':'')+'</small></div>').join('')+'</div>'}
-    </div>` +
+    </div></td></tr>`;
 
-    (d.void ? '<p class="note neutral" style="margin:10px 0 0">Voided · requested by ' + esc(d.void.by) + ', approved by ' + esc(d.void.approved) + ', ' + fmtTime(d.void.at) + ' · Reason: ' + esc(d.void.reason) + '. Not counted as a day attended.</p>' : '') +
-    (d.pending?'<p class="note warn">Pending void · counted as a day attended.</p>':'')+
-    (d.fixes||[]).map(x=>'<p class="note neutral"><strong>'+esc(x.field)+'</strong> '+esc(x.from)+' → '+esc(x.to)+' · '+esc(x.by)+' · '+fmtTime(x.at)+' · '+esc(x.reason)+'</p>').join('')+
-    '<p style="margin:10px 0 0"><button type="button" class="linkish" data-action="go" data-id="Daily operations › Child attendance · ' + esc(c.klass) + ' · ' + d.date + '">Open in Child attendance ›</button></p></td></tr>';
-  return subsidyAlert(c) +
-    '<section class="panel"><div class="panel-head"><h2>Attendance history</h2><span class="muted">Centre attendance only · enrichment attendance is kept separately</span></div>' +
-    (!days.length ? empty('No attendance recorded yet.') : '<div class="scroll"><table><thead><tr><th>Date</th><th>Status</th><th>Check-in</th><th>Check-out</th><th>Flags</th><th></th></tr></thead><tbody>' +
-      shown.map(d => {const key=d.date+(d.void?'-void':'');return '<tr class="day-row" data-action="day" data-id="' + key + '"><td' + (d.void ? ' class="strike"' : '') + '>' + fmtDate(d.date) + '</td><td' + (d.void ? ' class="strike"' : '') + '>' + esc(d.status) + (d.leaveType ? ' · ' + esc(d.leaveType) : '') + '</td><td' + (d.void ? ' class="strike"' : '') + '>' + esc(d.in || '—') + '</td><td' + (d.void ? ' class="strike"' : '') + '>' + esc(d.out || '—') + '</td><td>' + flags(d) + '</td><td><button type="button" class="btn small" data-action="day" data-id="' + key + '" aria-expanded="' + (open === key) + '" aria-label="' + (open === key ? 'Hide' : 'Show') + ' details for ' + key + '">' + (open === key ? 'Hide' : 'Details') + '</button></td></tr>' + (open === key ? detail(d) : '')}).join('') +
-      '</tbody></table></div><div class="pager"><span>' + ((page - 1) * size + 1) + '-' + Math.min(page * size, days.length) + ' of ' + days.length + '</span><label>Rows <select id="f-size">' + [20, 50, 100].map(n => '<option' + (n === size ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' + btn('‹ Prev', 'page', page - 1, 'small', page <= 1 ? ' disabled' : '') + btn('Next ›', 'page', page + 1, 'small', page >= pages ? ' disabled' : '') + '</div>') + '</section>';
+  return (
+    '<section class="panel"><div class="panel-head"><h2>Attendance</h2></div>' +
+    (!days.length ? empty('No attendance recorded yet.') : '<div class="scroll"><table><thead><tr><th>Date</th><th>Status</th><th>Check-in</th><th>Check-out</th><th>Leave</th><th>Temp-Out</th><th>Flags</th><th></th></tr></thead><tbody>' +
+      shown.map(d => {const key=d.date+(d.void?'-void':'');return '<tr class="day-row" data-action="day" data-id="' + key + '"><td' + (d.void ? ' class="strike"' : '') + '>' + fmtDate(d.date) + '</td><td' + (d.void ? ' class="strike"' : '') + '>' + esc(d.status) + '</td><td' + (d.void ? ' class="strike"' : '') + '>' + esc(d.in || '—') + '</td><td' + (d.void ? ' class="strike"' : '') + '>' + esc(d.out || '—') + '</td><td>' + esc(d.leaveType||'—')+'</td><td>'+esc(d.tempOut||'—')+'</td><td>' + flags(d) + '</td><td><button type="button" class="btn small" data-action="day" data-id="' + key + '" aria-expanded="' + (open === key) + '" aria-label="' + (open === key ? 'Hide' : 'Show') + ' details for ' + key + '">' + (open === key ? 'Hide' : 'Details') + '</button></td></tr>' + (open === key ? detail(d) : '')}).join('') +
+      '</tbody></table></div><div class="pager"><span>' + ((page - 1) * size + 1) + '-' + Math.min(page * size, days.length) + ' of ' + days.length + '</span><label>Rows <select id="f-size">' + [20, 50, 100].map(n => '<option' + (n === size ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' + btn('‹ Prev', 'page', page - 1, 'small', page <= 1 ? ' disabled' : '') + btn('Next ›', 'page', page + 1, 'small', page >= pages ? ' disabled' : '') + '</div>') + '</section>');
 }
 function financeTab(c) {
   const f = FINANCE[c.finance];
@@ -328,7 +326,7 @@ function financeTab(c) {
     groups.map(([g, list]) => '<tr class="group-row"><td colspan="8">' + g + ' · ' + list.length + '</td></tr>' + list.map(i => '<tr><td><button type="button" class="linkish" data-action="go" data-id="Fees & Payments › Invoice ' + i[1] + '">' + i[1] + '</button></td><td>' + i[2] + '</td><td>' + fmtDate(i[3]) + '</td><td>' + i[4] + '</td><td>' + i[5] + '</td><td><span class="badge ' + ({ Paid: 'ok', Void: 'off', 'Partially paid': 'pending', Billed: 'info' }[i[6]] || '') + '">' + i[6] + '</span></td><td class="num">' + m(i[7]) + '</td><td class="num">' + m(i[8]) + '</td></tr>').join('')).join('') + '</tbody></table></div></section>' +
     '<section class="panel"><div class="panel-head"><div><h2>Outstanding</h2><div class="muted">Total ' + m(total) + '</div></div><button type="button" class="linkish" data-action="go" data-id="Fees & Payments › Receivables">Open in Receivables ›</button></div>' +
     (outstanding.length ? '<div class="scroll"><table><thead><tr><th>Invoice</th><th>Due date</th><th>Ageing</th><th class="num">Balance</th></tr></thead><tbody>' + outstanding.map(i => '<tr><td><button class="linkish" data-action="go" data-id="Fees &amp; Payments › Invoice '+i[1]+'">' + i[1] + '</button></td><td>' + fmtDate(i[3]) + '</td><td>' + age(i[3]) + '</td><td class="num">' + m(i[8]) + '</td></tr>').join('') + '</tbody></table></div>' : empty('Nothing outstanding.')) +
-    (f.reminders.length ? '<div class="panel-body"><h3>Reminders sent</h3>' + f.reminders.map(([d, to]) => '<div class="muted" style="margin-top:5px">' + fmtDate(d) + ' · ' + esc(to) + '</div>').join('') + '</div>' : '') + '</section>' +
+    '</section>' +
     (sg ? (f.giro.length? '<section class="panel"><div class="panel-head"><h2>GIRO and CDA accounts</h2><button type="button" class="linkish" data-action="go" data-id="Fees & Payments › GIRO accounts">Open in GIRO accounts ›</button></div><div class="scroll"><table><thead><tr><th>Type</th><th>Bank · account</th><th>DDA reference</th><th>Submitted as</th><th>Status</th><th>Pays by GIRO</th></tr></thead><tbody>' +
       f.giro.map(g => '<tr><td>' + g[0] + '</td><td>' + g[1] + ' · ' + maskId(g[2].replace(/\D/g, '')) + '</td><td>' + g[3] + '</td><td>' + g[4] + '</td><td><span class="badge ok">' + g[5] + '</span></td><td>' + (g[6] ? 'Yes' : 'No') + '</td></tr>').join('') + '</tbody></table></div></section>':'<section class="panel"><div class="panel-head"><h2>GIRO and CDA accounts</h2></div>'+empty('No linked accounts.')+'</section>') +
       '<section class="panel"><div class="panel-head"><h2>Subsidies</h2></div>'+subsidyAlert(c)+'<div class="scroll"><table><thead><tr><th>Subsidy</th><th class="num">Per month</th><th>Expires</th><th>ECDA form</th><th>Reference</th></tr></thead><tbody>' +
@@ -433,11 +431,11 @@ $('#app').addEventListener('click', e => {
 });
 $('#app').addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'child') { childId = t.value; open = null; page = 1; sub = { enrichment:'current',comms:'messages',guardian:'' }; render(); }
+  if (t.id === 'child') { childId = t.value; open = null; page = 1; sub = { enrichment:'all',comms:'messages',guardian:'' }; render(); }
   if (t.id === 'f-size') { size = Number(t.value); page = 1; render(); }
   if (t.id === 'guardian') { sub.guardian = t.value; render(); }
 });
-$('#role').addEventListener('change', e => { role = e.target.value; open = null;page=1;sub={ enrichment:'current',comms:'messages',guardian:'' }; render(); });
+$('#role').addEventListener('change', e => { role = e.target.value; open = null;page=1;sub={ enrichment:'all',comms:'messages',guardian:'' }; render(); });
 
 render();
 </script><script src="../language.js"></script></body></html>

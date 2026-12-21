@@ -158,3 +158,5 @@ body .main{padding:22px 20px 32px;color:#262626;font-size:14px}
 .relationships .chip{font-size:12px;padding:3px 9px;background:#f6f7f9;border-color:#e6e8ec;border-radius:6px}
 .relationships .person strong{font-weight:550}
 .relationships .menu .options{min-width:160px}
+
+.type-fields{display:contents}.guardian-roles{grid-column:1/-1;border:1px solid var(--line);border-radius:7px;display:flex;gap:10px 16px;flex-wrap:wrap;padding:10px}.guardian-roles label{display:flex;align-items:center;gap:6px}.guardian-roles input{width:16px;height:16px;accent-color:var(--accent)}

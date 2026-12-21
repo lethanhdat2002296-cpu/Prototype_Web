@@ -146,13 +146,13 @@ const LEVELS = [['country', 'Country'], ['brand', 'Brand'], ['cluster', 'Cluster
 const GROUPS = ['Routines', 'Fees', 'Messages', 'Announcements', 'Surveys & Consents', 'Approvals'];
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const SETTINGS = [
-  { key: 'download', section: 'Media sharing', name: 'Parents can download photos', type: 'bool', def: true, confirmed: true, used: 'Parents App › Gallery', note: 'When off, the Parents App hides photo download.' },
+  { key: 'download', section: 'Media sharing', name: 'Parents can download photos', type: 'bool', def: true, confirmed: true, used: 'Parents App › Gallery', note: 'Photo downloads follow the post date.' },
   { key: 'expiry', section: 'Media sharing', name: 'Link expiry (days)', type: 'number', def: 7, confirmed: true, used: 'Parents App › Link sharing', note: 'Post, share and download links expire after 7 days by default. HQ can override the group expiry per centre. Changes apply only to new links.' },
   { key: 'watermark', section: 'Media sharing', name: 'Watermark on downloaded photos', type: 'bool', def: false, confirmed: false, used: 'Parents App › Gallery', note: 'Add the brand logo to downloaded copies. The photo in the gallery stays unchanged.' },
   { key: 'video_cu', section: 'File limits', name: 'Class update video length (minutes)', type: 'number', def: 2, confirmed: true, used: 'Learning › Class updates', note: 'Class updates carry photos and videos only, no audio.' },
   { key: 'att_mb', section: 'File limits', name: 'Message attachment size (MB)', type: 'number', def: 25, confirmed: true, used: 'Communication › Messages', note: 'Per file.' },
   { key: 'att_video', section: 'File limits', name: 'Message attachment video length (minutes)', type: 'number', def: 3, confirmed: true, used: 'Communication › Messages', note: 'Kept separate from the class update limit until BBA decides (OQ-03).' },
-  { key: 'reactions', section: 'Parent interactions', name: 'Parent reactions on class updates', type: 'bool', def: true, confirmed: true, used: 'Parents App › Class updates', note: 'Parents can only send a heart. Comments are never available.' },
+  { key:'reactions', section:'Media sharing', name:'Parents can like posts', type:'bool',def:true,confirmed:true,used:'Parents App',note:'Likes follow the post date.' },
   { key: 'hours', section: 'Operating hours', name: 'Operating hours', type: 'hours', def: { days: [0, 1, 2, 3, 4], start: '07:00', end: '19:00' }, confirmed: true, used: 'Notifications, Messages', note: 'Outside these hours, parent messages get the auto-reply and other notifications wait until the next working period.' },
   { key: 'autoreply', section: 'Operating hours', name: 'Out-of-hours auto-reply', type: 'select', options: ['None', 'Standard out-of-hours reply', 'Holiday reply'], def: 'Standard out-of-hours reply', confirmed: true, used: 'Communication › Messages', note: 'Template sent to parents who message outside operating hours.' },
   { key: 'groups', section: 'Notifications', name: 'Notification groups on for new guardians', type: 'groups', def: GROUPS, confirmed: true, used: 'Parents App › Notification settings', note: 'Guardians can still turn each group on or off. Turning a group off stops push only; the item stays in the notification centre.' },
@@ -190,7 +190,32 @@ function seed() {
     next: 10
   };
 }
-let db = loadCommunication();
+// Store changes by scope, so a new country rule does not rewrite earlier posts.
+const todayAtCentre=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Singapore'}).format(new Date());
+let policyDate=todayAtCentre();
+const postRule=s=>['download','reactions'].includes(s.key);
+function rulesOn(data,date){
+  if(!data.policyBase){
+    data.policyBase=clone({download:data.values.download||{},reactions:data.values.reactions||{}});
+    data.policyLog=[];
+  }
+  const values=clone(data.policyBase);
+  for(const row of [...data.policyLog].sort((a,b)=>a.date.localeCompare(b.date))){
+    if(row.date>date)continue;
+    if(row.record)values[row.setting][row.scope]=row.record;
+    else delete values[row.setting][row.scope];
+  }
+  return values;
+}
+function selectPolicyDate(data,date){
+  policyDate=date;
+  Object.assign(data.values,rulesOn(data,date));
+  return data;
+}
+let db=selectPolicyDate(loadCommunication(),policyDate);
+function datePicker(){
+  return '<div class="panel-head"><label class="field"><span>Post publication date</span><input type="date" id="policy-date" value="'+policyDate+'"></label><small>Downloads and likes use the settings in effect on the post date. Link expiry starts when a link is created.</small></div>';
+}
 let role = 'hq', tab = 'settings', view = 'list', selected = null, q = '', f = { country: '', brand: '', cluster: '', diff: false, unconfirmed: false }, dialog = null, message = '';
 const me = () => ROLES[role];
 const persist = () => save(KEY, db);
@@ -254,6 +279,7 @@ const codeOf = c => c.code || ({a1:'events',a2:'fees',a3:'health_safety',a4:'cen
 function openCommunication(){if(tab==='admin')navigate('media')}
 function navigate(key) {
   if(dialog){closeForm();if(dialog)return}
+  if(['limits','notifications','hours','interactions'].includes(key))key='media';
   const idx = pages.indexOf(key);
   tab = idx<sections.length ? 'settings' : key;
   if(idx>=0 && idx<sections.length) group=idx;
@@ -269,7 +295,7 @@ function restoreLocation(){
   if(me().levels.includes('centre')&&me().centres.includes(requested)){scope='centre';preview=requested}
   navigate(pages.includes(key)?key:'media');
   const s=setting(params.get('setting'));
-  if(tab==='settings' && s){selected=s.key;group=sections.indexOf(s.section);view='detail';render()}
+  if(tab==='settings' && s && (postRule(s)||s.key==='expiry')){selected=s.key;group=sections.indexOf(s.section);view='detail';render()}
 }
 function syncLocation(){
   const url=new URL(hostWindow.location.href);
@@ -288,7 +314,7 @@ function syncLocation(){
 }
 const destinations = [
   ['System Configuration',[
-    ['media','Communication settings','Manage media sharing, file limits, reactions and notifications.','M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-7 0v6'],
+    ['media','Communication settings','Manage photo downloads, link expiry and post likes.','M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-7 0v6'],
     ['categories','Reference Data','Manage announcement and inquiry categories and route incoming questions.','M8 6h12M8 12h12M8 18h12M3 6h1M3 12h1M3 18h1'],
     ['holidays','Public Holidays','Manage public holidays by country and copy them to next year.','M3 5h18v16H3zM7 3v4m10-4v4M3 10h18']
   ]],
@@ -313,7 +339,7 @@ function settingsTabs(){
   return '<nav class="tabs">'+sections.map((name,i)=>'<button data-action="group" data-id="'+i+'" aria-pressed="'+(group===i)+'" class="'+(group===i?'active':'')+'">'+name+'</button>').join('')+'</nav>';
 }
 function listView() {
-  return settingsTabs()+settingsWorkspace();
+  return datePicker()+settingsWorkspace();
 }
 function detailCentres(){
   return scope==='centre'?scopeMembers(scope,here()):CENTRES.filter(c=>me().centres.includes(c.name));
@@ -343,8 +369,8 @@ function detailView() {
 }
 const visibleHistory = h => role==='hq' || me().levels.some(level=>targets(level).some(target=>h.scope===LEVELS.find(x=>x[0]===level)[1]+' · '+target));
 function historyTable(list, title = 'History') {
-  return '<section class="panel"><div class="panel-head"><h2>' + esc(title) + '</h2><span class="muted">Newest first</span></div><div class="scroll"><table><thead><tr><th>Setting</th><th>Scope</th><th>Old value</th><th>New value</th><th>By</th><th>When</th></tr></thead><tbody>' +
-    (list.length ? list.map(h => '<tr><td>' + esc(h.setting) + '</td><td>' + esc(h.scope) + '</td><td>' + esc(h.before) + '</td><td>' + esc(h.after) + '</td><td>' + esc(h.by) + '</td><td>' + dateTime(h.at) + '</td></tr>').join('') : '<tr><td colspan="6" class="empty">No changes yet.</td></tr>') + '</tbody></table></div></section>';
+  return '<section class="panel"><div class="panel-head"><h2>' + esc(title) + '</h2><span class="muted">Newest first</span></div><div class="scroll"><table><thead><tr><th>Setting</th><th>Scope</th><th>Old value</th><th>New value</th><th>By</th><th>Effective from</th><th>When</th></tr></thead><tbody>' +
+    (list.length ? list.map(h => '<tr><td>' + esc(h.setting) + '</td><td>' + esc(h.scope) + '</td><td>' + esc(h.before) + '</td><td>' + esc(h.after) + '</td><td>' + esc(h.by) + '</td><td>' + (h.effectiveFrom?fmtDate(h.effectiveFrom):'—')+'</td><td>'+dateTime(h.at) + '</td></tr>').join('') : '<tr><td colspan="7" class="empty">No changes yet.</td></tr>') + '</tbody></table></div></section>';
 }
 function categoriesView() {
   const list=db.categories[kind], inquiry=kind==='inquiry';
@@ -381,15 +407,14 @@ function openChange(level,target,remove=false){
   const s=setting(selected);
   if(s.key==='expiry'&&level==='country'){level='group';target='All countries'}
   const ctx=context(s,level,target);
-  if(isMedia(s)&&s.key!=='expiry'&&level==='centre'&&ctx.own&&!remove)return;
   if(!ctx.editable || (remove?!ctx.own:ctx.off))return;
   const value=clone(ctx.mixed?s.def:ctx.record.value);
-  dialog={kind:'change',level,target,value,remove,locked:!!ctx.own?.locked,initial:JSON.stringify(value),initialLock:!!ctx.own?.locked,review:remove,version:localStorage.getItem(KEY)};
+  dialog={kind:'change',date:policyDate,level,target,value,remove,locked:!!ctx.own?.locked,initial:JSON.stringify(value),initialLock:!!ctx.own?.locked,review:remove,version:localStorage.getItem(KEY)};
   render();
 }
 const mayLock=d=>!isMedia(setting(selected))&&role==='hq'&&d.level!=='centre';
 function changedValues(s,d){
-  const values={...db.values[s.key]},key=d.level+':'+d.target;
+  const values={...(postRule(s)?rulesOn(db,d.date)[s.key]:db.values[s.key])},key=d.level+':'+d.target;
   if(d.remove)delete values[key];
   else values[key]={value:d.value,locked:mayLock(d)&&d.locked,by:me().label,at:now()};
   return values;
@@ -398,13 +423,13 @@ function impactBody(s,d){
   if(s.key==='expiry' && validate(s,d.value))return '<small>Enter a number from 1 to 30 to see the impact.</small>';
   const next=changedValues(s,d);
   const rows=scopeMembers(d.level,d.target).map(c=>{
-    const old=effective(s,c),after=effective(s,c,'centre',next);
+    const old=effective(s,c,'centre',postRule(s)?rulesOn(db,d.date)[s.key]:db.values[s.key]),after=effective(s,c,'centre',next);
     const paused=inactive(s,c);
     const status=paused?'Downloads off':isMedia(s)?mediaSource(after,c):after.locked?'Locked at '+labelFor(after.source):after.source===d.level?'Applies here':after.source==='centre'?'Keeps centre override':sourceLabel(after,c);
     return '<tr><td>'+esc(c.name)+'</td><td>'+esc(show(s,old.value))+'</td><td><strong>'+esc(show(s,after.value))+'</strong><small>'+esc(status)+'</small></td></tr>';
   });
   return '<h3>Impact before saving</h3>'+(isMedia(s)?mediaImpact(s,d,next):'')+'<table class="compare"><thead><tr><th>Centre</th><th>Current</th><th>After saving</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>'+
-    (s.key==='download'?'<small>Turning off photo downloads pauses watermarking. The saved watermark setting is retained.</small>':'');
+    (postRule(s)?'<small>Earlier posts keep their settings.</small>':'');
 }
 function changeDialog(){
   const s=setting(selected),d=dialog;
@@ -413,6 +438,7 @@ function changeDialog(){
   const warning=d.locked&&!d.remove?'Lower-level overrides will be suspended. Unlock to restore them.':d.initialLock?'Unlocking restores saved lower-level overrides.':'';
   return shell(d.remove?'Remove override?':d.review?'Confirm changes':'Change value',s.name,
     '<div class="fields"><div class="target">'+esc(heading)+'</div>'+(s.key==='expiry'&&d.level==='centre'?'<small>Group expiry (days) · '+effective(s,centre(d.target),'group').value+'</small>':'')+
+    (postRule(s)?'<label class="field"><span>Effective from</span><input id="effective-date" type="date" required value="'+esc(d.date)+'" '+(d.review&&!d.remove?'disabled':'')+'></label>':'')+
     (d.review?'<strong>'+(d.remove?'Restore inherited values':esc(show(s,d.value)))+'</strong>':valueControl(s,d.value,d.error)+lock)+
     (warning?'<div class="note warn">'+warning+'</div>':'')+
     '<span class="error" role="alert">'+esc(d.error||'')+'</span><div class="impact">'+impactBody(s,d)+'</div></div>',
@@ -421,10 +447,16 @@ function changeDialog(){
 function submitChange(confirming){
   const d=dialog,s=setting(selected);
   if(d?.kind!=='change'||d.review!==confirming)return;
+  if(postRule(s)&&(!d.date||!/^\d{4}-\d{2}-\d{2}$/.test(d.date))){d.error='Select an effective date.';render();return}
+  const preview=policyDate;
+  if(postRule(s))selectPolicyDate(db,d.date);
   const ctx=context(s,d.level,d.target);
-  if(!ctx.editable||(!d.remove&&ctx.off)||(!mayLock(d)&&d.locked))return;
+  if(postRule(s))selectPolicyDate(db,preview);
+  if(!ctx.editable||(!d.remove&&ctx.off)||(!mayLock(d)&&d.locked)||(d.remove&&!ctx.own)){
+    d.error='No editable setting on this date.';render();return;
+  }
   if(localStorage.getItem(KEY)!==d.version){
-    db=loadCommunication();dialog=null;message='Settings changed elsewhere. Review the latest values and try again.';render();return;
+    db=selectPolicyDate(loadCommunication(),policyDate);dialog=null;message='Settings changed elsewhere. Review the latest values and try again.';render();return;
   }
   if(!confirming){
     d.error=validate(s,d.value);
@@ -436,13 +468,13 @@ function submitChange(confirming){
   }
   const key=d.level+':'+d.target;
   const values=changedValues(s,d);
-  if(s.key==='download'&&!d.remove&&!d.value){
-    const affected=scopeMembers(d.level,d.target).filter(c=>effective(s,c).value).map(c=>c.name);
-    db.retiredDemoLinks=[...new Set([...(db.retiredDemoLinks||[]),...affected])];
+  if(postRule(s)){
+    db.policyLog.push({date:d.date,scope:key,setting:s.key,record:values[key]||null,at:now(),by:me().label});
   }
   const describe=x=>x?show(s,x.value)+(x.locked?' (locked by HQ)':''):'Inherited';
-  db.history.unshift({setting:s.name,scope:labelFor(d.level)+' · '+d.target,before:isMedia(s)&&!ctx.own?show(s,ctx.record.value)+' (inherited)':describe(ctx.own),after:isMedia(s)&&d.remove?show(s,effective(s,centre(d.target),'centre',values).value)+' (inherited)':describe(values[key]),by:me().label,at:now()});
+  db.history.unshift({effectiveFrom:postRule(s)?d.date:todayAtCentre(),setting:s.name,scope:labelFor(d.level)+' · '+d.target,before:isMedia(s)&&!ctx.own?show(s,ctx.record.value)+' (inherited)':describe(ctx.own),after:isMedia(s)&&d.remove?show(s,effective(s,centre(d.target),'centre',values).value)+' (inherited)':describe(values[key]),by:me().label,at:now()});
   db.values[s.key]=values;
+  if(postRule(s))selectPolicyDate(db,d.date);
   persist();message=(d.remove?'Override removed':'Changes saved')+' · '+s.name+' · '+d.target;dialog=null;render();
 }
 
@@ -522,7 +554,7 @@ function render() {
   updateSave();
 }
 function dirtyForm(d){
-  return d?.kind==='change'?(d.initial!==JSON.stringify(d.value)||d.initialLock!==d.locked):d?.kind==='cat'&&d.initial!==catSnapshot(d);
+  return d?.kind==='change'?(postRule(setting(selected))||d.initial!==JSON.stringify(d.value)||d.initialLock!==d.locked):d?.kind==='cat'&&d.initial!==catSnapshot(d);
 }
 // The sprint toolbar is outside this frame, so intercept navigation before it hides a draft.
 function guardDraft(resume){
@@ -654,6 +686,8 @@ if(a==='destination'){
 });
 $('#app').addEventListener('change', e => {
   const t = e.target;
+  if(t.id==='policy-date'){selectPolicyDate(db,t.value||todayAtCentre());render();return}
+  if(t.id==='effective-date'){dialog.date=t.value;updateSave();return}
   if(t.id==='media-brand'){
     brandFilter=t.value;
     collapsedBranches.clear();
@@ -693,6 +727,6 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){adminQuery='';render();$('#admin-search').focus()}
   if(e.key==='Enter' && e.target.id==='admin-search')$('.destination')?.click();
 });
-window.addEventListener('storage', e=>{if(e.key===KEY && !dialog){db=loadCommunication();render()}});
+window.addEventListener('storage', e=>{if(e.key===KEY && !dialog){db=selectPolicyDate(loadCommunication(),policyDate);render()}});
 restoreLocation();
 </script><script src="../language.js"></script></body></html>

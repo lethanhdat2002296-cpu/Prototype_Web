@@ -84,7 +84,7 @@ const familyPickupLinks = {
   ethan: ['r5', 'r26', 'r19'], emma: ['r25'], mia: ['r20'], chloe: ['r12'],
   liam: ['r11'], noah: ['r22'], ava: ['r15'], zoe: ['r17']
 };
-function relationshipsFor(profile, requests) {
+function relationshipsFor(profile, requests, guardians={}) {
   const records = requests.filter(r => r.child === profile.id);
   const byId = new Map(records.map(r => [r.id, r]));
   const links = familyPickupLinks[profile.id] || [];
@@ -95,6 +95,12 @@ function relationshipsFor(profile, requests) {
     return {name, relation, roles, linked: links[i], contactId:'guardian-'+i};
   });
   for (const contact of profile.otherContacts || []) contacts.push({...contact,roles:[...contact.roles]});
+  for(const record of Object.values(guardians)){
+    if(record.child!==profile.id)continue;
+    const linked=contacts.find(x=>x.contactId===record.contactId);
+    const contact={...record,roles:[...new Set(['Guardian',...(linked?.roles||[]),...record.roles])]};
+    if(linked)Object.assign(linked,contact);else contacts.push(contact);
+  }
   for (const request of records) {
     if (!pickupActive(request) || (!profile.manage && request.status !== 'Approved')) continue;
     const seen = new Set();

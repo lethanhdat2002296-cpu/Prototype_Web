@@ -196,11 +196,16 @@ function itemsOn(date) {
   return items.filter(i => (!filter.hosts.length || (['visit','slot'].includes(i.kindOf) && i.host.some(h => filter.hosts.includes(h)))) && (!filter.types.length || filter.types.includes(i.type)))
     .sort((a, b) => (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || (a.start || '').localeCompare(b.start || ''));
 }
-// Bookable window for the centres being shown: union of their operating hours, none on a holiday (BR-005).
+// Bookable window for the centres being shown: union of their operating hours, except holidays with no remaining slots (BR-005).
 // Centres shown that are on holiday that day (BR-004, BR-005).
-const holidayCentresOn = date => shownCentres().filter(c => holidaysOn(db, c, date).length);
+const holidayCentresOn = date => {
+  const holidays = shownCentres().filter(c => holidaysOn(db, c, date).length);
+  if (!holidays.length) return [];
+  const free = new Set(slotsOn(db,date).filter(s => s.visible).map(s => s.centre));
+  return holidays.filter(c => !free.has(c));
+};
 function openWindow(date) {
-  const d = parse(date), open = shownCentres().filter(c => HOURS[c][0].includes(d.getDay()) && !holidaysOn(db, c, date).length);
+  const d = parse(date), closed = holidayCentresOn(date), open = shownCentres().filter(c => HOURS[c][0].includes(d.getDay()) && !closed.includes(c));
   if (!open.length) return null;
   return [Math.min(...open.map(c => mins(HOURS[c][1]))), Math.max(...open.map(c => mins(HOURS[c][2])))];
 }

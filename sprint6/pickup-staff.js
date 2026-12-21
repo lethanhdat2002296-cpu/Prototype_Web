@@ -49,8 +49,11 @@ function pendingRequests(){
       '<td>'+pickupPhoto(r)+'</td><td>'+esc(r.name)+removalLabel(r)+'</td><td>'+esc(r.relation)+'</td><td>'+esc(r.idType)+' '+maskId(r.idNo)+'</td><td>'+esc(r.phone)+'</td><td>'+esc(r.submittedBy||c.parent)+'</td><td>'+fmtTime(r.submittedAt)+'</td><td>'+actionsFor(r)+'</td></tr>';
     }).join('')||'<tr><td colspan="10" class="empty">No pending pickup requests.</td></tr>')+'</tbody></table></div></section>';
 }
+function contacts(){
+  return relationshipsFor(profile,db.requests,db.guardians);
+}
 function relationship(){
-  const people=relationshipsFor(profile,db.requests);
+  const people=contacts();
   // Pending requests appear oldest first. Keep all other contacts in their existing order.
   people.sort((a,b)=>{
     const x=a.request?.status==='Pending',y=b.request?.status==='Pending';
@@ -123,7 +126,7 @@ function detailDialog(r) {
   return '<div class="overlay"><section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title"><div class="dialog-head"><div><h2 id="dlg-title">Pickup request</h2><div class="muted">' + esc(c.name) + ' · ' + esc(c.klass) + ' · ' + esc(c.centre) + '</div></div>' + btn('×', 'close', '', 'dialog-close', ' aria-label="Close"') + '</div><div class="dialog-body">' +
     (dialog.error ? '<p class="state warn" role="alert">' + esc(dialog.error) + '</p>' : '') +
     '<div class="row" style="align-items:flex-start;gap:18px;margin-bottom:14px">' + pickupPhoto(r,true) + '<dl class="kv" style="flex:1">' +
-    [['Pickup person', esc(r.name)], ['Relationship', esc(r.relation)], [esc(r.idType), maskId(r.idNo)], ['Phone', esc(r.phone)], ['Status', statusBadge(r.status)+removalLabel(r)], ['Submitted by',esc(r.submittedBy||'Parent · '+c.parent)], ['Source',esc(r.source||'Parents App')], ['Submitted', fmtTime(r.submittedAt)],
+    [['Pickup person', esc(r.name)], ['Relationship type',esc(relationTypeFor(r))], ['Relationship', esc(r.relation)], [esc(r.idType), maskId(r.idNo)], ['Phone', esc(r.phone)], ['Status', statusBadge(r.status)+removalLabel(r)], ['Submitted by',esc(r.submittedBy||'Parent · '+c.parent)], ['Source',esc(r.source||'Parents App')], ['Submitted', fmtTime(r.submittedAt)],
       r.decidedBy && ['Decided by', esc(r.decidedBy)], r.decidedAt && ['Decided', fmtTime(r.decidedAt)], r.reason && ['Reason', esc(r.reason)], r.removedAt && ['Removed', fmtTime(r.removedAt)+' · '+esc(r.removedBy||c.parent)]]
       .filter(Boolean).map(([k, v]) => '<dt>' + k + '</dt><dd>' + v + '</dd>').join('') + '</dl></div>' +
     (profile?'':'<h3 style="margin:6px 0 8px">History</h3><table style="min-width:0"><tbody>' + hist.map(h => '<tr><td>' + esc(h.action) + '</td><td>' + esc(h.by) + '</td><td>' + fmtTime(h.at) + '</td><td>' + pickupSource(h) + '</td><td>' + esc(h.reason || '') + '</td></tr>').join('') + '</tbody></table>') +
@@ -174,7 +177,7 @@ root.addEventListener('click', e => {
   const a = el.dataset.action, id = el.dataset.id;
   if(a==='assign'&&canManage()){
     db=loadPickup();
-    const contact=relationshipsFor(profile,db.requests).find(c=>c.contactId===id&&!c.request);
+    const contact=contacts().find(c=>c.contactId===id&&!c.request);
     if(!contact){render();return}
     dialog={kind:'add',contact};render();return;
   }
@@ -224,7 +227,7 @@ function staffDialog(r){
   return '<div class="overlay"><form id="staff-pickup" class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title">'+
     '<div class="dialog-head"><h2 id="dlg-title">'+title+'</h2>'+btn('×','close','','dialog-close')+'</div><div class="dialog-body">'+
     (deleting?'<p><span>Remove pickup access for this contact?</span> <strong>'+esc(r.name)+' · '+esc(childOf(r.child).name)+'</strong></p><p>Pickup access changes only after the parent confirms. Other roles stay the same.</p>':
-      '<p class="pu-hint">'+(editing?'Changes keep the current approval status.':'Added on behalf of a parent. Pickup access starts immediately.')+'</p>'+pickupFields(kids,r||{child:profile.id,name:dialog.contact?.name,relation:dialog.contact?.relation},false,editing||!!profile))+
+      '<p class="pu-hint">'+(editing?'Changes keep the current approval status.':'Pickup access starts immediately if the person has the pickup role.')+'</p>'+pickupFields(kids,r||{child:profile.id,...dialog.contact,roles:dialog.contact?[...dialog.contact.roles,'Pickup']:undefined},false,editing||!!profile))+
     '</div><div class="dialog-foot">'+btn('Cancel','close')+'<button type="submit" class="btn primary">'+(deleting?'Request removal':'Save')+'</button></div></form></div>';
 }
 function staffAlerts(){
@@ -255,10 +258,18 @@ root.addEventListener('submit',e=>{
   }else{
     const fields=readPickup(e.target,db,[profile.id],r);
     if(!fields)return;
+    const parent=fields.relationshipType==='Parent/guardian';
+    const allowPickup=!parent||fields.roles.includes('Pickup');
+    if(parent){
+      const contactId=r?.contactId||(r&&contacts().find(x=>x.request?.id===r.id)?.contactId)||dialog.contact?.contactId||'contact-'+crypto.randomUUID();
+      fields.contactId=contactId;
+      db.guardians??={};
+      db.guardians[profile.id+":"+contactId]={...fields,contactId,roles:fields.roles.filter(x=>x!=='Pickup')};
+    }
     if(r){
       const changes=[];
-      for(const [key,label] of Object.entries({name:'Name',relation:'Relationship',idNo:'ID',phone:'Phone',photo:'Photo'})){
-        if((r[key]||'')===fields[key])continue;
+      for(const [key,label] of Object.entries({roles:'Roles',relationshipType:'Relationship type',name:'Name',relation:'Relationship',idNo:'ID',phone:'Phone',photo:'Photo'})){
+        if(String(r[key]||'')===String(fields[key]||''))continue;
         const show=v=>key==='photo'?(v?'Photo':'No photo'):key==='idNo'?masked(v):v;
         changes.push(key==='photo'&&r.photo?'Photo updated':label+': '+show(r[key])+' → '+show(fields[key]));
       }
@@ -266,13 +277,14 @@ root.addEventListener('submit',e=>{
       message='Changes saved.';
     }else{
       if(dialog.contact){
-        const contact=relationshipsFor(profile,db.requests).find(c=>c.contactId===dialog.contact.contactId&&!c.request);
+        const contact=contacts().find(c=>c.contactId===dialog.contact.contactId&&!c.request);
         if(!contact){dialog=null;message='This record has changed. Please try again.';render();return}
         fields.contactId=contact.contactId;
         fields.name=contact.name;
       }
-      addPickup(db,fields,by);
-      selected.clear();message='Pickup person added and approved.';
+      if(allowPickup)addPickup(db,fields,by);
+      else db.history.unshift({action:'Guardian added',scope:profile.centre,by,at:new Date().toISOString(),source:'SMS web',reason:fields.name});
+      selected.clear();message=allowPickup?'Pickup person added and approved.':'Guardian saved without pickup access.';
     }
   }
   if(!commitPickup(db)){db=loadPickup();message='';return}

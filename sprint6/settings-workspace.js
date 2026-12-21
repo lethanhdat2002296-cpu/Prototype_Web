@@ -61,7 +61,7 @@ function organization(){
 const settingCards={
   media:[
     ['Photo downloads',['download'],''],
-    ['Photo protection',['watermark','consent'],''],
+    ['Post likes',['reactions'],''],
     ['Link sharing',['expiry'],'Applies to new post, share and download links.']
   ],
   limits:[
@@ -89,19 +89,19 @@ const policies={
 const fieldLabels={
   download:'Parents can download photos',watermark:'Watermark on downloaded photos',expiry:'Link expiry',
   video_cu:'Maximum video length',att_video:'Maximum video length',att_mb:'Maximum file size',
-  reactions:'Reactions on class updates',groups:'Default notification groups',
+  reactions:'Parents can like posts',groups:'Default notification groups',
   sa_alert:'Alert when a teacher messages a parent',hours:'Operating hours',autoreply:'Out-of-hours auto-reply'
 };
 const columnLabels={
   download:'Download',watermark:'Watermark',expiry:'Link expiry',video_cu:'Class video',att_video:'Message video',att_mb:'File size',
-  reactions:'Reactions',groups:'Notification groups',sa_alert:'School Admin alert',hours:'Operating hours',autoreply:'Auto-reply'
+  reactions:'Post likes',groups:'Notification groups',sa_alert:'School Admin alert',hours:'Operating hours',autoreply:'Auto-reply'
 };
 const editLabels={
   download:'Photo downloads',expiry:'Group link expiry',watermark:'Watermark',video_cu:'Class video length',
   att_video:'Message video length',att_mb:'Message file size',sa_alert:'School Admin alert',groups:'Notification groups'
 };
 function settingActions(s){
-  if(isMedia(s)&&!(s.key==='expiry'&&scope==='centre'))return [mediaActions(s)];
+  if(isMedia(s)&&scope!=='centre'&&!(s.key==='expiry'&&scope==='centre'))return [mediaActions(s)];
   const ctx=context(s,scope,here());
   if(!ctx.editable)return [];
   return [['Change value','quick',s.key],ctx.own&&['Remove override','quick-reset',s.key,true]];
@@ -134,13 +134,7 @@ function fieldMatches(key,title){
   return matchesSetting([title,fieldLabels[key],s.name,s.note,s.used].join(' '));
 }
 function searchOtherTabs(){
-  if(!q.trim())return '';
-  const links=sections.map((name,i)=>{
-    if(i===group)return '';
-    const match=settingCards[pages[i]].some(([title,keys])=>keys.some(k=>fieldMatches(k,title)));
-    return match?btn(name,'search-group',String(i),'quiet'):'';
-  }).join('');
-  return links?'<div class="row other-matches">Matches in other tabs '+links+'</div>':'';
+  return '';
 }
 function settingField(key,c,title){
   if(!fieldMatches(key,title))return '';

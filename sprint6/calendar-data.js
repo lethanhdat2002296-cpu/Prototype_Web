@@ -131,7 +131,15 @@ function publicImpact(db, rows) {
     events:[...events.values()].sort((a,b)=>a.date.localeCompare(b.date))};
 }
 
-function applyPublicHoliday(db,h,slots,by,at) {
+function applyPublicHoliday(db,h,slots,by,at,keep=false) {
+  if(keep){
+    for(const s of slots){
+      // An explicit decision preserves existing slots even on schedules that skip holidays.
+      db.slots[s.id]??={...slotSnapshot(s),status:'Available',by,at,cause:{kind:'holiday',id:h.id,name:h.name,kept:true}};
+      db.slotHistory.unshift({slot:s.id,action:'Kept',note:h.name,by,at});
+    }
+    return {keptIds:slots.map(s=>s.id),slotIds:[],visitIds:[]};
+  }
   const cause={kind:'holiday',id:h.id,name:h.name};
   cancelSlots(db,slots,cause,by,at);
   const ids = new Set(slots.map(s=>s.id)), visits=[];

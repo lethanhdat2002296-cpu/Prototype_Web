@@ -2,7 +2,28 @@
   const key = 's6-lang';
   let language = 'en';
   try { if (localStorage.getItem(key) === 'vi') language = 'vi'; } catch {}
-  const entries = `Template list|Danh sách template
+  const entries = `Enrolment information|Thông tin ghi danh
+Attending|Đang học
+Not attending|Nghỉ học
+Temp-Out|Ra ngoài tạm thời
+Leave|Nghỉ phép
+Post publication date|Ngày đăng bài
+Effective from|Hiệu lực từ ngày
+Parents can like posts|Cho phép phụ huynh thích bài đăng
+Post likes|Lượt thích bài đăng
+Earlier posts keep their settings.|Các bài đăng trước đó giữ nguyên cài đặt.
+Downloads and likes use the settings in effect on the post date. Link expiry starts when a link is created.|Quyền tải và thích theo ngày đăng bài. Thời hạn liên kết tính từ lúc tạo liên kết.
+Select type|Chọn loại
+Relationship type|Loại quan hệ
+Relationship type *|Loại quan hệ *
+Parent/guardian|Phụ huynh/người giám hộ
+Billing contact|Liên hệ thanh toán
+Grandparent|Ông/bà
+Cousin|Anh chị em họ
+Legal Guardian|Người giám hộ hợp pháp
+Guardian saved without pickup access.|Đã lưu người giám hộ không có quyền đón.
+Pickup access starts immediately if the person has the pickup role.|Quyền đón có hiệu lực ngay nếu người này có vai trò đón trẻ.
+Template list|Danh sách template
 Create checklist template|Tạo Checklist Template
 Template information|Thông tin template
 Objectives|Nội dung Objectives
@@ -886,7 +907,7 @@ Teachers see their class threads, group chats they are in and inquiries assigned
     const cache=original.get(node), prior=cache.get(attr);
     const source=prior?.output===value?prior.source:value;
     const docId=node.parentElement?.closest('#requirement-switch button')?.dataset.doc;
-    const output=docId&&language==='vi'?(docId==='child'?'Hồ sơ trẻ':'Đưa đón trẻ'):translate(source);
+    const output=['child','pickup'].includes(docId)&&language==='vi'?(docId==='child'?'Hồ sơ trẻ':'Đưa đón trẻ'):translate(source);
     cache.set(attr,{source,output});
     if(output===value)return;
     if(attr)node.setAttribute(attr,output);

@@ -319,12 +319,15 @@
       "text": "Public Holiday cấu hình ở cấp Country. Mọi ngày khác tạo event",
       "proposal": "",
       "action": "comment",
-      "status": "pending",
+      "status": "confirmed",
       "at": "2026-12-21T03:23:15.075Z",
       "anchor": {
         "start": 310,
         "quote": "Holiday có cấu hình riêng: một danh mục chứa Holiday của Country, Brand và Centre,"
-      }
+      },
+      "confirmedBy": "Đạt",
+      "confirmedAt": "2026-12-21T03:30:59.260Z",
+      "version": 1
     }
   ],
   "overrides": {},

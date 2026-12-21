@@ -24,12 +24,12 @@ const guides = {
   pickup: [
     'Centre Director · Tampines hoặc School Admin để duyệt · Teacher để kiểm tra kết quả',
     'Tìm yêu cầu → Xác minh → Quyết định → Kiểm tra theo lớp',
-    ['Xác minh một yêu cầu','Mở Pickup requests, giữ Pending, tìm theo tên trẻ, tên người đón hoặc số điện thoại. Mở ⋯ → View, đối chiếu ảnh, quan hệ và giấy tờ.','Chỉ thấy yêu cầu thuộc cơ sở được phân quyền. Giấy tờ che phần đầu. Ghi lại tên trẻ và lớp để kiểm tra sau khi duyệt.'],
-    ['Duyệt một hoặc nhiều người','Chọn Approve, thử Cancel trước rồi xác nhận lại. Với nhiều yêu cầu Pending, tích từng dòng và chọn Approve selected.','Cancel giữ trạng thái cũ. Khi duyệt, các dòng rời bộ lọc Pending. Đổi sang Approved rồi kiểm tra Approved pickup by class và Child record → Pickup.'],
+    ['Xác minh một yêu cầu','Mở My approvals hoặc Hồ sơ trẻ → Relationship để xem yêu cầu Pending. Mở ⋯ → View, đối chiếu ảnh, quan hệ và giấy tờ.','Chỉ thấy yêu cầu thuộc cơ sở được phân quyền. Giấy tờ che phần đầu. Ghi lại tên trẻ và lớp để kiểm tra sau khi duyệt.'],
+    ['Duyệt một hoặc nhiều người','Chọn Approve, thử Cancel trước rồi xác nhận lại. Với nhiều yêu cầu Pending, tích từng dòng và chọn Approve selected.','Cancel giữ trạng thái cũ. Khi duyệt, các dòng rời bộ lọc Pending. Kiểm tra Approved pickup by class và Child record → Relationship.'],
     ['Từ chối và xem lịch sử','Chọn Reject trên yêu cầu khác. Để trống lý do rồi thử lại với “Ảnh giấy tờ chưa rõ”. Mở History.','Không thể từ chối khi chưa nhập lý do. Sau khi lưu, người này không xuất hiện trong danh sách được đón. Lịch sử ghi quyết định và lý do.'],
     ['Kiểm tra góc nhìn giáo viên','Chuyển sang Teacher · K1 Sunflowers, xem Approved pickup by class và Export class list.','Giáo viên chỉ thấy lớp phụ trách và người đã duyệt. File xuất che số giấy tờ. Không có thao tác duyệt hoặc từ chối.'],
     ['Thêm hộ và chỉnh sửa','Chọn Add pickup person, lưu không ảnh. Chọn Edit để bổ sung ảnh hoặc sửa số điện thoại.','Người đón có hiệu lực ngay. History ghi người thao tác, nguồn và nội dung thay đổi.'],
-    ['Thu hồi quyền đón','Mở Parents App, chọn người đón của Emma hoặc Mia Tan rồi xác nhận gỡ. Trên Web, dùng Delete nếu centre gỡ hộ.','Quyền đón kết thúc ngay. Centre nhận thông báo khi phụ huynh gỡ.']
+    ['Thu hồi quyền đón','Mở Parents App, chọn người đón của Emma hoặc Mia Tan rồi xác nhận gỡ. Trên Web, dùng Delete rồi mở Parents App để xác nhận hoặc từ chối.','Phụ huynh tự gỡ có hiệu lực ngay. Centre yêu cầu xóa thì trạng thái giữ nguyên đến khi phụ huynh xác nhận.']
   ],
   child: [
     'Centre Director để xem đủ các tab · thử lại với Teacher và Enrichment Trainer',
@@ -39,7 +39,7 @@ const guides = {
     ['Attendance · kiểm tra một ngày','Chọn kỳ có dữ liệu, so sánh số tổng với từng ngày. Mở ngày có đi muộn, nghỉ hoặc giờ đã chỉnh.','Đối chiếu giờ vào, giờ ra, người đưa đón và các ghi chú. Thử kỳ trống để phân biệt thiếu dữ liệu với nghỉ có phép.'],
     ['Finance · phụ huynh còn phải trả gì?','Xem tổng dư, việc cần làm, hóa đơn, GIRO/CDA, trợ cấp và lịch thanh toán. Chọn một hóa đơn để tra cứu.','Đối chiếu khoản còn nợ theo hóa đơn với số tổng. Đổi sang Teacher để kiểm tra tab Finance bị ẩn.'],
     ['Communication · phụ huynh đã nhận gì?','Xem Announcements, Messages, Inquiries, Surveys & consents và Notifications. Chọn từng người giám hộ nếu có bộ lọc.','Phân biệt tin đã gửi, trao đổi hai chiều và việc chờ phản hồi. Các tab này dùng để tra cứu.'],
-    ['Pickup · ai được phép đón?','Chọn đúng trẻ vừa có yêu cầu được duyệt trong Authorised pickup. Mở Pickup và kiểm tra tên, quan hệ, số giấy tờ.','Chỉ người còn quyền đón xuất hiện. Thử gỡ bên Authorised pickup rồi quay lại. Nếu thiếu tab, kiểm tra vai trò trước.']
+    ['Relationship · ai được phép đón?','Chọn đúng trẻ vừa có yêu cầu được duyệt trong Authorised pickup. Mở Relationship và kiểm tra tên, quan hệ, số điện thoại.','Giáo viên chỉ thấy người đã duyệt. Giám đốc và quản trị viên trường có thể duyệt yêu cầu chờ và quản lý người đón. Nếu thiếu tab, kiểm tra vai trò trước.']
   ],
   comms: [
     'HQ Admin để xem tất cả · Brand Manager, Operations Manager và Centre Director để thử từng phạm vi',

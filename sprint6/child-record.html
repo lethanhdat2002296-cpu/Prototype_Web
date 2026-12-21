@@ -17,6 +17,7 @@
 <div class="top"><select id="role">
 <option value="cd">Centre Director</option>
 <option value="admin">School Admin</option>
+<option value="kl">School Admin · Kuala Lumpur</option><option value="cdbt">Centre Director · Bukit Timah</option>
 <option value="hqadmin">HQ Admin</option>
 <option value="hqfinance">HQ Finance</option>
 <option value="hqenrol">HQ Enrolment</option>
@@ -25,13 +26,14 @@
 <option value="trainer">Enrichment Trainer · Speech &amp; Drama</option>
 </select></div>
 <main id="app" class="main"></main>
-<script src="s6.js"></script><script src="pickup-data.js"></script><script src="pickup-form.js"></script><script>
+<script src="s6.js"></script><script src="pickup-data.js"></script><script src="pickup-form.js"></script><script src="pickup-staff.js"></script><script>
 'use strict';
 const TODAY = new Date(new Date().toDateString());
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const daysBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
 const ROLES = {
+  kl:{label:'School Admin',tabs:['pickup']},cdbt:{label:'Centre Director',tabs:['pickup']},
   cd: { label: 'Centre Director', tabs: ['enrolment', 'enrichment', 'attendance', 'finance', 'communication', 'pickup'] },
   admin: { label: 'School Admin', tabs: ['enrolment', 'enrichment', 'attendance', 'finance', 'communication', 'pickup'], maskDeposit: true },
   hqadmin: { label: 'HQ Admin', tabs: ['enrolment', 'enrichment', 'attendance', 'finance', 'communication', 'pickup'] },
@@ -41,7 +43,7 @@ const ROLES = {
   teacherk1: { label: 'Teacher · K1 Sunflowers', tabs: ['enrolment', 'enrichment', 'attendance', 'communication', 'pickup'], klass: 'K1 · Sunflowers', teacherName: 'Ms Priya Nair' },
   trainer: { label: 'Enrichment Trainer · Speech & Drama', tabs: ['enrichment'], trainer: 'Mr Daniel Ho' }
 };
-const TAB_LABEL = { enrolment: 'Enrolment', enrichment: 'Enrichment', attendance: 'Attendance', finance: 'Finance', communication: 'Communication', pickup: 'Pickup' };
+const TAB_LABEL = { enrolment: 'Enrolment', enrichment: 'Enrichment', attendance: 'Attendance', finance: 'Finance', communication: 'Communication', pickup: 'Relationship' };
 
 // ---- Demo children ------------------------------------------------------
 function attendanceFor(seed, { from, lateDays = [], fever = [], leave = [], voided = [], corrected = [], skipMonth = false }) {
@@ -139,14 +141,16 @@ const COMMS = {
 // ---- State --------------------------------------------------------------
 let role = 'cd', childId = 'ethan', tab = 'enrolment', sub = { enrichment: 'current', comms: 'messages', guardian: '' }, page = 1, size = 20, open = null, message = '';
 const me = () => ROLES[role];
-for(const p of PICKUP_CHILDREN.filter(p=>['emma','miatan','noah','liam'].includes(p.id))){
-  CHILDREN.push({...p,ic:'',country:'SG',level:p.klass.split(' ')[0],citizen:'Singapore Citizen',status:'Enrolled',
+for(const p of PICKUP_CHILDREN.filter(p=>['emma','miatan','noah','liam','ava','ben','zoe'].includes(p.id))){
+  CHILDREN.push({...p,id:p.id==='ava'?'ava-bt':p.id,ic:'',country:'SG',level:p.klass.split(' ')[0],citizen:'Singapore Citizen',status:'Enrolled',
     enrol:{programme:'Full day',enrolled:'2025-11-24',start:'2026-01-05'},changes:[],enrichment:[],attendance:null,finance:null,comms:null,guardians:[[p.parent,'Parent',true]]});
 }
 const child = () => CHILDREN.find(c => c.id === childId);
 function visibleChildren() {
   if (me().klass) return CHILDREN.filter(c => c.klass === me().klass);
   if (me().trainer) return CHILDREN; // listed, but only children in the trainer's classes open (VAL-001)
+  if (role === 'cdbt') return CHILDREN.filter(c=>c.centre==='Small Wonder Bukit Timah');
+  if (role === 'kl') return CHILDREN.filter(c=>c.centre==='Small Wonder Kuala Lumpur');
   if (role === 'cd' || role === 'admin') return CHILDREN.filter(c => c.centre === 'Small Wonder Tampines');
   return CHILDREN;
 }
@@ -244,18 +248,22 @@ function commsTab(c) {
   return '<section class="panel"><div class="panel-head"><h2>Communication</h2>' + seg + '</div><div class="scroll">' + body + '</div></section><p class="muted">Read only. Replies, new messages and changes are made in Communication.' + (teacher ? ' Teachers see their class threads, group chats they are in and inquiries assigned to them.' : '') + '</p>';
 }
 function pickupTab(c) {
-  const db = loadPickup();
-  const ok = db.requests.filter(r => childOf(r.child)?.centre===c.centre && r.child === c.id && r.status === 'Approved');
-  const hist = db.history.filter(h => db.requests.some(r => r.id === h.req && childOf(r.child)?.centre===c.centre && r.child === c.id));
-  const canHist = !me().klass;
-  return '<section class="panel"><div class="panel-head"><div><h2>Approved pickup people</h2><div class="muted">Only approved people are shown to teachers and offered at check-out.</div></div></div>' +
-    (ok.length ? '<div class="pu-cards">'+ok.map(r=>'<article>'+pickupPhoto(r,true)+'<div><strong>'+esc(r.name)+'</strong><div>'+esc(r.relation)+'</div>'+esc(r.phone)+'<div class="muted">Approved · '+fmtDate(r.decidedAt.slice(0,10))+'</div></div></article>').join('')+'</div>' : empty('No approved pickup person.')) + '</section>' +
-    (canHist ? '<section class="panel"><div class="panel-head"><h2>Pickup history</h2><span class="muted">Newest first</span></div><div class="scroll"><table><thead><tr><th>Action</th><th>Person</th><th>By</th><th>When</th><th>Source</th><th>Reason / details</th></tr></thead><tbody>' +
-      (hist.length ? hist.map(h => '<tr><td>' + esc(h.action) + '</td><td>' + esc(db.requests.find(r => r.id === h.req).name) + '</td><td>' + esc(h.by) + '</td><td>' + fmtTime(h.at) + '</td><td>' + pickupSource(h) + '</td><td>' + esc(h.reason || '—') + '</td></tr>').join('') : '<tr><td colspan="5" class="empty">No changes yet.</td></tr>') + '</tbody></table></div></section>' : '');
+  return '<section class="panel"><div class="panel-head"><h2>Family</h2></div><div class="pu-cards">'+
+    c.guardians.map(([name,relationship])=>'<article><div><strong>'+esc(name)+'</strong><div class="muted">'+esc(relationship)+'</div></div></article>').join('')+
+    '</div></section><div class="pickup-screen" id="relationship-pickup"></div>';
+}
+function updateRelationshipCounts(db){
+  const centre=role==='kl'?'Small Wonder Kuala Lumpur':role==='cdbt'?'Small Wonder Bukit Timah':'Small Wonder Tampines';
+  if(window!==window.top&&window.parent.updatePickupCounts){
+    const requests=db.requests.filter(r=>childOf(r.child)?.centre===centre);
+    window.parent.updatePickupCounts(requests.filter(r=>r.status==='Pending').length,(db.alerts||[]).filter(a=>a.recipient==='centre'&&requests.some(r=>r.id===a.req)).length,['cd','admin','kl','cdbt'].includes(role));
+  }
 }
 // ---- Page ---------------------------------------------------------------
 function render() {
+  unmountPickup();
   const kids = visibleChildren();
+  updateRelationshipCounts(loadPickup());
   if (!kids.some(k => k.id === childId)) childId = kids[0].id;
   const c = child();
   const blocked = me().trainer && !trainerCanOpen(c);
@@ -264,9 +272,13 @@ function render() {
   const picker = '<label class="picker muted">Open record <select id="child">' + kids.map(k => '<option value="' + k.id + '"' + (k.id === childId ? ' selected' : '') + '>' + esc(k.name) + ' · ' + esc(k.klass) + '</option>').join('') + '</select></label>';
   if (blocked) { $('#app').innerHTML = '<div class="crumb">Children &amp; Family / Child records</div><div class="head"><h1>Child record</h1>' + picker + '</div><section class="panel"><div class="empty" role="alert">You cannot open this child record. ' + esc(c.name) + ' is not in any of your enrichment classes.</div></section>'; return; }
   $('#app').innerHTML = '<div class="crumb">Children &amp; Family / Child records / ' + esc(c.name) + '</div>' +
-    '<div class="head"><div class="child-head"><span class="avatar">' + initials(c.name) + '</span><div><h1>' + esc(c.name) + '</h1><div class="child-meta"><span>' + esc(c.centre) + '</span><span>' + esc(c.klass) + '</span><span>' + (c.ic ? (c.country === 'MY' ? 'MyKad ' : 'Birth cert. ') + maskId(c.ic) : 'Not born yet') + '</span><span class="badge ' + (c.status === 'Enrolled' ? 'ok' : 'off') + '">' + esc(c.status) + '</span></div></div></div>' + picker + '</div>' +
+    '<div class="head"><div class="child-head"><span class="avatar">' + initials(c.name) + '</span><div><h1>' + esc(c.name) + '</h1><div class="child-meta"><span>' + esc(c.centre) + '</span><span>' + esc(c.klass) + '</span><span>' + (c.ic ? (c.country === 'MY' ? 'MyKad ' : 'Birth cert. ') + maskId(c.ic) : c.id==='baby'?'Not born yet':'—') + '</span><span class="badge ' + (c.status === 'Enrolled' ? 'ok' : 'off') + '">' + esc(c.status) + '</span></div></div></div>' + picker + '</div>' +
     '<nav class="tabs" aria-label="Child record">' + tabsAllowed.map(k => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (tab === k ? 'active' : '') + '">' + TAB_LABEL[k] + '</button>').join('') + '</nav>' +
     ({ enrolment: enrolmentTab, enrichment: enrichmentTab, attendance: attendanceTab, finance: financeTab, communication: commsTab, pickup: pickupTab }[tab])(c);
+  if(tab==='pickup'){
+    const id=c.id==='ava'&&c.centre==='Small Wonder Tampines'?'ava-tam':c.id==='ava-bt'?'ava':c.id;
+    mountPickup($('#relationship-pickup'),role,{id,centre:c.centre,by:me().label+' · '+c.centre,manage:['cd','admin','kl','cdbt'].includes(role)});
+  }
 }
 $('#app').addEventListener('click', e => {
   const el = e.target.closest('[data-action]'); if (!el) return;
@@ -285,6 +297,6 @@ $('#app').addEventListener('change', e => {
   if (t.id === 'guardian') { sub.guardian = t.value; render(); }
 });
 $('#role').addEventListener('change', e => { role = e.target.value; open = null; render(); });
-window.addEventListener('storage', e => { if (e.key === PICKUP_KEY && tab === 'pickup') render(); });
+
 render();
 </script><script src="../language.js"></script></body></html>

@@ -1,9 +1,11 @@
 // Shared demo data: authorised pickup requests (BBA-181, BBA-169, BBA-182).
-// Read by Authorised pickup and by the Pickup tab of the child record.
+// Read by Authorised pickup and by the Relationship tab of the child record.
 'use strict';
 const PICKUP_KEY = 's6-pickup-v1';
 const PICKUP_CENTRES = ['Small Wonder Tampines', 'Small Wonder Bukit Timah'];
 const PICKUP_CHILDREN = [
+  { id: 'ava-tam', name:'Ava Koh', centre:'Small Wonder Tampines', klass:'N2 · Sunbeams', parent:'Melissa Koh' },
+  { id: 'baby', name:'Baby of Joanne Lim', centre:'Small Wonder Tampines', klass:'Infant care · Little Sprouts', parent:'Joanne Lim' },
   { id: 'miatan', name: 'Mia Tan', centre: 'Small Wonder Tampines', klass: 'Infant care · Little Sprouts', parent: 'Rachel Tan' },
   { id: 'adam', name: 'Adam Rahman', centre: 'Small Wonder Kuala Lumpur', klass: 'K1 · Stars', parent: 'Nur Rahman' },
   { id: 'emma', name: 'Emma Tan', centre: 'Small Wonder Tampines', klass: 'K1 · Sunflowers', parent: 'Rachel Tan' },

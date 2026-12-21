@@ -205,7 +205,19 @@ Authorised pickup|Đưa đón trẻ
 Add pickup person|Thêm người đón
 Edit pickup person|Sửa người đón
 Delete pickup person|Xóa người đón
-Pickup access will end immediately. This record will remain in history.|Quyền đón trẻ kết thúc ngay. Hệ thống vẫn giữ lịch sử.
+Awaiting parent confirmation|Chờ phụ huynh xác nhận xóa
+Are you sure you want to delete this pickup person?|Bạn có chắc muốn xóa người đón này?
+Only the parent can confirm removal. The current status stays in effect until then.|Người đón chỉ bị xóa khi phụ huynh xác nhận. Trong thời gian chờ, trạng thái vẫn giữ nguyên.
+Removal requested. Waiting for parent confirmation.|Đã gửi yêu cầu xóa. Đang chờ phụ huynh xác nhận.
+Removal requested|Đã yêu cầu xóa
+Removal confirmed|Phụ huynh xác nhận xóa
+Removal declined|Phụ huynh từ chối xóa
+No pending pickup requests.|Không có yêu cầu người đón chờ duyệt.
+Family|Gia đình
+Approved pickup people|Người đón đã duyệt
+Submitted ↑|Ngày gửi ↑
+Select all pending requests|Chọn tất cả yêu cầu chờ duyệt
+No approved pickup person.|Chưa có người đón được duyệt.
 Changes keep the current approval status.|Khi sửa, trạng thái duyệt vẫn giữ nguyên.
 Added on behalf of a parent. Pickup access starts immediately.|Thêm hộ phụ huynh. Quyền đón trẻ có hiệu lực ngay.
 No photo|Chưa có ảnh

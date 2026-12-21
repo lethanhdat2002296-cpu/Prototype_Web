@@ -6,10 +6,25 @@ const pickupPhoto=(r,big=false)=>r.photo?'<img alt="'+esc(r.name)+'" class="pu-p
 function recordPickup(data,r,action,by,app=false,reason=''){
   const at=new Date().toISOString(),source=app?'Parents App':'SMS web';
   data.history.unshift({req:r.id,action,by,at,source,reason});
-  const result=['Approved','Rejected'].includes(action);
+  const result=['Approved','Rejected','Removal requested'].includes(action);
   if(app||result){
-    (data.alerts??=[]).unshift({req:r.id,action,at,reason,recipient:result?'parent':'centre',channel:result?'Push + in-app':'In-app'});
+    const recipient=result?'parent':'centre',channel=result?'Push + in-app':'In-app';
+    (data.alerts??=[]).unshift({req:r.id,action,at,reason,recipient,channel});
   }
+}
+function requestRemoval(data,r,by){
+  if(!pickupActive(r)||r.removal)return false;
+  r.removal={by,at:new Date().toISOString(),id:crypto.randomUUID()};
+  recordPickup(data,r,'Removal requested',by);
+  return true;
+}
+function respondRemoval(data,r,token,by,confirm){
+  if(!pickupActive(r)||!token||r.removal?.id!==token)return false;
+  r.lastRemoval={...r.removal,confirmed:confirm,answeredAt:new Date().toISOString(),answeredBy:by};
+  delete r.removal;
+  if(confirm)Object.assign(r,{status:'Removed',removedBy:by,removedAt:r.lastRemoval.answeredAt});
+  recordPickup(data,r,confirm?'Removal confirmed':'Removal declined',by,true);
+  return true;
 }
 function commitPickup(data){
   try{localStorage.setItem(PICKUP_KEY,JSON.stringify(data));return true}
@@ -24,13 +39,21 @@ function pickupFields(kids,r={},app=false,locked=false){
     '<div id="pu-suggestions"></div>'+
     '<div class="pu-upload"><div id="pu-preview">'+pickupPhoto(r)+'</div><div><strong>'+(app?'Face photo *':'Face photo (optional)')+'</strong><div class="pu-files"><label>Choose photo<input hidden type="file" accept="image/*" data-photo></label>'+(app?'<label>Take photo<input hidden type="file" accept="image/*" capture="user" data-photo></label>':'')+'</div><small class="error" data-err="photo"></small></div></div>'+
     field('name','Full name *',input('name',r.name,'Full name'))+
-    field('relation','Relationship *','<select name="relation">'+opt('','Select relationship',r.relation)+['Mother','Father','Grandmother','Grandfather','Aunt','Uncle','Sibling','Helper','Guardian','Other'].map(x=>opt(x,x,r.relation)).join('')+'</select>')+
+    field('relation','Relationship *','<select name="relation">'+opt('','Select relationship',r.relation)+['Mother','Father','Grandmother','Grandfather','Aunt','Uncle','Sibling','Helper','Guardian','Older sibling (18+)','Domestic helper','Family friend','Other'].map(x=>opt(x,x,r.relation)).join('')+'</select>')+
     field('idNo','NRIC / FIN / MyKad *',input('idNo','',r.idNo?masked(r.idNo):'S1234567A / 900101-01-1234','password'))+
     field('phone','Phone *',input('phone',r.phone,'+65 9123 4567','tel'))+
     (app?'<label class="pu-consent"><input type="checkbox" name="terms"> I authorise this person to collect my child after centre approval until I remove them. I agree to share these details with the centre for pickup verification.</label><small class="error" data-err="terms"></small>':'')+
     '<small class="error" data-err="form" role="alert"></small></div>';
 }
+function pickupIdLabel(form){
+  const field=form.elements.idNo,child=childOf(form.elements.child.value);
+  const my=child?.centre==='Small Wonder Kuala Lumpur';
+  field.previousElementSibling.textContent=!child?'NRIC / FIN / MyKad *':my?'MyKad *':'NRIC / FIN *';
+  if(!field.placeholder.includes('•'))field.placeholder=my?'900101-01-1234':'S1234567A';
+  form.elements.phone.placeholder=my?'+60 12 345 6789':'+65 9123 4567';
+}
 document.addEventListener('change',async e=>{
+  if(e.target.name==='child'&&e.target.form?.id==='staff-pickup')pickupIdLabel(e.target.form);
   const file=e.target.files?.[0],form=e.target.form;
   if(!file||!e.target.matches('[data-photo]'))return;
   const err=form.querySelector('[data-err=photo]'),token=Symbol();
@@ -57,9 +80,10 @@ function readPickup(form,data,allowed,old={},app=false){
   if(!name)errors.name='Enter a full name.';
   if(!relation)errors.relation='Select relationship';
   if(form.loading||app&&!photo)errors.photo='Choose a valid image.';
-  if(!/^(?:[STFGM]\d{7}[A-Z]|\d{12})$/.test(idNo))errors.idNo='Enter a valid NRIC, FIN or MyKad.';
+  const malaysia=childOf(child)?.centre==='Small Wonder Kuala Lumpur';
+  if(!(malaysia?/^\d{12}$/:/^[STFGM]\d{7}[A-Z]$/).test(idNo))errors.idNo='Enter a valid NRIC, FIN or MyKad.';
   else if(data.requests.some(r=>r.child===child && pickupActive(r) && r.id!==old.id && r.idNo.toUpperCase().replace(/[ -]/g,'')===idNo))errors.idNo='This person is already on the pickup list for this child.';
-  if(!/^(?:(?:\+?65)?[3689]\d{7}|(?:\+?60|0)1\d{8,9})$/.test(phone.replace(/[ -]/g,'')))errors.phone='Enter a valid phone number.';
+  if(!(malaysia?/^(?:\+?60|0)1\d{8,9}$/:/^(?:\+?65)?[3689]\d{7}$/).test(phone.replace(/[ -]/g,'')))errors.phone='Enter a valid phone number.';
   if(app&&!form.elements.terms.checked)errors.terms='Accept the terms to continue.';
   for(const el of form.querySelectorAll('[data-err]'))el.textContent=errors[el.dataset.err]||'';
   if(Object.keys(errors).length){form.querySelector('[data-err]:not(:empty)').scrollIntoView({block:'center'});return}

@@ -145,3 +145,8 @@ body .main{padding:22px 20px 32px;color:#262626;font-size:14px}
 @media(max-width:720px){body .main{padding:22px 12px 20px}.main .tabs{margin-inline:-12px}.pu-fields{grid-template-columns:1fr}.main .filters label{flex:1}.main .filters :is(input,select){min-width:100px;width:100%}.main .scroll{overflow-x:auto}}
 }
 @media(max-width:600px){.pickup-screen .filters label:has(input){flex-basis:100%;max-width:none}.pickup-screen .filters label{min-width:0;flex-basis:42%}.pickup-screen .filters button{width:100%}}
+
+.pickup-screen .pu-remove{white-space:normal;margin-top:4px;color:#845100}
+.pickup-screen article .menu{align-self:flex-start}
+.pickup-screen .sel{width:34px}
+.pickup-screen .photo-cell{width:44px}

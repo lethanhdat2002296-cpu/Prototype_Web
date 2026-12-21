@@ -11,15 +11,17 @@ const Communication = (()=>{
     const policy=record(db,centre,k);
     return !!policy.value&&(!policy.enabledOn||published>=policy.enabledOn);
   }
-  function change(db,centres,k,value,unit,scope,by,at){
+  function change(db,centres,k,value,unit,scope,by,at,remove=false){
     db.communication??={};
     const label=r=>k==='expiry'?r.value+' '+r.unit:r.value?'On':'Off';
     for(const c of centres){
       const before=record(db,c.name,k);
-      const after={value,unit:k==='expiry'?unit:null,scope,by,at,enabledOn:k!=='expiry'&&value?day(at):null};
+      const after=remove?defaults(k):{value,unit:k==='expiry'?unit:null,scope,by,at,enabledOn:k!=='expiry'&&value?day(at):null};
       db.communication[c.name]??={};
-      db.communication[c.name][k]=after;
-      db.history.unshift({setting:{download:'Parents can download photos',reactions:'Parents can like posts',expiry:'Link expiry'}[k],key:k,country:c.country,centre:c.name,
+      if(remove)delete db.communication[c.name][k];
+      else db.communication[c.name][k]=after;
+      const action=remove?'Delete':before.by==='System'?'Create':'Update';
+      db.history.unshift({action,setting:{download:'Parents can download photos',reactions:'Parents can like posts',expiry:'Link expiry'}[k],key:k,country:c.country,centre:c.name,
         scope:'Centre · '+c.name,appliedTo:scope,before:label(before),after:label(after),effectiveFrom:day(at),by,at});
     }
   }

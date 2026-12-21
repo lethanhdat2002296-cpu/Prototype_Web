@@ -5,19 +5,20 @@ const s5Grid = (() => {
   const search = icon('<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>');
   const funnel = icon('<path d="M3 4h18l-7 9v7l-4-2v-5z"/>');
   const grid = icon('<path d="M3 5h18M3 10h18M3 15h18M3 20h18M8 5v15"/>');
-  function build({id,title,description='',actions='',view,placeholder,filters='',columns,rows,extra='',empty,searchAt=0}){
+  function build({id,title,description='',actions='',view,placeholder,filters='',columns,rows,extra='',empty,searchAt=0,bulk="",selectable=true,label="",compactMenu=false}){
     const state=states.get(id)||{page:0,size:10,q:'',sort:-1,dir:1,fold:false};
     states.set(id,state);
-    return '<section class="s5-list" data-grid="'+id+'"><header><div><h1>'+title+'</h1>'+(description?'<p>'+description+'</p>':'')+'</div>'+actions+'</header>'+
+    return '<section class="s5-list" data-grid="'+id+'" data-label="'+esc(label)+'"><header><div><h1>'+title+'</h1>'+(description?'<p>'+description+'</p>':'')+'</div>'+actions+'</header>'+
       '<div class="s5-view">'+grid+'<span>'+view+'</span><span aria-hidden="true">⌄</span></div>'+
       '<div class="s5-card"><div class="s5-tools"><label>'+search+'<input type="search" aria-label="'+placeholder+'" placeholder="'+placeholder+'" value="'+esc(state.q)+'"></label>'+
       '<span class="s5-total"><span>Total</span> <b></b></span><div>'+
       (filters?'<button type="button" data-grid-action="filter" aria-expanded="'+!state.fold+'">'+funnel+'<span>Filter</span></button>':'')+
-      '<details class="s5-more"><summary aria-label="List options">⋯</summary><div>'+extra+'<button type="button" data-grid-action="reset">Clear filters</button><button type="button" data-grid-action="copy">Copy list</button></div></details></div></div>'+
+      '<details class="s5-more"><summary aria-label="List options">⋯</summary><div>'+extra+'<button type="button" data-grid-action="reset">Clear filters</button>'+(compactMenu?'':'<button type="button" data-grid-action="copy">Copy list</button>')+'</div></details></div></div>'+
       (filters?'<div class="s5-filters" '+(state.fold?'hidden':'')+'>'+filters+'</div>':'')+
+      (bulk?'<div class="grid-bulk" hidden><strong></strong>'+bulk+'</div>':'')+
       '<div class="s5-scroll"><table data-search-at="'+searchAt+'"><thead><tr><th><input type="checkbox" aria-label="Select page"></th>'+
       columns.map((c,i)=>'<th><button type="button" data-grid-sort="'+i+'">'+c+'</button></th>').join('')+'<th aria-label="Actions"></th></tr></thead><tbody>'+
-      rows.map(({cells,actions,name})=>'<tr><td><input type="checkbox" aria-label="'+esc(name)+'"></td>'+cells.map(v=>'<td>'+v+'</td>').join('')+'<td>'+actions+'</td></tr>').join('')+
+      rows.map(({cells,actions,name,disabled})=>'<tr><td><input type="checkbox" '+(!selectable||disabled?'disabled ':'')+'aria-label="'+esc(name)+'"></td>'+cells.map(v=>'<td>'+v+'</td>').join('')+'<td>'+actions+'</td></tr>').join('')+
       '</tbody></table><div class="s5-empty" hidden>'+empty+'</div></div>'+
       '<footer><span role="status"></span><div>'+[['first','«'],['prev','‹'],['page','1'],['next','›'],['last','»']].map(([cmd,s])=>'<button type="button" data-grid-action="'+cmd+'" aria-label="'+cmd+'">'+s+'</button>').join('')+
       '<select aria-label="Rows per page">'+[10,20,50,100].map(v=>'<option '+(v===state.size?'selected':'')+'>'+v+'</option>').join('')+'</select></div></footer></div></section>';
@@ -37,10 +38,16 @@ const s5Grid = (() => {
     root.querySelector('.s5-empty').hidden=!!count;
     root.querySelector('.s5-total b').textContent=count;
     const selected=matches.filter(r=>r.querySelector('input').checked);
-    const all=table.tHead.querySelector('input'),n=shown.filter(r=>r.querySelector('input').checked).length;
-    all.disabled=!count;all.checked=!!n&&n===shown.length;all.indeterminate=!!n&&!all.checked;
+    const eligible=shown.filter(r=>!r.querySelector('input').disabled);
+    const all=table.tHead.querySelector('input'),n=eligible.filter(r=>r.querySelector('input').checked).length;
+    all.disabled=!eligible.length;all.checked=!!n&&n===eligible.length;all.indeterminate=!!n&&!all.checked;
     const vn=document.documentElement.lang==='vi';
-    const label={templates:'templates',scales:'rating scales',calendars:'release calendars',periods:'release periods',levels:'levels',assigned:'centres',changes:'changes'}[root.dataset.grid];
+    const bar=root.querySelector('.grid-bulk');
+    if(bar){
+      bar.hidden=!selected.length;
+      bar.querySelector('strong').textContent=vn?'Đã chọn '+selected.length:selected.length+' selected';
+    }
+    const label=root.dataset.label||{templates:'templates',scales:'rating scales',calendars:'release calendars',periods:'release periods',levels:'levels',assigned:'centres',changes:'changes'}[root.dataset.grid];
     root.querySelector('footer span').textContent=vn?'Hiển thị '+(count?start+1:0)+' đến '+(start+shown.length)+' trong '+count+(selected.length?' · Đã chọn '+selected.length:''):
       'Showing '+(count?start+1:0)+' to '+(start+shown.length)+' of '+count+' '+label+(selected.length?' · '+selected.length+' selected':'');
     root.querySelectorAll('[data-grid-sort]').forEach(b=>b.parentElement.setAttribute('aria-sort',+b.dataset.gridSort===s.sort?s.dir===1?'ascending':'descending':'none'));
@@ -61,7 +68,7 @@ const s5Grid = (() => {
     const root=e.target.closest('.s5-list');if(!root)return;
     const s=states.get(root.dataset.grid);
     if(e.target.matches('footer select')){s.size=+e.target.value;s.page=0}
-    if(e.target.matches('thead input'))root.querySelectorAll('tbody tr:not([hidden]) input').forEach(c=>c.checked=e.target.checked);
+    if(e.target.matches('thead input'))root.querySelectorAll('tbody tr:not([hidden]) input:not(:disabled)').forEach(c=>c.checked=e.target.checked);
     draw(root);
   });
   document.addEventListener('click',async e=>{
@@ -93,5 +100,5 @@ const s5Grid = (() => {
   }
   const init=()=>document.querySelectorAll('.s5-list').forEach(draw);
   new MutationObserver(init).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
-  return {build,draw,audit,init};
+  return {build,draw,audit,init,reset:id=>states.delete(id)};
 })();

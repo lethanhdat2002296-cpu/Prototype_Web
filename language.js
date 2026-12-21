@@ -2,7 +2,20 @@
   const key = 's6-lang';
   let language = 'en';
   try { if (localStorage.getItem(key) === 'vi') language = 'vi'; } catch {}
-  const entries = `＋ Add setting|＋ Thêm cài đặt
+  const entries = `Select centres|Chọn cơ sở
+No results|Không có kết quả
+All settings|Tất cả cài đặt
+All actions|Tất cả thao tác
+Delete settings|Xoá cài đặt
+You don't have permission to delete this centre's settings.|Bạn không có quyền xoá cài đặt của centre này.
+View history|Xem lịch sử
+Changed by|Người thay đổi
+Changed at|Thời điểm thay đổi
+Update|Cập nhật
+Create|Tạo
+No changes found.|Không tìm thấy thay đổi.
+Settings changed elsewhere. Review the latest values and try again.|Dữ liệu đã thay đổi. Hãy kiểm tra lại trước khi lưu.
+＋ Add setting|＋ Thêm cài đặt
 Add setting|Thêm cài đặt
 Edit setting|Sửa cài đặt
 Search by centre name|Tìm theo tên cơ sở
@@ -946,6 +959,9 @@ Teachers see their class threads, group chats they are in and inquiries assigned
       if(!/[^\x00-\x7F]/.test(text))return value;
       return value.replace(/[^·/＋←→›‹*:\n]+/g, part=>part.replace(part.trim(),en.get(part.trim())||part.trim()));
     }
+    if(/^Delete settings for /.test(text))return 'Xoá cài đặt của '+text.match(/\d+/)[0]+' centre? Centre sẽ dùng giá trị mặc định.';
+    if(/^Settings deleted for /.test(text))return 'Đã xoá cài đặt của '+text.match(/\d+/)[0]+' centre.';
+    if(/^\d+ (hours?|days?)$/.test(text))return text.replace(/hours?$/,'giờ').replace(/days?$/,'ngày');
     if(/^Sent to (.+) only$/.test(text))return text.replace(/^Sent to (.+) only$/,"Chỉ gửi cho $1");
     if(/^\d+ approved\. |^\d+ not saved:/.test(text))return text.replace(/(\d+) approved\. .*?in-app\./,'Đã duyệt $1 yêu cầu và thông báo cho phụ huynh.').replace(/(\d+) not saved: no longer pending\./,'Không lưu $1 yêu cầu vì trạng thái đã thay đổi.');
     if(text.includes('Quản lý checklist theo Brand'))return 'Quản lý bảng kiểm theo thương hiệu, cấp độ, ngôn ngữ và năm học.';

@@ -18,32 +18,90 @@ function commSelect(id,items,value,hint,disabled=false){
     (hint?'<option value="">'+esc(hint)+'</option>':'')+
     items.map(item=>{const [v,label]=Array.isArray(item)?item:[item,item];return '<option value="'+esc(v)+'" '+(v===value?'selected':'')+'>'+esc(label)+'</option>'}).join('')+'</select>';
 }
-function resetGrid(){grid.country=grid.centre='';render()}
+
+function lookup(field,items,values,hint,disabled=false){
+  const multi=Array.isArray(values), chosen=multi?values:values?[values]:[];
+  const chips=chosen.map(v=>'<span>'+esc(v)+btn('×','comm-pick',v,'',' aria-label="Clear '+esc(v)+'"')+'</span>').join('');
+  const options=items.filter(v=>!chosen.includes(v)).map(v=>btn(v,'comm-pick',v,'',' role="option"')).join('');
+  return '<div class="comm-lookup" data-field="'+field+'">'+chips+
+    '<div class="lookup-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>'+
+    '<input role="combobox" autocomplete="off" aria-expanded="false" aria-controls="'+field+'-choices" aria-label="'+hint+'" placeholder="'+hint+'" '+(disabled?'disabled':'')+'></div>'+
+    '<div role="listbox" id="'+field+'-choices" hidden>'+options+'<small>No results</small></div></div>';
+}
+function showChoices(box,open){
+  const input=box.querySelector('input'),list=box.querySelector('[role=listbox]');
+  input.setAttribute('aria-expanded',String(open));
+  list.hidden=!open;
+  if(!open){input.value='';return}
+  for(const b of list.querySelectorAll('button'))b.hidden=!b.dataset.id.toLowerCase().includes(input.value.trim().toLowerCase());
+  list.lastElementChild.hidden=!!list.querySelector('button:not([hidden])');
+}
+for(const type of ['focusin','click','input'])document.addEventListener(type,e=>{
+  for(const box of $$('.comm-lookup')){
+    if(e.target===box.querySelector('input'))showChoices(box,true);
+    else if(!box.contains(e.target))showChoices(box,false);
+  }
+});
+document.addEventListener('keydown',e=>{
+  const box=e.target.closest('.comm-lookup');
+  if(!box)return;
+  const list=box.querySelector('[role=listbox]');
+  if(e.key==='Escape'&&!list.hidden){e.stopImmediatePropagation();showChoices(box,false);return}
+  if(!['ArrowDown','ArrowUp','Enter'].includes(e.key))return;
+  e.preventDefault();
+  showChoices(box,true);
+  const opts=[...list.querySelectorAll('button:not([hidden])')],i=opts.indexOf(e.target);
+  if(e.key==='Enter') (opts[i]||opts[0])?.click();
+  else opts[(i+(e.key==='ArrowDown'?1:-1)+opts.length)%opts.length]?.focus();
+},true);
+function pick(field,v){
+  if(field.endsWith('-filter')){
+    const key=field.split('-')[0];
+    grid[key]=grid[key]===v?'':v;
+    if(key==='country')grid.centre='';
+  }else{
+    const d=dialog;
+    if(d?.kind!=='comm-edit'||d.name)return;
+    if(field==='country'){d.country=d.country===v?'':v;d.names=[]}
+    else d.names=d.names.includes(v)?d.names.filter(x=>x!==v):[...d.names,v];
+    d.dirty=true;d.error={};
+  }
+  render();
+}
+const logFields=['Action','Old value','New value','Changed by','Changed at'];
+const logCells=h=>[esc(h.action||'Update'),esc(h.before),esc(h.after),esc(h.by),commTime(h.at)];
+function commLogs(centres){
+  return db.history.filter(h=>commKeys.includes(h.key)&&centres.some(c=>c.name===h.centre))
+    .sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+}
+function resetGrid(){grid={...commDefault(),history:grid.history,key:grid.key};render()}
 function commList(){
   const {key:k,country,centre:name,history}=grid,editable=canEdit(setting(k)),expiry=k==='expiry';
   const list=commCentres().filter(c=>!country||country===c.country);
   const centres=list.filter(c=>!name||name===c.name);
   const nav='<nav class="rating-tabs">'+commKeys.map(key=>btn(commTitles[key],'comm-tab',key,key===k&&!history?'current':'')).join('')+
     btn('Change log','comm-log','history',history?'current':'')+'</nav>';
-  const filters=commSelect('country-filter',commCountries(),country,'All countries')+
-    commSelect('centre-filter',list.map(c=>c.name),name,'All centres')+
-    (history?commSelect('key-filter',commKeys.map(key=>[key,commTitles[key]]),k):'');
-  const rows=history?db.history.filter(h=>h.key===k&&centres.some(c=>c.name===h.centre)).map(h=>({
-    name:h.centre,cells:[esc(h.country),esc(h.centre),esc(h.appliedTo),esc(h.before),esc(h.after),esc(h.by),commTime(h.at)],actions:''
+  const filters=lookup('country-filter',commCountries(),country,'All countries')+
+    lookup('centre-filter',list.map(c=>c.name),name,'All centres')+
+    (history?commSelect('setting-filter',Object.entries(commTitles),grid.setting,'All settings')+
+      commSelect('action-filter',['Create','Update','Delete'],grid.action,'All actions'):'');
+  const rows=history?commLogs(centres).filter(h=>(!grid.setting||grid.setting===h.key)&&(!grid.action||grid.action===(h.action||'Update'))).map(h=>({
+    name:h.centre,cells:[esc(h.country),esc(h.centre),commTitles[h.key],...logCells(h)],actions:''
   })):centres.map(c=>{
-    const n=c.name,r=commRecord(n);
-    const fields=expiry?[esc(commLabel(r))]:['<span class="comm-status '+(r.value?'on':'')+'">'+commLabel(r)+'</span>',r.enabledOn?'<span data-order="'+r.enabledOn+'">'+fmtDate(r.enabledOn)+'</span>':r.value?'All posts':'—'];
-    return {name:n,cells:[esc(c.country),btn(n,'comm-view',n,'title-link'),...fields,esc(r.by),commTime(r.at)],
-      actions:rowMenu(n,[['View','comm-view',n],editable&&['Edit','comm-edit',n],['History','comm-history',n],expiry&&['Share link','comm-share',n]])};
+    const n=c.name,r=commRecord(n),disabled=!editable||r.by==='System';
+    const fields=expiry?['<span data-order="'+(r.value*(r.unit==='days'?24:1))+'">'+esc(commLabel(r))+'</span>']:['<span class="comm-status '+(r.value?'on':'')+'">'+commLabel(r)+'</span>',r.enabledOn?'<span data-order="'+r.enabledOn+'">'+fmtDate(r.enabledOn)+'</span>':r.value?'All posts':'—'];
+    return {name:n,disabled,cells:[esc(c.country),btn(n,'comm-view',n,'title-link'),...fields,esc(r.by),commTime(r.at)],
+      actions:rowMenu(n,[['View','comm-view',n],editable&&['Edit','comm-edit',n],['History','comm-history',n],!disabled&&['Delete','comm-delete',n,true]])};
   });
   return nav+s5Grid.build({
-    id:history?'changes':'assigned',title:history?'Change log':'Communication settings',
+    id:history?'changes':'comm-'+k,label:history?'changes':'centres',title:history?'Change log':'Communication settings',
     description:history?'Changes are shown newest first.':commInfo[k],
-    actions:history?btn('Back','comm-tab',k):editable?btn('＋ Add setting','comm-new','','primary'):'',
-    view:commTitles[k],placeholder:'Search by centre name',filters,searchAt:1,
-    columns:['Country','Centre',...(history?['Applied to','Old value','New value']:expiry?['Link expiry']:['Status','Enabled on']),'Set by','Updated at'],
+    actions:!history&&editable&&role!=='cdEdit'?btn('＋ Add setting','comm-new','','primary'):'',
+    view:history?'All settings':commTitles[k],placeholder:'Search by centre name',filters,searchAt:1,
+    columns:['Country','Centre',...(history?['Setting',...logFields]:[...(expiry?['Link expiry']:['Status','Enabled on']),'Set by','Updated at'])],
     rows,empty:history?'No changes found.':'No centres found.',
-    extra:btn('Export','comm-export')+btn('Reference Data','destination','categories')+btn('Audit history','destination','history')+btn('System Administration','destination','admin')
+    compactMenu:true,selectable:!history,bulk:!history&&editable?btn('Delete','comm-delete','','danger'):'',
+    extra:btn('Export','comm-export')
   });
 }
 function commTargets(d){
@@ -53,26 +111,37 @@ function commError(d,key){return d.error?.[key]?'<small role="alert">'+esc(d.err
 function commOverlay(d){
   const k=d.key,expiry=k==='expiry',cancel=btn('Cancel','close'),title=commTitles[k];
   if(d.kind==='comm-share')return commShareDialog(d);
+  if(d.kind==='comm-delete'){
+    const n=d.names.length;
+    return shell('Delete settings',title,'<p>'+esc("Delete settings for "+n+" centre(s)? These centres will use the default value.")+'</p>'+
+      '<ul>'+d.names.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>',cancel+btn('Delete','comm-remove','','comm-red'),'narrow');
+  }
+  if(d.kind==='comm-history'){
+    const rows=commLogs([centre(d.name)]).filter(h=>h.key===k);
+    return shell('History',title+' · '+d.name,rows.length?'<table><thead><tr>'+logFields.map(x=>'<th>'+x+'</th>').join('')+
+      '</tr></thead><tbody>'+rows.map(h=>'<tr>'+logCells(h).map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p>No changes found.</p>',btn('Close','close'),'wide');
+  }
   if(d.kind==='comm-view'){
     const r=commRecord(d.name);
     const info=[['Country',centre(d.name).country],['Centre',d.name],[title,commLabel(r)],...(!expiry?[['Enabled on',r.enabledOn?fmtDate(r.enabledOn):r.value?'All posts':'—']]:[]),['Set by',r.by],['Updated at',r.at?dateTime(r.at):'—']];
     return shell(title,d.name,'<dl class="comm-info">'+info.map(([f,v])=>'<dt>'+f+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><p>'+commInfo[k]+'</p>',
-      btn('Close','close')+btn('History','comm-history',d.name)+(canEdit(setting(k))?btn('Edit','comm-edit',d.name,'primary'):''),'comm-dialog');
+      btn('Close','close')+btn('View history','comm-history',d.name,'title-link')+(expiry?btn('Share link','comm-share',d.name):''), 'comm-dialog comm-drawer');
   }
   if(d.review){
     const rows=commTargets(d).map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+esc(commLabel(commRecord(c.name)))+'</td><td>'+esc(commLabel(d))+'</td></tr>').join('');
     return shell('Confirm changes',title+' · '+d.country,
       '<table><thead><tr><th>Centre</th><th>Old value</th><th>New value</th></tr></thead><tbody>'+rows+'</tbody></table><p>'+commInfo[k]+'</p>',
-      cancel+btn('Back','revise')+btn('Confirm changes','comm-commit','','primary'),'comm-dialog');
+      cancel+btn('Back','revise')+btn('Confirm','comm-commit','','primary'),'comm-dialog');
   }
   const choices=commCentres().filter(c=>c.country===d.country);
-  const picker=d.name?'<input disabled value="'+esc(d.name)+'">':'<details class="comm-picker" '+(d.expanded?'open':'')+'><summary>'+
-    (d.names.length?d.names.map(esc).join(', '):'All centres')+'</summary>'+choices.map(c=>'<label><input type="checkbox" data-comm-centre value="'+esc(c.name)+'" '+(d.names.includes(c.name)?'checked':'')+'>'+esc(c.name)+'</label>').join('')+'</details>';
-  const control=expiry?'<div class="comm-duration"><label class="field">Link expiry *<input inputmode="numeric" id="v-num" value="'+esc(d.value)+'">'+commError(d,'value')+'</label><label class="field">Unit'+commSelect('unit',[['hours','Hours'],['days','Days']],d.unit)+'</label></div>':
+  const fixed=v=>'<input readonly value="'+esc(v)+'">';
+  const country=d.name?fixed(d.country):lookup('country',commCountries(),d.country,'Select country');
+  const picker=d.name?fixed(d.name):lookup('centre',choices.map(c=>c.name),d.names,d.country?'Select centres':'Select country first',!d.country);
+  const control=expiry?'<div class="comm-duration"><label class="field">Link expiry *<input type="number" required min="1" step="1" inputmode="numeric" id="v-num" value="'+esc(d.value)+'">'+commError(d,'value')+'</label><label class="field">Unit'+commSelect('unit',[['hours','Hours'],['days','Days']],d.unit)+'</label></div>':
     valueControl({name:k==='download'?'Parents can download photos':'Parents can like posts',type:'bool'},d.value);
   return shell(d.name?'Edit setting':'Add setting',title,
-    '<div class="comm-fields"><label class="field">Country *'+commSelect('country',commCountries(),d.country,'Select country',!!d.name)+commError(d,'country')+'</label>'+
-    '<div class="field">Centre'+(d.country?picker:'<input disabled placeholder="Select country first">')+
+    '<div class="comm-fields"><div class="field">Country *'+country+commError(d,'country')+'</div>'+
+    '<div class="field">Centre'+picker+
     (!d.name?'<small>'+(me().levels.includes('country')?'Leave blank to apply to every centre in the country.':'Select centres within your access.')+'</small>':'')+commError(d,'centre')+'</div>'+
     control+'<div class="note neutral">'+commInfo[k]+'</div></div>',cancel+btn('Review changes','comm-review','','primary'),'comm-dialog');
 }
@@ -85,10 +154,7 @@ function commChange(t){
   }
   const d=dialog;
   if(d?.kind!=='comm-edit')return false;
-  if(field==='country'){d.country=t.value;d.names=[]}
-  else if(t.hasAttribute('data-comm-centre')){
-    d.names=$$('[data-comm-centre]:checked').map(i=>i.value);d.expanded=true;
-  }else if(field==='unit')d.unit=t.value;
+  if(field==='unit')d.unit=t.value;
   else if(field==='v-bool')d.value=t.checked;
   else return false;
   d.dirty=true;d.error={};render();return true;
@@ -110,20 +176,41 @@ function commSubmit(d,commit){
   Communication.change(copy,targets,d.key,value,d.unit,d.names.length?'Centre':'Country',me().label,now());
   try{localStorage.setItem(KEY,JSON.stringify(copy))}catch{toast('Unable to save changes.');return}
   db=copy;
-  if(!d.name){grid.country=d.country;grid.centre=d.names.length===1?d.names[0]:''}
+  if(!d.name){s5Grid.reset('comm-'+grid.key);grid.country=d.country;grid.centre=d.names.length===1?d.names[0]:''}
   dialog=null;render();toast('Changes saved.');
 }
-function commClick(a,id){
-  if(a==='comm-tab'){grid.key=id;grid.history=false}
-  if(a==='comm-log')grid.history=true;
-  if(a==='comm-history'){grid.centre=id;grid.country=centre(id).country;grid.history=true;dialog=null}
+function commDelete(names,commit){
+  const denied="You don't have permission to delete this centre's settings.";
+  if(!canEdit(setting(grid.key))||names.some(n=>!me().centres.includes(n)))return toast(denied);
+  const targets=commCentres().filter(c=>names.includes(c.name)&&commRecord(c.name).by!=='System');
+  if(!targets.length)return;
+  if(!commit){
+    dialog={kind:'comm-delete',names:targets.map(c=>c.name),key:grid.key,version:localStorage.getItem(KEY)};
+    render();return;
+  }
+  if(dialog.version!==localStorage.getItem(KEY)){
+    db=loadCommPolicy();dialog=null;render();toast('Settings changed elsewhere. Review the latest values and try again.');return;
+  }
+  const copy=clone(db);
+  Communication.change(copy,targets,grid.key,null,null,'Centre',me().label,now(),true);
+  try{localStorage.setItem(KEY,JSON.stringify(copy))}catch{toast('Unable to save changes.');return}
+  db=copy;dialog=null;render();toast('Settings deleted for '+targets.length+' centre(s).');
+}
+function commClick(a,id,el){
+  if(a==='comm-pick')return pick(el.closest('.comm-lookup').dataset.field,id);
+  if(a==='comm-delete')return commDelete(id?[id]:s5Grid.draw($('.s5-list')).filter(r=>r.querySelector('input').checked).map(r=>r.querySelector('[data-action="comm-view"]').dataset.id),false);
+  if(a==='comm-remove'&&dialog?.kind==='comm-delete')return commDelete(dialog.names,true);
+  if(a==='comm-tab'||a==='comm-log'){
+    grid={...commDefault(),history:a==='comm-log',key:a==='comm-tab'?id:grid.key};
+    s5Grid.reset(grid.history?'changes':'comm-'+grid.key);
+  }
   if(a==='comm-export'){
     const root=$('.s5-list');
     const rows=[root.querySelector('thead tr'),...s5Grid.draw(root)];
     download('communication-'+grid.key+'.csv',csv(rows.map(r=>[...r.cells].slice(1,-1).map(td=>td.textContent.trim()))));return;
   }
   if(a==='comm-review'||a==='comm-commit')return commSubmit(dialog,a==='comm-commit');
-  if(a==='comm-view'||a==='comm-share'){
+  if(a==='comm-history'||a==='comm-view'||a==='comm-share'){
     if(!me().centres.includes(id))return;
     dialog={kind:a,key:grid.key,name:id};
   }
@@ -157,9 +244,9 @@ function commShareDialog(d){
 // Read previous releases once, preserving existing centre overrides and audit entries.
 function loadCommPolicy(){
   const data=selectPolicyDate(loadCommunication(),policyDate);
-  if(data.communication)return data;
+  if(data.communication)return seedComm(data);
   data.communication={};
-  if(!localStorage.getItem(KEY)){data.history=data.history.filter(h=>h.setting!==setting('download').name);return data}
+  if(!localStorage.getItem(KEY)){data.history=data.history.filter(h=>h.setting!==setting('download').name);return seedComm(data)}
   for(const c of CENTRES){
     const records=data.communication[c.name]={};
     for(const key of commKeys){
@@ -172,6 +259,22 @@ function loadCommPolicy(){
     if(key&&c)Object.assign(h,{key,centre:c.name,country:c.country,appliedTo:'Centre'});
   }
   // Publish the migrated policies to the Parents App on the same origin.
+  save(KEY,data);
+  return seedComm(data);
+}
+
+function seedComm(data){
+  if(data.commDemoVersion)return data;
+  for(const [name,key,first,last,unit] of [
+    ['Small Wonder Tampines','download',true,false,null],
+    ['Agape Clementi','expiry',3,48,'hours']
+  ]){
+    if(data.communication[name]?.[key]||data.history.some(h=>h.key===key&&h.centre===name))continue;
+    Communication.change(data,[centre(name)],key,first,unit?'days':null,'Centre','HQ Admin','2026-12-20T02:00:00Z');
+    Communication.change(data,[centre(name)],key,last,unit,'Centre','HQ Admin','2026-12-21T03:30:00Z');
+  }
+  data.commDemoVersion=1;
+  data.history.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
   save(KEY,data);
   return data;
 }

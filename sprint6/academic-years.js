@@ -59,7 +59,7 @@ const gapText = y => ({ none: tr('No terms yet', 'Chưa có học kỳ'), start:
 // ---- List -------------------------------------------------------------------
 function filterBar(withStatus) {
   const mine = editor() ? null : ORG[HOME];
-  const select = (key, label, list, all) => '<label>' + label + '<select data-filter="' + key + '">' + options(list, f[key], all) + '</select></label>';
+  const select = (key, label, list, all) => '<label><span>' + label + '</span><select aria-label="'+label+'" data-filter="' + key + '">' + options(list, f[key], all) + '</select></label>';
   return '<div class="filters">' +
     (withStatus ? '' : '<label>' + tr('Calendar year', 'Năm') + '<select data-filter="calendarYear">' + options(calendarYears().map(y => [String(y), String(y)]), String(calendarYear)) + '</select></label>') +
     (mine ? '' : select('country', T.country(), same(countries), tr('All countries', 'Tất cả quốc gia')) +
@@ -78,15 +78,35 @@ const visible = () => db.years.filter(y => mayView(y) && (!f.country || y.countr
   (!f.centre || y.centre === f.centre || (!y.centre && y.country === ORG[f.centre].country && y.brand === ORG[f.centre].brand)) &&
   (!f.status || A.status(y, TODAY_ISO) === f.status))
   .sort((a, b) => b.from.slice(0, 4) - a.from.slice(0, 4) || b.country.localeCompare(a.country) || a.brand.localeCompare(b.brand) || a.centre.localeCompare(b.centre));
+const viewKey=()=> 'academic-views-'+$('#role').value;
+let activeView='';
+function savedViews(){
+  try {return JSON.parse(localStorage.getItem(viewKey())||'[]')} catch{return []}
+}
+function resetGrid(){
+  activeView=''; f=blank();s5Grid.reset('years');render();
+}
 function listView() {
-  const rows = visible().map(y => {
-    const s = A.status(y, TODAY_ISO), t = A.currentTerm(y, TODAY_ISO), warn = gapText(y);
-    return '<tr><td><button type="button" class="linkish" data-action="view" data-id="' + y.id + '">' + esc(y.name) + '</button></td><td>' + esc(y.country) + '</td><td>' + esc(y.brand) + '</td><td>' + esc(y.centre || T.allCentres()) + '</td>' +
-      '<td class="date">' + range(y) + '</td><td>' + y.terms.length + (warn ? '<div><span class="badge pending">' + warn + '</span></div>' : '') + '</td>' +
-      '<td>' + (t ? '<div class="hours"><div class="muted">' + esc(t.name) + '</div>' + t.hours.map(hoursLine).join('') + '</div>' : '—') + '</td><td>' + statusBadge(y) + '</td>' +
-      '<td>' + menu(y.name + ' ' + scopeText(y), [[T.view(), 'view', y.id], editor() && s !== 'Completed' && [T.edit(), 'edit-year', y.id], editor() && s === 'Upcoming' && [T.del(), 'delete-year', y.id, true]]) + '</td></tr>';
+  const views=savedViews();
+  const rows=visible().map(y=>{
+    const status=A.status(y,TODAY_ISO), warn=gapText(y);
+    const date=v=>'<span class="date" data-order="'+esc(v)+'">'+dmy(v)+'</span>';
+    return {name:y.name,cells:[
+      btn(y.name,'view',y.id,'title-link'),esc(y.country),esc(y.brand),
+      '<span class="badge">'+esc(y.centre||T.allCentres())+'</span>',date(y.from),date(y.to),
+      y.terms.length+(warn?'<div class="muted">'+warn+'</div>':''),statusBadge(y)
+    ],actions:menu(y.name+' '+scopeText(y),[[T.view(),'view',y.id],editor()&&status!=='Completed'&&[T.edit(),'edit-year',y.id],editor()&&status==='Upcoming'&&[T.del(),'delete-year',y.id,true]])};
   });
-  return '<section class="panel">' + filterBar(true) + table([T.year(), T.country(), T.brand(), T.centre(), T.dates(), tr('Terms', 'Số học kỳ'), T.hours(), T.status(), T.actions()], rows, tr('No academic years match the filters.', 'Không có năm học phù hợp với bộ lọc.')) + '</section>';
+  const all=tr('All','Tất cả');
+  const viewMenu='<div class="s5-view">☷ <select aria-label="'+tr('View','Chế độ xem')+'" id="year-view">'+
+    options(views.map((v,i)=>[String(i),v.name]),activeView,all)+
+    '<option value="centre">'+tr('By centre','Theo cơ sở')+'</option>'+(editor()?'<option value="history">'+T.history()+'</option>':'')+'</select></div>';
+  return s5Grid.build({id:'years',label:'academic years',title:T.title(),description:tr('Academic years and their terms by Country, Brand and Centre.','Năm học và học kỳ theo quốc gia, thương hiệu và cơ sở.'),
+    actions:editor()?btn('＋ '+tr('New academic year','Thêm năm học'),'create','','primary'):'',
+    placeholder:tr('Search by academic year name','Tìm theo tên năm học'),viewMenu,
+    tools:btn('⚐ '+tr('Save as new view','Lưu chế độ xem mới'),'save-view'),
+    filters:filterBar(true),columns:[T.year(),T.country(),T.brand(),T.centre(),T.start(),T.end(),tr('Terms','Số học kỳ'),T.status()],
+    rows,empty:tr('No academic years match the filters.','Không có năm học phù hợp với bộ lọc.')});
 }
 // What each centre follows: its own academic year first, then the brand's.
 function centreView() {
@@ -113,7 +133,15 @@ function historyView(id) {
 // ---- Detail -----------------------------------------------------------------
 function detail(y) {
   const s = A.status(y, TODAY_ISO), can = editor() && s !== 'Completed', off = holidays(y.country), warn = gapText(y);
-  const info = [[T.country(), y.country], [T.brand(), y.brand], [T.centre(), y.centre || T.allCentres()], [T.start(), dmy(y.from)], [T.end(), dmy(y.to)], [tr('Created by', 'Người tạo'), y.createdBy]];
+  const last=db.history.find(h=>h.year===y.id);
+  const stamp=(at,who)=>esc(fmtTime(at))+' <span class="actor">'+esc(who||'—')+'</span>';
+  const section=(label,pairs)=>'<details open><summary>'+label+'</summary><dl>'+pairs.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl></details>';
+  const info='<section class="s5-info">'+section(tr('Academic year information','Thông tin năm học'),[
+    [T.year(),esc(y.name)],[T.country(),esc(y.country)],[T.brand(),esc(y.brand)],[T.start(),dmy(y.from)],[T.end(),dmy(y.to)]
+  ])+section(tr('Administration','Thông tin quản trị'),[
+    [T.centre(),esc(y.centre||T.allCentres())],[tr('Created at','Ngày tạo'),stamp(y.createdAt,y.createdBy)],
+    [tr('Updated at','Ngày cập nhật'),stamp(last?.at||y.createdAt,last?.by||y.createdBy)]
+  ])+'</section>';
   const near = db.years.filter(x => x.id !== y.id && x.country === y.country && x.brand === y.brand && x.from <= y.to && x.to >= y.from);
   const own = near.filter(x => x.centre && !y.centre && mayView(x)).map(x => x.centre);
   const notes = [
@@ -125,22 +153,25 @@ function detail(y) {
     const prev = list[i - 1], lock = A.locked(y, t, TODAY_ISO), count = A.schoolDays(t, off);
     if (prev && A.daysBetween(prev.to, t.from) > 1) {
       const gap = { from: A.addDays(prev.to, 1), to: A.addDays(t.from, -1) };
-      rows.push('<tr class="break"><td colspan="' + (can ? 6 : 5) + '">' + tr('Break', 'Nghỉ giữa kỳ') + ' · ' + range(gap) + ' · ' + (A.daysBetween(gap.from, gap.to) + 1) + ' ' + tr('days', 'ngày') + '</td></tr>');
+      rows.push('<tr class="break"><td colspan="' + (can ? 7 : 6) + '">' + tr('Break', 'Nghỉ giữa kỳ') + ' · ' + range(gap) + ' · ' + (A.daysBetween(gap.from, gap.to) + 1) + ' ' + tr('days', 'ngày') + '</td></tr>');
     }
-    rows.push('<tr><td><strong>' + esc(t.name) + '</strong></td><td class="date">' + range(t) + '</td><td><div class="hours">' + t.hours.map(hoursLine).join('') + '</div></td>' +
+    rows.push('<tr class="term-row"><td><strong>' + esc(t.name) + '</strong></td><td class="date">' + dmy(t.from) + '</td><td class="date">' + dmy(t.to) + '</td><td><div class="hours">' + t.hours.map(hoursLine).join('') + '</div></td>' +
       '<td>' + count.days + (count.off ? '<div class="muted">' + tr('Excludes ' + count.off + ' public holiday day' + (count.off === 1 ? '' : 's'), 'Đã trừ ' + count.off + ' ngày lễ') + '</div>' : '') + '</td>' +
       '<td><span class="badge ' + (lock ? 'off' : 'ok') + '">' + (lock ? tr('Locked', 'Đã khóa') : tr('Open', 'Mở')) + '</span></td>' +
       (can ? '<td>' + menu(t.name + ' ' + y.name, [!lock && [T.edit(), 'edit-term', t.id], !lock && s === 'Upcoming' && [T.del(), 'delete-term', t.id, true]]) + '</td>' : '') + '</tr>');
   });
-  return '<button type="button" class="btn quiet" data-action="back">← ' + T.title() + '</button><header class="head" style="margin-top:8px"><div class="title"><h1>' + T.year() + ' ' + esc(y.name) + '</h1>' + statusBadge(y) + '</div>' +
-    (can ? '<div class="row">' + (s === 'Upcoming' ? btn(T.del(), 'delete-year', y.id, 'danger-solid') : '') + btn(tr('Edit academic year', 'Sửa năm học'), 'edit-year', y.id) + '</div>' : '') + '</header>' +
-    '<div class="state" role="status">' + esc(message) + '</div>' + notes +
-    '<section class="panel"><div class="panel-body"><dl class="facts" style="margin:0">' + info.map(([k, v]) => '<div><dt>' + k + '</dt><dd>' + esc(v) + '</dd></div>').join('') + '</dl></div></section>' +
-    (editor() ? '<nav class="tabs">' + [['terms', tr('Terms', 'Học kỳ') + ' (' + list.length + ')'], ['history', T.history()]].map(([k, l]) => btn(l, 'detail-tab', k, k === detailTab ? 'active' : '')).join('') + '</nav>' : '') +
-    (editor() && detailTab === 'history' ? historyView(y.id) :
+  const detailTabs=[['overview',tr('Overview','Tổng quan')],['terms',tr('Terms','Học kỳ')+' '+list.length],...(editor()?[['history',T.history()]]:[])];
+  if(!detailTabs.some(([key])=>key===detailTab))detailTab='overview';
+  return '<nav class="tabs">'+btn('‹ '+T.title(),'back')+detailTabs.map(([k,l])=>btn(l,'detail-tab',k,k===detailTab?'active':'')).join('')+'</nav>'+
+    '<header class="head"><div class="title"><h1>'+esc(y.name)+'</h1>'+statusBadge(y)+'</div>'+
+    (can&&detailTab==='overview'?'<div class="row">'+btn(T.edit(),'edit-year',y.id)+(s==='Upcoming'?btn(T.del(),'delete-year',y.id,'danger'):'')+'</div>':'')+'</header>'+
+    '<div class="state" role="status">'+esc(message)+'</div>'+
+    (detailTab==='overview'?notes+info:detailTab==='history'?historyView(y.id):
       (warn ? '<div class="note warn">' + warn + '. ' + (can ? tr('Terms must cover the academic year from its first day to its last.', 'Các học kỳ phải bắt đầu và kết thúc trùng với năm học.') : '') + '</div>' : '') +
-      '<section class="panel"><div class="panel-head"><h2>' + tr('Terms and school hours', 'Học kỳ và lịch học') + '</h2>' + (can ? btn('＋ ' + tr('Add term', 'Thêm học kỳ'), 'add-term', y.id, 'primary') : '') + '</div>' +
-      table([T.term(), T.dates(), T.hours(), tr('School days', 'Số ngày học'), tr('State', 'Khóa / Mở'), ...(can ? [T.actions()] : [])], rows, tr('No terms yet.', 'Chưa có học kỳ.')) + '</section>');
+      '<div class="head"><h2>' + tr('Terms', 'Học kỳ') + '</h2>' + (can ? btn('＋ ' + tr('Add term', 'Thêm học kỳ'), 'add-term', y.id, 'primary') : '') + '</div>' +
+      '<section class="panel term-list">'+(list.length?'<div class="term-search"><input type="search" id="term-search" placeholder="'+tr('Search term...','Tìm học kỳ...')+'" aria-label="'+tr('Search term','Tìm học kỳ')+'"><span class="s5-total">'+tr('Total','Tổng cộng')+' <b>'+list.length+'</b></span></div>':'')+
+      table([T.term(), T.start(), T.end(), T.hours(), tr('School days', 'Số ngày học'), tr('Lock status', 'Trạng thái khóa'), ...(can ? [''] : [])], rows, tr('No terms yet.', 'Chưa có học kỳ.')) +
+      '<div class="empty" hidden>'+tr('No matching terms.','Không tìm thấy học kỳ phù hợp.')+'</div></section>');
 }
 
 // ---- Dialogs ----------------------------------------------------------------
@@ -173,11 +204,11 @@ function hourEditor() {
 }
 function yearForm() {
   const { d, old } = dialog, started = old && A.status(old, TODAY_ISO) === 'Ongoing';
-  const select = (key, list, all) => '<select data-key="' + key + '">' + options(list, d[key], all) + '</select>', pick = tr('Select', 'Chọn');
+  const select = (key, list, all) => '<select data-key="' + key + '"'+(key!=='country'&&!list.length?' disabled':'')+'>' + options(list, d[key], all) + '</select>', pick = tr('Select', 'Chọn');
   return '<div class="fields two">' + (started ?
       fixed(T.country(), d.country) + fixed(T.brand(), d.brand) + fixed(T.centre(), d.centre || T.allCentres()) + fixed(tr('Academic year name', 'Tên năm học'), d.name) + fixed(T.start(), dmy(d.from)) :
       field('country', T.country() + ' *', select('country', same(countries), pick)) + field('brand', T.brand() + ' *', select('brand', same(d.country ? orgBrands(d.country) : []), pick)) +
-      field('centre', T.centre() + ' *', select('centre', same(d.brand ? orgCentres(d.country, d.brand) : []), T.allCentres())) + field('name', tr('Academic year name', 'Tên năm học') + ' *', input('name', 'text')) + field('from', T.start() + ' *', dateInput('from', T.start()))) +
+      field('centre', T.centre(), select('centre', same(d.brand ? orgCentres(d.country, d.brand) : []), T.allCentres())+'<small class="muted">'+tr('All centres includes current and future centres of this brand.','Áp dụng cho mọi cơ sở hiện tại và tương lai của thương hiệu khi chọn Tất cả cơ sở.')+'</small>','ay-wide') + field('name', tr('Academic year name', 'Tên năm học') + ' *', input('name', 'text'),'ay-wide') + field('from', T.start() + ' *', dateInput('from', T.start()))) +
     field('to', T.end() + ' *', dateInput('to', T.end())) +
     (old ? '' : field('count', tr('Number of terms', 'Số học kỳ') + ' *', input('count', 'number', ' min="0" max="12"')) + '<div class="field"><span>' + tr('Terms to create', 'Học kỳ sẽ tạo') + '</span><div class="preview" id="preview"></div></div>') +
     '</div>' + (old ? '<div id="year-note"></div>' : '<div id="year-hours">' + hourEditor() + '<p class="muted">' + tr('These hours apply to every new term. You can change each term later.', 'Lịch này áp dụng cho tất cả học kỳ mới. Có thể sửa riêng từng học kỳ sau.') + '</p></div>');
@@ -301,10 +332,14 @@ function render() {
   if (!y) openId = null;
   if (!editor() && tab === 'history') tab = 'list';
   const tabs = [['list', tr('Academic years', 'Danh sách năm học')], ['centre', tr('By centre', 'Theo cơ sở')], ...(editor() ? [['history', T.history()]] : [])];
-  app.innerHTML = y ? detail(y) : '<header class="head"><div><h1>' + T.title() + '</h1><div class="muted">' + tr('Terms, school days and hours for each centre.', 'Học kỳ, ngày học và khung giờ học của từng cơ sở.') + '</div></div>' +
-    (editor() && tab === 'list' ? btn('＋ ' + tr('Create academic year', 'Tạo năm học'), 'create', '', 'primary') : '') + '</header>' +
+  app.innerHTML = y ? detail(y) : tab==='list'?'<div class="state" role="status">'+esc(message)+'</div>'+listView(): '<header class="head"><div><h1>' + T.title() + '</h1><div class="muted">' + tr('Terms, school days and hours for each centre.', 'Học kỳ, ngày học và khung giờ học của từng cơ sở.') + '</div></div>' +
+    '</header>' +
     '<nav class="tabs">' + tabs.map(([k, l]) => btn(l, 'tab', k, k === tab ? 'active' : '')).join('') + '</nav><div class="state" role="status">' + esc(message) + '</div>' +
-    (tab === 'list' ? listView() : tab === 'centre' ? centreView() : historyView());
+    (tab === 'centre' ? centreView() : historyView());
+  s5Grid.init();
+  if(lang==='vi')for(const [selector,label] of Object.entries({'.s5-total span':'Tổng cộng','[data-grid-action=reset]':'Xóa bộ lọc','[data-grid-action=copy]':'Sao chép danh sách','[data-grid-action=filter] span':'Lọc'})){
+    const el=app.querySelector(selector);if(el)el.textContent=label;
+  }
   if (dialog) drawDialog();
 }
 app.addEventListener('click', e => {
@@ -315,8 +350,17 @@ app.addEventListener('click', e => {
   if (revision !== read()) { db = load(); dialog = null; message = ''; render(); toast(tr('The academic years changed. Review the updated list and try again.', 'Năm học vừa được thay đổi. Vui lòng kiểm tra lại trước khi lưu.')); return; }
   if (!dialog) message = '';
   const plain = { close: () => { dialog = null; drawDialog(); }, back: () => { openId = null; render(); }, tab: () => { tab = id; render(); }, 'detail-tab': () => { detailTab = id; render(); },
-    clear: () => { f = blank(); render(); }, view: () => { if (find(id)) { openId = id; detailTab = 'terms'; render(); scrollTo(0, 0); } } }[action];
+    clear: resetGrid, view: () => { if (find(id)) { openId = id; detailTab = 'overview'; render(); scrollTo(0, 0); } } }[action];
   if (plain) { plain(); return; }
+  if(action==='save-view'){
+    const name=prompt(tr('View name','Tên chế độ xem'))?.trim();
+    if(!name)return;
+    const views=savedViews();
+    if(views.some(v=>v.name===name))return toast(tr('This name is already in use.','Tên này đã được sử dụng.'));
+    activeView=String(views.length);
+    views.push({name,filters:{...f},query:$('.s5-tools input').value});
+    localStorage.setItem(viewKey(),JSON.stringify(views));render();return;
+  }
   if (!editor()) return;
   const y = find(['edit-year', 'delete-year', 'add-term'].includes(action) ? id : openId), s = y && A.status(y, TODAY_ISO), t = y?.terms.find(x => x.id === id);
   if (action === 'create') dialog = { kind: 'year', d: { id: '', name: '', country: '', brand: '', centre: '', from: '', to: '', count: '4', hours: defaultHours() } };
@@ -335,6 +379,15 @@ app.addEventListener('click', e => {
   drawDialog();
 });
 app.addEventListener('input', e => {
+  if(e.target.id==='term-search'){
+    const q=e.target.value.trim().toLowerCase();
+    for(const row of $$('.term-row'))row.hidden=!row.cells[0].textContent.toLowerCase().includes(q);
+    for(const row of $$('.term-list .break'))row.hidden=!!q;
+    const count=$$('.term-row:not([hidden])').length;
+    $('.term-search b').textContent=count;
+    $('.term-list>.empty').hidden=!!count;
+    return;
+  }
   const { key, hour, day } = e.target.dataset;
   if (!dialog?.d || (!key && !day)) return;
   if (e.target.matches('.picker')) return;
@@ -356,6 +409,13 @@ app.addEventListener('change', e => {
   if (t.matches('.date-text') && A.validDate(readDate(t.value))) t.value = dmy(readDate(t.value));
   if (dialog) check();
   if (t.matches('.time')) t.value = readTime(t.value);
+  if(t.id==='year-view'){
+    if(['centre','history'].includes(t.value)){tab=t.value;render();return}
+    const v=savedViews()[+t.value];
+    if(!t.value||!v)return resetGrid();
+    activeView=t.value;f={...v.filters};s5Grid.reset('years');render();
+    const q=$('.s5-tools input');q.value=v.query;q.dispatchEvent(new Event('input',{bubbles:true}));return;
+  }
   const key = e.target.dataset.filter;
   if (!key || dialog) return;
   if (key === 'calendarYear') calendarYear = +e.target.value;
@@ -371,7 +431,7 @@ document.addEventListener('keydown', e => {
 onLangChange(render);
 // The shell sends the role again when the frame finishes loading. Keep an open dialog if it did not change.
 let lastRole = $('#role').value;
-$('#role').addEventListener('change', e => { if (e.target.value === lastRole) return; lastRole = e.target.value; dialog = null; message = ''; f = blank(); render(); });
+$('#role').addEventListener('change', e => { if (e.target.value === lastRole) return; lastRole = e.target.value; dialog = null; message = ''; resetGrid(); });
 window.addEventListener('storage', e => { if (e.key === ACADEMIC_KEY && !dialog) { db = load(); render(); } });
 // Row menus are fixed so the table can scroll: keep each one beside its trigger.
 function placeMenu() {

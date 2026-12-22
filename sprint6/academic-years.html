@@ -2,7 +2,30 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Academic year &amp; terms</title>
 <link rel="stylesheet" href="s6.css">
+<link rel="stylesheet" href="../s5-grid.css">
 <style>
+#app>.s5-list{padding-top:22px}
+#app .s5-view{padding:3px 10px}
+#app #year-view{border:0;box-shadow:none;width:145px;max-width:38vw}
+#app .s5-filters .filters{display:contents}
+#app .s5-filters label{width:min(18%,208px);min-width:125px}
+#app .s5-filters label>span,#app .s5-tools [data-grid-action=filter],#app .s5-list tr>:first-child{display:none}
+#app .s5-filters select{width:100%}
+#app .s5-list td{vertical-align:middle}
+#app .badge.info{background:#e0f2fe;color:#0369a1}
+#app .badge.ok{background:#dcfce7;color:#166534}
+#app .s5-info details+details{margin-top:22px}
+#app .s5-info dd{overflow-wrap:anywhere}
+#app .actor{color:#be233a}
+#app .ay-wide{grid-column:1/-1}
+#app .ay-wide small{font-weight:400}
+#app .dialog:has(.ay-wide){width:min(740px,100%)}
+#app .head .danger{color:var(--accent)}
+.term-list{padding:18px}
+.term-search{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.term-search input{width:min(42%,334px);border-radius:6px;border:1px solid #ddd;padding:7px 12px;font:inherit}
+.term-search span{margin-left:max(0px,calc(50% - 380px))}
+#app>.tabs [data-action=back]:before{display:none}
 .main .scroll{overflow-x:auto}
 .main .menu .options{position:fixed;z-index:55}.main .menu .options.up{bottom:auto}
 .main td{vertical-align:top}.main .date{white-space:nowrap}
@@ -57,4 +80,4 @@ body:has(.overlay){overflow:hidden}
 </select></div>
 <main id="app" class="main" data-no-i18n></main>
 <script src="s6.js"></script><script src="calendar-data.js"></script><script src="i18n.js"></script>
-<script src="academic-data.js"></script><script src="academic-years.js"></script><script src="../language.js"></script></body></html>
+<script src="../s5-grid.js"></script><script src="academic-data.js"></script><script src="academic-years.js"></script><script src="../language.js"></script></body></html>

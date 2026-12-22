@@ -8,6 +8,8 @@ pickupController=new AbortController();
 const {signal}=pickupController;
 let db=loadPickup();
 let tab=profile?'relationship':initial;
+let relationFilter='', typeFilter='';
+const gridId=profile?'relations-'+profile.id+'-'+role:'';
 let selected=new Set(), dialog=null, message='';
 const inProfile=!!profile;
 const me=()=>profile?{label:profile.by,centres:[profile.centre],approve:profile.manage}:ROLES[role];
@@ -60,26 +62,35 @@ function relationship(){
     return x&&y?a.request.submittedAt.localeCompare(b.request.submittedAt):Number(y)-Number(x);
   });
   const manage=canManage();
-  const showActions=manage && people.length>0;
-  const multi=manage && people.filter(p=>p.request?.status==='Pending').length>1;
-  const tools=(selected.size?btn('Approve selected','bulk-approve'):'')+
-    (manage?btn('Add pickup person','add','','primary'):'');
-  const body=people.map(({name,relation,roles,contactId,request:r,phone,photo:portrait})=>{
-    const photo=r?pickupPhoto(r):portrait?pickupPhoto({name,photo:portrait}):'<span class="avatar" aria-hidden="true">'+esc(initials(name))+'</span>';
-    const badges=roles.map(role=>'<span class="chip">'+esc(role)+'</span>').join('');
-    const status=r?statusBadge(r.status)+(manage?removalLabel(r):''):'<span class="muted">—</span>';
-    const pick=multi&&r?.status==='Pending'?'<input type="checkbox" data-select="'+esc(r.id)+'" aria-label="Select '+esc(name)+'" '+(selected.has(r.id)?'checked':'')+'> ':'';
-    return '<tr><td><div class="person">'+photo+'<div><strong>'+esc(name)+'</strong>'+
-      (manage&&r?.status==='Pending'?'<div class="muted">'+esc(r.idType)+' '+maskId(r.idNo)+'</div><div class="muted"><span>Submitted by</span> '+esc(r.submittedBy||childOf(r.child).parent)+' · '+fmtTime(r.submittedAt)+'</div>':'')+
-      ((r?.phone||phone)?'<div class="muted">'+esc(r?.phone||phone)+'</div>':'')+'</div></div></td>'+
-      '<td>'+esc(relation)+'</td><td><div class="chips">'+badges+'</div></td><td>'+pick+status+'</td>'+
-      (showActions?'<td>'+(r?actionsFor(r):rowMenu(name,[['Add pickup role','assign',contactId]]))+'</td>':'')+'</tr>';
-  }).join('');
-  return '<section class="panel relationships"><div class="panel-head"><div class="row"><h2>Relationships</h2><span class="badge">'+people.length+'</span></div><div class="row">'+tools+'</div></div>'+
-    '<div class="scroll"><table><thead><tr><th>Full name</th><th>Relationship</th><th>Roles</th><th>Approval status</th>'+
-    (showActions?'<th>Actions</th>':'')+'</tr></thead><tbody>'+
-    (body||'<tr><td colspan="4" class="empty">No relationships yet.</td></tr>')+'</tbody></table></div></section>';
+  const select=(id,choices,value)=>'<select aria-label="'+choices[0]+'" data-rel-filter="'+id+'">'+choices.map((label,i)=>'<option value="'+(i?esc(label):'')+'" '+(label===value?'selected':'')+'>'+esc(label)+'</option>').join('')+'</select>';
+  const filters=select('type',['All types','Parent/guardian','Authorised pickup'],typeFilter)+
+    select('status',['All statuses','Approved',...(manage?['Pending']:[]),'No approval required'],relationFilter);
+  const rows=[];
+  for(const person of people){
+    const {name,relation,roles,contactId,request:r,phone}=person;
+    const type=person.relationshipType||(roles.includes('Guardian')?'Parent/guardian':relationTypeFor(r||person));
+    if(typeFilter&&type!==typeFilter||relationFilter&&(r?.status||'No approval required')!==relationFilter)continue;
+    const added=r&&db.history.find(h=>h.req===r.id&&h.action==='Added');
+    const source=r?.source||(added?pickupSource(added):'SMS web');
+    const status=r?statusBadge(r.status)+(manage?removalLabel(r):''):'—';
+    const ref=contactId||r?.contactId||r?.id;
+    const code=person.relationshipId||(ref?'REL-'+profile.id.toUpperCase()+'-'+ref.replace('guardian-','G').toUpperCase():'—');
+    const details=(r?.phone||phone)?'<small class="rel-phone">'+esc(r?.phone||phone)+'</small>':'';
+    rows.push({name,record:r?.id,disabled:!manage||r?.status!=='Pending',checked:selected.has(r?.id),
+      cells:['<span class="rel-code" data-no-i18n>'+esc(code)+'</span>','<strong data-no-i18n>'+esc(name)+'</strong>'+details,esc(type),esc(relation),
+        roles.map(v=>'<span>'+esc(v)+'</span>').join(', '),source==='SMS web'?'Internal':esc(source),status,esc(person.trackVia??r?.trackVia??'—')],
+      actions:!manage?'':r?actionsFor(r):rowMenu(name,[['Add pickup role','assign',contactId]])});
+  }
+  const bulk=manage&&people.some(p=>p.request?.status==='Pending');
+  return '<div class="relationships'+(bulk?' can-select':'')+'">'+s5Grid.build({
+    id:gridId,label:'relationships',title:'Relationship',placeholder:'Search relationship...',searchAt:'all',filters,collapsed:true,
+    actions:manage?btn('Add relationship','add','','primary'):'',
+    columns:['Relationship ID','Name','Type','Relationship','Roles','Source','Status','Track via'],
+    rows,empty:people.length?'No relationships match the filters.':'No relationships yet.',
+    bulk:bulk?btn('Approve selected','bulk-approve','','primary'):''
+  })+'</div>';
 }
+root.addEventListener('gridreset',()=>{relationFilter=typeFilter='';selected.clear();render()},{signal});
 function render(){
   const navigation=profile?'':tabs();
   if(!profile&&!me().approve){
@@ -99,6 +110,7 @@ function render(){
     (me().approve?linkToParent(role==='kl'?'adam':role==='cdbt'?'ava':'emma'):'')+'</div></div>';
   const pageHTML=head+'<p class="state" role="status">'+esc(message)+'</p>'+(profile?relationship():tab==='approvals'?pendingRequests():tab==='alerts'?staffAlerts():historyView());
   root.innerHTML=dialog?'<div inert>'+pageHTML+'</div>'+overlay():pageHTML;
+  if(profile)s5Grid.init();
   const form=root.querySelector('#staff-pickup');
   if(form?.elements.child){
     pickupIdLabel(form);
@@ -195,6 +207,9 @@ root.addEventListener('click', e => {
     if (r?.status !== 'Pending') { openView(id, 'This request is no longer pending. Showing its current status.'); return; }
     dialog = { kind: 'approve', ids: [id], returnTo: dialog?.kind === 'view' ? id : null }; render(); return;
   }
+  if(a==='bulk-approve'&&profile){
+    selected=new Set(s5Grid.draw(root.querySelector('.s5-list')).map(row=>row.querySelector('input[data-record]:checked:not(:disabled)')?.dataset.record).filter(Boolean));
+  }
   if (a === 'bulk-approve' && canDecide() && selected.size) { dialog = { kind: 'approve', ids: [...selected] }; render(); return; }
   if (a === 'confirm-approve') {
     if(dialog?.kind!=='approve'||!canDecide())return;
@@ -220,13 +235,17 @@ root.addEventListener('click', e => {
 });
 root.addEventListener('change', e => {
   const t = e.target;
+  if(t.dataset.relFilter){
+    if(t.dataset.relFilter==='type')typeFilter=t.value;else relationFilter=t.value;
+    selected.clear();render();return;
+  }
   if (t.dataset.select&&canDecide()) { t.checked ? selected.add(t.dataset.select) : selected.delete(t.dataset.select); render(); }
   if (t.id === 'check-all'&&canDecide()) { const ids = $$('[data-select]').map(x => x.dataset.select); ids.forEach(i => t.checked ? selected.add(i) : selected.delete(i)); render(); }
 });
 root.addEventListener('input', e => { if (e.target.id === 'reject-reason') dialog.reason = e.target.value; });
 function staffDialog(r){
   const editing=dialog.kind==='edit', deleting=dialog.kind==='delete';
-  const title=deleting?'Remove pickup role':editing?'Edit pickup person':'Add pickup person';
+  const title=deleting?'Remove pickup role':editing?'Edit relationship':'Add relationship';
   const kids=[childOf(profile.id)];
   // Use the same roles as the Relationship table, including the single billing recipient.
   if(editing){const held=contacts().find(c=>c.request?.id===r.id)?.roles;if(held)r={...r,roles:[...held,'Pickup']}}

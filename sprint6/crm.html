@@ -1,8 +1,19 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Leads, Enquiries, Contacts</title>
-<link rel="stylesheet" href="s6.css">
+<link rel="stylesheet" href="s6.css"><link rel="stylesheet" href="../s5-grid.css">
 <style>
+body .main:not(:has(.crm-detail)){padding-top:22px!important}
+.crm-detail .head{display:flex;align-items:center;justify-content:flex-start;gap:10px}
+.crm-detail .head h1{overflow-wrap:anywhere}
+.crm-detail .avatar{width:36px;height:36px;background:#ffeff1;color:#bc273e;flex:none}
+.crm-detail .s5-info details+details{margin-top:22px}
+.crm-detail .s5-info dd{overflow-wrap:anywhere}
+.crm-detail .s5-info dt{margin:0}
+.crm-detail .s5-info dd .linkish{text-align:left;text-decoration:none;color:#1763af}
+.crm-detail .panel h2{padding:15px 16px}
+.crm-detail .tabs button[data-action=close]::before{display:none}
+.crm-detail .badge{border-radius:4px}
 .main .scroll{overflow-x:auto}
 .main td{overflow-wrap:anywhere;vertical-align:top}
 .main .menu .options{position:fixed;bottom:auto;z-index:55}
@@ -30,6 +41,24 @@
 <script>
 'use strict';
 i18nAdd({'Leads':'Lead','Enquiries':'Enquiry','Contacts':'Contact','Child name':'Tên trẻ','Date of birth':'Ngày sinh','Centre Sharing':'Centre Sharing','Created':'Ngày tạo','Search':'Tìm kiếm','All statuses':'Mọi trạng thái','All centres':'Mọi cơ sở','View':'Xem','Phone':'Điện thoại','Visits':'Lượt tham quan','Reference Log':'Reference Log','Relationships':'Quan hệ','No records match the filters.':'Không có bản ghi khớp bộ lọc.'});
+i18nAdd({
+  'Overview':'Tổng quan','Lead information':'Thông tin khách hàng tiềm năng','Lead ID':'Mã Lead',
+  'Enquiry information':'Thông tin yêu cầu tư vấn','Enquiry ID':'Mã Enquiry','Parent / Guardian':'Phụ huynh / Người giám hộ',
+  'Child':'Trẻ','Nickname':'Tên thường gọi','Source & preferences':'Nguồn và nguyện vọng','Source':'Nguồn',
+  'Channel':'Kênh','Source · Channel':'Nguồn · Kênh','Preferred centre':'Cơ sở mong muốn',
+  'Preferred Level':'Khối lớp mong muốn','Preferred Session':'Buổi học mong muốn','Preferred Start Date':'Ngày dự kiến nhập học',
+  'Personal information':'Thông tin cá nhân','Contact ID':'Mã liên hệ','Occupation':'Nghề nghiệp','Gender':'Giới tính',
+  'ID number':'Số giấy tờ','ID type':'Loại giấy tờ','ID document':'Giấy tờ tùy thân','Notes':'Ghi chú',
+  'Name':'Họ tên','Type':'Loại','Date':'Ngày','Time':'Giờ','Session':'Buổi học','Start date':'Ngày bắt đầu',
+  'Contact':'Người liên hệ','Relationship':'Quan hệ','Owner':'Người phụ trách','In progress':'Đang xử lý','New':'Mới',
+  'Closed':'Đã đóng','Inactive':'Ngừng hoạt động','Enrolled':'Đã nhập học','Centre Sharing':'Cơ sở được chia sẻ',
+  'Parent/guardian':'Phụ huynh/người giám hộ','Father':'Cha','Mother':'Mẹ','Walk-in':'Đến trực tiếp',
+  'Website form':'Biểu mẫu trên web','Full Day':'Cả ngày','Half Day (AM)':'Buổi sáng','Half Day (PM)':'Buổi chiều',
+  'Reference Log':'Nhật ký nguồn','Campaign':'Chiến dịch','ID, name, email':'Mã, tên, email',
+  'Parents and guardians. Linked to Leads through Relationship.':'Phụ huynh và người giám hộ có liên kết với Lead qua quan hệ.',
+  'Child prospects. Website bookings create or reuse a Lead after the duplicate check.':'Khi đặt lịch trên web, hệ thống kiểm tra trùng trước khi tạo mới hoặc dùng lại Lead.',
+  'Enrolment needs of a Lead at one Centre. A website booking links its visit to an Enquiry.':'Nhu cầu ghi danh tại từng cơ sở. Lượt tham quan đặt trên web được liên kết với yêu cầu tư vấn.'
+},[[/^(Visits|Relationships|Enquiries|Reference Log) (\d+)$/,(_,label,n)=>viText(label)+' '+n]]);
 let db = loadCal(), crm, tab = 'leads', q = '', fCentre = '', fStatus = '', open = null;
 const role = () => $('#role').value;
 let lastRole=role();
@@ -83,40 +112,66 @@ const TABLES = {
 function table(head, rows) {
   return '<div class="scroll"><table><thead><tr>' + head.map(h => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' + (rows.length ? rows.join('') : '<tr><td colspan="' + head.length + '" class="empty">No records match the filters.</td></tr>') + '</tbody></table></div>';
 }
-const kv = pairs => '<dl class="kv">' + pairs.map(([k, v]) => '<dt>' + esc(k) + '</dt><dd>' + v + '</dd>').join('') + '</dl>';
+const facts=(title,pairs)=>'<details open><summary>'+esc(title)+'</summary><dl>'+pairs.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+(v||'—')+'</dd></div>').join('')+'</dl></details>';
 function detail() {
-  if (!open) return '';
-  let title = '', sub = '', body = '';
-  if (open.kind === 'lead') {
-    const l = leadById(crm, open.id); if (!l) return '';
-    title = leadName(l); sub = l.id + ' · Lead';
-    body = kv([['Status', statusBadge(l.status)], ['Date of birth', esc(dmy(l.dob) || '—')], ['Email', esc(l.email || '—')], ['Centre', esc(l.centre)], ['Centre Sharing', esc(l.centres.join(', '))], ['Source', esc(l.source || '—')], ['Created', fmtTime(l.createdAt)]]) +
-      '<h3>Relationships</h3>' + table(['Contact', 'Type', 'Relation', 'Phone', 'Email'], contactsOfLead(crm, l.id).map(c => '<tr><td>' + link('contact', c.id, c.fullName) + '</td><td>' + esc(c.type) + '</td><td>' + esc(c.relation || '—') + '</td><td>' + esc(c.phone) + '</td><td>' + esc(c.email || '—') + '</td></tr>')) +
-      '<h3>Enquiries</h3>' + table(['Enquiry', 'Centre', 'Level', 'Session', 'Start date', 'Status'], crm.enquiries.filter(e => e.leadId === l.id).map(e => '<tr><td>' + link('enquiry', e.id) + '</td><td>' + esc(e.centre) + '</td><td>' + esc(e.level || '—') + '</td><td>' + esc(e.session || '—') + '</td><td>' + esc(dmy(e.startDate) || '—') + '</td><td>' + statusBadge(e.status) + '</td></tr>')) +
-      '<h3>Reference Log</h3>' + table(['When', 'Source', 'Campaign', 'Centre', 'Note'], crm.refLogs.filter(r => r.leadId === l.id).map(r => '<tr><td class="nowrap">' + fmtTime(r.at) + '</td><td>' + esc(r.source) + '</td><td>' + esc(r.campaign || '—') + '</td><td>' + esc(r.centre) + '</td><td>' + esc(r.note) + '</td></tr>'));
-  } else if (open.kind === 'enquiry') {
-    const e = enquiryById(crm, open.id); if (!e) return '';
-    const l = leadById(crm, e.leadId);
-    title = e.id; sub = 'Enquiry · ' + (l ? leadName(l) : '');
-    body = kv([['Lead', l ? link('lead', l.id, leadName(l) + ' (' + l.id + ')') : '—'], ['Status', statusBadge(e.status)], ['Brand', esc(e.brand)], ['Centre', esc(e.centre)], ['Preferred Level', esc(e.level || '—')], ['Preferred Session', esc(e.session || '—')], ['Preferred Start Date', esc(dmy(e.startDate) || '—')], ['Source · Channel', esc(e.source + ' · ' + e.channel)], ['Owner', esc(e.owner || '—')], ['Notes', esc(e.notes || '—')], ['Created', fmtTime(e.createdAt)]]) +
-      '<h3>Visits</h3>' + table(['Date', 'Time', 'Centre', 'Host', 'Status', 'Source'], visitsOfEnquiry(db, e.id).filter(v=>myCentres().includes(v.centre)).map(v => '<tr><td class="nowrap">' + esc(dmy(v.date)) + '</td><td class="nowrap">' + esc(v.start + '–' + v.end) + '</td><td>' + esc(v.centre) + '</td><td>' + esc(v.host) + '</td><td>' + esc(v.status) + '</td><td>' + esc(v.source || 'Centre') + '</td></tr>'));
-  } else {
-    const c = contactById(crm, open.id); if (!c) return '';
-    title = c.fullName; sub = c.id + ' · Contact';
-    body = kv([['Phone', esc(c.phone)], ['Email', esc(c.email || '—')], ['ID document', esc(c.idNumber ? c.idType + ' ' + maskId(c.idNumber) : '—')], ['Centre Sharing', esc(c.centres.join(', '))], ['Source', esc(c.source || '—')], ['Created', fmtTime(c.createdAt)]]) +
-      '<h3>Leads</h3>' + table(['Lead', 'Date of birth', 'Status', 'Centre'], leadsOfContact(crm, c.id).map(l => '<tr><td>' + link('lead', l.id, leadName(l) + ' (' + l.id + ')') + '</td><td>' + esc(dmy(l.dob) || '—') + '</td><td>' + statusBadge(l.status) + '</td><td>' + esc(l.centre) + '</td></tr>'));
+  const {kind,id,section}=open;
+  const lead=kind==='lead',contact=kind==='contact';
+  const record=contact?contactById(crm,id):lead?leadById(crm,id):enquiryById(crm,id);
+  if(!record)return '';
+  const child=contact?null:lead?record:leadById(crm,record.leadId);
+  const family=child?contactsOfLead(crm,child.id):[];
+  const title=contact?record.fullName:child?leadName(child):id;
+  const related=[];
+  const add=(key,label,columns,rows)=>related.push({key,label,columns,rows});
+  const created=['Created',fmtTime(record.createdAt)],source=['Source',esc(record.source)],centres=['Centre Sharing',esc(record.centres?.join(', '))];
+  let info;
+  if(contact){
+    info=facts('Personal information',[
+      ['Contact ID',esc(id)],['Date of birth',esc(dmy(record.dob))],['ID type',esc(record.idType)],['ID number',record.idNumber?esc(maskId(record.idNumber)):'—'],
+      ['Phone',esc(record.phone)],['Email',esc(record.email)],['Occupation',esc(record.occupation)],['Gender',esc(record.gender)]
+    ])+facts('Administration',[centres,created,source]);
+    add('relations','Relationships',['Lead','Type','Relationship','Date of birth','Status','Centre'],leadsOfContact(crm,id).map(l=>{
+      const rel=crm.relationships.find(r=>r.contactId===id&&r.leadId===l.id);
+      return [link('lead',l.id,leadName(l)+' ('+l.id+')'),esc(rel.type),esc(rel.relation),esc(dmy(l.dob)),statusBadge(l.status),esc(l.centre)];
+    }));
+  }else if(lead){
+    info=facts('Lead information',[['Lead ID',esc(id)],['Date of birth',esc(dmy(child.dob))],['Email',esc(child.email)],source])+
+      facts('Administration',[['Centre',esc(child.centre)],centres,created]);
+    add('relations','Relationships',['Contact','Type','Relationship','Phone','Email'],family.map(c=>[link('contact',c.id,c.fullName),esc(c.type),esc(c.relation),esc(c.phone),esc(c.email)]));
+    add('enquiries','Enquiries',['Enquiry','Centre','Level','Session','Start date','Status'],crm.enquiries.filter(e=>e.leadId===id).map(e=>[link('enquiry',e.id),esc(e.centre),esc(e.level),esc(e.session),esc(dmy(e.startDate)),statusBadge(e.status)]));
+    add('references','Reference Log',['When','Source','Campaign','Centre','Note'],crm.refLogs.filter(r=>r.leadId===id).map(r=>[fmtTime(r.at),esc(r.source),esc(r.campaign),esc(r.centre),esc(r.note)]));
+  }else{
+    const e=record;
+    const parents=family.filter(c=>c.type==='Parent/guardian');
+    info=facts('Enquiry information',[
+      ['Enquiry ID',esc(id)],['Child',child?link('lead',child.id,title+' ('+child.id+')'):'—'],['Nickname',esc(child?.nickname)],['Date of birth',esc(dmy(child?.dob))],
+      ['Parent / Guardian',parents.map(c=>link('contact',c.id,c.fullName)).join('<br>')],['Phone',parents.map(c=>esc(c.phone)).join('<br>')],['Email',parents.map(c=>esc(c.email)).join('<br>')],['Notes',esc(e.notes)]
+    ])+facts('Source & preferences',[source,['Channel',esc(e.channel)],['Brand',esc(e.brand)],['Preferred centre',esc(e.centre)],
+      ['Preferred Level',esc(e.level)],['Preferred Session',esc(e.session)],['Preferred Start Date',esc(dmy(e.startDate))]])+
+      facts('Administration',[['Owner',esc(e.owner)],created]);
+    add('visits','Visits',['Date','Time','Centre','Host','Status','Source'],visitsOfEnquiry(db,id).filter(v=>myCentres().includes(v.centre)).map(v=>[esc(dmy(v.date)),esc(v.start+'–'+v.end),esc(v.centre),esc(v.host),esc(v.status),esc(v.source||'Centre')]));
   }
-  return '<div class="overlay"><section class="dialog wide" role="dialog" aria-modal="true" aria-labelledby="dlg-title"><div class="dialog-head"><div><h2 id="dlg-title">' + esc(title) + '</h2><div class="muted">' + esc(sub) + '</div></div>' + btn('×', 'close', '', 'dialog-close', ' aria-label="Close"') + '</div><div class="dialog-body">' + body + '</div><div class="dialog-foot"><span class="spacer"></span>' + btn('Close', 'close') + '</div></section></div>';
+  const current=related.find(v=>v.key===section);
+  const tabs=[{key:'overview',label:'Overview'},...related].map(v=>btn(v.label+(v.rows?' '+v.rows.length:''),'section',v.key,(current?.key||'overview')===v.key?'active':'')).join('');
+  const body=current?'<section class="panel"><h2>'+current.label+'</h2>'+table(current.columns,current.rows.map(row=>'<tr>'+row.map(v=>'<td>'+(v||'—')+'</td>').join('')+'</tr>'))+'</section>':'<section class="s5-info">'+info+'</section>';
+  return '<article class="crm-detail"><nav class="tabs">'+btn('‹ '+TABLES[tab][0],'close')+tabs+'</nav>'+
+    '<header class="head"><span class="avatar" aria-hidden="true">'+esc(initials(title))+'</span><h1 data-no-i18n>'+esc(title)+'</h1>'+(record.status?statusBadge(record.status):'')+'</header>'+body+'</article>';
 }
 function render() {
   crm=scopedCrm();
+  if(open){
+    const page=detail();
+    if(page){$('#app').innerHTML=page;translate($('#app'));return}
+    open=null;
+  }
   const [title, desc, head, rowsFn, statuses] = TABLES[tab] || TABLES.leads, rows = rowsFn();
   $('#app').innerHTML = '<div class="head"><div><h1>' + esc(title) + '</h1><div class="muted">' + esc(desc) + '</div></div></div>' +
     '<div class="tabs">' + Object.entries(TABLES).map(([k, t]) => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (k === tab ? 'active' : '') + '">' + esc(t[0]) + '</button>').join('') + '</div>' +
     '<section class="panel"><div class="filters"><label>Search<input id="q" class="q" value="' + esc(q) + '" placeholder="ID, name, email"></label>' +
     '<label>Centre<select id="fc"><option value="">All centres</option>' + myCentres().map(c => '<option' + (c === fCentre ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></label>' +
-    (statuses ? '<label>Status<select id="fs"><option value="">All statuses</option>' + statuses.map(s => '<option' + (s === fStatus ? ' selected' : '') + '>' + esc(s) + '</option>').join('') + '</select></label>' : '') +
-    '<span class="muted" style="align-self:end">Total ' + rows.length + '</span></div>' + table(head, rows) + '</section>' + detail();
+    (statuses ? '<label>Status<select id="fs"><option value="">All statuses</option>' + statuses.map(s => '<option value="'+esc(s)+'"' + (s === fStatus ? ' selected' : '') + '>' + esc(s) + '</option>').join('') + '</select></label>' : '') +
+    '<span class="muted" style="align-self:end">'+(lang==='vi'?'Tổng cộng':'Total')+' ' + rows.length + '</span></div>' + table(head, rows) + '</section>';
+  translate($('#app'));
 }
 document.addEventListener('input', e => { if (e.target.id === 'q') { q = e.target.value; keepFocus('q', render); } });
 document.addEventListener('change', e => { if (e.target.id === 'fc') { fCentre = e.target.value; render(); } if (e.target.id === 'fs') { fStatus = e.target.value; render(); } if (e.target.id === 'role' && e.target.value!==lastRole) { lastRole=e.target.value; fCentre=''; open=null; render(); } });
@@ -125,6 +180,7 @@ document.addEventListener('click', e => {
   const a = b.dataset.action;
   if (a === 'tab') { fStatus = ''; crmTab(b.dataset.id); }
   else if (a === 'open') { open = { kind: b.dataset.kind, id: b.dataset.id }; render(); }
+  else if (a === 'section' && open) { open.section=b.dataset.id; render(); }
   else if (a === 'close') { open = null; render(); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) { open = null; render(); } });

@@ -1,5 +1,24 @@
 .child-screen{--ch-edge:20px}
-.child-screen #app{padding:20px var(--ch-edge) 32px}
+.child-screen #app{padding:20px var(--ch-edge) 32px!important}
+#app>.child-tabs button:before{display:none}
+.relationships .rel-code{display:inline-block;max-width:150px;overflow-wrap:anywhere;font-size:13px}
+.relationships .rel-phone{display:block;color:#737373;font-size:12px;max-width:190px}
+.relationships td strong{font-weight:500}
+#staff-pickup .pu-upload{order:3}
+#staff-pickup .guardian-roles{order:2}
+#staff-pickup [data-err=form]{order:4}
+#staff-pickup .pu-fields>:first-child{grid-column:auto}
+.relationships .rel-phone{white-space:nowrap}
+.relationships .grid-bulk{display:flex;gap:12px;align-items:center;margin-top:12px}
+#app .relationships .s5-list header button:before{content:'＋ ';font-size:16px}
+#app .relationships:not(.can-select) tr>:first-child{display:none}
+#app .relationships .s5-list td{vertical-align:middle}
+#app .relationships td:first-child{min-width:36px}
+#app .relationships .badge.approved{background:#dcfce7;color:#166534}
+#app .relationships .badge.pending{background:#ffedd5;color:#9a3412}
+#app .relationships .menu .options{bottom:auto}
+#app .relationships .s5-filters select{width:200px}
+#app .relationships .s5-list th button{cursor:pointer}
 #app>.child-tabs{display:flex;margin:-20px calc(-1 * var(--ch-edge)) 20px;padding:0 8px;gap:0;scrollbar-width:thin}
 #app .child-tabs button{display:inline-flex;align-items:center;gap:7px;padding:0 14px;height:40px;font-size:14px;font-weight:400;border-bottom:2px solid transparent}
 #app .child-tabs button.active{border-color:var(--accent);color:var(--accent);font-weight:500}
@@ -18,7 +37,10 @@
 .record-actions .menu .options{top:38px;bottom:auto;z-index:12}
 .record-actions .btn.ch-edit:hover,.record-actions .menu summary:hover{background:#f3f3f3}
 .ch-medical{font-size:13px;gap:7px;padding:6px 10px;background:#fefce8;color:#a16207;border:1px solid #fef08a;border-radius:6px;margin-bottom:10px}
-.ch-medical strong,.ch-medical svg{flex:none}
+.ch-medical div{display:grid;grid-template-columns:minmax(100px,18%) 1fr;gap:12px;overflow-wrap:anywhere}
+.ch-medical{display:block;padding:9px 14px}
+.ch-medical summary{cursor:pointer}
+.ch-medical [open] summary div{display:none}
 .ch-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .ch-stat{border:1px solid #e5e5e5;border-radius:7px;padding:10px 14px;background:white;min-height:90px}
 .ch-stat>span,.ch-stat>div span,.ch-section dt{color:#737373}

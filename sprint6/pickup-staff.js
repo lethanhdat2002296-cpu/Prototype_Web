@@ -24,14 +24,12 @@ const linkToParent=(child,person)=>'<a class="btn" target="_blank" rel="noopener
 function actionsFor(r){
   const active=pickupActive(r), pending=r.status==='Pending';
   const decide=canDecide()&&pending;
-  // The Relationship table mixes requests with approved people, so its decisions stay visible on the row (FR-017).
-  const decision=(label,action,style)=>btn(label,action,r.id,'small '+style,' aria-label="'+label+' · '+esc(r.name)+'"');
-  return (decide&&inProfile?decision('Approve','approve','primary')+decision('Reject','reject','danger-solid'):'')+rowMenu(r.name+' · '+childOf(r.child).name,[
+  return rowMenu(r.name+' · '+childOf(r.child).name,[
     ['View','view',r.id],
+    decide&&['Approve','approve',r.id],
+    decide&&['Reject','reject',r.id,true],
     canManage()&&active&&['Edit','edit',r.id],
-    canManage()&&active&&!r.removal&&['Remove pickup role','delete',r.id,true],
-    decide&&!inProfile&&['Approve','approve',r.id],
-    decide&&!inProfile&&['Reject','reject',r.id,true]
+    canManage()&&active&&!r.removal&&['Remove pickup role','delete',r.id,true]
   ]);
 }
 function tabs(){

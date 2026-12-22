@@ -1034,7 +1034,6 @@ Deposit|Tiền đặt cọc
 Received|Ngày nhận
 Remaining|Còn lại
 Payment schedule|Lịch thanh toán
-Open schedule|Mở lịch
 Fee|Học phí
 To pay|Phải trả
 No billing yet for this child.|Trẻ chưa có thông tin thanh toán.

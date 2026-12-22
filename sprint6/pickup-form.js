@@ -52,19 +52,19 @@ document.addEventListener('change',e=>{
   form.querySelector('.type-fields').innerHTML=typeFields(e.target.value,form.dataset.assign?{contactId:form.dataset.assign}:{});
   form.querySelector('[data-err=relationshipType]').textContent='';
 });
-function pickupFields(kids,r={},app=false,locked=false){
+function pickupFields(kids,r={},app=false,locked=false,picker=false){
   const field=(k,label,html)=>'<label class="field"><span>'+label+'</span>'+html+'<small class="error" data-err="'+k+'"></small></label>';
   const opt=(v,label,current)=>'<option value="'+esc(v)+'" '+(v===current?'selected':'')+'>'+esc(label)+'</option>';
   const input=(k,v,placeholder,type='text')=>'<input name="'+k+'" type="'+type+'" value="'+esc(v||'')+'" placeholder="'+esc(placeholder)+'" autocomplete="off" maxlength="90">';
   return '<div class="pu-fields">'+
     field('child','Child *','<select name="child" '+(locked?'disabled':'')+'>'+opt('','Select child',r.child)+kids.map(c=>opt(c.id,c.name,r.child)).join('')+'</select>')+
-    '<div id="pu-suggestions"></div>'+
+    (picker?contactField():'<div id="pu-suggestions"></div>'+
     '<div class="pu-upload"><div id="pu-preview">'+pickupPhoto(r)+'</div><div><strong>'+(app?'Face photo *':'Face photo (optional)')+'</strong><div class="pu-files"><label>Choose photo<input hidden type="file" accept="image/*" data-photo></label>'+(app?'<label>Take photo<input hidden type="file" accept="image/*" capture="user" data-photo></label>':'')+'</div><small class="error" data-err="photo"></small></div></div>'+
-    field('name','Full name *',input('name',r.name,'Full name'))+
+    field('name','Full name *',input('name',r.name,'Full name')))+
     field('relationshipType','Relationship type *','<select name="relationshipType" '+(r.id?'disabled':'')+'>'+opt('','Select type',relationTypeFor(r))+Object.keys(relationOptions).map(x=>opt(x,x,relationTypeFor(r))).join('')+'</select>')+
     '<div class="type-fields">'+typeFields(relationTypeFor(r),r)+'</div>'+
-    field('idNo','NRIC / FIN / MyKad *',input('idNo','',r.idNo?masked(r.idNo):'S1234567A / 900101-01-1234','password'))+
-    field('phone','Phone *',input('phone',r.phone,'+65 9123 4567','tel'))+
+    (picker?'':field('idNo','NRIC / FIN / MyKad *',input('idNo','',r.idNo?masked(r.idNo):'S1234567A / 900101-01-1234','password'))+
+    field('phone','Phone *',input('phone',r.phone,'+65 9123 4567','tel')))+
     (app?'<label class="pu-consent"><input type="checkbox" name="terms"> I authorise this person to collect my child after centre approval until I remove them. I agree to share these details with the centre for pickup verification.</label><small class="error" data-err="terms"></small>':'')+
     '<small class="error" data-err="form" role="alert"></small></div>';
 }
@@ -94,7 +94,7 @@ document.addEventListener('change',async e=>{
   finally{if(form.loading===token)form.loading=null}
 });
 function readPickup(form,data,allowed,old={},app=false){
-  const value=k=>form.elements.namedItem(k).value.trim();
+  const value=k=>form.elements.namedItem(k)?.value.trim()||'';
   const child=value('child'),name=value('name'),relation=value('relation'),phone=value('phone'),photo=form.photo||old.photo||'';
   const idNo=(value('idNo')||old.idNo||'').toUpperCase().replace(/[\s-]/g,'');
   const idType=/^\d{12}$/.test(idNo)?'MyKad':/^[FGM]/.test(idNo)?'FIN':'NRIC';
@@ -110,6 +110,7 @@ function readPickup(form,data,allowed,old={},app=false){
   if(!(malaysia?/^\d{12}$/:/^[STFGM]\d{7}[A-Z]$/).test(idNo))errors.idNo='Enter a valid NRIC, FIN or MyKad.';
   else if(data.requests.some(r=>r.child===child && pickupActive(r) && r.id!==old.id && r.idNo.toUpperCase().replace(/[\s-]/g,'')===idNo))errors.idNo='This person is already on the pickup list for this child.';
   if(!(malaysia?/^(?:\+?60|0)1\d{8,9}$/:/^(?:\+?65)?[3689]\d{7}$/).test(phone.replace(/[\s-]/g,'')))errors.phone='Enter a valid phone number.';
+  if(form.dataset.contact==='none'){for(const k of ['name','idNo','phone'])delete errors[k];errors.contact='Select a contact or create a new one.'}
   if(app&&!form.elements.terms.checked)errors.terms='Accept the terms to continue.';
   for(const el of form.querySelectorAll('[data-err]'))el.textContent=errors[el.dataset.err]||'';
   if(Object.keys(errors).length){form.querySelector('[data-err]:not(:empty)').scrollIntoView({block:'center'});return}

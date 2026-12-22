@@ -368,6 +368,23 @@ Added on behalf of a parent. Pickup access starts immediately.|Thêm hộ phụ 
 No photo|Chưa có ảnh
 Choose photo|Chọn ảnh
 Face photo (optional)|Ảnh khuôn mặt (không bắt buộc)
+Contact *|Người liên hệ *
+Search by name, phone or ID|Tìm theo tên, số điện thoại hoặc giấy tờ
+＋ Create new contact|＋ Tạo người liên hệ mới
+New contact|Người liên hệ mới
+Existing contact|Người liên hệ có sẵn
+Change contact|Đổi người liên hệ
+Already added|Đã thêm
+No matching contact.|Không tìm thấy người liên hệ.
+Select a contact or create a new one.|Chọn người liên hệ hoặc tạo mới.
+A contact with this ID number already exists.|Đã có người liên hệ dùng số giấy tờ này.
+Use this contact|Dùng người liên hệ này
+This contact is already in the child’s relationships. Use Add pickup role on that row.|Người này đã có trong danh sách quan hệ của trẻ. Hãy chọn Thêm vai trò người đón ở dòng đó.
+This contact belongs to:|Người liên hệ này thuộc:
+Saving also shares it with this child’s centre.|Khi lưu, người liên hệ được chia sẻ thêm cho cơ sở của trẻ.
+This contact has changed. Select it again.|Thông tin người liên hệ đã thay đổi. Vui lòng chọn lại.
+Another contact already uses this ID number.|Số giấy tờ này đang thuộc về người liên hệ khác.
+Shared contact updated|Cập nhật từ thông tin người liên hệ dùng chung
 Select child|Chọn trẻ
 Full name *|Họ tên *
 Child *|Trẻ *

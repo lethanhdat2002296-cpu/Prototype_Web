@@ -77,7 +77,7 @@ function relationship(){
     const code=person.relationshipId||(ref?'REL-'+profile.id.toUpperCase()+'-'+ref.replace('guardian-','G').toUpperCase():'—');
     const details=(r?.phone||phone)?'<small class="rel-phone">'+esc(r?.phone||phone)+'</small>':'';
     rows.push({name,record:r?.id,disabled:!manage||r?.status!=='Pending',checked:selected.has(r?.id),
-      cells:['<span class="rel-code" data-no-i18n>'+esc(code)+'</span>','<strong data-no-i18n>'+esc(name)+'</strong>'+details,esc(type),esc(relation),
+      cells:['<span class="rel-code" data-no-i18n>'+esc(code)+'</span>','<div class="person">'+(r?pickupPhoto(r):person.photo?pickupPhoto(person):'<span class="avatar" aria-hidden="true" data-no-i18n>'+esc(initials(name))+'</span>')+'<div><strong data-no-i18n>'+esc(name)+'</strong>'+details+'</div></div>',esc(type),esc(relation),
         roles.map(v=>'<span>'+esc(v)+'</span>').join(', '),source==='SMS web'?'Internal':esc(source),status,esc(person.trackVia??r?.trackVia??'—')],
       actions:!manage?'':r?actionsFor(r):rowMenu(name,[['Add pickup role','assign',contactId]])});
   }
@@ -90,6 +90,7 @@ function relationship(){
     bulk:bulk?btn('Approve selected','bulk-approve','','primary'):''
   })+'</div>';
 }
+const contactSource=()=>({people:contactDirectory(db,loadCrm()),linked:linkedContacts(db,contacts())});
 root.addEventListener('gridreset',()=>{relationFilter=typeFilter='';selected.clear();render()},{signal});
 function render(){
   const navigation=profile?'':tabs();
@@ -112,7 +113,8 @@ function render(){
   root.innerHTML=dialog?'<div inert>'+pageHTML+'</div>'+overlay():pageHTML;
   if(profile)s5Grid.init();
   const form=root.querySelector('#staff-pickup');
-  if(form?.elements.child){
+  if(form&&dialog.kind==='add'&&!dialog.contact)bindContactPicker(form,profile.centre,contactSource,signal);
+  else if(form?.elements.child){
     pickupIdLabel(form);
     if(dialog.contact){
       form.dataset.assign=dialog.contact.contactId;
@@ -252,7 +254,7 @@ function staffDialog(r){
   return '<div class="overlay"><form id="staff-pickup" class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title">'+
     '<div class="dialog-head"><h2 id="dlg-title">'+title+'</h2>'+btn('×','close','','dialog-close')+'</div><div class="dialog-body">'+
     (deleting?'<p><span>Remove pickup access for this contact?</span> <strong>'+esc(r.name)+' · '+esc(childOf(r.child).name)+'</strong></p><p>Pickup access changes only after the parent confirms. Other roles stay the same.</p>':
-      '<p class="pu-hint">'+(editing?'Changes keep the current approval status.':'Pickup access starts immediately if the person has the pickup role.')+'</p>'+pickupFields(kids,r||{child:profile.id,...dialog.contact,roles:dialog.contact?[...dialog.contact.roles,'Pickup']:undefined},false,editing||!!profile))+
+      '<p class="pu-hint">'+(editing?'Changes keep the current approval status.':'Pickup access starts immediately if the person has the pickup role.')+'</p>'+pickupFields(kids,r||{child:profile.id,...dialog.contact,roles:dialog.contact?[...dialog.contact.roles,'Pickup']:undefined},false,editing||!!profile,!editing&&!dialog.contact))+
     '</div><div class="dialog-foot">'+btn('Cancel','close')+'<button type="submit" class="btn primary">'+(deleting?'Request removal':'Save')+'</button></div></form></div>';
 }
 function staffAlerts(){
@@ -277,6 +279,7 @@ root.addEventListener('submit',e=>{
     dialog=null;message='This record has changed. Please try again.';render();return;
   }
   const by=me().label;
+  let savedCrm=null;
   if(kind==='delete'){
     if(!requestRemoval(db,r,by)){dialog=null;render();return}
     selected.delete(id);message='Removal requested.';
@@ -285,8 +288,26 @@ root.addEventListener('submit',e=>{
     if(dialog.contact&&JSON.stringify(savedContact)!==JSON.stringify(dialog.contact)){
       dialog=null;message='This record has changed. Please try again.';render();return
     }
-    const fields=readPickup(e.target,db,[profile.id],r||savedContact||{});
+    e.target.querySelector('.ct-dup')?.remove();
+    const picking=kind==='add'&&!dialog.contact,form=e.target,crm=picking||r?loadCrm():null;
+    const known=picking||r?contactDirectory(db,crm):[];
+    // Read the chosen contact again, so a change saved elsewhere is not lost.
+    const picked=picking&&form.dataset.contact==='existing'?known.find(c=>c.key===form.person.key):null;
+    if(picking&&form.dataset.contact==='existing'&&(!picked||linkedContacts(db,contacts()).has(contactKey(picked.idNo)))){
+      showContact(form,null);form.querySelector('[data-err=contact]').textContent='This contact has changed. Select it again.';return;
+    }
+    const fields=readPickup(form,db,[profile.id],r||savedContact||picked||{});
     if(!fields)return;
+    if(picking||r){
+      const same=known.find(c=>contactKey(c.idNo)===fields.idNo);
+      if(r&&same&&contactKey(r.idNo)!==fields.idNo){
+        const error=form.querySelector('[data-err=idNo]');error.textContent='Another contact already uses this ID number.';error.scrollIntoView({block:'center'});return;
+      }
+      if(picking&&same&&same.key!==picked?.key){
+        form.duplicate=same;showDuplicate(form,same,linkedContacts(db,contacts()).has(fields.idNo));return;
+      }
+    }
+    savedCrm=crm;
     const parent=fields.relationshipType==='Parent/guardian';
     const allowPickup=!parent||fields.roles.includes('Pickup');
     if(parent){
@@ -302,19 +323,24 @@ root.addEventListener('submit',e=>{
         values[key]={before:r[key]??null,after:fields[key]??null};
         changes.push(key==='photo'&&r.photo?'Photo updated':label+': '+show(r[key])+' → '+show(fields[key]));
       }
-      if(changes.length){Object.assign(r,fields);recordPickup(db,r,'Edited',by,false,changes.join(' · '));db.history[0].changes=values}
+      if(changes.length){if(['name','idNo','phone','photo'].some(k=>values[k]))syncContact(db,crm,r,{...r},fields,by);Object.assign(r,fields);recordPickup(db,r,'Edited',by,false,changes.join(' · '));db.history[0].changes=values}
       message='Changes saved.';
     }else{
       if(savedContact){
         fields.contactId=savedContact.contactId;
         fields.name=savedContact.name;
       }
-      if(allowPickup)addPickup(db,fields,by);
+      if(picking){
+        if(picked)useContact(crm,picked,fields,profile.centre);
+        else createContact(crm,fields,profile.centre,new Date().toISOString());
+      }
+      if(allowPickup){addPickup(db,fields,by);if(picking)db.history[0].reason=picked?'Existing contact':'New contact'}
       else db.history.unshift({action:'Guardian added',scope:profile.centre,by,at:new Date().toISOString(),source:'SMS web',reason:fields.name});
       selected.clear();message=allowPickup?'Pickup person added and approved.':'Guardian saved without pickup access.';
     }
   }
   if(!commitPickup(db)){db=loadPickup();message='';return}
+  if(savedCrm)saveCrm(savedCrm);
   dialog=null;render();
 });
 

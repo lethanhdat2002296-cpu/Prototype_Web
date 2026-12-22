@@ -21,13 +21,23 @@ const norm = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '
 const normPhone = v => String(v ?? '').replace(/[^\d+]/g, '');
 const yearsAgo = (n, from = new Date()) => { const d = new Date(from); d.setFullYear(d.getFullYear() - n); return d.toISOString(); };
 
+// Brand and enquiry owner of the seeded centres, so the child record can read contacts without the calendar.
+const SEED_CENTRES = { 'Small Wonder Tampines': ['Small Wonder', 'Rachel Goh'], 'Small Wonder Bukit Timah': ['Small Wonder', 'Kumar Sela'], 'Agape Little Uni': ['Agape', 'Siti Rahim'] };
+// Contacts without a Lead, for adding a pickup person from an existing Contact (FRS-S6-05 BR-019).
+const SAMPLE_CONTACTS = [
+  { id: 'C-0901', fullName: 'Wong Jun Hao', phone: '+6591112233', email: 'junhao.wong@example.com', idType: 'NRIC', idNumber: 'S8634521C', centres: ['Small Wonder Tampines'], createdAt: '2026-07-06T01:00:00.000Z', source: 'Walk-in' },
+  { id: 'C-0902', fullName: 'Nurul Huda', phone: '+6582223344', email: 'nurul.huda@example.com', idType: '', idNumber: '', centres: ['Small Wonder Tampines'], createdAt: '2026-07-13T01:00:00.000Z', source: 'Phone' },
+  { id: 'C-0903', fullName: 'Tan Bee Hoon', phone: '+6583334455', email: 'beehoon.tan@example.com', idType: 'NRIC', idNumber: 'S7423456F', centres: ['Agape Little Uni'], createdAt: '2026-07-20T01:00:00.000Z', source: 'Event' },
+  { id: 'C-0904', fullName: 'Lim Chee Keong', phone: '+60134445566', email: 'cheekeong.lim@example.com', idType: 'MyKad', idNumber: '850612-10-5543', centres: ['Small Wonder Kuala Lumpur'], createdAt: '2026-07-27T01:00:00.000Z', source: 'Walk-in' }
+];
 function crmSeed() {
   const at = (y, m, d) => new Date(y, m - 1, d, 9, 0).toISOString();
   const contacts = [
     { id: 'C-1001', fullName: 'Grace Lee', phone: '+6591234567', email: 'grace.lee@example.com', idType: 'NRIC', idNumber: 'S8812345A', centres: ['Small Wonder Tampines'], createdAt: at(2026, 9, 2), source: 'Walk-in' },
     { id: 'C-1002', fullName: 'Jason Ong', phone: '+6598765432', email: 'jason.ong@example.com', idType: '', idNumber: '', centres: ['Small Wonder Bukit Timah'], createdAt: at(2026, 10, 14), source: 'Phone' },
     { id: 'C-1003', fullName: 'Priya Menon', phone: '+6590011223', email: 'priya.menon@example.com', idType: '', idNumber: '', centres: ['Agape Little Uni'], createdAt: at(2026, 11, 3), source: 'Website form' },
-    { id: 'C-1004', fullName: 'Farah Rahman', phone: '+60123456789', email: 'farah.rahman@example.com', idType: 'MyKad', idNumber: '900101-14-5678', centres: ['Small Wonder Kuala Lumpur'], createdAt: at(2026, 8, 21), source: 'Event' }
+    { id: 'C-1004', fullName: 'Farah Rahman', phone: '+60123456789', email: 'farah.rahman@example.com', idType: 'MyKad', idNumber: '900101-14-5678', centres: ['Small Wonder Kuala Lumpur'], createdAt: at(2026, 8, 21), source: 'Event' },
+    ...clone(SAMPLE_CONTACTS)
   ];
   const leads = [
     { id: 'L-3001', firstName: 'Ethan', lastName: 'Lee', dob: '2023-04-18', email: 'grace.lee@example.com', status: 'In progress', centre: 'Small Wonder Tampines', centres: ['Small Wonder Tampines'], createdAt: at(2026, 9, 2) },
@@ -43,7 +53,7 @@ function crmSeed() {
     { contactId: 'C-1004', leadId: 'L-3004', type: 'Parent/guardian', relation: 'Mother' }
   ];
   const E = (id, leadId, centre, level, session, startDate, status, source, createdAt) =>
-    ({ id, leadId, brand: CENTRE_INFO[centre].brand, centre, level, session, startDate, status, source, channel: source === 'Website form' ? 'Website' : 'Offline', owner: Object.keys(HOSTS).find(h => HOSTS[h] === centre) || '', notes: '', createdAt });
+    ({ id, leadId, brand: SEED_CENTRES[centre][0], centre, level, session, startDate, status, source, channel: source === 'Website form' ? 'Website' : 'Offline', owner: SEED_CENTRES[centre][1], notes: '', createdAt });
   const enquiries = [
     E('E-5001', 'L-3001', 'Small Wonder Tampines', 'Nursery', 'Full Day', '2027-01-04', 'In progress', 'Walk-in', at(2026, 9, 2)),
     E('E-5002', 'L-3002', 'Small Wonder Bukit Timah', 'K1', 'Half Day (AM)', '2026-01-05', 'Closed', 'Phone', at(2025, 10, 14)),
@@ -51,7 +61,7 @@ function crmSeed() {
   ];
   return { contacts, leads, relationships, enquiries, refLogs: [], apiLog: [], next: { C: 1005, L: 3006, E: 5004, R: 1, A: 1, V: 9001 } };
 }
-const loadCrm = () => { const d = store(CRM_KEY, null); if (d) return d; const s = crmSeed(); save(CRM_KEY, s); return s; };
+const loadCrm = () => { const d = store(CRM_KEY, null); if (d) { for (const c of SAMPLE_CONTACTS) if (!d.contacts.some(x => x.id === c.id)) d.contacts.push(clone(c)); return d; } const s = crmSeed(); save(CRM_KEY, s); return s; };
 const saveCrm = d => save(CRM_KEY, d);
 const leadName = l => (l.firstName + ' ' + l.lastName).trim();
 const leadById = (crm, id) => crm.leads.find(l => l.id === id);

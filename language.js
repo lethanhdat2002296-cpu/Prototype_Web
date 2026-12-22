@@ -163,7 +163,6 @@ Fee items|Các khoản phí
 Fee item|Khoản phí
 School uniform|Đồng phục
 Billing details|Chi tiết tài chính khác
-No billing contact selected.|Chưa chọn người nhận hóa đơn ở tab Quan hệ.
 No payments found.|Không có Payment phù hợp.
 Leave|Nghỉ phép
 Post publication date|Ngày đăng bài
@@ -980,6 +979,8 @@ Singapore Citizen|Công dân Singapore
 Bill to|Người nhận hóa đơn
 Edit bill to|Sửa người nhận hóa đơn
 Company|Công ty
+Recipient|Người nhận
+Company name|Tên công ty
 Select company|Chọn công ty
 Registration number|Mã số đăng ký
 Billing email|Email nhận hóa đơn

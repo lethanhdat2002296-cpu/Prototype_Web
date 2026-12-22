@@ -1,5 +1,5 @@
 'use strict';
-// Who receives the invoices of a child: the parent (Billing contact on the Relationship tab) or a company.
+// Who receives the invoices of a child: the parent or a company.
 const BILL_TO_KEY='s6-child-bill-to';
 // Sample companies; each centre picks from the companies of its own country.
 const BILL_COMPANIES=[
@@ -13,22 +13,23 @@ const billCompanies=country=>BILL_COMPANIES.filter(x=>x.country===country);
 const billToOf=(saved,id)=>saved[id]||{type:'Parent',company:''};
 const canEditBillTo=()=>canEditChild()||role==='hqfinance';
 
-function billToCard(c){
-  const value=billToOf(store(BILL_TO_KEY,{}),c.id),contact=billingContact(c),company=BILL_COMPANIES.find(x=>x.id===value.company);
-  const detail=company?'<span class="names"><b data-no-i18n>'+esc(company.name)+'</b></span>':
-    contact?'<span class="names"><b data-no-i18n>'+esc(contact.name)+'</b> · <span>'+esc(contact.relation)+'</span></span>':'<small>No billing contact selected.</small>';
-  return '<div class="stat bill-to"><small>Bill to</small>'+(canEditBillTo()?'<button type="button" class="linkish" data-action="edit-bill-to" aria-label="Edit bill to">Edit</button>':'')+
-    '<strong>'+value.type+'</strong>'+detail+'</div>';
+const billCompanyFields=[['Registration number','reg'],['Billing email','email'],['Billing address','address']];
+// The company is listed only when it receives the invoices; for Parent there is nothing more to show.
+function billToSection(c){
+  const value=billToOf(store(BILL_TO_KEY,{}),c.id),company=BILL_COMPANIES.find(x=>x.id===value.company);
+  const cols=[['Recipient','<strong>'+value.type+'</strong>'],...(company?[['Company name','<strong data-no-i18n>'+esc(company.name)+'</strong>'],
+    ...billCompanyFields.map(([label,key])=>[label,'<span data-no-i18n>'+esc(company[key])+'</span>'])]:[])];
+  return '<section class="panel bill-to"><div class="panel-head"><h2>Bill to</h2>'+(canEditBillTo()?btn('Edit','edit-bill-to','','small',' aria-label="Edit bill to"'):'')+'</div>'+
+    '<div class="scroll"><table><thead><tr>'+cols.map(x=>'<th>'+x[0]+'</th>').join('')+'</tr></thead><tbody><tr>'+cols.map(x=>'<td>'+x[1]+'</td>').join('')+'</tr></tbody></table></div></section>';
 }
 function editBillTo(){
   const c=child();
   if(!canEditBillTo()||!FINANCE[c.finance])return;
-  const before=billToOf(store(BILL_TO_KEY,{}),c.id),contact=billingContact(c),list=billCompanies(c.country);
+  const before=billToOf(store(BILL_TO_KEY,{}),c.id),list=billCompanies(c.country);
   editor.innerHTML='<form class="dialog narrow"><div class="dialog-head"><h2 id="editor-title">Edit bill to</h2><button type="button" data-cancel class="dialog-close" aria-label="Close">×</button></div>'+
     '<div class="dialog-body"><fieldset class="bill-type"><legend>Bill to</legend>'+['Parent','Company'].map(t=>
       '<label><input type="radio" name="type" value="'+t+'"'+(t===before.type?' checked':'')+'> <span>'+t+'</span></label>').join('')+'</fieldset>'+
-    '<div data-for="Parent"><dl class="kv"><dt>Billing contact</dt><dd>'+(contact?'<span data-no-i18n>'+esc(contact.name)+'</span> · <span>'+esc(contact.relation)+'</span>':'No billing contact selected.')+'</dd></dl></div>'+
-    '<div data-for="Company"><label class="field"><span><span>Company</span> <b>*</b></span><select name="company"><option value="">Select company</option>'+
+    '<div class="bill-company"><label class="field"><span><span>Company</span> <b>*</b></span><select name="company"><option value="">Select company</option>'+
       list.map(x=>'<option value="'+x.id+'"'+(x.id===before.company?' selected':'')+' data-no-i18n>'+esc(x.name)+'</option>').join('')+'</select></label><dl class="kv"></dl></div>'+
     '<div class="ch-error" role="alert"></div></div><div class="dialog-foot">'+btn('Cancel','cancel','','quiet',' data-cancel')+'<button type="submit" class="btn primary">Save changes</button></div></form>';
   const form=editor.querySelector('form'),select=form.elements.company,error=form.querySelector('.ch-error');
@@ -36,9 +37,8 @@ function editBillTo(){
   const changed=()=>{const now=current();return now.type!==before.type||now.company!==before.company};
   const show=()=>{
     const now=current(),company=list.find(x=>x.id===now.company);
-    for(const box of form.querySelectorAll('[data-for]'))box.hidden=box.dataset.for!==now.type;
-    form.querySelector('[data-for=Company] dl').innerHTML=company?[['Registration number',company.reg],['Billing email',company.email],['Billing address',company.address]]
-      .map(([k,v])=>'<dt>'+k+'</dt><dd data-no-i18n>'+esc(v)+'</dd>').join(''):'';
+    const box=form.querySelector('.bill-company');box.hidden=now.type!=='Company';
+    box.querySelector('dl').innerHTML=company?billCompanyFields.map(([label,key])=>'<dt>'+label+'</dt><dd data-no-i18n>'+esc(company[key])+'</dd>').join(''):'';
   };
   guardCancel(form,changed);
   form.oninput=()=>{error.textContent='';select.setCustomValidity('');show()};

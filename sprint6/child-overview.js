@@ -88,7 +88,14 @@ function recordTop(c,tabs){
   const more=rowMenu(c.name,[['All children','children'],...tabs.filter(k=>['pickup','enrolment','attendance'].includes(k)).map(k=>[TAB_LABEL[k],'jump',k])]);
   return '<nav class="tabs child-tabs" aria-label="Child record">'+navigation+'</nav>'+
     '<div class="record-head">'+chPhoto(c)+'<h1 data-no-i18n>'+esc(c.name)+'</h1>'+chStatus(c)+'<div class="record-actions">'+edit+more+'</div></div>'+
-    (c.medical&&!me().trainer&&tabs.includes('health')?'<aside class="ch-medical">'+chIcon('health')+'<strong>Medical alert</strong><span>'+esc(c.medical)+'</span></aside>':'');
+    (c.medical&&!me().trainer&&tabs.includes('health')?medicalAlert(c.medical):'');
+}
+function medicalAlert(text){
+  const [allergy,...notes]=text.split(/(?<=\.)\s+/);
+  const row=(label,value)=>'<div><strong>'+label+'</strong><span>'+esc(value)+'</span></div>';
+  const body=row('Allergies',allergy)+(notes.length?row('Special instructions',notes.join(' ')):'');
+  return '<aside class="ch-medical" aria-label="Medical alert">'+
+    (text.length>175?'<details><summary>'+row('Allergies',allergy.slice(0,120)+'…')+'<span>View all</span></summary>'+body+'</details>':body)+'</aside>';
 }
 function chValue(label,content){
   return '<div><dt>'+label+'</dt><dd>'+(content||'—')+'</dd></div>';

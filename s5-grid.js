@@ -5,20 +5,20 @@ const s5Grid = (() => {
   const search = icon('<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>');
   const funnel = icon('<path d="M3 4h18l-7 9v7l-4-2v-5z"/>');
   const grid = icon('<path d="M3 5h18M3 10h18M3 15h18M3 20h18M8 5v15"/>');
-  function build({id,title,description='',actions='',view,placeholder,filters='',columns,rows,extra='',empty,searchAt=0,bulk="",selectable=true,label="",compactMenu=false}){
-    const state=states.get(id)||{page:0,size:10,q:'',sort:-1,dir:1,fold:false};
+  function build({id,title,description='',actions='',view,placeholder,filters='',columns,rows,extra='',empty,searchAt=0,bulk="",selectable=true,label="",compactMenu=false,tools='',viewMenu='',collapsed=false}){
+    const state=states.get(id)||{page:0,size:10,q:'',sort:-1,dir:1,fold:collapsed};
     states.set(id,state);
     return '<section class="s5-list" data-grid="'+id+'" data-label="'+esc(label)+'"><header><div><h1>'+title+'</h1>'+(description?'<p>'+description+'</p>':'')+'</div>'+actions+'</header>'+
-      '<div class="s5-view">'+grid+'<span>'+view+'</span><span aria-hidden="true">⌄</span></div>'+
+      (viewMenu || (view?'<div class="s5-view">'+grid+'<span>'+view+'</span><span aria-hidden="true">⌄</span></div>':''))+
       '<div class="s5-card"><div class="s5-tools"><label>'+search+'<input type="search" aria-label="'+placeholder+'" placeholder="'+placeholder+'" value="'+esc(state.q)+'"></label>'+
-      '<span class="s5-total"><span>Total</span> <b></b></span><div>'+
+      '<span class="s5-total"><span>Total</span> <b></b></span><div>'+tools+
       (filters?'<button type="button" data-grid-action="filter" aria-expanded="'+!state.fold+'">'+funnel+'<span>Filter</span></button>':'')+
       '<details class="s5-more"><summary aria-label="List options">⋯</summary><div>'+extra+'<button type="button" data-grid-action="reset">Clear filters</button>'+(compactMenu?'':'<button type="button" data-grid-action="copy">Copy list</button>')+'</div></details></div></div>'+
       (filters?'<div class="s5-filters" '+(state.fold?'hidden':'')+'>'+filters+'</div>':'')+
       (bulk?'<div class="grid-bulk" hidden><strong></strong>'+bulk+'</div>':'')+
       '<div class="s5-scroll"><table data-search-at="'+searchAt+'"><thead><tr><th><input type="checkbox" aria-label="Select page"></th>'+
       columns.map((c,i)=>'<th><button type="button" data-grid-sort="'+i+'">'+c+'</button></th>').join('')+'<th aria-label="Actions"></th></tr></thead><tbody>'+
-      rows.map(({cells,actions,name,disabled})=>'<tr><td><input type="checkbox" '+(!selectable||disabled?'disabled ':'')+'aria-label="'+esc(name)+'"></td>'+cells.map(v=>'<td>'+v+'</td>').join('')+'<td>'+actions+'</td></tr>').join('')+
+      rows.map(({cells,actions,name,disabled,record,checked})=>'<tr><td><input type="checkbox" '+(record?'data-record="'+esc(record)+'" ':'')+(checked?'checked ':'')+(!selectable||disabled?'disabled ':'')+'aria-label="'+esc(name)+'"></td>'+cells.map(v=>'<td>'+v+'</td>').join('')+'<td>'+actions+'</td></tr>').join('')+
       '</tbody></table><div class="s5-empty" hidden>'+empty+'</div></div>'+
       '<footer><span role="status"></span><div>'+[['first','«'],['prev','‹'],['page','1'],['next','›'],['last','»']].map(([cmd,s])=>'<button type="button" data-grid-action="'+cmd+'" aria-label="'+cmd+'">'+s+'</button>').join('')+
       '<select aria-label="Rows per page">'+[10,20,50,100].map(v=>'<option '+(v===state.size?'selected':'')+'>'+v+'</option>').join('')+'</select></div></footer></div></section>';
@@ -30,7 +30,10 @@ const s5Grid = (() => {
       rows.sort((a,b)=>s.dir*value(a).localeCompare(value(b),'en',{numeric:true,sensitivity:'base'}));
       if(rows.some((row,i)=>body.rows[i]!==row))body.append(...rows);
     }
-    const matches=rows.filter(r=>r.cells[Number(table.dataset.searchAt)+1].textContent.toLowerCase().includes(s.q.toLowerCase().trim()));
+    const matches=rows.filter(r=>{
+      const cells=table.dataset.searchAt==='all'?[...r.cells].slice(1,-1):[r.cells[Number(table.dataset.searchAt)+1]];
+      return cells.some(c=>c.textContent.toLowerCase().includes(s.q.toLowerCase().trim()));
+    });
     const count=matches.length, last=Math.max(0,Math.ceil(count/s.size)-1);
     s.page=Math.max(0,Math.min(last,s.page));
     const start=s.page*s.size, shown=matches.slice(start,start+s.size);
@@ -77,7 +80,7 @@ const s5Grid = (() => {
     const root=b.closest('.s5-list'),s=states.get(root.dataset.grid),cmd=b.dataset.gridAction;
     if(b.hasAttribute('data-grid-sort')){const i=+b.dataset.gridSort;s.dir=s.sort===i?-s.dir:1;s.sort=i;s.page=0}
     if(cmd==='filter'){s.fold=!s.fold;root.querySelector('.s5-filters').hidden=s.fold;b.setAttribute('aria-expanded',String(!s.fold))}
-    if(cmd==='reset'){states.delete(root.dataset.grid);resetGrid();return}
+    if(cmd==='reset'){states.delete(root.dataset.grid);if(typeof resetGrid==='function')resetGrid();else root.dispatchEvent(new Event('gridreset',{bubbles:true}));return}
     if(cmd==='copy'){
       const str=draw(root).map(r=>[...r.cells].slice(1,-1).map(c=>c.textContent.trim()).join('\t')).join('\n');
       try{await navigator.clipboard.writeText(str);root.querySelector('footer span').textContent='Copied'}catch{root.querySelector('footer span').textContent='Clipboard unavailable'}

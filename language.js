@@ -1033,6 +1033,12 @@ Teachers see their class threads, group chats they are in and inquiries assigned
       .replace(tokens,word=>vi.get(word.toLowerCase())||word);
   }
   const childTerms = new Map(Object.entries({
+    'Relationship ID':'Mã quan hệ','Add relationship':'Thêm mối quan hệ','Search relationship...':'Tìm mối quan hệ...',
+    'Internal':'Nội bộ','Track via':'Theo dõi qua','No approval required':'Không cần duyệt','Edit relationship':'Chỉnh sửa mối quan hệ',
+    'No relationships match the filters.':'Không có mối quan hệ phù hợp với bộ lọc.',
+    'Special instructions':'Lưu ý chăm sóc','View all':'Xem tất cả',
+    'Cow milk protein (Lactose / Dairy) allergy.':'Dị ứng đạm sữa bò.',
+    'Dairy-free catering menu, soy/oat milk substitute only.':'Dùng thực đơn không có sữa, chỉ thay bằng sữa đậu nành hoặc sữa yến mạch.',
     'this month':'ngày trong tháng này','this term':'ngày trong học kỳ này','last term':'ngày trong học kỳ trước',
     'absence recorded':'ngày vắng đã ghi nhận','absences recorded':'ngày vắng đã ghi nhận',
     'Save as new view':'Lưu thành chế độ xem mới','View name':'Tên chế độ xem',

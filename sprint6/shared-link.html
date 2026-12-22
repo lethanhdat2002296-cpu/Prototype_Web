@@ -20,7 +20,7 @@ function render(){
   add('h1',link.title);add('small',link.centre+' · '+link.by);
   add('p',link.content);const img=add('img','');img.src=Communication.artwork();img.alt='Sunflowers';
   if(link.type==='Download'){
-    const a=add('a',vi?'Tải xuống':'Download');a.download='garden.svg';a.href=img.src;
+    const a=add('a',vi?'Tải xuống':'Download');a.download='garden.svg';a.href=Communication.downloadArtwork(JSON.parse(localStorage.getItem(Communication.key)||'{}'),link.centre,link.country);
     a.onclick=e=>{if(Communication.expired(link)){e.preventDefault();render()}};
   }
   add('small',(vi?'Hết hạn lúc ':'Expires ')+new Date(link.expires).toLocaleString(vi?'vi-VN':'en-GB'));

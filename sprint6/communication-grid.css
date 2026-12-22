@@ -74,3 +74,8 @@ body .s5-list .comm-default .btn:hover,body .s5-list .comm-log-link:hover{color:
 body .s5-list[data-grid^="comm-"] .menu[open] .options{transform:translateX(-34px)}
 body .s5-list[data-grid^="comm-"] input[type=checkbox]:disabled{visibility:hidden}
 body .s5-list[data-grid^="comm-"]:not(:has(tbody input:enabled)) tr>:first-child{display:none}
+.comm-mark-preview{display:grid;gap:6px;font-size:13px;font-weight:500}
+.comm-mark-preview img{width:min(100%,340px);border-radius:8px;border:1px solid #e5e5e5}
+.comm-mark-text{overflow-wrap:anywhere;white-space:normal}
+.s5-list .comm-mark-text{display:inline-block;max-width:240px;vertical-align:middle}
+.comm-default-review:has(.comm-mark-text) div{white-space:normal;text-align:right}

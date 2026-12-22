@@ -135,3 +135,25 @@ test('Old conflicting settings are archived once and never reappear after deleti
   policy.change(db,[{level:'country',country:'Singapore'}],'download',null,null,'Country','HQ',at,true);
   assert.equal(policy.record(db,'North','download','Singapore').scope,'Default');
 });
+test('A text watermark is optional, validated on enable, and independent of download access',()=>{
+  const db={history:[]};
+  const set=text=>policy.setDefault(db,'watermark',true,null,'HQ',at,centres,text);
+  const download=()=>decodeURIComponent(policy.downloadArtwork(db,'North','Singapore'));
+  assert.equal(policy.defaults('watermark',db).value,false);
+  assert.throws(()=>set('   '),/required/);
+  assert.throws(()=>policy.change(db,centres,'watermark',true,null,'Centre','HQ',at),/required/);
+  assert.equal(set('  A & <B>  '),true);
+  assert.match(download(),/A &amp; &lt;B&gt;/);
+  assert.equal(set('A & <B>'),false);
+  assert.equal(set('School'),true);
+  assert.equal(db.history[0].before,'On · A & <B>');
+  assert.equal(db.history[0].after,'On · School');
+  policy.change(db,[centres[0]],'watermark',false,null,'Centre','HQ',at);
+  policy.change(db,[centres[0]],'download',false,null,'Centre','HQ',at);
+  assert.equal(policy.downloadArtwork(db,'North','Singapore'),policy.artwork());
+  assert.equal(policy.conflict(db,[{level:'country',country:'Singapore'}],'watermark','',centres),'centres');
+  policy.change(db,[centres[0]],'watermark',null,null,null,'HQ',at,true);
+  assert.match(download(),/School/);
+  assert.equal(policy.canUse(db,'North','download','2026-12-22','Singapore'),false);
+  assert.doesNotMatch(decodeURIComponent(policy.artwork()),/<text/);
+});

@@ -1,5 +1,5 @@
 // BBA-180 declarations use the Rating Scales list and the same row menu.
-const commTitles={download:'Photo downloads',reactions:'Post likes',expiry:'Link expiry'};
+const commTitles={download:'Photo downloads',watermark:'Watermark',reactions:'Post likes',expiry:'Link expiry'};
 const commKeys=Object.keys(commTitles);
 const commDefault=()=>({key:'download',country:'',centre:''});
 let grid=commDefault();
@@ -22,6 +22,7 @@ const commRecord=(id,key=grid.key)=>id===DEFAULT_SCOPE?Communication.defaults(ke
 const commLabel=(r,k=grid.key)=>k==='expiry'?r.value+' '+(Number(r.value)===1?r.unit.slice(0,-1):r.unit):r.value?'On':'Off';
 const commTime=at=>at?'<span data-order="'+esc(at)+'">'+dateTime(at)+'</span>':'—';
 const commInfo={
+  watermark:'A watermark appears only on downloaded copies. The original photo stays unchanged. Turning on watermarks does not enable photo downloads.',
   download:'When on, parents can download photos posted from the activation date. Turning it off disables downloads for all posts.',
   reactions:'When on, parents can like posts published from the activation date. Turning it off hides likes on all posts.',
   expiry:'Applies to new download links, post links and other shared links. Existing links keep their expiry time.'
@@ -123,7 +124,10 @@ document.addEventListener('input',e=>{
   box.closest('.field').querySelector('[role=alert]')?.remove();syncScope(box);
 });
 const logFields=['Action','Old value','New value','Changed by','Changed at'];
-const logCells=h=>[esc(h.action||'Update'),esc(h.before),esc(h.after),esc(h.by),commTime(h.at)];
+const markText=text=>'<span class="comm-mark-text" data-no-i18n>'+esc(text||'—')+'</span>';
+const showLogValue=(k,value)=>k==='watermark'&&value.startsWith('On · ')?'<span>On</span> · '+markText(value.slice(5)):esc(value);
+const recordValue=(r,k)=>esc(commLabel(r,k))+(k==='watermark'&&r.value?' · '+markText(r.text):'');
+const logCells=h=>[esc(h.action||'Update'),showLogValue(h.key,h.before),showLogValue(h.key,h.after),esc(h.by),commTime(h.at)];
 function commLogs(centres,countries=[],includeDefaults=false){
   return db.history.filter(h=>commKeys.includes(h.key)&&(h.level==='default'?includeDefaults||centres.some(c=>h.affected?.includes(c.name)):
     h.level==='country'?countries.includes(h.country):centres.some(c=>c.name===h.centre)))
@@ -132,7 +136,7 @@ function commLogs(centres,countries=[],includeDefaults=false){
 function commValues(r,k){
   if(k==='expiry')return ['<span data-order="'+(r.value*(r.unit==='days'?24:1))+'">'+esc(commLabel(r,k))+'</span>'];
   return ['<span class="comm-status '+(r.value?'on':'')+'">'+commLabel(r,k)+'</span>',
-    r.enabledOn?'<span data-order="'+r.enabledOn+'">'+fmtDate(r.enabledOn)+'</span>':r.value?'All posts':'—'];
+    k==='watermark'?markText(r.value?r.text:''):r.enabledOn?'<span data-order="'+r.enabledOn+'">'+fmtDate(r.enabledOn)+'</span>':r.value?'All posts':'—'];
 }
 function commLevel(level){
   return '<span class="comm-level '+level.toLowerCase()+'">'+level+'</span>';
@@ -167,7 +171,7 @@ function commList(){
     description:commInfo[k],
     actions:editable&&role!=='cdEdit'?btn('＋ Add setting','comm-new','','primary'):'',
     view:commTitles[k],placeholder:'Search centre, value, level or set by...',filters,searchAt:'all',
-    columns:['Centre','Country',...(expiry?['Link expiry']:['Status','Enabled on']),'Set at','Set by'],
+    columns:['Centre','Country',...(expiry?['Link expiry']:['Status',k==='watermark'?'Watermark text':'Enabled on']),'Set at','Set by'],
     rows,empty:'No settings found.',
     compactMenu:true,selectable:true,bulk:editable?btn('Restore to default','comm-delete','','danger'):'',
     extra:btn('Export','comm-export')
@@ -186,12 +190,12 @@ const commTargetId=t=>t.level==='country'?countryId(t.country):t.name;
 function commProposal(d,targets){
   const copy=clone(db),at=now(),value=d.key==='expiry'?Number(d.value):d.value;
   if(d.isDefault){
-    const changed=Communication.setDefault(copy,d.key,value,d.unit,me().label,at,CENTRES);
+    const changed=Communication.setDefault(copy,d.key,value,d.unit,me().label,at,CENTRES,d.text);
     return {copy,changed};
   }
   const removed=d.name&&!targets.some(t=>commTargetId(t)===d.name)?d.name:null;
   if(removed)Communication.change(copy,[commScope(removed)],d.key,null,null,null,me().label,at,true);
-  Communication.change(copy,targets,d.key,value,d.unit,d.all?'Country':'Centre',me().label,at);
+  Communication.change(copy,targets,d.key,value,d.unit,d.all?'Country':'Centre',me().label,at,false,d.text);
   return {copy,removed};
 }
 const commConflictMessages={
@@ -214,9 +218,9 @@ function commOverlay(d){
   if(d.kind==='comm-share')return commShareDialog(d);
   if(d.kind==='comm-delete'){
     const affected=commCentres().filter(c=>d.names.includes(c.name)||d.names.includes(countryId(c.country)));
-    const value=commLabel(Communication.defaults(k,db),k);
+    const value=recordValue(Communication.defaults(k,db),k);
     return shell('Restore to default',title,
-      '<p>Remove the selected settings and use the current default?</p><div class="comm-default-review"><strong>Default</strong><span>'+esc(value)+'</span></div>'+
+      '<p>Remove the selected settings and use the current default?</p><div class="comm-default-review"><strong>Default</strong><span>'+value+'</span></div>'+
       '<p><strong>'+affected.length+'</strong> <span>centres affected</span></p>'+
       '<ul>'+affected.map(c=>'<li>'+esc(c.name)+' · '+esc(c.country)+'</li>').join('')+'</ul>',
       cancel+btn('Restore to default','comm-remove','','comm-red'),'comm-dialog');
@@ -229,8 +233,8 @@ function commOverlay(d){
   }
   if(d.kind==='comm-view'){
     const r=commRecord(d.name),scope=commScope(d.name),all=isCountryId(d.name);
-    const info=[['Country',scope.country],['Centre',scope.name],[title,commLabel(r)],['Set at',all?'Country':sourceLevel(commSource(scope,k))],...(!expiry?[['Enabled on',r.enabledOn?fmtDate(r.enabledOn):r.value?'All posts':'—']]:[]),['Set by',r.by],['Updated at',r.at?dateTime(r.at):'—']];
-    return shell(title,commName(d.name),'<dl class="comm-info">'+info.map(([f,v])=>'<dt>'+f+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>'+
+    const info=[['Country',scope.country],['Centre',scope.name],[title,commLabel(r)],['Set at',all?'Country':sourceLevel(commSource(scope,k))],...(k==='watermark'?[['Watermark text',r.value?r.text:'—']]:!expiry?[['Enabled on',r.enabledOn?fmtDate(r.enabledOn):r.value?'All posts':'—']]:[]),['Set by',r.by],['Updated at',r.at?dateTime(r.at):'—']];
+    return shell(title,commName(d.name),'<dl class="comm-info">'+info.map(([f,v])=>'<dt>'+f+'</dt><dd>'+(f==='Watermark text'?markText(v):esc(v))+'</dd>').join('')+'</dl>'+
       (all?'<p>'+esc('Applies to every centre in '+scope.country+'.')+'</p>':'')+'<p>'+commInfo[k]+'</p>',
       btn('Close','close')+btn('View history','comm-history',d.name,'title-link')+(expiry&&!all?btn('Share link','comm-share',d.name):''), 'comm-dialog comm-drawer');
   }
@@ -240,7 +244,7 @@ function commOverlay(d){
     if(d.isDefault){
       const affected=copy.history[0].affected;
       return shell('Confirm changes',title,
-        '<div class="comm-default-review"><strong>'+defaultName+'</strong><div><span>'+esc(commLabel(Communication.defaults(k,db),k))+'</span> → <span>'+esc(commLabel(Communication.defaults(k,copy),k))+'</span></div></div>'+
+        '<div class="comm-default-review"><strong>'+defaultName+'</strong><div><span>'+recordValue(Communication.defaults(k,db),k)+'</span> → <span>'+recordValue(Communication.defaults(k,copy),k)+'</span></div></div>'+
         '<p><strong>'+affected.length+'</strong> <span>centres affected</span></p>'+
         (affected.length?'<ul>'+affected.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'')+
         '<p>Country and centre settings will stay unchanged.</p><p>'+commInfo[k]+'</p>',
@@ -249,7 +253,7 @@ function commOverlay(d){
     const notice=(label,names)=>'<div class="note neutral"><span>'+label+'</span> <strong>'+names.map(esc).join(', ')+'</strong></div>';
     const move=removed?notice('The previous setting will be removed from',[commName(removed)]):'';
     const rows=copy.history.slice(0,targets.length+(removed?1:0)).reverse().map(h=>
-      '<tr><td>'+esc(h.country)+'</td><td>'+esc(h.centre)+'</td><td>'+esc(h.before)+'</td><td>'+esc(h.after)+'</td></tr>').join('');
+      '<tr><td>'+esc(h.country)+'</td><td>'+esc(h.centre)+'</td><td>'+showLogValue(k,h.before)+'</td><td>'+showLogValue(k,h.after)+'</td></tr>').join('');
     return shell('Confirm changes',title,
       move+'<table><thead><tr><th>Country</th><th>Centre</th><th>Old value</th><th>New value</th></tr></thead><tbody>'+rows+'</tbody></table>'+'<p>'+commInfo[k]+'</p>',
       cancel+btn('Back','revise')+btn('Confirm','comm-commit','','primary'),'comm-dialog');
@@ -258,7 +262,7 @@ function commOverlay(d){
   const allOff=!d.country||!!wide||!canCountry(d.country),full=!!d.country&&allOff&&!items.some(x=>!x.reason);
   const own=wide==='centres'&&canCountry(d.country)?items.filter(x=>x.reason).map(x=>x.name):[];
   const control=expiry?'<div class="comm-duration"><label class="field">Link expiry *<input type="number" required min="1" step="1" inputmode="numeric" id="v-num" value="'+esc(d.value)+'">'+commError(d,'value')+'</label><label class="field">Unit'+commSelect('unit',[['hours','Hours'],['days','Days']],d.unit)+'</label></div>':
-    valueControl({name:k==='download'?'Parents can download photos':'Parents can like posts',type:'bool'},d.value);
+    valueControl(setting(k),d.value)+(k==='watermark'&&d.value?watermarkControl(d):'');
   if(d.isDefault)return shell('Update default',title,
     '<div class="comm-fields"><div><strong>'+defaultName+'</strong><p>Only centres without a country or centre setting use this default.</p></div>'+
     control+commError(d,'unchanged')+'<div class="note neutral">'+commInfo[k]+'</div></div>',
@@ -271,6 +275,17 @@ function commOverlay(d){
     '<div class="field"><span>Apply to *</span>'+scopePicker(d,items)+problem+note+'</div>'+
     control+'<div class="note neutral">'+commInfo[k]+'</div></div>',btn('Close','close')+btn('Save','comm-review','','primary',full?' disabled':''),'comm-dialog');
 }
+function watermarkControl(d){
+  return '<label class="field"><span>Watermark text *</span><input id="comm-mark" type="text" required autocomplete="off" placeholder="e.g. Small Wonder Preschool" value="'+esc(d.text)+'">'+commError(d,'text')+'</label>'+
+    '<div class="comm-mark-preview"><span>Preview</span><img alt="" src="'+Communication.artwork(d.text)+'"></div>';
+}
+document.addEventListener('input',e=>{
+  if(e.target.id!=='comm-mark'||dialog?.key!=='watermark')return;
+  dialog.text=e.target.value;
+  dialog.dirty=true;
+  if(dialog.text.trim())e.target.parentElement.querySelector('[role=alert]')?.remove();
+  $('.comm-mark-preview img').src=Communication.artwork(dialog.text);
+});
 function commChange(t){
   const field=t.id.replace(/^comm-/,'');
   if(field.endsWith('-filter')&&t.id.startsWith('comm-')){
@@ -295,7 +310,7 @@ function commSubmit(d,commit){
   const err=d.error={};
   if(d.isDefault){
     const current=Communication.defaults(d.key,db);
-    if(d.key==='expiry'?Number(d.value)===current.value&&d.unit===current.unit:d.value===current.value)err.unchanged='Choose a different value to update the default.';
+    if(d.key==='expiry'?Number(d.value)===current.value&&d.unit===current.unit:d.value===current.value&&(d.key!=='watermark'||!d.value||d.text.trim()===current.text))err.unchanged='Choose a different value to update the default.';
   }
   else if(!commCountries().includes(d.country))err.country='Select a country.';
   else if(!targets.length)err.scope='Select at least one centre or turn on All.';
@@ -304,6 +319,7 @@ function commSubmit(d,commit){
     const conflict=commConflict(d,targets);
     if(conflict)err.scope=commConflictMessages[conflict];
   }
+  if(d.key==='watermark'&&d.value&&!d.text.trim())err.text='Enter the watermark text.';
   if(d.key==='expiry'&&(!/^\d+$/.test(d.value)||!Communication.expiry(d,now())))err.value='Enter a number greater than 0.';
   if(Object.keys(err).length){d.review=false;d.expanded=false;render();return}
   if(!commit){d.review=true;d.expanded=false;render();return}
@@ -365,7 +381,7 @@ function commClick(a,id,el){
     if(!canSetDefault(grid.key))return;
     const r=Communication.defaults(grid.key,db);
     dialog={kind:'comm-edit',isDefault:true,key:grid.key,name:'',country:'',all:false,names:[],
-      value:r.value,unit:r.unit,version:localStorage.getItem(KEY),dirty:false,review:false};
+      value:r.value,unit:r.unit,text:r.text||'',version:localStorage.getItem(KEY),dirty:false,review:false};
   }
   if(a==='comm-new'||a==='comm-edit'){
     if(!canEdit(setting(grid.key))||(id&&!commManages(id)))return;
@@ -374,7 +390,7 @@ function commClick(a,id,el){
     const r=id?commRecord(id):Communication.defaults(grid.key,db);
     const mine=commCountries(),country=id?commScope(id).country:filtered?.country||grid.country||(mine.length===1?mine[0]:'');
     dialog={kind:'comm-edit',key:grid.key,name:id,country,all:isCountryId(id),names:target&&!isCountryId(id)?[target]:[],
-      value:r.value,unit:r.unit,version:localStorage.getItem(KEY),dirty:false,review:false};
+      value:r.value,unit:r.unit,text:r.text||'',version:localStorage.getItem(KEY),dirty:false,review:false};
   }
   render();
 }
@@ -396,6 +412,7 @@ function loadCommPolicy(){
   for(const c of CENTRES){
     const records=data.communication[c.name]={};
     for(const key of commKeys){
+      if(key==='watermark')continue; // Legacy logo flags have no text.
       const s=setting(key),r=effective(s,c,'centre',data.values[key]||{});
       if(r.at)records[key]={...Communication.defaults(key),value:r.value,by:r.by,at:r.at,enabledOn:key!=='expiry'&&r.value?Communication.day(r.at):null};
     }

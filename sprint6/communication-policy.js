@@ -2,7 +2,7 @@
 const Communication = (()=>{
   const key='s6-comms-settings-v1';
   const day=at=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Singapore'}).format(new Date(at));
-  const defaults=(k,db)=>db?.communicationDefaults?.[k]??{value:k==='expiry'?7:true,unit:k==='expiry'?'days':null,enabledOn:null,by:'System',at:'',scope:'Default'};
+  const defaults=(k,db)=>db?.communicationDefaults?.[k]??{value:k==='expiry'?7:k!=='watermark',unit:k==='expiry'?'days':null,enabledOn:null,by:'System',at:'',scope:'Default'};
   // A country record (no centre chosen) is stored once and covers every centre of that country.
   const ALL='All Centres';
   const countryId=country=>'country:'+country;
@@ -12,14 +12,20 @@ const Communication = (()=>{
   function record(db,centre,k,country){
     return (country&&db?.countryCommunication?.[country]?.[k])||db?.communication?.[centre]?.[k]||defaults(k,db);
   }
-  const titles={download:'Parents can download photos',reactions:'Parents can like posts',expiry:'Link expiry'};
-  const label=(k,r)=>k==='expiry'?r.value+' '+r.unit:r.value?'On':'Off';
-  function setDefault(db,k,value,unit,by,at,centres){
+  const titles={watermark:'Watermark on downloaded photos',download:'Parents can download photos',reactions:'Parents can like posts',expiry:'Link expiry'};
+  const label=(k,r)=>k==='expiry'?r.value+' '+r.unit:r.value?(k==='watermark'?'On · '+r.text:'On'):'Off';
+  function watermarkFields(k,value,text){
+    if(k!=='watermark')return {};
+    const mark=value&&typeof text==='string'?text.trim():'';
+    if(typeof value!=='boolean'||(value&&!mark))throw Error('Watermark text is required');
+    return {text:mark};
+  }
+  function setDefault(db,k,value,unit,by,at,centres,text){
     if(!Object.hasOwn(titles,k)||(k==='expiry'?!expiry({value,unit},at):typeof value!=='boolean'))throw Error('Invalid default');
     const before=defaults(k,db);
-    const after={value,unit:k==='expiry'?unit:null,scope:'Default',by,at,
-      enabledOn:k!=='expiry'&&value?(before.value?before.enabledOn:day(at)):null};
-    if(before.value===value&&before.unit===after.unit)return false;
+    const after={value,...watermarkFields(k,value,text),unit:k==='expiry'?unit:null,scope:'Default',by,at,
+      enabledOn:k!=='expiry'&&k!=='watermark'&&value?(before.value?before.enabledOn:day(at)):null};
+    if(before.value===value&&before.unit===after.unit&&(before.text||'')===(after.text||''))return false;
     const affected=centres.filter(c=>!db.countryCommunication?.[c.country]?.[k]&&!db.communication?.[c.name]?.[k]).map(c=>c.name);
     (db.communicationDefaults??={})[k]=after;
     db.history.unshift({action:'Update',setting:titles[k],key:k,level:'default',scope:'Default',appliedTo:'Default',
@@ -67,7 +73,8 @@ const Communication = (()=>{
     return !!policy.value&&(!policy.enabledOn||published>=policy.enabledOn);
   }
   // targets: centres ({name,country}) or one country target ({level:'country',country}).
-  function change(db,targets,k,value,unit,scope,by,at,remove=false){
+  function change(db,targets,k,value,unit,scope,by,at,remove=false,text){
+    const fields=remove?{}:watermarkFields(k,value,text);
     if(!remove&&conflict(db,targets,k))throw Error('Overlapping communication settings');
     db.communication??={};
     db.countryCommunication??={};
@@ -82,7 +89,7 @@ const Communication = (()=>{
         }
       }else{
         store[id]??={};
-        store[id][k]={country:t.country,value,unit:k==='expiry'?unit:null,scope:country?'Country':'Centre',by,at,enabledOn:k!=='expiry'&&value?day(at):null};
+        store[id][k]={country:t.country,value,...fields,unit:k==='expiry'?unit:null,scope:country?'Country':'Centre',by,at,enabledOn:k!=='expiry'&&k!=='watermark'&&value?day(at):null};
       }
       const after=effective(t),action=remove?'Delete':existing?'Update':'Create';
       db.history.unshift({action,setting:titles[k],key:k,
@@ -102,12 +109,20 @@ const Communication = (()=>{
     return {id:crypto.randomUUID(),centre,country,type,by,recipient,at,expires,title:'Our school garden',content:'We planted sunflower seeds and measured our first seedlings today.'};
   }
   const expired=(link,at=Date.now())=>!(+new Date(at)<+new Date(link.expires));
-  function artwork(){
+  function downloadArtwork(db,centre,country){
+    const mark=record(db,centre,'watermark',country);
+    return artwork(mark.value?mark.text:'');
+  }
+  function artwork(text=''){
+    const mark=text.trim().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    const fit=Array.from(text).length>30?' textLength="590" lengthAdjust="spacingAndGlyphs"':'';
+    const stamp=mark?'<text x="626" y="332" text-anchor="end" font-family="Arial, sans-serif" font-size="26" font-weight="600" fill="white" stroke="#18342b" stroke-width="3" paint-order="stroke" opacity=".82"'+fit+'>'+mark+'</text>':'';
+
     const flowers=[86,214,337,451,568].map((x,i)=>{
       const y=[183,126,199,114,170][i];
       return '<path d="M'+x+' '+y+'v206" stroke="#428463" stroke-width="9"/><g transform="translate('+x+' '+y+')">'+Array.from({length:10},(_,j)=>'<ellipse rx="16" ry="31" cy="-41" fill="'+(i%2?'#ffbb32':'#ffe058')+'" transform="rotate('+j*36+')"/>').join('')+'<circle r="28" fill="#844626"/></g>';
     }).join('');
-    return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 360" width="650" height="360"><rect width="650" height="360" fill="#d9f2f7"/><path d="M0 260Q180 183 365 266T650 212V360H0Z" fill="#afd39c"/>'+flowers+'<path d="M0 304Q120 282 310 315T650 273V360H0Z" fill="#5fa87a"/></svg>');
+    return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 360" width="650" height="360"><rect width="650" height="360" fill="#d9f2f7"/><path d="M0 260Q180 183 365 266T650 212V360H0Z" fill="#afd39c"/>'+flowers+'<path d="M0 304Q120 282 310 315T650 273V360H0Z" fill="#5fa87a"/>'+stamp+'</svg>');
   }
-  return {key,conflict,archiveCovered,ALL,countryId,isCountry,countryOf,day,defaults,setDefault,record,canUse,change,expiry,share,expired,artwork};
+  return {key,conflict,archiveCovered,ALL,countryId,isCountry,countryOf,day,defaults,setDefault,record,canUse,change,expiry,share,expired,artwork,downloadArtwork};
 })();

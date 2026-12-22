@@ -2,7 +2,7 @@
 const Communication = (()=>{
   const key='s6-comms-settings-v1';
   const day=at=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Singapore'}).format(new Date(at));
-  const defaults=k=>({value:k==='expiry'?7:true,unit:k==='expiry'?'days':null,enabledOn:null,by:'System',at:'',scope:'Default'});
+  const defaults=(k,db)=>db?.communicationDefaults?.[k]??{value:k==='expiry'?7:true,unit:k==='expiry'?'days':null,enabledOn:null,by:'System',at:'',scope:'Default'};
   // A country record (no centre chosen) is stored once and covers every centre of that country.
   const ALL='All Centres';
   const countryId=country=>'country:'+country;
@@ -10,7 +10,21 @@ const Communication = (()=>{
   const countryOf=id=>id.slice(8);
   const own=(db,t,k)=>t.level==='country'?db?.countryCommunication?.[t.country]?.[k]:db?.communication?.[t.name]?.[k];
   function record(db,centre,k,country){
-    return (country&&db?.countryCommunication?.[country]?.[k])||db?.communication?.[centre]?.[k]||defaults(k);
+    return (country&&db?.countryCommunication?.[country]?.[k])||db?.communication?.[centre]?.[k]||defaults(k,db);
+  }
+  const titles={download:'Parents can download photos',reactions:'Parents can like posts',expiry:'Link expiry'};
+  const label=(k,r)=>k==='expiry'?r.value+' '+r.unit:r.value?'On':'Off';
+  function setDefault(db,k,value,unit,by,at,centres){
+    if(!Object.hasOwn(titles,k)||(k==='expiry'?!expiry({value,unit},at):typeof value!=='boolean'))throw Error('Invalid default');
+    const before=defaults(k,db);
+    const after={value,unit:k==='expiry'?unit:null,scope:'Default',by,at,
+      enabledOn:k!=='expiry'&&value?(before.value?before.enabledOn:day(at)):null};
+    if(before.value===value&&before.unit===after.unit)return false;
+    const affected=centres.filter(c=>!db.countryCommunication?.[c.country]?.[k]&&!db.communication?.[c.name]?.[k]).map(c=>c.name);
+    (db.communicationDefaults??={})[k]=after;
+    db.history.unshift({action:'Update',setting:titles[k],key:k,level:'default',scope:'Default',appliedTo:'Default',
+      country:'',centre:'All other centres',affected,before:label(k,before),after:label(k,after),effectiveFrom:day(at),by,at});
+    return true;
   }
   // Each setting covers either the country or individual centres, never both.
   // The form passes an empty id for Create or the original id for Edit.
@@ -57,8 +71,7 @@ const Communication = (()=>{
     if(!remove&&conflict(db,targets,k))throw Error('Overlapping communication settings');
     db.communication??={};
     db.countryCommunication??={};
-    const label=r=>k==='expiry'?r.value+' '+r.unit:r.value?'On':'Off';
-    const effective=t=>t.level==='country'?own(db,t,k)||defaults(k):record(db,t.name,k,t.country);
+    const effective=t=>t.level==='country'?own(db,t,k)||defaults(k,db):record(db,t.name,k,t.country);
     for(const t of targets){
       const country=t.level==='country',store=country?db.countryCommunication:db.communication,id=country?t.country:t.name;
       const existing=own(db,t,k),before=effective(t);
@@ -72,9 +85,9 @@ const Communication = (()=>{
         store[id][k]={country:t.country,value,unit:k==='expiry'?unit:null,scope:country?'Country':'Centre',by,at,enabledOn:k!=='expiry'&&value?day(at):null};
       }
       const after=effective(t),action=remove?'Delete':existing?'Update':'Create';
-      db.history.unshift({action,setting:{download:'Parents can download photos',reactions:'Parents can like posts',expiry:'Link expiry'}[k],key:k,
+      db.history.unshift({action,setting:titles[k],key:k,
         level:country?'country':'centre',country:t.country,centre:country?ALL:t.name,
-        scope:country?'Country · '+t.country:'Centre · '+t.name,appliedTo:country?'Country':'Centre',before:label(before),after:label(after),effectiveFrom:day(at),by,at});
+        scope:country?'Country · '+t.country:'Centre · '+t.name,appliedTo:country?'Country':'Centre',before:label(k,before),after:label(k,after),effectiveFrom:day(at),by,at});
     }
   }
   function expiry(policy,at){
@@ -96,5 +109,5 @@ const Communication = (()=>{
     }).join('');
     return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 360" width="650" height="360"><rect width="650" height="360" fill="#d9f2f7"/><path d="M0 260Q180 183 365 266T650 212V360H0Z" fill="#afd39c"/>'+flowers+'<path d="M0 304Q120 282 310 315T650 273V360H0Z" fill="#5fa87a"/></svg>');
   }
-  return {key,conflict,archiveCovered,ALL,countryId,isCountry,countryOf,day,defaults,record,canUse,change,expiry,share,expired,artwork};
+  return {key,conflict,archiveCovered,ALL,countryId,isCountry,countryOf,day,defaults,setDefault,record,canUse,change,expiry,share,expired,artwork};
 })();

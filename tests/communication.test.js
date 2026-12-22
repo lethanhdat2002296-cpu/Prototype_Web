@@ -5,6 +5,42 @@ const vm=require('node:vm');
 const policy=vm.runInNewContext(fs.readFileSync(require.resolve('../sprint6/communication-policy.js'),'utf8')+'\nCommunication',{crypto:require('node:crypto')});
 const centres=['North','South'].map(name=>({name,country:'Singapore'}));
 const at='2026-12-21T02:00:00Z';
+test('Each setting has an independent baseline and country and centre declarations retain priority',()=>{
+  const db={history:[]}, kl={name:'KL',country:'Malaysia'}, all=[...centres,kl];
+  policy.change(db,[centres[0]],'download',true,null,'Centre','Admin',at);
+  policy.change(db,[{country:'Malaysia',level:'country'}],'download',true,null,'Country','Admin',at);
+  policy.setDefault(db,'download',false,null,'HQ',at,all);
+  const active=c=>policy.canUse(db,c.name,'download','2026-12-22',c.country);
+  assert.deepEqual(all.map(active),[true,false,true]);
+  assert.equal(db.history[0].level,'default');
+  assert.deepEqual(db.history[0].affected,['South']);
+  assert.equal(policy.record(db,'South','reactions','Singapore').value,true);
+  assert.equal(policy.record(db,'South','expiry','Singapore').value,7);
+  assert.equal(policy.conflict(db,[centres[1]],'download','',all),'');
+  policy.change(db,[centres[0]],'download',null,null,null,'Admin',at,true);
+  policy.change(db,[{country:'Malaysia',level:'country'}],'download',null,null,null,'Admin',at,true);
+  assert.deepEqual(all.map(active),[false,false,false]);
+  assert.equal(db.history[0].after,'Off');
+});
+test('Default toggles retain activation dates and reject redundant changes',()=>{
+  const db={history:[]};
+  policy.setDefault(db,'reactions',false,null,'HQ',at,centres);
+  policy.setDefault(db,'reactions',true,null,'HQ',at,centres);
+  assert.equal(policy.canUse(db,'North','reactions','2026-12-20','Singapore'),false);
+  assert.equal(policy.canUse(db,'North','reactions','2026-12-21','Singapore'),true);
+  assert.equal(policy.setDefault(db,'reactions',true,null,'HQ','2026-12-24T02:00:00Z',centres),false);
+  assert.equal(db.history.length,2);
+});
+test('An updated link default affects only new links and validates the duration',()=>{
+  const db={history:[]};
+  const link=()=>policy.share(db,'North','Post','HQ','Parent',at,'Singapore');
+  const old=link();
+  assert.throws(()=>policy.setDefault(db,'expiry',0,'days','HQ',at,centres));
+  assert.equal(db.history.length,0);
+  policy.setDefault(db,'expiry',3,'hours','HQ',at,centres);
+  assert.equal(link().expires,'2026-12-21T05:00:00.000Z');
+  assert.equal(old.expires,'2026-12-28T02:00:00.000Z');
+});
 
 for(const key of ['download','reactions'])test(key+' respects the latest activation for each centre',()=>{
   const db={history:[]};

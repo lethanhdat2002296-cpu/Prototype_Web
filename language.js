@@ -102,6 +102,15 @@ Delete view?|Xóa chế độ xem?
 Enter a unique view name.|Nhập tên chế độ xem chưa được sử dụng.
 All settings|Tất cả cài đặt
 All other centres|Các cơ sở còn lại
+Set at|Cấp thiết lập
+Update default|Cập nhật giá trị mặc định
+Edit country setting|Sửa cài đặt của quốc gia
+Restore country to default|Khôi phục mặc định cho cả quốc gia
+Restore to default|Khôi phục mặc định
+Remove the selected settings and use the current default?|Xóa cài đặt đã chọn và áp dụng giá trị mặc định hiện tại?
+Only centres without a country or centre setting use this default.|Chỉ những cơ sở chưa có cài đặt riêng và chưa áp dụng cài đặt chung của quốc gia mới dùng giá trị này.
+Country and centre settings will stay unchanged.|Các cài đặt riêng theo quốc gia và cơ sở sẽ được giữ nguyên.
+Choose a different value to update the default.|Giá trị mặc định chưa thay đổi.
 All levels|Tất cả cấp
 Setting level|Cấp thiết lập
 System|Hệ thống

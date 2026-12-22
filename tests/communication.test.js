@@ -61,28 +61,41 @@ test('a country without centres stores one record that covers every centre of th
   assert.equal(policy.share(db,'North','Post','HQ','Parent',at,'Singapore').expires,'2026-12-23T02:00:00.000Z');
   assert.equal(policy.share(db,'KL','Post','HQ','Parent',at,'Malaysia').expires,'2026-12-28T02:00:00.000Z');
 });
-test('a centre record keeps precedence over the country record and is never removed by it',()=>{
-  const db={history:[]};
-  const sg={level:'country',country:'Singapore'};
-  policy.change(db,[sg],'download',false,null,'Country','HQ',at);
-  policy.change(db,[centres[0]],'download',true,null,'Centre','HQ',at);
-  assert.equal(db.history[0].action,'Create');
-  assert.equal(db.history[0].before,'Off');
-  assert.equal(policy.canUse(db,'North','download','2026-12-21','Singapore'),true);
-  assert.equal(policy.canUse(db,'South','download','2026-12-21','Singapore'),false);
-  policy.change(db,[sg],'download',true,null,'Country','HQ','2026-12-25T02:00:00Z');
-  assert.equal(db.history[0].action,'Update');
-  assert.equal(db.history.filter(h=>h.level==='country').length,2);
-  assert.equal(db.communication.North.download.value,true);
-  assert.equal(db.communication.North.download.enabledOn,'2026-12-21');
-  assert.equal(policy.canUse(db,'South','download','2026-12-24','Singapore'),false);
-  assert.equal(policy.canUse(db,'South','download','2026-12-25','Singapore'),true);
-  policy.change(db,[centres[0]],'download',null,null,'Centre','HQ','2026-12-26T02:00:00Z',true);
-  assert.equal(db.history[0].after,'On');
-  assert.equal(policy.canUse(db,'North','download','2026-12-24','Singapore'),false);
-  policy.change(db,[sg],'download',null,null,'Country','HQ','2026-12-27T02:00:00Z',true);
-  assert.equal(db.history[0].action,'Delete');
-  assert.equal(db.history[0].after,'On');
-  assert.equal(db.countryCommunication.Singapore,undefined);
-  assert.equal(policy.canUse(db,'North','download','2026-01-01','Singapore'),true);
+
+for(const k of ['download','reactions','expiry']){
+  test(k+' prevents both directions of overlap and duplicate assignments',()=>{
+    const db={history:[]},sg={level:'country',country:'Singapore'},my={level:'country',country:'Malaysia'};
+    const save=(t,remove=false)=>policy.change(db,[t],k,k==='expiry'?6:false,'hours',t.level?'Country':'Centre','HQ',at,remove);
+    save(sg);
+    assert.equal(policy.conflict(db,centres,k,'',centres),'country');
+    assert.equal(policy.conflict(db,[sg],k,policy.countryId('Singapore'),centres),'');
+    assert.equal(policy.conflict(db,[my],k,'',centres),'');
+    assert.throws(()=>save(centres[0]),/Overlapping/);
+    assert.equal(db.history.length,1);
+    save(sg,true);save(centres[0]);
+    assert.equal(policy.conflict(db,[sg],k,'',centres),'centres');
+    assert.equal(policy.conflict(db,[sg],k,'North',centres),'');
+    assert.throws(()=>save(sg),/Overlapping/);
+    assert.equal(policy.conflict(db,centres,k,'',centres),'duplicate');
+    assert.equal(policy.conflict(db,[centres[1]],k,'',centres),'');
+    save(centres[1]);
+    assert.equal(policy.conflict(db,[sg],k,'North',centres),'centres');
+    assert.equal(policy.conflict(db,[centres[1]],k,'South',centres),'');
+    assert.equal(db.history.length,4);
+  });
+}
+test('Old conflicting settings are archived once and never reappear after deletion',()=>{
+  const db={history:[{id:1}],countryCommunication:{Singapore:{download:{value:false}}},
+    communication:{North:{download:{value:true},reactions:{value:false}},South:{download:{value:true}},KL:{download:{value:true}}}};
+  assert.equal(policy.canUse(db,'North','download','2026-12-25','Singapore'),false);
+  assert.equal(policy.archiveCovered(db,centres),2);
+  assert.equal(policy.archiveCovered(db,centres),0);
+  assert.equal(db.commScopeArchive.length,2);
+  assert.equal(db.history.length,1);
+  assert.equal(db.communication.North.reactions.value,false);
+  assert.equal(db.communication.KL.download.value,true);
+  assert.equal(db.communication.South,undefined);
+  assert.equal(db.communication.North.download,undefined);
+  policy.change(db,[{level:'country',country:'Singapore'}],'download',null,null,'Country','HQ',at,true);
+  assert.equal(policy.record(db,'North','download','Singapore').scope,'Default');
 });

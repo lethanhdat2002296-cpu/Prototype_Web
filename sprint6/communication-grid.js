@@ -15,8 +15,6 @@ const commScope=id=>isCountryId(id)?{level:'country',country:countryOf(id),name:
 const commName=id=>isCountryId(id)?countryOf(id)+' · '+ALL:id;
 const hasCommSetting=(id,key=grid.key)=>isCountryId(id)?!!db.countryCommunication?.[countryOf(id)]?.[key]:!!db.communication?.[id]?.[key];
 const commRecord=(id,key=grid.key)=>isCountryId(id)?db.countryCommunication?.[countryOf(id)]?.[key]||Communication.defaults(key):Communication.record(db,id,key,centre(id)?.country);
-// Centres that keep their own value when the country record changes.
-const commOwnCentres=(country,key=grid.key)=>CENTRES.filter(c=>c.country===country&&db.communication?.[c.name]?.[key]).map(c=>c.name);
 const commLabel=(r,k=grid.key)=>k==='expiry'?r.value+' '+(Number(r.value)===1?r.unit.slice(0,-1):r.unit):r.value?'On':'Off';
 const commTime=at=>at?'<span data-order="'+esc(at)+'">'+dateTime(at)+'</span>':'—';
 const commInfo={
@@ -103,7 +101,7 @@ function commList(){
     lookup('centre-filter',list.map(c=>c.name),name,'All centres')+
     (history?commSelect('setting-filter',Object.entries(commTitles),grid.setting,'All settings')+
       commSelect('action-filter',['Create','Update','Delete'],grid.action,'All actions'):'');
-  const countries=name?[]:commCountries().filter(x=>!country||x===country);
+  const countries=commCountries().filter(x=>(!country||x===country)&&(!name||centre(name)?.country===x));
   const rows=history?commLogs(centres,countries).filter(h=>(!grid.setting||grid.setting===h.key)&&(!grid.action||grid.action===(h.action||'Update'))).map(h=>({
     name:h.level==='country'?h.country+' · '+h.centre:h.centre,cells:[esc(h.country),esc(h.centre),commTitles[h.key],...logCells(h)],actions:''
   })):[...countries.map(countryId),...centres.map(c=>c.name)].filter(n=>hasCommSetting(n,k)).map(n=>{
@@ -134,14 +132,24 @@ const commTargetId=t=>t.level==='country'?countryId(t.country):t.name;
 function commProposal(d,targets){
   const copy=clone(db),at=now(),value=d.key==='expiry'?Number(d.value):d.value;
   const removed=d.name&&!targets.some(t=>commTargetId(t)===d.name)?d.name:null;
-  Communication.change(copy,targets,d.key,value,d.unit,d.names.length?'Centre':'Country',me().label,at);
   if(removed)Communication.change(copy,[commScope(removed)],d.key,null,null,null,me().label,at,true);
+  Communication.change(copy,targets,d.key,value,d.unit,d.names.length?'Centre':'Country',me().label,at);
   return {copy,removed};
 }
-const commKeeps=(t,k,removed=null)=>{
-  const names=t.level==='country'?commOwnCentres(t.country,k).filter(n=>n!==removed):[];
-  return names.length?'<p class="note neutral">'+esc('Centres with their own setting keep it: '+names.join(', ')+'.')+'</p>':'';
+const commConflictMessages={
+  country:'All centres in this country already share this setting. Edit the All Centres record to change its scope.',
+  centres:'Individual settings already exist. Select a centre without this setting.',
+  duplicate:'This centre already has this setting. Edit the existing record instead.',
+  full:'All available centres already have this setting. Edit an existing record instead.'
 };
+const commConflict=(d,targets)=>Communication.conflict(db,targets,d.key,d.name||'',CENTRES);
+function commAvailability(d){
+  const blocked=d.country?commConflict(d,[{level:'country',country:d.country}]):'';
+  const choices=commCentres().filter(c=>c.country===d.country&&!commConflict(d,[c]));
+  const allowAll=!blocked&&(d.country?canCountry(d.country):me().levels.includes('country'));
+  const message=blocked==='country'?'country':d.country&&!choices.length&&!allowAll?'full':blocked;
+  return {choices,allowAll,message};
+}
 function commError(d,key){return d.error?.[key]?'<small role="alert">'+esc(d.error[key])+'</small>':''}
 function commOverlay(d){
   const k=d.key,expiry=k==='expiry',cancel=btn('Cancel','close'),title=commTitles[k];
@@ -150,7 +158,7 @@ function commOverlay(d){
     const n=d.names.filter(x=>!isCountryId(x)).length,all=d.names.filter(isCountryId).map(commName);
     const subject=[...all,...(n||!all.length?[n+' centre(s)']:[])].join(' and ');
     return shell('Delete settings',title,'<p>'+esc("Delete settings for "+subject+"? The selected records will be removed. Default values will apply automatically.")+'</p>'+
-      '<ul>'+d.names.map(x=>'<li>'+esc(commName(x))+'</li>').join('')+'</ul>'+d.names.filter(isCountryId).map(x=>commKeeps(commScope(x),k)).join(''),cancel+btn('Delete','comm-remove','','comm-red'),'narrow');
+      '<ul>'+d.names.map(x=>'<li>'+esc(commName(x))+'</li>').join('')+'</ul>',cancel+btn('Delete','comm-remove','','comm-red'),'narrow');
   }
   if(d.kind==='comm-history'){
     const rows=(isCountryId(d.name)?commLogs([],[countryOf(d.name)]):commLogs([centre(d.name)])).filter(h=>h.key===k);
@@ -161,33 +169,31 @@ function commOverlay(d){
     const r=commRecord(d.name),scope=commScope(d.name),all=isCountryId(d.name);
     const info=[['Country',scope.country],['Centre',scope.name],[title,commLabel(r)],...(!expiry?[['Enabled on',r.enabledOn?fmtDate(r.enabledOn):r.value?'All posts':'—']]:[]),['Set by',r.by],['Updated at',r.at?dateTime(r.at):'—']];
     return shell(title,commName(d.name),'<dl class="comm-info">'+info.map(([f,v])=>'<dt>'+f+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl>'+
-      (all?'<p>'+esc('Applies to every centre in '+scope.country+'.')+'</p>'+commKeeps(scope,k):'')+'<p>'+commInfo[k]+'</p>',
+      (all?'<p>'+esc('Applies to every centre in '+scope.country+'.')+'</p>':'')+'<p>'+commInfo[k]+'</p>',
       btn('Close','close')+btn('View history','comm-history',d.name,'title-link')+(expiry&&!all?btn('Share link','comm-share',d.name):''), 'comm-dialog comm-drawer');
   }
   if(d.review){
     const targets=commTargets(d);
     const {copy,removed}=commProposal(d,targets);
-    const replacing=targets.filter(t=>commTargetId(t)!==d.name&&hasCommSetting(commTargetId(t),k));
     const notice=(label,names)=>'<div class="note neutral"><span>'+label+'</span> <strong>'+names.map(esc).join(', ')+'</strong></div>';
     const move=removed?notice('The previous setting will be removed from',[commName(removed)]):'';
-    const replace=replacing.length?notice('Existing settings will be replaced for',replacing.map(t=>commName(commTargetId(t)))):'';
     const rows=copy.history.slice(0,targets.length+(removed?1:0)).reverse().map(h=>
       '<tr><td>'+esc(h.country)+'</td><td>'+esc(h.centre)+'</td><td>'+esc(h.before)+'</td><td>'+esc(h.after)+'</td></tr>').join('');
     return shell('Confirm changes',title,
-      move+replace+'<table><thead><tr><th>Country</th><th>Centre</th><th>Old value</th><th>New value</th></tr></thead><tbody>'+rows+'</tbody></table>'+targets.map(t=>commKeeps(t,k,removed)).join('')+'<p>'+commInfo[k]+'</p>',
+      move+'<table><thead><tr><th>Country</th><th>Centre</th><th>Old value</th><th>New value</th></tr></thead><tbody>'+rows+'</tbody></table>'+'<p>'+commInfo[k]+'</p>',
       cancel+btn('Back','revise')+btn('Confirm','comm-commit','','primary'),'comm-dialog');
   }
-  const choices=commCentres().filter(c=>c.country===d.country);
+  const {choices,allowAll,message}=commAvailability(d);
   const country=lookup('country',commCountries(),d.country,'Select country');
-  const allowAll=d.country?canCountry(d.country):me().levels.includes('country');
-  const picker=lookup('centre',choices.map(c=>c.name),d.names,d.country?'Select centres':'Select country first',!d.country,allowAll);
+  const unavailable=message==='country'||message==='full';
+  const picker=lookup('centre',choices.map(c=>c.name),d.names,message==='country'?ALL:d.country?'Select centres':'Select country first',!d.country||unavailable,allowAll);
   const control=expiry?'<div class="comm-duration"><label class="field">Link expiry *<input type="number" required min="1" step="1" inputmode="numeric" id="v-num" value="'+esc(d.value)+'">'+commError(d,'value')+'</label><label class="field">Unit'+commSelect('unit',[['hours','Hours'],['days','Days']],d.unit)+'</label></div>':
     valueControl({name:k==='download'?'Parents can download photos':'Parents can like posts',type:'bool'},d.value);
   return shell(d.name?'Edit setting':'Add setting',title,
     '<div class="comm-fields"><div class="field">Country *'+country+commError(d,'country')+'</div>'+
     '<div class="field">Centre'+picker+
-    (!allowAll?'<small>Select centres within your access.</small>':'')+commError(d,'centre')+'</div>'+
-    control+'<div class="note neutral">'+commInfo[k]+'</div></div>',cancel+btn('Review changes','comm-review','','primary'),'comm-dialog');
+    (d.error?.centre?commError(d,'centre'):message?'<small class="scope-hint"'+(unavailable?' role="alert"':'')+'>'+esc(commConflictMessages[message])+'</small>':!allowAll?'<small>Select centres within your access.</small>':'')+'</div>'+
+    control+'<div class="note neutral">'+commInfo[k]+'</div></div>',cancel+btn('Review changes','comm-review','','primary',unavailable?' disabled':''),'comm-dialog');
 }
 function commChange(t){
   const field=t.id.replace(/^comm-/,'');
@@ -211,6 +217,10 @@ function commSubmit(d,commit){
   if(!commCountries().includes(d.country))err.country='Select a country within your access.';
   else if(!targets.length||(targets[0].level==='country'?!canCountry(d.country):
     targets.some(c=>!me().centres.includes(c.name))||d.names.some(n=>!targets.some(c=>c.name===n))))err.centre='Select centres within your access.';
+  if(!err.country&&!err.centre){
+    const conflict=commConflict(d,targets);
+    if(conflict)err.centre=commConflictMessages[conflict];
+  }
   if(d.key==='expiry'&&(!/^\d+$/.test(d.value)||!Communication.expiry(d,now())))err.value='Enter a number greater than 0.';
   if(Object.keys(err).length){d.review=false;d.expanded=false;render();return}
   if(!commit){d.review=true;d.expanded=false;render();return}
@@ -270,9 +280,11 @@ function commClick(a,id,el){
   }
   if(a==='comm-new'||a==='comm-edit'){
     if(!canEdit(setting(grid.key))||(id&&!commManages(id)))return;
-    const target=id||grid.centre,all=isCountryId(id);
+    const filtered=grid.centre&&centre(grid.centre);
+    const target=id||(filtered&&!hasCommSetting(filtered.name)&&!hasCommSetting(countryId(filtered.country))?filtered.name:'');
+    const all=isCountryId(id);
     const r=id?commRecord(id):Communication.defaults(grid.key);
-    dialog={kind:'comm-edit',key:grid.key,name:id,country:all?countryOf(id):target?centre(target).country:grid.country,names:all?[]:target?[target]:[],
+    dialog={kind:'comm-edit',key:grid.key,name:id,country:id?commScope(id).country:filtered?.country||grid.country,names:all?[]:target?[target]:[],
       value:r.value,unit:r.unit,version:localStorage.getItem(KEY),dirty:false,review:false};
   }
   render();
@@ -309,12 +321,16 @@ function loadCommPolicy(){
 }
 
 function seedComm(data){
-  if(data.commDemoVersion)return data;
+  const archived=Communication.archiveCovered(data,CENTRES);
+  if(data.commDemoVersion){
+    if(archived)save(KEY,data);
+    return data;
+  }
   for(const [name,key,first,last,unit] of [
     ['Small Wonder Tampines','download',true,false,null],
     ['Agape Clementi','expiry',3,48,'hours']
   ]){
-    if(data.communication[name]?.[key]||data.history.some(h=>h.key===key&&h.centre===name))continue;
+    if(data.countryCommunication?.[centre(name).country]?.[key]||data.communication[name]?.[key]||data.history.some(h=>h.key===key&&h.centre===name))continue;
     Communication.change(data,[centre(name)],key,first,unit?'days':null,'Centre','HQ Admin','2026-12-20T02:00:00Z');
     Communication.change(data,[centre(name)],key,last,unit,'Centre','HQ Admin','2026-12-21T03:30:00Z');
   }

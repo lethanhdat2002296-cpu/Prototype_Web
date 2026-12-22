@@ -759,7 +759,10 @@ Unsaved changes|Thay đổi chưa lưu
 Leave without saving your changes?|Nếu thoát bây giờ, bạn sẽ mất các thay đổi chưa lưu.
 Leave without saving|Thoát không lưu
 The previous setting will be removed from|Cài đặt cũ sẽ được gỡ khỏi
-Existing settings will be replaced for|Cài đặt mới sẽ thay thế cài đặt hiện có tại
+All centres in this country already share this setting. Edit the All Centres record to change its scope.|Cài đặt này đã áp dụng cho tất cả cơ sở trong quốc gia đã chọn. Để đổi phạm vi, hãy sửa dòng “Tất cả cơ sở”.
+Individual settings already exist. Select a centre without this setting.|Đã có cơ sở được cài đặt riêng nên không thể chọn “Tất cả”. Hãy chọn cơ sở chưa có cài đặt này.
+This centre already has this setting. Edit the existing record instead.|Cơ sở này đã có cài đặt. Vui lòng chỉnh sửa dòng hiện có.
+All available centres already have this setting. Edit an existing record instead.|Các cơ sở bạn có quyền chọn đều đã có cài đặt này. Vui lòng chỉnh sửa dòng hiện có.
 Keep editing|Tiếp tục chỉnh sửa
 Move up|Di chuyển lên
 Move down|Di chuyển xuống

@@ -84,17 +84,20 @@ const familyPickupLinks = {
   ethan: ['r5', 'r26', 'r19'], emma: ['r25'], mia: ['r20'], chloe: ['r12'],
   liam: ['r11'], noah: ['r22'], ava: ['r15'], zoe: ['r17']
 };
-function relationshipsFor(profile, requests, guardians={}) {
-  const records = requests.filter(r => r.child === profile.id);
-  const byId = new Map(records.map(r => [r.id, r]));
+function profileGuardians(profile) {
   const links = familyPickupLinks[profile.id] || [];
-  const contacts = profile.guardians.map(([name, label, , extra = []], i) => {
+  return profile.guardians.map(([name, label, , extra = []], i) => {
     const [relation, primary] = label.split(' · ');
     const roles = ['Guardian'];
     if (primary === 'primary contact') roles.push('Primary contact');
     roles.push(...extra);
     return {name, relation, roles, linked: links[i], contactId:'guardian-'+i};
   });
+}
+function relationshipsFor(profile, requests, guardians={}) {
+  const records = requests.filter(r => r.child === profile.id);
+  const byId = new Map(records.map(r => [r.id, r]));
+  const contacts = profileGuardians(profile);
   for (const contact of profile.otherContacts || []) contacts.push({...contact,roles:[...contact.roles]});
   for(const record of Object.values(guardians)){
     if(record.child!==profile.id)continue;
@@ -130,5 +133,27 @@ function relationshipsFor(profile, requests, guardians={}) {
       contacts.push({name:request.name, relation:request.relation, roles:[...roles,'Pickup person'], request});
     }
   }
+  // Older records may have several recipients. Prefer a saved selection over the demo default.
+  const billing=contacts.filter(c=>c.roles.includes('Billing contact'));
+  const recipient=billing.find(c=>c.child===profile.id || c.request?.roles?.includes('Billing contact')) || billing[0];
+  for(const c of billing)if(c!==recipient)c.roles=c.roles.filter(role=>role!=='Billing contact');
   return profile.teacher ? contacts.filter(c=>c.request?.status==='Approved') : contacts;
+}
+
+function saveGuardian(db,profile,fields){
+  const {child,contactId,roles}=fields;
+  db.guardians??={};
+  const current=relationshipsFor(profile,db.requests,db.guardians).find(c=>c.roles.includes('Billing contact'));
+  if(roles.includes('Billing contact') || current?.contactId===contactId){
+    // Clear previous assignments on both records. Remember a cleared default even after pickup ends.
+    for(const guardian of profileGuardians(profile)){
+      if(guardian.roles.includes('Billing contact'))db.guardians[child+':'+guardian.contactId]??={...guardian,child};
+    }
+    for(const record of [...Object.values(db.guardians),...db.requests.filter(pickupActive)]){
+      if(record.child===child && record.contactId!==contactId && record.roles?.includes('Billing contact')){
+        record.roles=record.roles.filter(role=>role!=='Billing contact');
+      }
+    }
+  }
+  db.guardians[child+':'+contactId]={...fields,roles:roles.filter(role=>role!=='Pickup')};
 }

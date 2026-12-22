@@ -2,10 +2,10 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const {relationshipsFor,pickupSeed}=vm.runInNewContext(
+const {relationshipsFor,pickupSeed,saveGuardian}=vm.runInNewContext(
   fs.readFileSync(require.resolve('../sprint6/pickup-data.js'),'utf8')+
   '\n'+fs.readFileSync(require.resolve('../sprint6/pickup-form.js'),'utf8')+
-  '\n({relationshipsFor,pickupSeed})',
+  '\n({relationshipsFor,pickupSeed,saveGuardian})',
   {document:{addEventListener(){}}}
 );
 const profile={id:'emma',manage:true,guardians:[['Rachel Tan','Parent',true]],
@@ -62,9 +62,32 @@ test('Explicit guardian roles control pickup access and replace previous contact
   assert.equal(family()[0].roles.join(','),'Guardian,Billing contact');
 });
 
-test('A child can have several billing contacts next to their other roles',()=>{
-  const family={id:'demo',manage:true,guardians:[['Mum','Mother · primary contact',true,['Billing contact']],['Dad','Father',true,['Billing contact']],['Aunt','Aunt',true]]};
-  const billing=list=>list.filter(c=>c.roles.includes('Billing contact')).map(c=>c.name).join();
-  assert.equal(billing(relationshipsFor(family,[])),'Mum,Dad');
-  assert.equal(relationshipsFor(family,[])[0].roles.join(),'Guardian,Primary contact,Billing contact');
+const billing=list=>list.filter(c=>c.roles.includes('Billing contact')).map(c=>c.name).join();
+const family={id:'ethan',manage:true,guardians:[['Mum','Mother · primary contact',true,['Billing contact']],['Dad','Father',true]]};
+test('Only the selected billing contact appears, even with an older default',()=>{
+  const dad={child:'ethan',contactId:'guardian-1',name:'Dad',roles:['Billing contact']};
+  assert.equal(billing(relationshipsFor(family,[],{'ethan:guardian-1':dad})),'Dad');
+  assert.equal(billing(relationshipsFor(family,[])),'Mum');
+});
+test('Transferring and clearing billing preserves other roles and other children',()=>{
+  const other={child:'other',contactId:'guardian-0',roles:['Billing contact']};
+  const mum={child:'ethan',id:'r5',name:'Mum',status:'Approved'};
+  const db={requests:[mum],guardians:{'other:guardian-0':other}};
+  const people=()=>relationshipsFor(family,db.requests,db.guardians);
+  const dad={child:'ethan',contactId:'guardian-1',name:'Dad',roles:['Billing contact','Emergency contact']};
+  saveGuardian(db,family,dad);
+  assert.equal(billing(people()),'Dad');
+  assert.equal(people()[0].roles.join(),'Guardian,Primary contact,Pickup person');
+  saveGuardian(db,family,{...dad,roles:['Emergency contact']});
+  assert.equal(billing(people()),'');
+  assert.equal(people()[1].roles.join(),'Guardian,Emergency contact');
+  Object.assign(mum,{contactId:'guardian-0',relationshipType:'Parent/guardian',roles:['Billing contact','Pickup']});
+  saveGuardian(db,family,mum);
+  assert.equal(billing(people()),'Mum');
+  saveGuardian(db,family,dad);
+  assert.equal(billing(people()),'Dad');
+  assert.equal(mum.roles.join(),'Pickup');
+  mum.status='Removed';
+  assert.equal(billing(people()),'Dad');
+  assert.equal(other.roles.join(),'Billing contact');
 });

@@ -118,7 +118,7 @@ const CHILDREN = [
       { cls: 'Art Explorers', prog: 'Art', sched: 'Fri 15:30–16:15', trainer: 'Ms Nur Aini', fee: 28, start: '2026-03-02', end: '2026-11-27', status: 'Left', how: 'Class closed' },
       { cls: 'Little Chefs', prog: 'Cooking', sched: 'Wed 15:30–16:15', trainer: 'Mr Ravi Kumar', fee: 32, start: '2026-01-14', end: '2026-06-30', status: 'Left', how: 'Removed from class' }],
     attendance: { drop: ['Serena Lim (mother)', 'Alvin Tan (father)'], pick: ['Lim Poh Choo (grandmother)', 'Serena Lim (mother)'], opts: { from: '2026-01-05', lateDays: [3, 17], fever: [5], leave: [8, 9], voided: [12], corrected: [1] } },
-    finance: 'ethan', comms: 'ethan', guardians: [['Serena Lim', 'Mother · primary contact', true, ['Billing contact']], ['Alvin Tan', 'Father', true, ['Billing contact']], ['Lim Poh Choo', 'Grandmother', false]] },
+    finance: 'ethan', comms: 'ethan', guardians: [['Serena Lim', 'Mother · primary contact', true, ['Billing contact']], ['Alvin Tan', 'Father', true], ['Lim Poh Choo', 'Grandmother', false]] },
   { id: 'mia', name: 'Mia Wong', ic: 'T2009876A', centre: 'Small Wonder Tampines', country: 'SG', klass: 'K1 · Sunflowers', level: 'K1', citizen: 'Singapore Citizen', status: 'Withdrawn',
     enrol: { programme: 'Half day', enrolled: '2024-11-02', start: '2025-01-06', last:'2026-06-30', reason:'Family relocated' },
     changes: [{ type: 'Withdrawal', date: '2026-06-30', note: 'Family relocated' }, { type: 'Temporary withdrawal', date: '2026-03-02', note: 'Until 2026-03-31 · overseas travel' }],
@@ -334,9 +334,9 @@ function familyOf(c){
   const id=c.id==='ava'&&c.centre==='Small Wonder Tampines'?'ava-tam':c.id==='ava-bt'?'ava':c.id;
   return {id,centre:c.centre,guardians:c.guardians,otherContacts:c.otherContacts};
 }
-function billingContacts(c){
+function billingContact(c){
   const db=loadPickup();
-  return relationshipsFor({...familyOf(c),manage:true},db.requests,db.guardians).filter(x=>x.roles.includes('Billing contact'));
+  return relationshipsFor({...familyOf(c),manage:true},db.requests,db.guardians).find(x=>x.roles.includes('Billing contact'));
 }
 const cents=n=>Math.round(n*100)/100;
 function paymentInfo(f,p){
@@ -395,9 +395,9 @@ function financeTab(c) {
   const masked = n => me().maskDeposit ? f.cur + ' •••••' : m(n);
   const payments = f.payments.map(p => paymentInfo(f,p)).sort((a,b) => b.created.localeCompare(a.created));
   const owing = payments.filter(p => p.left > 0), total = cents(owing.reduce((s,p) => s + p.left, 0));
-  const tasks = financeTasks(f), contacts = billingContacts(c);
+  const tasks = financeTasks(f), contact = billingContact(c);
   const stat = (label, value, more = '') => '<div class="stat"><small>' + label + '</small><strong>' + value + '</strong>' + more + '</div>';
-  const billTo = stat('Bill to', esc(f.billTo), contacts.map(x => '<span class="names"><b data-no-i18n>' + esc(x.name) + '</b> · <span>' + esc(x.relation) + '</span></span>').join('') || '<small>No billing contact selected.</small>');
+  const billTo = stat('Bill to', esc(f.billTo), contact ? '<span class="names"><b data-no-i18n>' + esc(contact.name) + '</b> · <span>' + esc(contact.relation) + '</span></span>' : '<small>No billing contact selected.</small>');
   const summary = '<section class="panel"><div class="panel-head"><h2>How this family pays</h2></div><div class="panel-body summary-grid">' +
     stat('Payment method', esc(f.method)) + billTo + stat('Deposit held', masked(f.deposit.amount), '<small>' + esc(f.deposit.entity) + '</small>') + stat('Outstanding', m(total)) + '</div></section>';
   const shown = sub.pay === 'owing' ? owing : payments;

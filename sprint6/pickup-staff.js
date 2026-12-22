@@ -228,8 +228,8 @@ function staffDialog(r){
   const editing=dialog.kind==='edit', deleting=dialog.kind==='delete';
   const title=deleting?'Remove pickup role':editing?'Edit pickup person':'Add pickup person';
   const kids=[childOf(profile.id)];
-  // Older pickup records have no saved roles: start from the contact's current ones so saving keeps them.
-  if(editing&&!r.roles){const held=contacts().find(c=>c.request?.id===r.id)?.roles;if(held)r={...r,roles:[...held,'Pickup']}}
+  // Use the same roles as the Relationship table, including the single billing recipient.
+  if(editing){const held=contacts().find(c=>c.request?.id===r.id)?.roles;if(held)r={...r,roles:[...held,'Pickup']}}
   return '<div class="overlay"><form id="staff-pickup" class="dialog" role="dialog" aria-modal="true" aria-labelledby="dlg-title">'+
     '<div class="dialog-head"><h2 id="dlg-title">'+title+'</h2>'+btn('×','close','','dialog-close')+'</div><div class="dialog-body">'+
     (deleting?'<p><span>Remove pickup access for this contact?</span> <strong>'+esc(r.name)+' · '+esc(childOf(r.child).name)+'</strong></p><p>Pickup access changes only after the parent confirms. Other roles stay the same.</p>':
@@ -273,8 +273,7 @@ root.addEventListener('submit',e=>{
     if(parent){
       const contactId=r?.contactId||(r&&contacts().find(x=>x.request?.id===r.id)?.contactId)||dialog.contact?.contactId||'contact-'+crypto.randomUUID();
       fields.contactId=contactId;
-      db.guardians??={};
-      db.guardians[profile.id+":"+contactId]={...fields,contactId,roles:fields.roles.filter(x=>x!=='Pickup')};
+      saveGuardian(db,profile,fields);
     }
     if(r){
       const changes=[],values={};

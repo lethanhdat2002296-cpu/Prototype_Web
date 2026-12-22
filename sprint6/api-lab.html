@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Visit booking API</title>
+<link rel="stylesheet" href="s6.css">
+<style>
+.main .scroll{overflow-x:auto}
+.main td{overflow-wrap:anywhere;vertical-align:top}
+.main pre{background:#f6f7fa;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;max-height:420px;overflow:auto}
+.main .lab-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:1000px){.main .lab-grid{grid-template-columns:1fr}}
+.main .site{border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
+.main .site-bar{background:#fbe9ec;color:#9e1933;padding:10px 14px;font-weight:600;font-size:13px}
+.main .site-body{padding:14px}
+.main .slots{display:grid;gap:10px;margin:8px 0 4px}
+.main .slots .day{font-size:12px;font-weight:600;color:var(--muted);margin-top:4px}
+.main .slots .row-slots{display:flex;flex-wrap:wrap;gap:6px}
+.main .slot-btn{border:1px solid #cfd3d8;background:#fff;border-radius:6px;padding:6px 9px;font-size:12px;cursor:pointer;text-align:left}
+.main .slot-btn small{display:block;color:var(--muted)}
+.main .slot-btn[aria-pressed=true]{border-color:#B31D3A;background:#fff2f4}
+.main .fields.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.main .field .err{color:#b42318;font-size:12px}
+.main .status{font-weight:700;font-variant-numeric:tabular-nums}
+.main .status.ok{color:#23714a}.main .status.bad{color:#b42318}
+.main .trace{margin:6px 0;padding-left:18px;font-size:12px;line-height:1.6}
+.main .pass{background:#edf8f2;color:#23714a}.main .fail{background:#fdecec;color:#b42318}
+.main .checks{list-style:none;padding:0;margin:4px 0;font-size:12px}
+.main .checks li:before{content:'✔ ';color:#23714a}.main .checks li.no:before{content:'✘ ';color:#b42318}
+.main textarea.json{font:12px/1.5 ui-monospace,Consolas,monospace;width:100%;min-height:330px}
+.main details summary{cursor:pointer;color:#334d72;font-weight:550;font-size:12px}
+.main .hint{font-size:12px;color:var(--muted)}
+.main .result{margin-top:12px;padding:12px;border-radius:8px}
+.main .result.okbox{background:#edf8f2}.main .result.badbox{background:#fdecec}
+.main td:last-child .btn{white-space:nowrap}.main .menu .options{bottom:auto;z-index:55}
+.main .toolbar-row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:6px 0 10px}
+</style></head><body>
+<div class="top"><select id="role">
+<option value="hq">HQ Admin</option>
+<option value="enrol">Enrolment staff · Small Wonder</option>
+</select></div>
+<main id="app" class="main"></main>
+<script src="s6.js"></script><script src="../s5-grid.js"></script><script src="calendar-data.js"></script><script src="i18n.js"></script>
+<script src="crm-data.js"></script><script src="visit-api.js"></script><script src="visit-api-scenarios.js"></script>
+<script>
+'use strict';
+let tab = 'site', site = { country: 'Singapore', centre: 'Small Wonder Tampines', slots: null, pick: '', form: {}, result: null, last: null, errors: {} };
+let consoleState = { method: 'GET', country: 'SG', centre: 'TAM', body: '', result: null, race: null };
+let results = {}, openLog = '';
+const pretty = o => JSON.stringify(o, null, 2);
+const statusHtml = s => '<span class="status ' + (s < 300 ? 'ok' : 'bad') + '">HTTP ' + s + '</span>';
+const traceHtml = t => t?.length ? '<ol class="trace">' + t.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' : '';
+function sampleBody() {
+  const r = apiGetSlots({ cal: loadCal(), crm: { apiLog: [], next: { A: 0 } } }, { centre: 'TAM' });
+  const s = r.body.slots?.[0];
+  return pretty({ slotId: s ? s.slotId : 'TAM-20270105-1000', parent: { fullName: 'Anna Tan', phone: '+6581112222', email: 'anna.tan@example.com', idType: '', idNumber: '' }, child: { firstName: 'Mia', lastName: 'Tan', dateOfBirth: '10/03/2023' }, preferences: { level: 'K1', session: 'Full Day', startDate: '01/02/2027' }, notes: 'Booked from the website', campaign: 'Website' });
+}
+
+// ---- Website simulator --------------------------------------------------------
+function loadSlots() {
+  const r = callLive(apiGetSlots, { country: COUNTRY_CODES[site.country], centre: CENTRE_CODES[site.centre] }, 'Website');
+  site.slots = r; site.last = { req: 'GET /v1/visit-slots?country=' + COUNTRY_CODES[site.country] + '&centre=' + CENTRE_CODES[site.centre], res: r };
+  if (!r.body.slots?.some(s => s.slotId === site.pick)) site.pick = '';
+}
+function siteHtml() {
+  if (!site.slots) loadSlots();
+  const f = site.form, er = site.errors;
+  const inp = (key, label, req, ph = '') => '<label class="field">' + esc(label) + (req ? ' *' : '') + '<input data-f="' + key + '" value="' + esc(f[key] || '') + '" placeholder="' + esc(ph) + '">' + (er[key] ? '<span class="err">' + esc(er[key]) + '</span>' : '') + '</label>';
+  const sel = (key, label, list) => '<label class="field">' + esc(label) + '<select data-f="' + key + '"><option value="">—</option>' + list.map(v => '<option' + (f[key] === v ? ' selected' : '') + '>' + esc(v) + '</option>').join('') + '</select></label>';
+  const byDay = {};
+  for (const s of site.slots.body.slots || []) (byDay[s.date] ||= []).push(s);
+  const slotsHtml = site.slots.status !== 200 ? '<div class="note warn">' + esc(site.slots.body.message) + '</div>' :
+    !site.slots.body.slots.length ? '<div class="note neutral">No visit times are available at this centre. Please choose another centre.</div>' :
+    '<div class="slots">' + Object.entries(byDay).slice(0, 8).map(([d, list]) => '<div><div class="day">' + esc(fmtDate(toIso(d))) + '</div><div class="row-slots">' + list.map(s => '<button type="button" class="slot-btn" data-action="pick" data-id="' + s.slotId + '" aria-pressed="' + (site.pick === s.slotId) + '">' + esc(s.start + '–' + s.end) + '<small>' + esc(s.visitType) + ' · ' + s.remaining + ' left</small></button>').join('') + '</div></div>').join('') + '</div><div class="hint">Showing the first 8 days. Places shown are as of now; EMS checks again when you submit.</div>';
+  const res = site.result;
+  const resHtml = !res ? '' : res.status === 201
+    ? '<div class="result okbox"><b>Your visit is booked.</b><br>' + esc(res.body.centre.name) + ' · ' + esc(res.body.date) + ' · ' + esc(res.body.start + '–' + res.body.end) + '<br>Reference: <b>' + esc(res.body.enquiryId) + '</b></div>'
+    : '<div class="result badbox"><b>' + esc(res.body.message) + '</b>' + (res.body.fields ? '<br>' + res.body.fields.map(x => esc(x.field + ': ' + x.error)).join('<br>') : '') + '</div>';
+  return '<div class="lab-grid"><div class="site"><div class="site-bar">busybees.example · Book a centre visit</div><div class="site-body">' +
+    '<div class="fields two"><label class="field">Country<select id="s-country">' + COUNTRIES.map(c => '<option' + (c === site.country ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></label>' +
+    '<label class="field">Centre<select id="s-centre">' + centresOf(site.country).map(c => '<option' + (c === site.centre ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></label></div>' +
+    '<h3 style="font-size:14px;margin:14px 0 4px">1. Choose a time</h3>' + slotsHtml +
+    (site.pick ? '<h3 style="font-size:14px;margin:16px 0 4px">2. Your details</h3><div class="fields two">' + inp('fullName', 'Parent full name', 1) + inp('phone', 'Phone', 1, '+6581112222') + inp('email', 'Email', 0) +
+      sel('idType', 'ID type', ['NRIC', 'FIN', 'MyKad', 'Passport']) + inp('idNumber', 'ID number', 0) + '<span></span>' +
+      inp('firstName', 'Child first name', 1) + inp('lastName', 'Child last name', 1) + inp('dob', 'Child date of birth', 0, 'dd/mm/yyyy') +
+      sel('level', 'Preferred Level', LEVELS) + sel('session', 'Preferred Session', SESSIONS) + inp('startDate', 'Preferred Start Date', 0, 'dd/mm/yyyy') +
+      '</div><label class="field">Notes<textarea data-f="notes">' + esc(f.notes || '') + '</textarea></label><div class="toolbar-row">' + btn('Book visit', 'book', '', 'primary') + btn('Fill sample parent', 'fill') + '</div>' : '') +
+    resHtml + '</div></div>' +
+    '<section class="panel"><div class="panel-head"><b>What the website sent and received</b></div><div class="panel-body">' + (site.last ? '<pre>' + esc(site.last.req) + (site.last.body ? '\n\n' + esc(pretty(site.last.body)) : '') + '</pre>' + statusHtml(site.last.res.status) + '<pre>' + esc(pretty(site.last.res.body)) + '</pre><details open><summary>EMS processing steps</summary>' + traceHtml(site.last.res.trace) + '</details>' : '') +
+    '<div class="hint">Records created here appear in Leads, Enquiries, Contacts and on the Calender.</div></div></section></div>';
+}
+function bookFromSite() {
+  const f = site.form, body = { slotId: site.pick, parent: { fullName: f.fullName || '', phone: f.phone || '', email: f.email || '', idType: f.idType || '', idNumber: f.idNumber || '' }, child: { firstName: f.firstName || '', lastName: f.lastName || '', dateOfBirth: f.dob || '' }, preferences: { level: f.level || '', session: f.session || '', startDate: f.startDate || '' }, notes: f.notes || '', campaign: 'Website' };
+  const r = callLive(apiBook, body, 'Website');
+  site.result = r; site.last = { req: 'POST /v1/visit-bookings', body, res: r };
+  const map = { 'parent.fullName': 'fullName', 'parent.phone': 'phone', 'parent.email': 'email', 'child.firstName': 'firstName', 'child.lastName': 'lastName', 'child.dateOfBirth': 'dob', 'preferences.startDate': 'startDate' };
+  site.errors = {}; for (const x of r.body.fields || []) if (map[x.field]) site.errors[map[x.field]] = x.error === 'required' ? 'Required.' : 'Check the format.';
+  const last = site.last; loadSlots(); site.last = last;
+  if (r.status === 201) { site.form = {}; site.pick = ''; }
+}
+
+// ---- API console --------------------------------------------------------------
+function consoleHtml() {
+  const c = consoleState;
+  if (!c.body) c.body = sampleBody();
+  const curl = c.method === 'GET' ? 'curl "https://ems.example/v1/visit-slots?country=' + c.country + '&centre=' + c.centre + '"' : "curl -X POST https://ems.example/v1/visit-bookings \\\n  -H 'Content-Type: application/json' \\\n  -d @booking.json";
+  const res = c.result;
+  return '<div class="lab-grid"><section class="panel"><div class="panel-head"><b>Request</b></div><div class="panel-body">' +
+    '<div class="segmented">' + ['GET', 'POST'].map(m => '<button type="button" data-action="method" data-id="' + m + '" aria-pressed="' + (c.method === m) + '">' + (m === 'GET' ? 'GET /v1/visit-slots' : 'POST /v1/visit-bookings') + '</button>').join('') + '</div>' +
+    (c.method === 'GET' ? '<div class="fields two" style="margin-top:10px"><label class="field">country<input id="c-country" value="' + esc(c.country) + '"></label><label class="field">centre<input id="c-centre" value="' + esc(c.centre) + '"></label></div><div class="hint">Centre codes: ' + Object.entries(CENTRE_CODES).map(([n, k]) => k + ' = ' + n).join(' · ') + '. Country: SG, MY (optional).</div>'
+      : '<label class="field" style="margin-top:10px">Body (JSON)<textarea id="c-body" class="json" spellcheck="false">' + esc(c.body) + '</textarea></label><div class="toolbar-row">' + btn('Use first free TAM slot', 'sample') + '</div>') +
+    '<div class="toolbar-row">' + btn('Send', 'send', '', 'primary') + (c.method === 'POST' ? btn('Send twice at once', 'race') : '') + '</div>' + (c.method === 'POST' ? '<div class="hint">To see BR-005, use a slotId with 1 place left: the first request gets it, the second receives 409.</div>' : '') + '<details><summary>Same call with curl (for the real EMS later)</summary><pre>' + esc(curl) + '</pre></details></div></section>' +
+    '<section class="panel"><div class="panel-head"><b>Response</b></div><div class="panel-body">' +
+    (c.race ? c.race.map((r, i) => '<div><b>Request ' + (i + 1) + '</b> ' + statusHtml(r.status) + '<pre>' + esc(pretty(r.body)) + '</pre></div>').join('') + '<div class="hint">EMS handles the requests one at a time; the first one received gets the place (BR-005).</div>'
+      : res ? statusHtml(res.status) + '<pre>' + esc(pretty(res.body)) + '</pre><details open><summary>EMS processing steps</summary>' + traceHtml(res.trace) + '</details>' : '<div class="muted">Send a request to see the response.</div>') +
+    '</div></section></div>';
+}
+function send(race) {
+  const c = consoleState;
+  c.race = null;
+  if (c.method === 'GET') { c.result = callLive(apiGetSlots, { country: c.country, centre: c.centre }, 'Console'); return; }
+  let body;
+  try { body = JSON.parse(c.body); } catch (e) { c.result = { status: 400, body: { errorCode: 'INVALID_JSON', message: 'Body is not valid JSON: ' + e.message }, trace: [] }; return; }
+  if (!race || !body || typeof body!=='object' || Array.isArray(body)) { c.result = callLive(apiBook, body, 'Console'); return; }
+  const other = clone(body); other.parent = { ...other.parent, fullName: 'Ken Lim', phone: '+6583334444', email: 'ken.lim@example.com', idNumber: '' }; other.child = { ...other.child, firstName: 'Leo', lastName: 'Lim' };
+  c.race = [callLive(apiBook, body, 'Console · race 1'), callLive(apiBook, other, 'Console · race 2')];
+}
+
+// ---- Scenarios -------------------------------------------------------------------
+function scenariosHtml() {
+  const done = Object.values(results), pass = done.filter(r => r.pass).length;
+  return '<section class="panel"><div class="panel-head"><div><b>Acceptance criteria · FRS BBA-167</b><div class="muted">Each scenario runs on a copy of the demo data with its own Given. Nothing is saved.</div></div><span class="spacer"></span>' +
+    (done.length ? '<span class="badge ' + (pass === done.length ? 'pass' : 'fail') + '">' + pass + ' / ' + done.length + ' passed</span> ' : '') + btn('Run all', 'runall', '', 'primary') + '</div>' +
+    '<div class="scroll"><table><thead><tr><th>ID</th><th>Rules</th><th>Given</th><th>When</th><th>Then</th><th>Result</th><th></th></tr></thead><tbody>' +
+    VISIT_API_SCENARIOS.map(sc => { const r = results[sc.id];
+      return '<tr><td class="nowrap"><b>' + esc(sc.id) + '</b><br><span class="muted">' + esc(sc.title) + '</span></td><td>' + esc(sc.rules) + '</td><td>' + esc(sc.given) + '</td><td>' + esc(sc.when) + '</td><td>' + esc(sc.then) + '</td><td>' +
+        (r ? '<span class="badge ' + (r.pass ? 'pass' : 'fail') + '">' + (r.pass ? 'PASS' : 'FAIL') + '</span><ul class="checks">' + r.checks.map(c => '<li class="' + (c.ok ? '' : 'no') + '">' + esc(c.label) + (c.detail && !c.ok ? ' [' + esc(c.detail) + ']' : '') + '</li>').join('') + '</ul><details><summary>Responses and steps</summary>' + r.calls.map(c => statusHtml(c.status) + '<pre>' + esc(pretty(c.body)) + '</pre>' + traceHtml(c.trace)).join('') + '</details>' : '<span class="muted">Not run</span>') +
+        '</td><td>' + btn('Run', 'run', sc.id, 'small') + '</td></tr>'; }).join('') + '</tbody></table></div></section>';
+}
+
+// ---- API log -----------------------------------------------------------------------
+function logHtml() {
+  const log = loadCrm().apiLog;
+  const outcome = o => o ? 'Lead ' + o.lead + ' (' + o.leadId + ') · Contact ' + o.contact + ' (' + o.contactId + ') · Enquiry ' + o.enquiry + ' (' + o.enquiryId + ')' : '';
+  return '<section class="panel"><div class="panel-head"><div><b>API log</b><div class="muted">Every call from the website simulator and the console (DATA-001, DATA-002). Newest first.</div></div><span class="spacer"></span>' + btn('Clear log', 'clearlog') + '</div>' +
+    '<div class="scroll"><table><thead><tr><th>When</th><th>Source</th><th>Call</th><th>Result</th><th>Duplicate check</th><th></th></tr></thead><tbody>' +
+    (log.length ? log.map(l => '<tr><td class="nowrap">' + fmtTime(l.at) + '</td><td>' + esc(l.source) + '</td><td class="nowrap">' + esc(l.method + ' ' + l.path) + '</td><td>' + statusHtml(l.status) + (l.response?.errorCode ? '<br>' + esc(l.response.errorCode) : '') + '</td><td>' + esc(outcome(l.outcome)) + '</td><td>' + rowMenu(l.id, [[openLog===l.id?'Hide':'Details','log',l.id]]) + '</td></tr>' +
+      (openLog === l.id ? '<tr><td colspan="6"><div class="lab-grid"><div><b>Request</b><pre>' + esc(pretty(l.request)) + '</pre></div><div><b>Response</b><pre>' + esc(pretty(l.response)) + '</pre></div></div>' + traceHtml(l.trace) + '</td></tr>' : '')).join('')
+      : '<tr><td colspan="6" class="empty">No calls yet.</td></tr>') + '</tbody></table></div></section>';
+}
+
+const TABS = [['site', 'Website simulator'], ['console', 'API console'], ['scenarios', 'Test scenarios'], ['log', 'API log']];
+function render() {
+  $('#app').innerHTML = '<div class="head"><div><h1>Visit booking API</h1><div class="muted">Test bench for FRS BBA-167. A mock EMS runs in this browser on the demo Calender, Leads, Enquiries and Contacts.</div></div><span class="spacer"></span>' + btn('Reset CRM demo data', 'reset') + '</div>' +
+    '<div class="tabs">' + TABS.map(([k, l]) => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (k === tab ? 'active' : '') + '">' + esc(l) + '</button>').join('') + '</div>' +
+    ({ site: siteHtml, console: consoleHtml, scenarios: scenariosHtml, log: logHtml }[tab])();
+}
+document.addEventListener('input', e => {
+  const k = e.target.dataset.f; if (k) { site.form[k] = e.target.value; return; }
+  if (e.target.id === 'c-body') consoleState.body = e.target.value;
+  if (e.target.id === 'c-country') consoleState.country = e.target.value;
+  if (e.target.id === 'c-centre') consoleState.centre = e.target.value;
+});
+document.addEventListener('change', e => {
+  const k = e.target.dataset.f; if (k) { site.form[k] = e.target.value; return; }
+  if (e.target.id === 's-country') { site.country = e.target.value; site.centre = centresOf(site.country)[0]; site.slots = null; site.pick = ''; site.result = null; site.errors={}; withDemoLock(render); }
+  if (e.target.id === 's-centre') { site.centre = e.target.value; site.slots = null; site.pick = ''; site.result = null; site.errors={}; withDemoLock(render); }
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-action]'); if (!b) return;
+  const a = b.dataset.action, id = b.dataset.id;
+  if (a==='reset'&&!confirm('Reset Leads, Enquiries, Contacts and the API log to the demo data? Visits booked through the API are removed from the Calender.')) return;
+  if (a==='clearlog'&&!confirm('Clear the API log?')) return;
+  withDemoLock(()=>{
+  if (a === 'tab') { tab = id; if (tab === 'site') site.slots = null; }
+  else if (a === 'pick') { site.pick = id; site.result = null; site.errors={}; }
+  else if (a === 'fill') { site.errors={}; site.result=null; site.form = { ...site.form, fullName: 'Anna Tan', phone: '+6581112222', email: 'anna.tan@example.com', firstName: 'Mia', lastName: 'Tan', dob: '10/03/2023', level: 'K1', session: 'Full Day', startDate: '01/02/2027' }; }
+  else if (a === 'book') bookFromSite();
+  else if (a === 'method') { consoleState.method = id; consoleState.result = null; consoleState.race = null; }
+  else if (a === 'sample') consoleState.body = sampleBody();
+  else if (a === 'send') send(false);
+  else if (a === 'race') send(true);
+  else if (a === 'run') { const sc = VISIT_API_SCENARIOS.find(s => s.id === id); results[id] = runScenario(sc, loadCal()); }
+  else if (a === 'runall') { const cal = loadCal(); for (const sc of VISIT_API_SCENARIOS) results[sc.id] = runScenario(sc, cal); }
+  else if (a === 'log') openLog = openLog === id ? '' : id;
+  else if (a === 'clearlog') { const c = loadCrm(); c.apiLog = []; saveCrm(c); }
+  else if (a === 'reset') {
+    const cal = loadCal(); cal.visits = cal.visits.filter(v => v.source !== 'Website self-booking'); commitDemo(crmSeed(),cal);
+    site = { ...site, slots: null, pick: '', result: null, last: null, errors: {} }; consoleState.result = null; consoleState.race = null; toast('Demo data reset.');
+  }
+  else return;
+  render();
+  });
+});
+// Reflect changes made in Calender, Public Holidays or another simulator without
+// overwriting a booking response or re-logging a background refresh.
+window.addEventListener('storage',e=>{
+  if(e.key===CAL_KEY&&tab==='site'&&site.slots){
+    const current=apiGetSlots({cal:loadCal(),crm:{apiLog:[],next:{A:0}}},{centre:CENTRE_CODES[site.centre],country:COUNTRY_CODES[site.country]});
+    site.slots=current;
+    if(site.last?.req.startsWith('GET'))site.last.res=current;
+    if(site.pick&&!current.body.slots?.some(s=>s.slotId===site.pick)){
+      site.pick='';site.result={status:409,body:{message:'This time is no longer available. Please choose another time.'}};
+    }
+    render();
+  }
+  if(e.key===CRM_KEY&&tab==='log')render();
+});
+withDemoLock(render);
+</script><script src="../language.js"></script></body></html>

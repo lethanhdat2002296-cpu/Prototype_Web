@@ -2,6 +2,7 @@
 // A weekly school schedule uses centre-local times. Report periods and visit slots
 // have independent calendars and are never changed by these commands.
 const CentreSchedule = (() => {
+  // Preserve schedules and audit entries saved before the move to Sprint 6.
   const key = 's5-centre-school-schedules-v1';
   const weekdays = [1,2,3,4,5];
   const baseline = db => db.baseline || {days:[...weekdays],start:'07:00',end:'17:00'};

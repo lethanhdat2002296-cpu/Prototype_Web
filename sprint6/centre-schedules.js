@@ -1,13 +1,9 @@
 'use strict';
-// Runs inside the Release calendar frame. Keep the BBA-117 report tools available.
+// Independent Sprint 6 school schedules. Report releases stay in Sprint 5.
 (() => {
   const store=CentreSchedule;
   const org={...CENTRE_INFO,...ACADEMIC_CENTRES,'Agape Petaling Jaya':{country:'Malaysia',brand:'Agape'}};
-  const reports=$('#app'),roles=$('#role');
-  const root=document.createElement('div');
-  root.id='school-schedules';
-  root.className='main';
-  reports.before(root);
+  const roles=$('#role'),root=$('#school-schedules');
   const dialog=document.createElement('dialog');
   dialog.id='schedule-dialog';
   dialog.setAttribute('aria-labelledby','schedule-title');
@@ -73,10 +69,9 @@
   }
   function draw(notice=''){
     if(mode==='audit'&&!canEdit())mode='list';
-    const tabs=[['list','School schedules'],...(canEdit()?[['audit','Schedule history']]:[]),['reports','Report releases']];
-    reports.hidden=mode!=='reports';
+    const tabs=[['list','School schedules'],...(canEdit()?[['audit','Schedule history']]:[])];
     root.innerHTML='<nav class="tabs">'+tabs.map(([key,label])=>action(label,key,'',mode===key?'current':'')).join('')+'</nav>'+
-      '<div role="status">'+esc(notice)+'</div>'+(mode==='reports'?'':mode==='audit'?'<h1>Schedule history</h1>'+historyList(data(read())):list(data(read())));
+      '<div role="status">'+esc(notice)+'</div>'+(mode==='audit'?'<h1>Schedule history</h1>'+historyList(data(read())):list(data(read())));
     const grid=root.querySelector('.s5-list');
     if(grid)s5Grid.draw(grid);
   }
@@ -153,7 +148,7 @@
     if(b.dataset.gridAction==='reset')e.stopPropagation();
     const cmd=b.dataset.schedule;
     if(cmd==='clear'||!cmd){clear();draw();return}
-    if(['list','audit','reports'].includes(cmd)){mode=cmd;draw();return}
+    if(['list','audit'].includes(cmd)){mode=cmd;draw();return}
     show(cmd,Number(b.dataset.id));
   });
   root.addEventListener('change',e=>{

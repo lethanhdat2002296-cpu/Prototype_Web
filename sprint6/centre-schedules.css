@@ -2,9 +2,7 @@
 #school-schedules .school-days{display:inline-block;border-radius:5px;background:#f5f5f5;padding:4px 9px;font-weight:500;white-space:nowrap}
 #school-schedules :is(.s5-card,.schedule-history) table{min-width:760px}
 #school-schedules .s5-list tr>:first-child{display:none}
-#school-schedules:has([data-schedule=reports].current){padding-bottom:0!important}
-#school-schedules:has([data-schedule=reports].current) nav{margin-bottom:0}
-#school-schedules .menu .options{bottom:auto}
+#school-schedules .menu .options:not(.up){bottom:auto}
 #school-schedules .menu .danger{color:#be233a}
 #school-schedules .s5-list :is(th:nth-child(5),th:nth-child(6),td:nth-child(5),td:nth-child(6)){width:16%;font-variant-numeric:tabular-nums}
 #school-schedules .schedule-history{overflow:auto;background:white;border:1px solid #e5e5e5;border-radius:7px;margin-top:14px}

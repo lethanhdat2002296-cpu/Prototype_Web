@@ -18,7 +18,7 @@ function applyProfile(c,p){
   if(linked)linked.name=c.name;
 }
 function addChildRecord(p){
-  const c={id:p.id,klass:'—',level:'—',status:'New',guardians:[],enrol:{},changes:[],enrichment:[]};
+  const c={id:p.id,klass:'—',level:'—',status:'New',guardians:[],enrol:{},enrichment:[]};
   CHILDREN.push(c);
   PICKUP_CHILDREN.push({id:p.id,name:p.name,centre:p.centre,klass:'—',parent:''});
   applyProfile(c,p);
@@ -82,11 +82,13 @@ function recordTop(c,tabs){
   const counts={pickup:relationshipsFor({...familyOf(c),manage:canEditChild(),teacher:!!me().klass},db.requests,db.guardians).length,
     finance:FINANCE[c.finance]?financeTasks(FINANCE[c.finance]).length:0};
   const navigation=tabs.map(k=>'<button type="button" data-action="tab" data-id="'+k+'" aria-current="'+(tab===k?'page':'false')+'" class="'+(tab===k?'active':'')+'">'+chIcon(k)+'<span>'+TAB_LABEL[k]+'</span>'+(counts[k]?'<span class="ch-count">'+counts[k]+'</span>':'')+'</button>').join('');
-  const edit=canEditChild()?chButton('edit','Edit','edit-child',c.id,'ch-edit'):'';
+  // Edit and the medical alert belong to the Overview tab only.
+  const overview=tab==='overview';
+  const edit=overview&&canEditChild()?chButton('edit','Edit','edit-child',c.id,'ch-edit'):'';
   const more=rowMenu(c.name,[['All children','children'],...tabs.filter(k=>['pickup','enrolment','attendance'].includes(k)).map(k=>[TAB_LABEL[k],'jump',k])]);
   return '<nav class="tabs child-tabs" aria-label="Child record">'+navigation+'</nav>'+
     '<div class="record-head">'+chPhoto(c)+'<h1 data-no-i18n>'+esc(c.name)+'</h1>'+chStatus(c)+'<div class="record-actions">'+edit+more+'</div></div>'+
-    (c.medical&&!me().trainer&&role!=='hqfinance'?medicalAlert(c.medical):'');
+    (overview&&c.medical&&!me().trainer&&role!=='hqfinance'?medicalAlert(c.medical):'');
 }
 function medicalAlert(text){
   const [allergy,...notes]=text.split(/(?<=\.)\s+/);

@@ -63,7 +63,7 @@ tr[data-action="go"],.threads tbody tr:has(details),.todo:has(button){cursor:poi
 <dialog id="record-detail" aria-labelledby="detail-title"></dialog>
 <dialog id="child-editor" aria-labelledby="editor-title"></dialog>
 <dialog id="child-discard" aria-labelledby="discard-title"><form method="dialog"><div class="dialog-head"><h2 id="discard-title">Unsaved changes</h2></div><div class="dialog-body">Leave without saving your changes?</div><div class="dialog-foot"><button class="btn" value="keep">Keep editing</button><button class="btn primary" value="discard">Leave without saving</button></div></form></dialog>
-<script src="s6.js"></script><script src="../s5-grid.js"></script><script src="pickup-data.js"></script><script src="pickup-form.js"></script><script src="crm-data.js"></script><script src="pickup-contacts.js"></script><script src="pickup-staff.js"></script><script>
+<script src="s6.js"></script><script src="../s5-grid.js"></script><script src="pickup-data.js"></script><script src="pickup-form.js"></script><script src="crm-data.js"></script><script src="class-status.js"></script><script src="pickup-contacts.js"></script><script src="pickup-staff.js"></script><script>
 'use strict';
 const TODAY = new Date(new Date().toDateString());
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -114,30 +114,36 @@ function attendanceFor(seed, { from, lateDays = [], fever = [], leave = [], void
   return out;
 }
 const due = n => iso(addDays(TODAY, n));
+// Upcoming class start: always a Monday at least ten days ahead.
+const nextStart = due(10 + (8 - addDays(TODAY, 10).getDay()) % 7);
+const monthStart = iso(TODAY).slice(0, 8) + '01', monthEnd = iso(new Date(TODAY.getFullYear(), TODAY.getMonth() + 1, 0));
 const CHILDREN = [
   { id: 'ethan', name: 'Ethan Tan', ic: 'T2112345D', centre: 'Small Wonder Tampines', country: 'SG', klass: 'N2 · Sunbeams', level: 'N2', citizen: 'Singapore Citizen', status: 'Enrolled',
-    enrol: { programme: 'Full day', enrolled: '2025-11-24', start: '2026-01-05' }, changes: [],
+    enrol: { programme: 'Full day', enrolled: '2025-11-24', start: '2026-01-05' },
+    classes: [{ type: 'Level promotion', level: 'K1', klass: 'K1 · Sunflowers', enrolled: due(-7), start: nextStart, note: 'N2 · Sunbeams → K1 · Sunflowers' }, {}],
     enrichment: [
-      { cls: 'Mandarin Explorers', prog: 'Mandarin', sched: 'Tue 15:30–16:15', trainer: 'Ms Chen Li', fee: 30, start: '2026-07-01', end: '', status: 'Active' },
-      { cls: 'Speech & Drama', prog: 'Speech & Drama', sched: 'Thu 15:30–16:30', trainer: 'Mr Daniel Ho', fee: 35, start: '2026-07-01', end: '', status: 'Active' },
-      { cls: 'Art Explorers', prog: 'Art', sched: 'Fri 15:30–16:15', trainer: 'Ms Nur Aini', fee: 28, start: '2026-03-02', end: '2026-11-27', status: 'Left', how: 'Class closed' },
-      { cls: 'Little Chefs', prog: 'Cooking', sched: 'Wed 15:30–16:15', trainer: 'Mr Ravi Kumar', fee: 32, start: '2026-01-14', end: '2026-06-30', status: 'Left', how: 'Removed from class' }],
+      { cls: 'Music & Movement', prog: 'Music', sched: 'Mon 15:30–16:15', trainer: 'Ms Chen Li', fee: 30, start: nextStart, end: '' },
+      { cls: 'Mandarin Explorers', prog: 'Mandarin', sched: 'Tue 15:30–16:15', trainer: 'Ms Chen Li', fee: 30, start: '2026-07-01', end: '' },
+      { cls: 'Speech & Drama', prog: 'Speech & Drama', sched: 'Thu 15:30–16:30', trainer: 'Mr Daniel Ho', fee: 35, start: '2026-07-01', end: '' },
+      { cls: 'Art Explorers', prog: 'Art', sched: 'Fri 15:30–16:15', trainer: 'Ms Nur Aini', fee: 28, start: '2026-03-02', end: '2026-11-27', left: 'finished', how: 'Class closed' },
+      { cls: 'Little Chefs', prog: 'Cooking', sched: 'Wed 15:30–16:15', trainer: 'Mr Ravi Kumar', fee: 32, start: '2026-01-14', end: '2026-06-30', left: 'withdrawn', how: 'Removed from class' }],
     attendance: { drop: ['Serena Lim (mother)', 'Alvin Tan (father)'], pick: ['Lim Poh Choo (grandmother)', 'Serena Lim (mother)'], opts: { from: '2026-01-05', lateDays: [3, 17], fever: [5], leave: [8, 9], voided: [12], corrected: [1] } },
     finance: 'ethan', comms: 'ethan', guardians: [['Serena Lim', 'Mother · primary contact', true, ['Billing contact']], ['Alvin Tan', 'Father', true], ['Lim Poh Choo', 'Grandmother', false]] },
   { id: 'mia', name: 'Mia Wong', ic: 'T2009876A', centre: 'Small Wonder Tampines', country: 'SG', klass: 'K1 · Sunflowers', level: 'K1', citizen: 'Singapore Citizen', status: 'Withdrawn',
-    enrol: { programme: 'Half day', enrolled: '2024-11-02', start: '2025-01-06', last:'2026-06-30', reason:'Family relocated' },
-    changes: [{ type: 'Withdrawal', date: '2026-06-30', note: 'Family relocated' }, { type: 'Temporary withdrawal', date: '2026-03-02', note: 'Until 2026-03-31 · overseas travel' }],
-    enrichment: [{ cls: 'Speech & Drama', prog: 'Speech & Drama', sched: 'Thu 15:30–16:30', trainer: 'Mr Daniel Ho', fee: 35, start: '2026-01-08', end: '2026-06-30', status: 'Left', how: 'Left school · 30 Jun 2026' }],
+    enrol: { programme: 'Half day', enrolled: '2024-11-02', start: '2025-01-06', last:'2026-06-30', left:'withdrawn', note:'Family relocated' },
+    pauses: [{ from: '2026-03-02', to: '2026-03-31', note: 'Overseas travel' }],
+    enrichment: [{ cls: 'Speech & Drama', prog: 'Speech & Drama', sched: 'Thu 15:30–16:30', trainer: 'Mr Daniel Ho', fee: 35, start: '2026-01-08', end: '2026-06-30', left: 'withdrawn', how: 'Left school · 30 Jun 2026' }],
     attendance: null, finance: null, comms: null, guardians: [['Daniel Wong', 'Father · primary contact', true]] },
   { id: 'chloe', name: 'Chloe Lim', ic: 'T2203456C', centre: 'Small Wonder Tampines', country: 'SG', klass: 'N1 · Bumblebees', level: 'N1', citizen: 'Singapore Citizen', status: 'Enrolled',
-    enrol: { programme: 'Full day', enrolled: '2026-11-11', start: '2027-01-04' }, changes: [], enrichment: [], attendance: null, finance: null, comms: null, guardians: [['Joanne Lim', 'Mother · primary contact', true]] },
+    enrol: { programme: 'Full day', enrolled: '2026-11-11', start: '2027-01-04' }, enrichment: [], attendance: null, finance: null, comms: null, guardians: [['Joanne Lim', 'Mother · primary contact', true]] },
   { id: 'ava', name: 'Ava Koh', ic: 'T2101122B', centre: 'Small Wonder Tampines', country: 'SG', klass: 'N2 · Sunbeams', level: 'N2', citizen: 'Singapore Citizen', status: 'Enrolled',
-    enrol: { programme: 'Full day', enrolled: '2025-10-01', start: '2026-01-05' }, changes: [], enrichment: [],
+    enrol: { programme: 'Full day', enrolled: '2025-10-01', start: '2026-01-05' }, pauses: [{ from: monthStart, to: monthEnd, note: 'Overseas travel' }],
+    enrichment: [{ cls: 'Mandarin Explorers', prog: 'Mandarin', sched: 'Tue 15:30–16:15', trainer: 'Ms Chen Li', fee: 30, start: '2026-07-01', end: '' }],
     attendance: { drop: ['Melissa Koh (mother)', 'Melissa Koh (mother)'], pick: ['Melissa Koh (mother)', 'Melissa Koh (mother)'], opts: { from: '2026-01-05', skipMonth: true } }, finance: 'ava', comms: null, guardians: [['Melissa Koh', 'Mother · primary contact', true, ['Billing contact']]] },
   { id: 'baby', name: 'Baby of Joanne Lim', ic: '', centre: 'Small Wonder Tampines', country: 'SG', klass: 'Infant care · Little Sprouts', level: 'Infant', citizen: 'Singapore Citizen', status: 'Enrolled',
-    enrol: { programme: 'Full day', enrolled: '2026-10-20', start: '2027-04-05', expected: '2027-01-15' }, changes: [], enrichment: [], attendance: null, finance: null, comms: null, guardians: [['Joanne Lim', 'Mother · primary contact', true]] },
+    enrol: { programme: 'Full day', enrolled: '2026-10-20', start: '2027-04-05', expected: '2027-01-15' }, enrichment: [], attendance: null, finance: null, comms: null, guardians: [['Joanne Lim', 'Mother · primary contact', true]] },
   { id: 'adam', name: 'Adam Rahman', ic: '190512-14-5531', centre: 'Small Wonder Kuala Lumpur', country: 'MY', klass: 'K1 · Stars', level: 'K1', citizen: 'Malaysian', status: 'Enrolled',
-    enrol: { programme: 'Full day', enrolled: '2025-12-01', start: '2026-01-05' }, changes: [], enrichment: [],
+    enrol: { programme: 'Full day', enrolled: '2025-12-01', start: '2026-01-05' }, enrichment: [],
     attendance: { drop: ['Farah Rahman (mother)', 'Hafiz Rahman (father)'], pick: ['Farah Rahman (mother)', 'Hafiz Rahman (father)'], opts: { from: '2026-01-05', lateDays: [2] } }, finance: 'adam', comms: null, guardians: [['Farah Rahman', 'Mother · primary contact', true, ['Billing contact']]] }
 ];
 // Unrecorded dates and temporary withdrawals have no attendance row.
@@ -210,15 +216,14 @@ let role = 'cd', childId = 'ethan', tab = 'overview', sub = { enrichment:'all', 
 const me = () => ROLES[role];
 for(const p of PICKUP_CHILDREN.filter(p=>['emma','miatan','noah','liam','ava','ben','zoe'].includes(p.id))){
   CHILDREN.push({...p,otherContacts:p.id==='emma'?[{contactId:'emergency-1',name:'Grace Teo',relation:'Aunt',roles:['Emergency contact']}]:[],id:p.id==='ava'?'ava-bt':p.id,ic:'',country:'SG',level:p.klass.split(' ')[0],citizen:'Singapore Citizen',status:'Enrolled',
-    enrol:{programme:'Full day',enrolled:'2025-11-24',start:'2026-01-05'},changes:[],enrichment:[],attendance:null,finance:null,comms:null,guardians:[[p.parent,'Parent',true]]});
+    enrol:{programme:'Full day',enrolled:'2025-11-24',start:'2026-01-05'},enrichment:[],attendance:null,finance:null,comms:null,guardians:[[p.parent,'Parent',true]]});
 }
 // Separate transfer example keeps the original withdrawn and future-start records intact.
 const transferred=CHILDREN.find(c=>c.id==='emma');
-transferred.previous=[{centre:'Small Wonder Punggol',level:'N2',klass:'N2 · Stars',programme:'Half day',
-  enrolled:'2024-11-01',start:'2025-01-06',last:'2025-12-31',reason:'Centre transfer',status:'Withdrawn'}];
-transferred.changes=[
-  {type:'Class transfer',date:'2026-02-02',note:'K1 · Daisies → K1 · Sunflowers'},
-  {type:'Centre transfer',date:'2026-01-05',note:'Small Wonder Punggol → Small Wonder Tampines'}
+transferred.classes=[
+  {type:'Class transfer',enrolled:'2026-01-28',start:'2026-02-02',note:'K1 · Daisies → K1 · Sunflowers'},
+  {type:'Centre transfer',klass:'K1 · Daisies',last:'2026-02-01',left:'finished',note:'Small Wonder Punggol → Small Wonder Tampines'},
+  {centre:'Small Wonder Punggol',level:'N2',klass:'N2 · Stars',programme:'Half day',enrolled:'2024-11-01',start:'2025-01-06',last:'2025-12-31',left:'finished'}
 ];
 const child = () => CHILDREN.find(c => c.id === childId);
 function visibleChildren() {
@@ -271,31 +276,26 @@ const empty = text => '<div class="empty">' + esc(text) + '</div>';
 // ---- Tabs ---------------------------------------------------------------
 function enrolmentTab(c) {
   if(c.isNew)return '<section class="panel">'+empty('No enrolment information yet.')+'</section>';
-  const records=[{...c.enrol,centre:c.centre,klass:c.klass,level:c.level,status:c.status},...(c.previous||[])];
-  const rows=records.map(r=>({...r,date:r.enrolled}));
-  for(const change of c.changes){
-    const record=records.find(r=>r.enrolled<=change.date&&(!r.last||r.last>=change.date))||records[0];
-    rows.push({...record,...change,status:change.type==='Withdrawal'||change.type==='Temporary withdrawal'?'Withdrawn':'Enrolled'});
-  }
-  rows.sort((a,b)=>b.date.localeCompare(a.date));
-  const history=rows.map(e=>`<tr data-action="go" data-id="Enrolment · ${esc(e.centre)} · ${fmtDate(e.date)}">
-    <td><strong>${fmtDate(e.date)}</strong><div class="muted">${esc(e.type||'Enrolment')}</div></td>
+  const history=enrolmentRows(c,iso(TODAY)).map(e=>`<tr data-action="go" data-id="Enrolment · ${esc(e.centre)} · ${fmtDate(e.enrolled)}">
+    <td><strong>${fmtDate(e.enrolled)}</strong><div class="muted">${esc(e.type)}</div></td>
     <td><button type="button" class="linkish">${esc(e.centre)}</button></td><td>${esc(e.level)}</td>
-    <td>${esc(e.klass)}</td><td>${esc(e.programme)}</td><td>${fmtDate(e.enrolled)}</td>
+    <td>${esc(e.klass)}</td><td>${esc(e.programme)}</td>
     <td>${fmtDate(e.start)}${e.expected?'<div class="muted"><span>Expected date of birth</span><br>'+fmtDate(e.expected)+'</div>':''}</td>
-    <td>${fmtDate(e.last)}</td><td>${esc(e.note||e.reason||'—')}</td>
-    <td><span class="badge ${e.status==='Enrolled'?'ok':'off'}">${e.status==='Enrolled'?'Attending':'Not attending'}</span></td></tr>`).join('');
-  return `<div class="section-gap"><section class="panel"><div class="panel-head"><h2>Enrolment information</h2><span class="muted">Newest first</span></div>
-    <div class="scroll"><table class="history"><thead><tr><th>Effective date</th><th>Centre</th><th>Level</th><th>Class</th><th>Programme</th><th>Enrolment date</th><th>Start date</th><th>Last day</th><th>Details</th><th>Status</th></tr></thead><tbody>${history}</tbody></table></div></section></div>`;
+    <td>${fmtDate(e.last)}</td><td>${e.note?'<div>'+esc(e.note)+'</div>':''}${e.pauses.map(p=>
+      '<div class="muted"><span>Temporary withdrawal</span><br>'+fmtDate(p.from)+' – '+fmtDate(p.to)+' · <span>'+esc(p.note)+'</span></div>').join('')||(e.note?'':'—')}</td>
+    <td>${classBadge(e.status)}</td></tr>`).join('');
+  return `<div class="section-gap"><section class="panel"><div class="panel-head"><h2>Enrolment history</h2><span class="muted">Newest first</span></div>
+    <div class="scroll"><table class="history"><thead><tr><th>Enrolment date</th><th>Centre</th><th>Level</th><th>Class</th><th>Programme</th><th>Start date</th><th>Last day</th><th>Details</th><th>Status</th></tr></thead><tbody>${history}</tbody></table></div></section></div>`;
 }
 
 function enrichmentTab(c) {
-  const list = c.enrichment.filter(e => (sub.enrichment === 'all' || (sub.enrichment === 'current' ? e.status === 'Active' : e.status === 'Left')) && (!me().trainer || e.trainer === me().trainer)).sort((a, b) => (b.end||b.start).localeCompare(a.end||a.start));
+  const list = c.enrichment.map(e => ({ ...e, status: classStatus({ ...e, last: e.end }, c.pauses, iso(TODAY)) }))
+    .filter(e => (sub.enrichment === 'all' || isCurrentStatus(e.status) === (sub.enrichment === 'current')) && (!me().trainer || e.trainer === me().trainer)).sort((a, b) => (b.end||b.start).localeCompare(a.end||a.start));
 
   return '<section class="panel programmes"><div class="panel-head"><h2>Enrolment information</h2><div class="segmented" role="group" aria-label="Show">' +
     [['all','All'],['current', 'Current'], ['past', 'Past']].map(([k, l]) => '<button type="button" data-action="enr" data-id="' + k + '" aria-pressed="' + (sub.enrichment === k) + '">' + l + '</button>').join('') + '</div></div>' +
     (!c.enrichment.length ? empty('No enrichment programme for this child.') : '<div class="scroll"><table><thead><tr><th>Class name</th><th>Programme</th><th>Schedule</th><th>Trainer</th><th>Start date</th><th>End date</th><th>Status</th></tr></thead><tbody>' +
-      (list.length ? list.map(e => '<tr><td><button type="button" class="linkish" data-action="go" data-id="Learning › Enrichment › ' + esc(e.cls) + '">' + esc(e.cls) + '</button>' + (e.how ? '<div class="muted">' + esc(e.how) + '</div>' : '') + '</td><td>' + esc(e.prog) + '</td><td>' + esc(e.sched) + '</td><td>' + esc(e.trainer) + '</td><td>' + fmtDate(e.start) + '</td><td>' + (e.end ? fmtDate(e.end) : '—') + '</td><td><span class="badge ' + (e.status === 'Active' ? 'ok' : 'off') + '">' + (e.status==='Active'?'Attending':'Not attending') + '</span></td></tr>').join('') : '<tr><td colspan="7" class="empty">No ' + sub.enrichment + ' enrichment classes.</td></tr>') + '</tbody></table></div>') +
+      (list.length ? list.map(e => '<tr><td><button type="button" class="linkish" data-action="go" data-id="Learning › Enrichment › ' + esc(e.cls) + '">' + esc(e.cls) + '</button>' + (e.how ? '<div class="muted">' + esc(e.how) + '</div>' : '') + '</td><td>' + esc(e.prog) + '</td><td>' + esc(e.sched) + '</td><td>' + esc(e.trainer) + '</td><td>' + fmtDate(e.start) + '</td><td>' + (e.end ? fmtDate(e.end) : '—') + '</td><td>' + classBadge(e.status) + '</td></tr>').join('') : '<tr><td colspan="7" class="empty">No ' + sub.enrichment + ' enrichment classes.</td></tr>') + '</tbody></table></div>') +
     '</section><p class="muted">Read only. Enrichment classes and students are managed in Learning › Enrichment.</p>';
 }
 const subsidyRules = {'Small Wonder Tampines':{fromDay:18,minimum:1},'Small Wonder Bukit Timah':{fromDay:18,minimum:1}};

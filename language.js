@@ -915,6 +915,12 @@ Centre transfer|Chuyển cơ sở
 Withdrawn|Đã thôi học
 Withdrawal|Thôi học
 Temporary withdrawal|Tạm nghỉ
+Not Start|Chưa bắt đầu
+In Process|Đang học
+Finished|Đã kết thúc
+Enrolment history|Lịch sử ghi danh
+Level promotion|Lên lớp
+Overseas travel|Đi nước ngoài
 Family relocated|Gia đình chuyển nơi ở
 Half day|Nửa ngày
 Change|Thay đổi

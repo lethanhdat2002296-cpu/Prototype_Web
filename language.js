@@ -27,6 +27,21 @@ Applies to new download links, post links and other shared links. Existing links
 Changes are shown newest first.|Thay đổi mới nhất hiển thị trước.
 Select country|Chọn quốc gia
 Select country first|Chọn quốc gia trước
+Apply to *|Áp dụng cho *
+Apply to|Áp dụng cho
+Choose where to apply|Chọn nơi áp dụng
+Choose where to apply.|Vui lòng chọn nơi áp dụng.
+Select countries|Chọn quốc gia
+Select centres|Chọn cơ sở
+Select at least one country.|Chọn ít nhất một quốc gia.
+Select at least one centre.|Chọn ít nhất một cơ sở.
+You do not have access to every selected item.|Bạn không có quyền với một số mục đã chọn.
+Everything in your access already has this setting. Edit an existing record instead.|Tất cả mục trong quyền của bạn đã có cài đặt này. Hãy sửa bản ghi hiện có.
+This country already has this setting. Edit the All Centres record instead.|Quốc gia này đã có cài đặt. Hãy sửa bản ghi Tất cả cơ sở.
+Centre settings exist|Đã có cài đặt theo cơ sở
+Set for the whole country|Đã đặt cho cả quốc gia
+Already set|Đã cài đặt
+Not included:|Không áp dụng cho:
 Select a country within your access.|Chọn quốc gia trong phạm vi được cấp quyền.
 Select centres within your access.|Chọn cơ sở trong phạm vi được cấp quyền.
 Leave blank to apply to every centre in the country.|Để trống để áp dụng cho mọi cơ sở thuộc quốc gia đã chọn.

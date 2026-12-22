@@ -10,7 +10,6 @@
 .flag{display:inline-block;margin-right:4px;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700}
 .flag.late{background:#fff4dd;color:#8a5a00}.flag.fever{background:#fde8eb;color:#a3213b}.flag.void{background:#eee;color:#555}.flag.fix{background:#e8f0fb;color:#2b5797}
 .photo{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:8px;background:#f1f1f1;color:#888;font-size:10px;margin-top:6px}
-.group-row td{background:#FAFAFA;font-weight:600;color:#555}
 .alertbar{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-bottom:16px;padding:10px 14px;background:#fffbe6;border:1px solid #fde9a8;border-radius:6px;color:#8a5a00;font-size:13px;line-height:1.5}
 .section-gap .alertbar,.section-gap .subsidy{margin:0}.alertbar svg{flex:none}.alertbar strong{font-weight:650}.alertbar .btn{margin-left:auto;border-color:#ecd48a}
 .hot{color:#c0182f;font-weight:700}
@@ -21,16 +20,19 @@
 .pay-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;align-items:start}.pay-grid .panel{margin:0;overflow:hidden}
 .pay-total{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:#fafafa;border-top:1px solid var(--line);font-weight:600}.pay-total b{font-size:18px;color:var(--accent-dark)}
 .todo{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.todo:last-child{border-bottom:0}
-.feed-item{padding:10px 0;border-bottom:1px solid var(--line)}.feed-item:last-child{border:0}
 .section-gap{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 .section-gap .panel{margin:0;min-width:0}
 .section-gap .scroll,.programmes .scroll{overflow:auto}
 #app .history td,#app .history th{padding:13px 9px}
 .history td:nth-child(n+5):nth-child(-n+7){white-space:nowrap}
-tr[data-action="go"],.threads tbody tr:has(details),.todo:has(button){cursor:pointer}
+tr[data-action="go"],.todo:has(button){cursor:pointer}
 #app tr[data-action="go"]:hover{background:#fff6f6}
 #app .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}
 .summary-grid .stat strong{font-size:14px;margin-top:5px}
+.bill-to{display:grid;grid-template-columns:1fr auto;align-content:start}.bill-to>:not(small,button){grid-column:1/-1}.bill-to .linkish{font-size:12px}
+.bill-type{display:flex;gap:22px;margin:0 0 16px;padding:0;border:0}.bill-type legend{padding:0 0 8px;font-weight:600}
+.bill-type label{display:flex;gap:7px;align-items:center;cursor:pointer}
+#child-editor [data-for] .kv{grid-template-columns:140px minmax(0,1fr)}#child-editor [data-for] .field+.kv{margin-top:14px}
 .summary-grid .stat:last-child{background:#fff7f7;border-color:#fad4d9}
 .subsidy{margin-bottom:14px}.panel .subsidy{margin:14px}
 .subsidy div{display:flex;gap:20px;flex-wrap:wrap;margin-top:6px}
@@ -39,12 +41,6 @@ tr[data-action="go"],.threads tbody tr:has(details),.todo:has(button){cursor:poi
 #record-detail .dialog-head{background:white;position:sticky;top:0}
 #record-detail .scroll{overflow:auto}
 #record-detail .kv dd{white-space:pre-line}
-.threads .menu .options{position:fixed;z-index:60}
-.threads .scroll{overflow:auto}
-.threads td{vertical-align:top}.threads th:last-child{white-space:nowrap}
-.threads .segmented{flex-wrap:wrap}
-.threads .panel-head{gap:10px;flex-wrap:wrap}
-#app .threads .group-row td{background:#f6f6f6;padding-block:7px;font-size:12px}
 #app .section-gap .grid2{grid-template-columns:repeat(auto-fit,minmax(min(100%,395px),1fr))}
 @media(max-width:900px){.picker{margin-left:0}}
 </style><link rel="stylesheet" href="child-overview.css"></head><body class="child-screen">
@@ -70,18 +66,18 @@ const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const daysBetween = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
 const ROLES = {
-  kl:{label:'School Admin',tabs:['enrolment','enrichment','attendance','finance','communication','pickup'],maskDeposit:true},
-  cdbt:{label:'Centre Director',tabs:['enrolment','enrichment','attendance','finance','communication','pickup']},
-  cd: { label: 'Centre Director', tabs: ['enrolment', 'enrichment', 'attendance', 'finance', 'communication', 'pickup'] },
-  admin: { label: 'School Admin', tabs: ['enrolment', 'enrichment', 'attendance', 'finance', 'communication', 'pickup'], maskDeposit: true },
-  hqadmin: { label: 'HQ Admin', tabs: ['enrolment', 'enrichment', 'attendance', 'finance', 'communication', 'pickup'] },
-  hqfinance: { label: 'HQ Finance', tabs: ['enrolment', 'enrichment', 'attendance', 'finance', 'communication'] },
-  hqenrol: { label: 'HQ Enrolment', tabs: ['enrolment', 'enrichment', 'attendance', 'communication'] },
-  teacher: { label: 'Teacher · N2 Sunbeams', tabs: ['enrolment', 'enrichment', 'attendance', 'communication', 'pickup'], klass: 'N2 · Sunbeams', teacherName: 'Ms Aisha Rahman' },
-  teacherk1: { label: 'Teacher · K1 Sunflowers', tabs: ['enrolment', 'enrichment', 'attendance', 'communication', 'pickup'], klass: 'K1 · Sunflowers', teacherName: 'Ms Priya Nair' },
+  kl:{label:'School Admin',tabs:['enrolment','enrichment','attendance','finance','pickup'],maskDeposit:true},
+  cdbt:{label:'Centre Director',tabs:['enrolment','enrichment','attendance','finance','pickup']},
+  cd: { label: 'Centre Director', tabs: ['enrolment', 'enrichment', 'attendance', 'finance', 'pickup'] },
+  admin: { label: 'School Admin', tabs: ['enrolment', 'enrichment', 'attendance', 'finance', 'pickup'], maskDeposit: true },
+  hqadmin: { label: 'HQ Admin', tabs: ['enrolment', 'enrichment', 'attendance', 'finance', 'pickup'] },
+  hqfinance: { label: 'HQ Finance', tabs: ['enrolment', 'enrichment', 'attendance', 'finance'] },
+  hqenrol: { label: 'HQ Enrolment', tabs: ['enrolment', 'enrichment', 'attendance'] },
+  teacher: { label: 'Teacher · N2 Sunbeams', tabs: ['enrolment', 'enrichment', 'attendance', 'pickup'], klass: 'N2 · Sunbeams', teacherName: 'Ms Aisha Rahman' },
+  teacherk1: { label: 'Teacher · K1 Sunflowers', tabs: ['enrolment', 'enrichment', 'attendance', 'pickup'], klass: 'K1 · Sunflowers', teacherName: 'Ms Priya Nair' },
   trainer: { label: 'Enrichment Trainer · Speech & Drama', tabs: ['enrichment'], trainer: 'Mr Daniel Ho' }
 };
-const TAB_LABEL = { overview:'Overview', enrolment: 'Enrolment', enrichment: 'Enrichment', attendance: 'Attendance', finance: 'Finance', communication: 'Communication', pickup: 'Relationship' };
+const TAB_LABEL = { overview:'Overview', enrolment: 'Enrolment', enrichment: 'Enrichment', attendance: 'Attendance', finance: 'Finance', pickup: 'Relationship' };
 
 // ---- Demo children ------------------------------------------------------
 function attendanceFor(seed, { from, lateDays = [], fever = [], leave = [], voided = [], corrected = [], skipMonth = false }) {
@@ -128,23 +124,23 @@ const CHILDREN = [
       { cls: 'Art Explorers', prog: 'Art', sched: 'Fri 15:30–16:15', trainer: 'Ms Nur Aini', fee: 28, start: '2026-03-02', end: '2026-11-27', left: 'finished', how: 'Class closed' },
       { cls: 'Little Chefs', prog: 'Cooking', sched: 'Wed 15:30–16:15', trainer: 'Mr Ravi Kumar', fee: 32, start: '2026-01-14', end: '2026-06-30', left: 'withdrawn', how: 'Removed from class' }],
     attendance: { drop: ['Serena Lim (mother)', 'Alvin Tan (father)'], pick: ['Lim Poh Choo (grandmother)', 'Serena Lim (mother)'], opts: { from: '2026-01-05', lateDays: [3, 17], fever: [5], leave: [8, 9], voided: [12], corrected: [1] } },
-    finance: 'ethan', comms: 'ethan', guardians: [['Serena Lim', 'Mother · primary contact', true, ['Billing contact']], ['Alvin Tan', 'Father', true], ['Lim Poh Choo', 'Grandmother', false]] },
+    finance: 'ethan', guardians: [['Serena Lim', 'Mother · primary contact', true, ['Billing contact']], ['Alvin Tan', 'Father', true], ['Lim Poh Choo', 'Grandmother', false]] },
   { id: 'mia', name: 'Mia Wong', ic: 'T2009876A', centre: 'Small Wonder Tampines', country: 'SG', klass: 'K1 · Sunflowers', level: 'K1', citizen: 'Singapore Citizen', status: 'Withdrawn',
     enrol: { programme: 'Half day', enrolled: '2024-11-02', start: '2025-01-06', last:'2026-06-30', left:'withdrawn', note:'Family relocated' },
     pauses: [{ from: '2026-03-02', to: '2026-03-31', note: 'Overseas travel' }],
     enrichment: [{ cls: 'Speech & Drama', prog: 'Speech & Drama', sched: 'Thu 15:30–16:30', trainer: 'Mr Daniel Ho', fee: 35, start: '2026-01-08', end: '2026-06-30', left: 'withdrawn', how: 'Left school · 30 Jun 2026' }],
-    attendance: null, finance: null, comms: null, guardians: [['Daniel Wong', 'Father · primary contact', true]] },
+    attendance: null, finance: null, guardians: [['Daniel Wong', 'Father · primary contact', true]] },
   { id: 'chloe', name: 'Chloe Lim', ic: 'T2203456C', centre: 'Small Wonder Tampines', country: 'SG', klass: 'N1 · Bumblebees', level: 'N1', citizen: 'Singapore Citizen', status: 'Enrolled',
-    enrol: { programme: 'Full day', enrolled: '2026-11-11', start: '2027-01-04' }, enrichment: [], attendance: null, finance: null, comms: null, guardians: [['Joanne Lim', 'Mother · primary contact', true]] },
+    enrol: { programme: 'Full day', enrolled: '2026-11-11', start: '2027-01-04' }, enrichment: [], attendance: null, finance: null, guardians: [['Joanne Lim', 'Mother · primary contact', true]] },
   { id: 'ava', name: 'Ava Koh', ic: 'T2101122B', centre: 'Small Wonder Tampines', country: 'SG', klass: 'N2 · Sunbeams', level: 'N2', citizen: 'Singapore Citizen', status: 'Enrolled',
     enrol: { programme: 'Full day', enrolled: '2025-10-01', start: '2026-01-05' }, pauses: [{ from: monthStart, to: monthEnd, note: 'Overseas travel' }],
     enrichment: [{ cls: 'Mandarin Explorers', prog: 'Mandarin', sched: 'Tue 15:30–16:15', trainer: 'Ms Chen Li', fee: 30, start: '2026-07-01', end: '' }],
-    attendance: { drop: ['Melissa Koh (mother)', 'Melissa Koh (mother)'], pick: ['Melissa Koh (mother)', 'Melissa Koh (mother)'], opts: { from: '2026-01-05', skipMonth: true } }, finance: 'ava', comms: null, guardians: [['Melissa Koh', 'Mother · primary contact', true, ['Billing contact']]] },
+    attendance: { drop: ['Melissa Koh (mother)', 'Melissa Koh (mother)'], pick: ['Melissa Koh (mother)', 'Melissa Koh (mother)'], opts: { from: '2026-01-05', skipMonth: true } }, finance: 'ava', guardians: [['Melissa Koh', 'Mother · primary contact', true, ['Billing contact']]] },
   { id: 'baby', name: 'Baby of Joanne Lim', ic: '', centre: 'Small Wonder Tampines', country: 'SG', klass: 'Infant care · Little Sprouts', level: 'Infant', citizen: 'Singapore Citizen', status: 'Enrolled',
-    enrol: { programme: 'Full day', enrolled: '2026-10-20', start: '2027-04-05', expected: '2027-01-15' }, enrichment: [], attendance: null, finance: null, comms: null, guardians: [['Joanne Lim', 'Mother · primary contact', true]] },
+    enrol: { programme: 'Full day', enrolled: '2026-10-20', start: '2027-04-05', expected: '2027-01-15' }, enrichment: [], attendance: null, finance: null, guardians: [['Joanne Lim', 'Mother · primary contact', true]] },
   { id: 'adam', name: 'Adam Rahman', ic: '190512-14-5531', centre: 'Small Wonder Kuala Lumpur', country: 'MY', klass: 'K1 · Stars', level: 'K1', citizen: 'Malaysian', status: 'Enrolled',
     enrol: { programme: 'Full day', enrolled: '2025-12-01', start: '2026-01-05' }, enrichment: [],
-    attendance: { drop: ['Farah Rahman (mother)', 'Hafiz Rahman (father)'], pick: ['Farah Rahman (mother)', 'Hafiz Rahman (father)'], opts: { from: '2026-01-05', lateDays: [2] } }, finance: 'adam', comms: null, guardians: [['Farah Rahman', 'Mother · primary contact', true, ['Billing contact']]] }
+    attendance: { drop: ['Farah Rahman (mother)', 'Hafiz Rahman (father)'], pick: ['Farah Rahman (mother)', 'Hafiz Rahman (father)'], opts: { from: '2026-01-05', lateDays: [2] } }, finance: 'adam', guardians: [['Farah Rahman', 'Mother · primary contact', true, ['Billing contact']]] }
 ];
 // Unrecorded dates and temporary withdrawals have no attendance row.
 for (const c of CHILDREN) if (c.attendance) c.days = attendanceFor(c.attendance, c.attendance.opts);
@@ -152,11 +148,11 @@ for (const c of CHILDREN) if (c.attendance) c.days = attendanceFor(c.attendance,
 if (TODAY.getDay() % 6) CHILDREN.find(c => c.id === 'ethan').days.unshift({ date: iso(TODAY), status: 'Present', in: '08:05', out: '', dropBy: 'Serena Lim (mother)', pickBy: '', source: 'App', temps: [['08:05', '37.9', 'Check-in']] });
 const yearSchedule=(fee,discount)=>'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ').map(month=>[month+' 2026',fee,discount]);
 const FINANCE = {
-  ava:{cur:'SGD',method:'PayNow',billTo:'Parent',deposit:{amount:950,remaining:950,entity:'Small Wonder Preschools Pte Ltd',date:'2025-10-01',ref:'DEP-SW-TAM-0009'},
+  ava:{cur:'SGD',method:'PayNow',deposit:{amount:950,remaining:950,entity:'Small Wonder Preschools Pte Ltd',date:'2025-10-01',ref:'DEP-SW-TAM-0009'},
     invoices:[['School fees','SW-TAM-2026-12-0120','Dec 2026',due(-7),'PayNow','non-CDA','Paid',780,0]],
     payments:[{id:'PAY-00121',created:due(-21),payer:'Melissa Koh',invoices:['SW-TAM-2026-12-0120'],tx:[['TRX-00318',due(-9),'PayNow','PN-261213-02',780,'RCP-00318']]}],
     todos:[],giro:[],reminders:[],subsidies:[['Basic subsidy',300,due(51),'ECDA form A','ECDA-BS-54004']],discounts:[],schedule:yearSchedule(780,0)},
-  ethan: { cur: 'SGD', method: 'GIRO', billTo: 'Parent', deposit: { amount: 1180, entity: 'Small Wonder Preschools Pte Ltd', date: '2025-11-24', ref: 'DEP-SW-TAM-0031', remaining: 1180 },
+  ethan: { cur: 'SGD', method: 'GIRO', deposit: { amount: 1180, entity: 'Small Wonder Preschools Pte Ltd', date: '2025-11-24', ref: 'DEP-SW-TAM-0031', remaining: 1180 },
     invoices: [
       ['School fees', 'SW-TAM-2026-12-0102', 'Dec 2026', due(3), 'GIRO', 'non-CDA', 'Billed', 655.40, 655.40, false],
       ['School fees', 'SW-TAM-2026-11-0071', 'Nov 2026', due(-12), 'GIRO CDA', 'CDA', 'Billed', 200.00, 200.00, true],
@@ -180,43 +176,17 @@ const FINANCE = {
     subsidies: [['Basic subsidy', 300, '2027-06-30', 'ECDA form A', 'ECDA-BS-55120'], ['Additional subsidy', 467, due(18), 'ECDA form B', 'ECDA-AS-80213']],
     discounts: [['Staff child discount', '50%', 'Monthly', '2026-01-05', '2026-12-31', 'HQ Finance · Ang Wei', ''], ['Second child discount', '5%', 'Monthly', '2026-01-05', '2026-12-31', 'Centre Admin · Lim Hui', 'Only one discount applies to an invoice; the higher one is used.']],
     schedule: yearSchedule(1710.80,855.40) },
-  adam: { cur: 'MYR', method: 'Bank transfer', billTo: 'Parent', deposit: { amount: 1500, entity: 'Small Wonder Education Sdn Bhd', date: '2025-12-01', ref: 'DEP-SW-KL-0008', remaining: 1500 },
+  adam: { cur: 'MYR', method: 'Bank transfer', deposit: { amount: 1500, entity: 'Small Wonder Education Sdn Bhd', date: '2025-12-01', ref: 'DEP-SW-KL-0008', remaining: 1500 },
     invoices: [['School fees', 'SW-KL-2026-12-0044', 'Dec 2026', due(5), 'Bank transfer', '—', 'Billed', 1450, 1450, false], ['School fees', 'SW-KL-2026-11-0040', 'Nov 2026', due(-25), 'Bank transfer', '—', 'Paid', 1450, 0, false]],
     payments: [{ id: 'PAY-00116', created: due(-9), payer: 'Farah Rahman', invoices: ['SW-KL-2026-12-0044'], tx: [] }, { id: 'PAY-00098', created: due(-39), payer: 'Farah Rahman', invoices: ['SW-KL-2026-11-0040'], tx: [['TRX-00290', due(-27), 'Bank transfer', 'MBB-880213', 1450, 'RCP-00290']] }],
     reminders: [], todos: [], giro: [], subsidies: [], discounts: [], schedule: yearSchedule(1450,0) }
 };
-const daysAgo = n => new Date(Date.now() - n * 864e5).toISOString();
-const COMMS = {
-  ethan: {
-    announcements: [
-      { title: 'Year-end concert', scope: 'Small Wonder Tampines · all parents', sender: 'Centre Director · Ms Wong', date: due(8), status: 'Scheduled', file: false, email: false, read: '—' },
-      { title: 'Field trip to the zoo', scope: 'Every K1 parent in every centre', sender: 'HQ · Communications', date: due(-23), status: 'Sent', file: true, email: true, read: 'Read by Serena Lim' },
-      { title: 'Sports day', scope: 'Small Wonder Tampines · all parents', sender: 'Centre Director · Ms Wong', date: due(-41), status: 'Recalled', file: false, email: false, read: 'Read by Serena Lim, Alvin Tan' }],
-    messages: [
-      { name: 'Sunbeams (N2)', type: 'Class thread', people: 'Serena Lim, Alvin Tan, Ms Aisha Rahman, Ms Priya Nair, Centre Director Ms Wong', last: ['Serena Lim', daysAgo(51), 'Hi teachers, could Ethan bring his own water bottle from next week?'], waiting: 51, teacher: true },
-      { name: 'Bumblebees (N1)', type: 'Class thread', prev: true, people: 'Serena Lim, Alvin Tan, Ms Tan Siew Mei, Centre Director Ms Wong', last: ['Ms Tan Siew Mei', daysAgo(340), 'Thank you for a wonderful year with Ethan!'], teacher: false },
-      { name: 'Sports day volunteers', type: 'Group chat', people: 'Serena Lim, Grace Lee, Ms Aisha Rahman', last: ['Ms Aisha Rahman', daysAgo(6), 'Thanks all, see you at 8am at the field.'], teacher: true },
-      { name: 'Field trip helpers', type: 'Group chat', people: 'Serena Lim, Kelvin Ng, Ms Priya Nair', last: ['Ms Priya Nair', daysAgo(19), 'Bus leaves at 9:00.'], only: 'Serena Lim', teacher: false },
-      { name: 'Ms Wong ↔ Serena Lim', type: 'Private chat (Centre Director – parent)', people: 'Serena Lim, Centre Director Ms Wong', last: ['Centre Director Ms Wong', daysAgo(2), 'Happy to discuss the payment plan on Friday.'], private: true }],
-    inquiries: [{ title: 'Birthday celebration form', type: 'Birthday', routed: 'Homeroom teacher', assignee: 'Ms Aisha Rahman', status: 'In progress', waiting: 3, teacher: 'Ms Aisha Rahman' }],
-    surveys: [
-      { name: 'Term review', type: 'Survey', version: 'v2', status: 'Sent awaiting parent', answered: '', answer: '—', file: false, linked: '' },
-      { name: 'Zoo trip – who is going?', type: 'Survey', version: 'v1', status: 'Answered', answered: due(-20), answer: 'Going', file: true, linked: 'Field trip to the zoo' },
-      { name: 'Media consent 2026', type: 'Consent', version: 'v2', status: 'Agreed', answered: '2026-01-06', answer: 'Agreed', file: true, linked: '' },
-      { name: 'Swimming lessons consent', type: 'Consent', version: 'v1', status: 'Sent awaiting parent', answered: '', answer: '—', file: false, linked: '' },
-      { name: 'Parent feedback survey', type: 'Survey', version: 'v1', status: 'Not sent', answered: '', answer: '—', file: false, linked: '' }],
-    feed: {
-      'Serena Lim': { needs: [['Pay invoice SW-TAM-2026-10-0041 · SGD 137.58', 'Overdue · '+fmtDate(due(-34)), 'Fees & Payments'], ['Sign Swimming lessons consent', 'Due ' + fmtDate(due(8)), 'Surveys & consents'], ['Complete Term review','Due '+fmtDate(due(7)),'Surveys & consents'], ['Fill in Birthday celebration form', 'Due ' + fmtDate(due(5)), 'Inquiries']],
-        items: [['Announcement', 'Field trip to the zoo'], ['Message', 'Sunbeams (N2): your message is waiting on a reply'], ['Inquiry','Birthday celebration form'], ['Survey', 'Zoo trip – you answered Going'], ['Fees', 'Invoice SW-TAM-2026-12-0102 issued']] },
-      'Alvin Tan': { needs: [['Pay invoice SW-TAM-2026-10-0041 · SGD 137.58', 'Overdue · '+fmtDate(due(-34)), 'Fees & Payments']], items: [['Announcement', 'Field trip to the zoo'], ['Fees', 'Invoice SW-TAM-2026-12-0102 issued']] } }
-  }
-};
 // ---- State --------------------------------------------------------------
-let role = 'cd', childId = 'ethan', tab = 'overview', sub = { enrichment:'all', comms: 'messages', guardian: '' , billing: 'schedule', pay: 'all' }, payment = null, payTab = 'overview', page = 1, size = 20, message = '';
+let role = 'cd', childId = 'ethan', tab = 'overview', sub = { enrichment:'all',billing: 'schedule', pay: 'all' }, payment = null, payTab = 'overview', page = 1, size = 20, message = '';
 const me = () => ROLES[role];
 for(const p of PICKUP_CHILDREN.filter(p=>['emma','miatan','noah','liam','ava','ben','zoe'].includes(p.id))){
   CHILDREN.push({...p,otherContacts:p.id==='emma'?[{contactId:'emergency-1',name:'Grace Teo',relation:'Aunt',roles:['Emergency contact']}]:[],id:p.id==='ava'?'ava-bt':p.id,ic:'',country:'SG',level:p.klass.split(' ')[0],citizen:'Singapore Citizen',status:'Enrolled',
-    enrol:{programme:'Full day',enrolled:'2025-11-24',start:'2026-01-05'},enrichment:[],attendance:null,finance:null,comms:null,guardians:[[p.parent,'Parent',true]]});
+    enrol:{programme:'Full day',enrolled:'2025-11-24',start:'2026-01-05'},enrichment:[],attendance:null,finance:null,guardians:[[p.parent,'Parent',true]]});
 }
 // Separate transfer example keeps the original withdrawn and future-start records intact.
 const transferred=CHILDREN.find(c=>c.id==='emma');
@@ -237,12 +207,6 @@ function visibleChildren() {
 const trainerCanOpen = c => c.enrichment.some(e => e.trainer === me().trainer);
 // The prototype has no standalone screens for these source records.
 // Reuse only the visible fields, so a preview cannot reveal unmasked data.
-function openAnnouncement(title){
-  const item=COMMS[child().comms]?.announcements.find(a=>a.title===title);
-  if(!item)return;
-  const html='<div class="panel-body"><strong>'+esc(item.title)+'</strong><p>'+esc(item.scope)+'</p><p>'+esc(item.sender)+' · '+fmtDate(item.date)+'</p><span class="badge">'+esc(item.status)+'</span><p>'+esc(item.read)+'</p></div>';
-  showRecord('Communication › Announcement',html);
-}
 function go(screen,el){
   const row=el.closest('tr'),task=el.closest('.todo');
   const body=document.createElement('div');body.className='dialog-body';
@@ -402,11 +366,10 @@ function financeTab(c) {
   const masked = n => me().maskDeposit ? f.cur + ' •••••' : m(n);
   const payments = f.payments.map(p => paymentInfo(f,p)).sort((a,b) => b.created.localeCompare(a.created));
   const owing = payments.filter(p => p.left > 0), total = cents(owing.reduce((s,p) => s + p.left, 0));
-  const tasks = financeTasks(f), contact = billingContact(c);
+  const tasks = financeTasks(f);
   const stat = (label, value, more = '') => '<div class="stat"><small>' + label + '</small><strong>' + value + '</strong>' + more + '</div>';
-  const billTo = stat('Bill to', esc(f.billTo), contact ? '<span class="names"><b data-no-i18n>' + esc(contact.name) + '</b> · <span>' + esc(contact.relation) + '</span></span>' : '<small>No billing contact selected.</small>');
   const summary = '<section class="panel"><div class="panel-head"><h2>How this family pays</h2></div><div class="panel-body summary-grid">' +
-    stat('Payment method', esc(f.method)) + billTo + stat('Deposit held', masked(f.deposit.amount), '<small>' + esc(f.deposit.entity) + '</small>') + stat('Outstanding', m(total)) + '</div></section>';
+    stat('Payment method', esc(f.method)) + billToCard(c) + stat('Deposit held', masked(f.deposit.amount), '<small>' + esc(f.deposit.entity) + '</small>') + stat('Outstanding', m(total)) + '</div></section>';
   const shown = sub.pay === 'owing' ? owing : payments;
   const list = '<section class="panel"><div class="panel-head"><h2>Payments</h2><div class="segmented" role="group" aria-label="Show">' +
     [['all','All',payments.length],['owing','Outstanding',owing.length]].map(([k,l,n]) => '<button type="button" data-action="pay-filter" data-id="' + k + '" aria-pressed="' + (sub.pay === k) + '"><span>' + l + '</span> (' + n + ')</button>').join('') + '</div></div>' +
@@ -422,7 +385,7 @@ function financeTab(c) {
     sg && ['giro', 'GIRO and CDA accounts', f.giro.length, f.giro.length ? open('Open in GIRO accounts','GIRO accounts') : '', () => f.giro.length ? table(['Type','Bank · account','DDA reference','Submitted as','Status','Pays by GIRO'], f.giro.map(g => '<tr><td>' + g[0] + '</td><td>' + g[1] + ' · ' + maskId(g[2].replace(/\D/g, '')) + '</td><td>' + g[3] + '</td><td>' + g[4] + '</td><td><span class="badge ok">' + g[5] + '</span></td><td>' + (g[6] ? 'Yes' : 'No') + '</td></tr>')) : empty('No linked accounts.')],
     sg && ['subsidies', 'Subsidies', f.subsidies.length, '', () => table(['Subsidy','#Per month','Expires','ECDA form','Reference'], f.subsidies.map(s => { const days = daysBetween(iso(TODAY), s[2]), soon = days >= 0 && days <= 30; return '<tr><td>' + s[0] + '</td><td class="num">' + m(s[1]) + '</td><td>' + fmtDate(s[2]) + (soon ? ' <span class="badge pending">Expires soon</span>' : '') + '</td><td>' + s[3] + '</td><td>' + s[4] + '</td></tr>'; }))],
     ['discounts', 'Discounts', f.discounts.length, '', () => f.discounts.length ? table(['Discount','Rate','Period','From → to','Added by','Applied'], f.discounts.map(d => '<tr><td>' + d[0] + '</td><td>' + d[1] + '</td><td>' + d[2] + '</td><td>' + fmtDate(d[3]) + ' → ' + fmtDate(d[4]) + '</td><td>' + d[5] + '</td><td>' + (d[6] ? '<span class="badge off">Not applied</span><div class="muted">' + esc(d[6]) + '</div>' : '<span class="badge ok">Applied</span>') + '</td></tr>')) : empty('No discounts.')],
-    ['deposit', 'Deposit', null, open('Open in Deposits','Deposits'), () => '<div class="panel-body"><dl class="kv"><dt>Received</dt><dd>' + fmtDate(f.deposit.date) + '</dd><dt>Reference</dt><dd>' + f.deposit.ref + '</dd><dt>Amount</dt><dd>' + masked(f.deposit.amount) + '</dd><dt>Remaining</dt><dd>' + masked(f.deposit.remaining) + '</dd></dl></div>']
+    ['deposit', 'Deposit', null, open('Open in Deposits','Deposits'), () => table(['Received','Reference','#Amount','#Remaining'], ['<tr><td>' + fmtDate(f.deposit.date) + '</td><td>' + f.deposit.ref + '</td><td class="num">' + masked(f.deposit.amount) + '</td><td class="num">' + masked(f.deposit.remaining) + '</td></tr>'])]
   ].filter(Boolean);
   const current = groups.find(g => g[0] === sub.billing) || groups[0];
   const details = '<section class="panel"><div class="panel-head"><div class="segmented" role="group" aria-label="Billing details">' +
@@ -430,37 +393,6 @@ function financeTab(c) {
   return '<div class="section-gap">' +
     (tasks.length ? alertBar('M12 9v4m0 4h.01M10.3 3.9 2.4 17.6A2 2 0 0 0 4.1 20.6h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', 'Action needed', '<span>' + tasks.length + (tasks.length === 1 ? ' item' : ' items') + ' to resolve</span>', btn('View','tasks','','small',' aria-label="View what needs doing"')) : '') +
     subsidyAlert(c) + summary + list + details + '</div>';
-}
-function commsTab(c) {
-  const d = COMMS[c.comms] || { announcements: [], messages: [], inquiries: [], surveys: [], feed: {} };
-  const teacher = !!me().klass;
-  const msgs = d.messages.filter(x => !teacher || (!x.private && x.people.split(', ').includes(me().teacherName)));
-  const group=x=>x.prev?'Previous class':x.type==='Class thread'?'Current class':x.private?'Private chat':'Group chat';
-  const inqs = d.inquiries.filter(x => !teacher || x.teacher === me().teacherName).sort((a, b) => b.waiting - a.waiting);
-  const app = c.guardians.filter(g => g[2]), noApp = c.guardians.filter(g => !g[2]);
-  if (!app.some(g => g[0] === sub.guardian)) sub.guardian = app[0]?.[0] || '';
-  const raw=d.feed[sub.guardian]||{needs:[],items:[]};
-  const canBill=me().tabs.includes('finance');
-  const feed={
-    needs:raw.needs.filter(([t,,where])=>(canBill||where!=='Fees & Payments')&&(where!=='Inquiries'||inqs.some(x=>t.includes(x.title)))),
-    items:raw.items.filter(([type,t])=>type==='Fees'?canBill:type==='Message'?msgs.some(x=>t.includes(x.name)):type==='Inquiry'?inqs.some(x=>x.title===t):true)
-  };
-  const parts = [['announcements', 'Announcements', d.announcements.length], ['messages', 'Messages', msgs.length], ['inquiries', 'Inquiries', inqs.length], ['surveys', 'Surveys & consents', d.surveys.length], ['notifications', 'Notifications', feed.items.length]];
-  const seg = '<div class="segmented" role="group" aria-label="Communication">' + parts.map(([k, l, n]) => '<button type="button" data-action="comms" data-id="' + k + '" aria-pressed="' + (sub.comms === k) + '">' + l + (n == null ? '' : ' (' + n + ')') + '</button>').join('') + '</div>';
-  const none = what => '<tr><td colspan="8" class="empty">No ' + what + ' for this child.</td></tr>';
-  let body = '';
-  if (sub.comms === 'announcements') body = '<table><thead><tr><th>Title</th><th>Sent to</th><th>Sender</th><th>Date</th><th>Status</th><th>Parent read</th><th>Actions</th></tr></thead><tbody>' + (d.announcements.length ? d.announcements.map(a => '<tr><td><strong>' + esc(a.title) + '</strong> ' + (a.file ? '<span title="Has attachment" aria-label="Has attachment">📎</span>' : '') + (a.email ? ' <span class="badge info">Also sent by email</span>' : '') + '</td><td>' + esc(a.scope) + '</td><td>' + esc(a.sender) + '</td><td>' + fmtDate(a.date) + '</td><td><span class="badge ' + ({ Sent: 'ok', Scheduled: 'info', Recalled: 'off' }[a.status]) + '">' + a.status + '</span></td><td>' + esc(a.read) + '</td><td>' + rowMenu(a.title, [['Open in Communication', 'go', 'Communication › Announcement · ' + a.title + (a.status === 'Recalled' ? ' (read only)' : '')]]) + '</td></tr>').join('') : none('announcements')) + '</tbody></table>';
-  if (sub.comms === 'messages') body = '<table><thead><tr><th>Conversation</th><th>Type</th><th>People</th><th>Last message</th><th>Actions</th></tr></thead><tbody>' + (msgs.length ? msgs.map((x,i) => (!i||group(msgs[i-1])!==group(x)?'<tr class="group-row"><td colspan="5">'+group(x)+'</td></tr>':'')+'<tr><td><strong>' + esc(x.name) + '</strong>' + (x.prev ? '<div><span class="badge off">Previous class · read only</span></div>' : '') + '</td><td>' + esc(x.type) + '</td><td class="muted" style="font-size:12px">' + esc(x.people) + '</td><td><strong>' + esc(x.last[0]) + '</strong> · ' + fmtTime(x.last[1]) + '<div class="muted" data-no-i18n>' + esc(x.last[2]) + '</div>' + (x.only ? '<div class="muted">Sent to ' + esc(x.only) + ' only</div>' : '<div class="muted"><span>Recipients</span> · '+esc(app.map(g=>g[0]).filter(name=>x.people.includes(name)).join(', '))+'</div>') + (x.waiting ? '<span class="badge pending">Waiting on a reply · ' + x.waiting + ' days</span>' : '') + '</td><td>' + rowMenu(x.name, [['Open in Communication', 'go', 'Communication › ' + x.name]]) + '</td></tr>').join('') : none('messages')) + '</tbody></table>';
-  if (sub.comms === 'inquiries') body = '<table><thead><tr><th>Inquiry</th><th>Type</th><th>Routed to</th><th>Handled by</th><th>Status</th><th>Waiting</th><th>Actions</th></tr></thead><tbody>' + (inqs.length ? inqs.map(x => '<tr><td>' + esc(x.title) + '</td><td>' + esc(x.type) + '</td><td>' + esc(x.routed) + '</td><td>' + esc(x.assignee) + '</td><td><span class="badge pending">' + x.status + '</span></td><td>' + x.waiting + ' days</td><td>' + rowMenu(x.title, [['Open in Communication', 'go', 'Communication › Inquiry · ' + x.title]]) + '</td></tr>').join('') : none('inquiries')) + '</tbody></table>';
-  if (sub.comms === 'surveys') body = '<table><thead><tr><th>Name</th><th>Type</th><th>Version</th><th>Status</th><th>Answered</th><th>Answer for this child</th><th>Linked announcement</th><th>Actions</th></tr></thead><tbody>' + (d.surveys.length ? d.surveys.map(x => '<tr><td>' + esc(x.name) + (x.file ? ' <span aria-label="Has attachment">📎</span>' : '') + '</td><td>' + x.type + '</td><td>' + x.version + '</td><td><span class="badge ' + ({ Answered: 'ok', Agreed: 'ok', Declined: 'bad', 'Not sent': 'off' }[x.status] || 'pending') + '">' + x.status + '</span></td><td>' + (x.answered ? fmtDate(x.answered) : '—') + '</td><td>' + esc(x.answer) + '</td><td>' + (x.linked?btn(x.linked,'announcement',x.linked,'linkish'):'—') + '</td><td>' + rowMenu(x.name, [['Open in Communication', 'go', 'Communication › Surveys & consents · ' + x.name]]) + '</td></tr>').join('') : none('surveys or consents')) + '</tbody></table>';
-  if (sub.comms === 'notifications') {
-
-    body = '<div class="panel-body"><h3 style="margin-bottom:8px">What one guardian sees</h3><label class="field" style="max-width:320px">Viewing as guardian<select id="guardian">' + app.map(g => '<option value="' + esc(g[0]) + '"' + (g[0] === sub.guardian ? ' selected' : '') + '>' + esc(g[0]) + ' · ' + esc(g[1]) + '</option>').join('') + '</select></label>' +
-      noApp.map(g => '<p class="muted">' + esc(g[0]) + ' has not activated the Parents App.</p>').join('') +
-      '<div class="grid2" style="margin-top:12px"><section class="panel" style="margin:0"><div class="panel-head"><h2>Needs you</h2></div><div class="panel-body">' + (feed.needs.length ? feed.needs.map(([t, when, where]) => '<div class="todo"><span>' + esc(t) + '<div class="muted">' + esc(when) + '</div></span><button type="button" class="linkish" data-action="go" data-id="' + esc(where+' › '+t) + '">Open ›</button></div>').join('') : '<span class="muted">Nothing to do.</span>') + '<p class="muted">A task leaves this list only when it is done, not when it is read.</p></div></section>' +
-      '<section class="panel" style="margin:0"><div class="panel-head"><h2>Feed</h2><span class="muted">Read only</span></div><div class="panel-body">' + (feed.items.length ? feed.items.map(([k, t]) => '<div class="feed-item"><span class="badge">' + esc(k) + '</span> ' + esc(t) + '</div>').join('') : '<span class="muted">Nothing yet.</span>') + '</div></section></div></div>';
-  }
-  return '<section class="panel threads"><div class="panel-head"><h2>Communication</h2>' + seg + '</div><div class="scroll">' + body + '</div></section><p class="muted">Read only. Replies, new messages and changes are made in Communication.' + (teacher ? ' Teachers see their class threads, group chats they are in and inquiries assigned to them.' : '') + '</p>';
 }
 function relationshipTab(){
   return '<div class="pickup-screen" id="relationship-pickup"></div>';
@@ -480,7 +412,7 @@ function updateRelationshipCounts(db){
     window.parent.updatePickupCounts(requests.filter(r=>r.status==='Pending').length,(db.alerts||[]).filter(a=>a.recipient==='centre'&&requests.some(r=>r.id===a.req)).length,['cd','admin','kl','cdbt'].includes(role));
   }
 }
-</script><script src="child-overview.js"></script><script src="academic-data.js"></script><script src="child-attendance.js"></script><script>
+</script><script src="child-overview.js"></script><script src="bill-to.js"></script><script src="academic-data.js"></script><script src="child-attendance.js"></script><script>
 'use strict';
 // ---- Page ---------------------------------------------------------------
 window.addEventListener('storage',e=>{
@@ -511,7 +443,7 @@ function render() {
   if (blocked) { $('#app').innerHTML = '<div class="crumb">Children &amp; Family / Child records</div><div class="head"><h1>Child record</h1>' + picker + '</div><section class="panel"><div class="empty" role="alert">You cannot open this child record. ' + esc(c.name) + ' is not in any of your enrichment classes.</div></section>'; return; }
   const back=btn('‹ All children','children','',useBar?'ch-back quiet':'quiet');
   $('#app').innerHTML = back+recordTop(c,tabsAllowed)+
-    ({ overview: overviewTab, enrolment: enrolmentTab, enrichment: enrichmentTab, attendance: attendanceTab, finance: financeTab, communication: commsTab, pickup: relationshipTab }[tab])(c);
+    ({ overview: overviewTab, enrolment: enrolmentTab, enrichment: enrichmentTab, attendance: attendanceTab, finance: financeTab, pickup: relationshipTab }[tab])(c);
   if(window!==window.top&&!window.frameElement?.hidden)window.parent.relationshipLocation?.(tab==='pickup');
   if(tab==='pickup'){
     mountPickup($('#relationship-pickup'),role,{...familyOf(c),teacher:!!me().klass,by:me().label+' · '+c.centre,manage:['cd','admin','kl','cdbt'].includes(role)});
@@ -520,15 +452,15 @@ function render() {
 // Keep the shared menu visible for short or horizontally scrolled tables.
 document.addEventListener('toggle',e=>{
   const menu=e.target;
-  if(!menu.open||!menu.matches(':is(.threads,.ch-list) details.menu'))return;
+  if(!menu.open||!menu.matches('.ch-list details.menu'))return;
   const box=menu.querySelector('.options'),r=menu.querySelector('summary').getBoundingClientRect();
   box.style.cssText='right:'+Math.max(8,innerWidth-r.right)+'px;bottom:auto;top:'+
     (r.bottom+box.offsetHeight+8>innerHeight?r.top-box.offsetHeight-3:r.bottom+3)+'px';
 },true);
-document.addEventListener('scroll',()=>{if($(':is(.threads,.ch-list) details.menu[open]'))closeMenus()},true);
+document.addEventListener('scroll',()=>{if($('.ch-list details.menu[open]'))closeMenus()},true);
 $('#app').addEventListener('click', e => {
   if(!e.target.closest('button,details,select,a')){
-    const link=e.target.closest('.threads tr,.todo')?.querySelector('[data-action="go"]');
+    const link=e.target.closest('.todo')?.querySelector('[data-action="go"]');
     if(link){go(link.dataset.id,link);return}
   }
   const el = e.target.closest('[data-action]'); if (!el) return;
@@ -541,10 +473,8 @@ $('#app').addEventListener('click', e => {
   if (a === 'tasks') { showTasks(); return; }
   if (a === 'tab'||a==='jump') { if(!childTabs().includes(id))return;tab = id; payment = null; page = 1; render();$('.child-tabs .active').scrollIntoView({inline:'nearest',block:'nearest'}); return; }
   if (a === 'enr') { sub.enrichment = id; render(); return; }
-  if (a === 'comms') { sub.comms = id; render(); return; }
   if (a === 'page') { page = Number(id); render(); return; }
   handleChildAction(a,id,el);
-  if (a === 'announcement') { openAnnouncement(id);return; }
   if (a === 'go') { go(id,el); return; }
 });
 $('#record-detail').addEventListener('click', e => {
@@ -554,11 +484,10 @@ $('#record-detail').addEventListener('click', e => {
 });
 $('#app').addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'child') { childId = t.value; page = 1; payment = null; sub = { enrichment:'all',comms:'messages',guardian:'',billing:'schedule',pay:'all' }; render(); }
+  if (t.id === 'child') { childId = t.value; page = 1; payment = null; sub = { enrichment:'all',billing:'schedule',pay:'all' }; render(); }
   if (t.id === 'f-size') { size = Number(t.value); page = 1; render(); }
-  if (t.id === 'guardian') { sub.guardian = t.value; render(); }
 });
-$('#role').addEventListener('change', e => { editor.close();$('#child-discard').close();filters=blankFilters();role = e.target.value; page=1;payment=null;sub={ enrichment:'all',comms:'messages',guardian:'',billing:'schedule',pay:'all' }; render(); });
+$('#role').addEventListener('change', e => { editor.close();$('#child-discard').close();filters=blankFilters();role = e.target.value; page=1;payment=null;sub={ enrichment:'all',billing:'schedule',pay:'all' }; render(); });
 
 render();
 </script><script src="../language.js"></script></body></html>

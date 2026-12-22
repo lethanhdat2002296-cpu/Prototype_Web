@@ -43,7 +43,6 @@ const childIcons={
  pickup:'M15 20v-2c0-5-12-5-12 0v2M12.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M16 5a3 3 0 0 1 0 6m1 3q5 1 4 6',
  attendance:'M3 5h17v7M3 5v15h8M7 3v4m9-4v4M3 10h17m2 7a5 5 0 1 1-10 0 5 5 0 1 1 10 0m-5-3v3l2 1',
  finance:'M5 3h14v18l-3-2-4 2-4-2-3 2ZM9 8h6m-6 4h6m-6 4h4',
- communication:'M15 14c-2 1-4 2-7 1l-5 2 1-4C0 7 5 3 10 3c5 0 8 3 7 7m-7 6q2 5 8 4l4 1-1-4q2-5-4-7',
  calendar:'M4 5h16v16H4ZM8 3v5m8-5v5M4 11h16M8 15h2m4 0h2',
  flag:'M4 22V4c6-5 10 4 16-1v11c-6 5-10-4-16 1',
  wallet:'M20 9V6H5a2 2 0 0 0-2 2v11h17v-4m0-6h-5a3 3 0 0 0 0 6h6V9ZM5 6l11-4 1 4m-2 6h1',
@@ -70,7 +69,7 @@ function chPhoto(c){
 }
 function chStatus(c){return '<span class="ch-status '+c.status+'">'+c.status+'</span>'}
 function childTabs(){
-  const keys=me().trainer?['enrichment']:['overview','enrolment','enrichment','pickup','attendance','finance','communication'];
+  const keys=me().trainer?['enrichment']:['overview','enrolment','enrichment','pickup','attendance','finance'];
   return keys.filter(k=>me().tabs.includes(k)||k==='overview');
 }
 function chButton(icon,label,action,id='',cls='',extra=''){
@@ -144,7 +143,7 @@ function openChildren(){
 function viewChild(id,section='overview'){
   if(!visibleChildren().some(c=>c.id===id))return;
   listOpen=false;childId=id;tab=section;page=1;payment=null;
-  sub={enrichment:'all',comms:'messages',guardian:'',billing:'schedule',pay:'all'};
+  sub={enrichment:'all',billing:'schedule',pay:'all'};
   render();window.scrollTo(0,0);
 }
 function childList(kids){
@@ -200,6 +199,17 @@ function saveChildView(){
   form.oninput=()=>form.elements.view.setCustomValidity('');
   editor.showModal();
 }
+// Cancel, × and Escape ask before unsaved changes are lost.
+function guardCancel(form,isDirty){
+  function cancel(){
+    if(!isDirty()){editor.close();return}
+    const discard=$('#child-discard');
+    discard.showModal();
+    discard.onclose=()=>{if(discard.returnValue==='discard')editor.close();discard.returnValue=''};
+  }
+  editor.oncancel=e=>{e.preventDefault();cancel()};
+  form.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=cancel);
+}
 function editChild(id){
   if(!canEditChild())return;
   const kids=visibleChildren(), c=kids.find(x=>x.id===id);
@@ -229,14 +239,7 @@ function editChild(id){
     '<button type="submit" class="btn primary">'+(c?'Save changes':'Create')+'</button></div></form>';
   const form=editor.querySelector('form'),upload=form.querySelector('input[type=file]'),error=form.querySelector('.ch-error');
   let dirty=false,photo=c?.photo||'';
-  function cancel(){
-    if(!dirty){editor.close();return}
-    const discard=$('#child-discard');
-    discard.showModal();
-    discard.onclose=()=>{if(discard.returnValue==='discard')editor.close();discard.returnValue=''};
-  }
-  editor.oncancel=e=>{e.preventDefault();cancel()};
-  form.querySelectorAll('[data-cancel]').forEach(b=>b.onclick=cancel);
+  guardCancel(form,()=>dirty);
   form.oninput=e=>{dirty=true;e.target.setCustomValidity('')};
   upload.onchange=async()=>{
     const file=upload.files[0];if(!file)return;
@@ -289,6 +292,7 @@ function handleChildAction(a,id,el){
   if(a==='children')openChildren();
   else if(a==='view-child')viewChild(id);
   else if(a==='edit-child')editChild(id);
+  else if(a==='edit-bill-to')editBillTo();
   else if(a==='new-child')editChild();
   else if(a==='show-id'){
     if(!canReadId())return;

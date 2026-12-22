@@ -969,6 +969,12 @@ Payment method|Phương thức thanh toán
 Citizenship used for fees|Quốc tịch dùng để tính phí
 Singapore Citizen|Công dân Singapore
 Bill to|Người nhận hóa đơn
+Edit bill to|Sửa người nhận hóa đơn
+Company|Công ty
+Select company|Chọn công ty
+Registration number|Mã số đăng ký
+Billing email|Email nhận hóa đơn
+Billing address|Địa chỉ nhận hóa đơn
 Deposit held|Tiền cọc đang giữ
 Outstanding|Còn phải trả
 What needs doing|Việc cần xử lý

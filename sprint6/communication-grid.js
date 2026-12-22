@@ -1,7 +1,7 @@
 // BBA-180 declarations use the Rating Scales list and the same row menu.
 const commTitles={download:'Photo downloads',reactions:'Post likes',expiry:'Link expiry'};
 const commKeys=Object.keys(commTitles);
-const commDefault=()=>({key:'download',country:'',centre:'',history:false});
+const commDefault=()=>({key:'download',country:'',centre:''});
 let grid=commDefault();
 const commCentres=()=>CENTRES.filter(c=>me().centres.includes(c.name));
 const commCountries=()=>[...new Set(commCentres().map(c=>c.country))];
@@ -143,22 +143,16 @@ function defaultRow(k){
   const cells=['',defaultName,'',...commValues(r,k),commLevel('Default'),esc(r.by),actions];
   return '<tr class="comm-default">'+cells.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
 }
-function resetGrid(){grid={...commDefault(),history:grid.history,key:grid.key};render()}
+function resetGrid(){grid={...commDefault(),key:grid.key};render()}
 function commList(){
-  const {key:k,country,centre:name,history}=grid,editable=canEdit(setting(k)),expiry=k==='expiry';
+  const {key:k,country,centre:name}=grid,editable=canEdit(setting(k)),expiry=k==='expiry';
   const list=commCentres().filter(c=>!country||country===c.country);
   const centres=list.filter(c=>!name||name===c.name);
-  const nav='<nav class="rating-tabs">'+commKeys.map(key=>btn(commTitles[key],'comm-tab',key,key===k&&!history?'current':'')).join('')+
-    btn('Change log','comm-log','history',history?'current':'')+'</nav>';
+  const nav='<nav class="rating-tabs">'+commKeys.map(key=>btn(commTitles[key],'comm-tab',key,key===k?'current':'')).join('')+'</nav>';
   const filters=lookup('country-filter',commCountries(),country,'All countries')+
     lookup('centre-filter',list.map(c=>c.name),name,'All centres')+
-    (history?commSelect('setting-filter',Object.entries(commTitles),grid.setting,'All settings')+
-      commSelect('action-filter',['Create','Update','Delete'],grid.action,'All actions'):
-      commSelect('level-filter',['Default','Country','Centre'],grid.level,'All levels'));
-  const countries=commCountries().filter(x=>(!country||x===country)&&(!name||centre(name)?.country===x));
-  const rows=history?commLogs(centres,countries,!name&&!country).filter(h=>(!grid.setting||grid.setting===h.key)&&(!grid.action||grid.action===(h.action||'Update'))).map(h=>({
-    name:h.level==='country'?h.country+' · '+h.centre:h.centre,cells:[esc(h.centre),esc(h.country),commTitles[h.key],commLevel(h.appliedTo||'Centre'),...logCells(h)],actions:''
-  })):centres.filter(c=>!grid.level||sourceLevel(commSource(c,k))===grid.level).map(c=>{
+    commSelect('level-filter',['Default','Country','Centre'],grid.level,'All levels');
+  const rows=centres.filter(c=>!grid.level||sourceLevel(commSource(c,k))===grid.level).map(c=>{
     const id=commSource(c,k),level=sourceLevel(id),r=commRecord(c.name),manage=editable&&commManages(id);
     // A country declaration is a single record. Never delete it through selection of one centre.
     const actions=manage?rowMenu(c.name,[['View','comm-view',c.name],
@@ -169,17 +163,17 @@ function commList(){
       ...commValues(r,k),commLevel(level),esc(r.by)],actions};
   });
   const table=s5Grid.build({
-    id:history?'changes':'comm-'+k,label:history?'changes':'centres',title:history?'Change log':'Communication settings',
-    description:history?'Changes are shown newest first.':commInfo[k],
-    actions:!history&&editable&&role!=='cdEdit'?btn('＋ Add setting','comm-new','','primary'):'',
-    view:history?'All settings':commTitles[k],placeholder:'Search centre, value, level or set by...',filters,searchAt:'all',
-    columns:['Centre','Country',...(history?['Setting','Set at',...logFields]:[...(expiry?['Link expiry']:['Status','Enabled on']),'Set at','Set by'])],
-    rows,empty:history?'No changes found.':'No settings found.',
-    compactMenu:true,selectable:!history,bulk:!history&&editable?btn('Restore to default','comm-delete','','danger'):'',
+    id:'comm-'+k,label:'centres',title:'Communication settings',
+    description:commInfo[k],
+    actions:editable&&role!=='cdEdit'?btn('＋ Add setting','comm-new','','primary'):'',
+    view:commTitles[k],placeholder:'Search centre, value, level or set by...',filters,searchAt:'all',
+    columns:['Centre','Country',...(expiry?['Link expiry']:['Status','Enabled on']),'Set at','Set by'],
+    rows,empty:'No settings found.',
+    compactMenu:true,selectable:true,bulk:editable?btn('Restore to default','comm-delete','','danger'):'',
     extra:btn('Export','comm-export')
   });
   // Keep the baseline outside the searchable, sortable and bulk-selectable centre rows.
-  return nav+(history?table:table.replace('</thead>',defaultRow(k)+'</thead>'));
+  return nav+table.replace('</thead>',defaultRow(k)+'</thead>');
 }
 // "All" stores one record for the whole country. Otherwise each chosen centre gets its own.
 const commWide=d=>({level:'country',country:d.country,name:ALL});
@@ -344,9 +338,9 @@ function commClick(a,id,el){
   if(a==='comm-pick')return pick(el.closest('.comm-lookup').dataset.field,id);
   if(a==='comm-delete')return commDelete(id?[id]:s5Grid.draw($('.s5-list')).filter(r=>r.querySelector('input').checked).map(r=>r.querySelector('[data-action="comm-view"]').dataset.id),false);
   if(a==='comm-remove'&&dialog?.kind==='comm-delete')return commDelete(dialog.names,true);
-  if(a==='comm-tab'||a==='comm-log'){
-    grid={...commDefault(),history:a==='comm-log',key:a==='comm-tab'?id:grid.key};
-    s5Grid.reset(grid.history?'changes':'comm-'+grid.key);
+  if(a==='comm-tab'&&commKeys.includes(id)){
+    grid={...commDefault(),key:id};
+    s5Grid.reset('comm-'+grid.key);
   }
   if(a==='comm-export'){
     const root=$('.s5-list');

@@ -724,7 +724,7 @@ $('#app').addEventListener('change', e => {
 $('#app').addEventListener('input', e => { const t = e.target; if(t.id==='media-query')keepFocus(t.id,()=>{orgQuery=t.value;collapsedBranches.clear();render()}); if(t.id==='admin-search')keepFocus(t.id,()=>{adminQuery=t.value;render()}); if (t.id === 'q') keepFocus('q', () => { q = t.value; grid.page=1;grid.name=''; render(); }); if(dialog?.kind==='cat' && t.id.startsWith('cat-')){const key=t.id.slice(4);dialog[key]=key==='active'?t.value==='active':t.value;} if (t.id === 'v-num'){dialog.value = t.value;dialog.dirty=true;dialog.valueTouched=true;} updateSave(); });
 $('#role').addEventListener('change', e => {
   if(role!==e.target.value){
-    role=e.target.value;grid={...commDefault(),key:grid.key,history:grid.history};s5Grid.reset(grid.history?'changes':'comm-'+grid.key);scope=role==='hq'?'country':'centre';resetWorkspace();q='';preview=me().centres[0];dialog=null;message='';
+    role=e.target.value;grid={...commDefault(),key:grid.key};s5Grid.reset('comm-'+grid.key);scope=role==='hq'?'country':'centre';resetWorkspace();q='';preview=me().centres[0];dialog=null;message='';
     f={country:'',brand:'',cluster:'',diff:false,unconfirmed:false};
   }
   render();

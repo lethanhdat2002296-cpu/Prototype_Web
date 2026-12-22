@@ -349,6 +349,21 @@
         "start": 168,
         "quote": "Danh mục sự kiện"
       }
+    },
+    {
+      "id": "79e68f33-82f9-4a87-93d4-fb3466eaaf6c",
+      "module": "child",
+      "story": "scope",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Mỗi lần ghi danh Ở một lớp mới là một dòng, không phải mỗi lần tạm nghỉ, thôi học, chuyển là 1 dòng.",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-22T09:20:18.678Z",
+      "anchor": {
+        "start": 480,
+        "quote": "và mỗi thay đổi sau ghi danh (tạm nghỉ, thôi học, chuyển Centre, chuyển lớp, tốt nghiệp)"
+      }
     }
   ],
   "overrides": {},

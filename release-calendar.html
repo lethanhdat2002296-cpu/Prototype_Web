@@ -139,7 +139,7 @@ $(&#x27;#modal&#x27;).addEventListener(&#x27;change&#x27;,e=&gt;{const brand=$(&
 $(&#x27;#modal&#x27;).addEventListener(&#x27;click&#x27;,e=&gt;{if(e.target.dataset.action===&#x27;cancel&#x27;)$(&#x27;#modal&#x27;).close()});
 window.addEventListener(&#x27;storage&#x27;,e=&gt;{if(e.key===ACADEMIC_KEY)render()});
 $(&#x27;#role&#x27;).addEventListener(&#x27;change&#x27;,e=&gt;{role=e.target.value;selected=0;screen=&#x27;list&#x27;;render()});render();
-&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;
+&lt;/script&gt;&lt;link rel=&quot;stylesheet&quot; href=&quot;sprint6/centre-schedules.css&quot;&gt;&lt;script src=&quot;sprint6/calendar-data.js&quot;&gt;&lt;/script&gt;&lt;script src=&quot;sprint6/centre-schedule-data.js&quot;&gt;&lt;/script&gt;&lt;script src=&quot;sprint6/centre-schedules.js&quot;&gt;&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;
 " hidden></iframe><div class="placeholder" id="other" hidden>Chọn Checklist templates hoặc Rating scales để xem màn hình đã thiết kế.</div><dialog id="requirements-dialog" aria-label="Requirements"><div class="requirements-head"><div><h2 id="requirements-title"></h2><p id="requirements-source"></p></div><button type="button" id="requirements-close" aria-label="Close">×</button></div><div class="requirements-body" id="requirements-body"></div></dialog></div></div><script>
 const tabs=document.querySelectorAll('[data-pane]');const frames=Object.fromEntries(Object.entries({checklists:document.querySelector('#checklists'),scales:document.querySelector('#scales'),calendar:document.querySelector('#calendar')}).filter(([,f])=>f));let active='calendar';
 

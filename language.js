@@ -2,7 +2,38 @@
   const key = 's6-lang';
   let language = 'en';
   try { if (localStorage.getItem(key) === 'vi') language = 'vi'; } catch {}
-  const entries = `Select centres|Chọn cơ sở
+  const entries = `School schedules|Lịch học
+Centre schedules|Lịch học theo cơ sở
+Weekly school days and hours in each centre’s local time.|Các ngày học trong tuần và giờ học theo giờ địa phương của từng cơ sở.
+Schedule history|Lịch sử thay đổi lịch học
+Report releases|Phát hành báo cáo
+All schedules|Tất cả lịch học
+All days|Tất cả các ngày
+School days|Ngày học
+Start time|Giờ bắt đầu
+End time|Giờ kết thúc
+Add schedule|Thêm lịch học
+Edit schedule|Chỉnh sửa lịch học
+Schedule details|Chi tiết lịch học
+Delete schedule?|Xóa lịch học này?
+Select centre|Chọn cơ sở
+Select a country.|Vui lòng chọn quốc gia.
+Select a centre in this country.|Vui lòng chọn cơ sở thuộc quốc gia đã chọn.
+Select at least one school day.|Vui lòng chọn ít nhất một ngày học.
+End time must be later than start time.|Giờ kết thúc phải sau giờ bắt đầu.
+This centre already has a schedule that overlaps the selected days and times.|Cơ sở này đã có lịch học trùng ngày và giờ. Vui lòng chọn khung giờ khác.
+Schedules have changed. Close this window and try again.|Lịch học vừa thay đổi. Vui lòng đóng cửa sổ và thử lại.
+Could not save this schedule. Please try again.|Không lưu được lịch học. Vui lòng thử lại.
+Schedule added.|Đã thêm lịch học.
+Schedule updated.|Đã cập nhật lịch học.
+Schedule deleted.|Đã xóa lịch học.
+No schedules match the filters.|Không có lịch học phù hợp với bộ lọc.
+Before|Trước thay đổi
+After|Sau thay đổi
+Added|Thêm mới
+Edited|Chỉnh sửa
+Deleted|Đã xóa
+Select centres|Chọn cơ sở
 No results|Không có kết quả
 All settings|Tất cả cài đặt
 All actions|Tất cả thao tác

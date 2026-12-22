@@ -30,10 +30,13 @@ function commSelect(id,items,value,hint,disabled=false){
     items.map(item=>{const [v,label]=Array.isArray(item)?item:[item,item];return '<option value="'+esc(v)+'" '+(v===value?'selected':'')+'>'+esc(label)+'</option>'}).join('')+'</select>';
 }
 
-function lookup(field,items,values,hint,disabled=false){
+// An empty list of named centres represents the single country record.
+function lookup(field,items,values,hint,disabled=false,allowAll=false){
   const multi=Array.isArray(values), chosen=multi?values:values?[values]:[];
-  const chips=chosen.map(v=>'<span>'+esc(v)+btn('×','comm-pick',v,'',' aria-label="Clear '+esc(v)+'"')+'</span>').join('');
-  const options=items.filter(v=>!chosen.includes(v)).map(v=>btn(v,'comm-pick',v,'',' role="option"')).join('');
+  const allSelected=allowAll&&!chosen.length;
+  const chips=allSelected?'<span class="comm-all">All</span>':chosen.map(v=>'<span>'+esc(v)+btn('×','comm-pick',v,'',' aria-label="Clear '+esc(v)+'"')+'</span>').join('');
+  const allOption=allowAll?btn('All','comm-pick',ALL,'',' role="option" aria-selected="'+allSelected+'"'):'';
+  const options=allOption+items.filter(v=>!chosen.includes(v)).map(v=>btn(v,'comm-pick',v,'',' role="option"')).join('');
   return '<div class="comm-lookup" data-field="'+field+'">'+chips+
     '<div class="lookup-search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>'+
     '<input role="combobox" autocomplete="off" aria-expanded="false" aria-controls="'+field+'-choices" aria-label="'+hint+'" placeholder="'+hint+'" '+(disabled?'disabled':'')+'></div>'+
@@ -44,7 +47,7 @@ function showChoices(box,open){
   input.setAttribute('aria-expanded',String(open));
   list.hidden=!open;
   if(!open){input.value='';return}
-  for(const b of list.querySelectorAll('button'))b.hidden=!b.dataset.id.toLowerCase().includes(input.value.trim().toLowerCase());
+  for(const b of list.querySelectorAll('button'))b.hidden=![b.dataset.id,b.textContent].some(s=>s.toLowerCase().includes(input.value.trim().toLowerCase()));
   list.lastElementChild.hidden=!!list.querySelector('button:not([hidden])');
 }
 for(const type of ['focusin','click','input'])document.addEventListener(type,e=>{
@@ -74,6 +77,10 @@ function pick(field,v){
     const d=dialog;
     if(d?.kind!=='comm-edit'||d.name)return;
     if(field==='country'){d.country=d.country===v?'':v;d.names=[]}
+    else if(field==='centre'&&v===ALL){
+      if(!canCountry(d.country))return;
+      d.names=[];
+    }
     else d.names=d.names.includes(v)?d.names.filter(x=>x!==v):[...d.names,v];
     d.dirty=true;d.error={};
   }
@@ -158,13 +165,14 @@ function commOverlay(d){
   const choices=commCentres().filter(c=>c.country===d.country);
   const fixed=v=>'<input readonly value="'+esc(v)+'">';
   const country=d.name?fixed(d.country):lookup('country',commCountries(),d.country,'Select country');
-  const picker=d.name?fixed(isCountryId(d.name)?ALL:d.name):lookup('centre',choices.map(c=>c.name),d.names,d.country?'Select centres':'Select country first',!d.country);
+  const allowAll=d.country?canCountry(d.country):me().levels.includes('country');
+  const picker=d.name?fixed(isCountryId(d.name)?ALL:d.name):lookup('centre',choices.map(c=>c.name),d.names,d.country?'Select centres':'Select country first',!d.country,allowAll);
   const control=expiry?'<div class="comm-duration"><label class="field">Link expiry *<input type="number" required min="1" step="1" inputmode="numeric" id="v-num" value="'+esc(d.value)+'">'+commError(d,'value')+'</label><label class="field">Unit'+commSelect('unit',[['hours','Hours'],['days','Days']],d.unit)+'</label></div>':
     valueControl({name:k==='download'?'Parents can download photos':'Parents can like posts',type:'bool'},d.value);
   return shell(d.name?'Edit setting':'Add setting',title,
     '<div class="comm-fields"><div class="field">Country *'+country+commError(d,'country')+'</div>'+
     '<div class="field">Centre'+picker+
-    (!d.name?'<small>'+(me().levels.includes('country')?'Leave blank to apply to every centre in the country.':'Select centres within your access.')+'</small>':'')+commError(d,'centre')+'</div>'+
+    (!d.name&&!allowAll?'<small>Select centres within your access.</small>':'')+commError(d,'centre')+'</div>'+
     control+'<div class="note neutral">'+commInfo[k]+'</div></div>',cancel+btn('Review changes','comm-review','','primary'),'comm-dialog');
 }
 function commChange(t){

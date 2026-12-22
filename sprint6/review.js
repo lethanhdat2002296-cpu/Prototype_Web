@@ -1,90 +1,10 @@
-// Sprint 6 reviewer walkthroughs. Each case pairs actions with an observable result.
+// Sprint 6 demo data controls.
 (() => {
-const guides = {
-  holidays: [
-    'HQ Admin quản lý ngày nghỉ lễ · Các vai trò khác chỉ xem theo quốc gia của cơ sở',
-    'Lọc theo năm và quốc gia → Kiểm tra ảnh hưởng → Lưu → Đối chiếu với Lịch',
-    ['Xem danh mục','Lọc Singapore năm 2026. Mở chi tiết Deepavali rồi đổi sang Centre Director.','Lịch sử có hai lần sửa tên. Giám đốc tại Singapore chỉ xem được các ngày lễ áp dụng cho Singapore.'],
-    ['Kiểm tra trước khi lưu','Chọn Tạo mới, chọn Singapore và Malaysia, chọn ngày làm việc sắp tới có lượt tham quan và sự kiện trên Lịch.','Danh sách chỉ gồm khung giờ còn trống hoặc đã đặt. Chọn Giữ để bảo toàn khung giờ và lượt đã đặt. Chọn Hủy để hủy cả hai. Sự kiện giữ nguyên.'],
-    ['Ngày trùng và ngày đã qua','Thử chọn khoảng ngày trùng một ngày lễ khác cùng quốc gia, sau đó mở sửa một ngày lễ đã qua.','Trùng ngày có cảnh báo nhưng vẫn lưu được. Ngày lễ đã bắt đầu chỉ sửa được tên và ghi chú.'],
-    ['Sao chép sang năm sau','Chọn nhiều dòng, mở bản xem trước, chỉnh lại ngày Tết, bỏ chọn một dòng và lưu.','Chỉ các dòng hợp lệ đang chọn được tạo. Bản gốc giữ nguyên. Nếu sao chép 29/02 thì phải nhập ngày thay thế.'],
-    ['Xóa ngày lễ','Xóa một ngày lễ chưa diễn ra và kiểm tra Lịch cùng Lịch sử.','Ngày lễ biến mất khỏi lịch. Lịch sử vẫn ghi nhận lần xóa. Khung giờ và lượt tham quan đã hủy không được khôi phục.']
-  ],
-  visits: [
-    'Chọn vai trò để xem lịch theo phạm vi được cấp quyền.',
-    'Xem lịch → Lọc → Mở chi tiết',
-    ['Đọc lịch tuần có nhiều hoạt động','Chọn Today → Week. Lọc Centre còn Small Wonder Tampines. Đọc từ trên xuống theo giờ bắt đầu, bấm tiêu đề ngày để vào Day.','Mỗi thẻ ghi khoảng giờ thực tế. Chiều cao thẻ phụ thuộc nội dung. Các mục cùng giờ nằm dưới nhau. Nét đứt là slot còn chỗ, nền gạch chéo là thời gian không đặt được hoặc có cơ sở nghỉ.'],
-    ['Lọc theo người phụ trách','Chọn Host rồi chuyển qua Day, Week, Month và Agenda. Bỏ Host rồi chọn Event và Public holiday.','Khi lọc theo Host, chỉ lượt tham quan và khung giờ còn trống của người đó được hiển thị.'],
-    ['So sánh Day, Week, Month, Agenda','Dùng ‹ và › để đổi kỳ. Ở Month chọn + more của ngày đông lịch. Chuyển sang Agenda và kiểm tra các dòng theo ngày.','Day mở đúng ngày đã chọn. Agenda liệt kê giờ, cơ sở, người phụ trách và trạng thái. Event, Holiday và sinh nhật mở được chi tiết. Tour, Trial, Open day và slot chỉ để xem.'],
-  ],
-  events: [
-    'Centre Director, Centre Admin hoặc HQ Admin để quản lý. Teacher tạo Event, Learning journey và Other.',
-    'Lọc danh mục → Tạo sự kiện → Kiểm tra lịch → Xuất danh sách',
-    ['Tìm sự kiện','Kết hợp cơ sở, loại, khoảng ngày, trạng thái và tiêu đề. Chọn một dòng để xem.','Kết quả gồm cả sự kiện đã hủy khi chọn mọi trạng thái.'],
-    ['Thêm sự kiện','Chọn Staff training, nhập tên và thời gian. Thử đổi người phụ trách.','Đối tượng cố định là nhân viên. Người tạo được chọn làm người phụ trách mặc định.'],
-    ['Kiểm tra khung giờ','Chọn khung giờ trùng slot còn trống. Chọn Lưu và thử giữ hoặc hủy.','Slot đã hủy không tự khôi phục khi sửa thời gian hoặc hủy sự kiện.'],
-    ['Hủy và xuất','Mở ⋯ trên một sự kiện sắp tới, chọn hủy và nhập lý do. Lọc trạng thái đã hủy rồi xuất.','Sự kiện rời lịch, vẫn xem được trong danh mục và có trong file xuất theo bộ lọc.']
-  ],
-  pickup: [
-    'Centre Director · Tampines hoặc School Admin để duyệt · Teacher để kiểm tra kết quả',
-    'Tìm yêu cầu → Xác minh → Quyết định → Kiểm tra trong hồ sơ trẻ',
-    ['Xác minh một yêu cầu','Mở My approvals hoặc Hồ sơ trẻ → Relationship để xem yêu cầu Pending. Mở ⋯ → View, đối chiếu ảnh, quan hệ và giấy tờ.','Chỉ thấy yêu cầu thuộc cơ sở được phân quyền. Giấy tờ che phần đầu. Ghi lại tên trẻ và lớp để kiểm tra sau khi duyệt.'],
-    ['Duyệt một hoặc nhiều người','Chọn Approve, thử Cancel trước rồi xác nhận lại. Với nhiều yêu cầu Pending, tích từng dòng và chọn Approve selected.','Cancel giữ trạng thái cũ. Sau khi duyệt, yêu cầu rời danh sách chờ. Mở Hồ sơ trẻ → Quan hệ để kiểm tra trạng thái đã duyệt.'],
-    ['Từ chối và xem lịch sử','Chọn Reject trên yêu cầu khác. Để trống lý do rồi thử lại với “Ảnh giấy tờ chưa rõ”. Mở My approvals → History.','Không thể từ chối khi chưa nhập lý do. Sau khi lưu, người này không xuất hiện trong danh sách được đón. Lịch sử ghi quyết định và lý do.'],
-    ['Kiểm tra góc nhìn giáo viên','Trong Hồ sơ trẻ, chọn Teacher · K1 Sunflowers và mở Quan hệ của Emma Tan.','Giáo viên chỉ thấy người đã duyệt của trẻ trong lớp mình, kèm ảnh hoặc nhãn Chưa có ảnh. Không có thao tác duyệt hoặc từ chối.'],
-    ['Thêm mối quan hệ','Mở Relationship → Add pickup person. Chọn Parent/guardian và bỏ chọn Pickup. Thử lại với Authorised pickup.','Chỉ người có vai trò Pickup đã được duyệt mới có quyền đón trẻ.'],
-    ['Thu hồi quyền đón','Mở Parents App, chọn người đón của Emma hoặc Mia Tan rồi xác nhận gỡ. Trong Relationship, dùng Remove pickup role rồi mở Parents App để xác nhận hoặc từ chối.','Phụ huynh tự gỡ có hiệu lực ngay. Centre yêu cầu xóa thì trạng thái giữ nguyên đến khi phụ huynh xác nhận.']
-  ],
-  child: [
-    'Centre Director để xem đủ các tab · thử lại với Teacher và Enrichment Trainer',
-    'Chọn trẻ → Mở tab nghiệp vụ → Đối chiếu chi tiết → Kiểm tra quyền',
-    ['Thông tin ghi danh','Mở hồ sơ Emma Tan. Đối chiếu lần chuyển lớp và chuyển cơ sở.','Mỗi thay đổi nằm trong cùng một bảng, mới nhất ở trên.'],
-    ['Enrichment · lớp nào còn học?','Xem All, Current và Past. Đổi sang Enrichment Trainer.','Các lớp sắp theo lần thay đổi mới nhất. Trainer chỉ xem được lớp mình phụ trách.'],
-    ['Điểm danh trong ngày','Mở ngày có nghỉ phép hoặc tạm ra ngoài.','Đối chiếu giờ vào, giờ ra, Leave và Temp-Out.'],
-    ['Finance · phụ huynh còn phải trả gì?','Xem tổng dư, việc cần làm, hóa đơn, GIRO/CDA, trợ cấp và lịch thanh toán. Chọn một hóa đơn để tra cứu.','Đối chiếu khoản còn nợ theo hóa đơn với số tổng. Đổi sang Teacher để kiểm tra tab Finance bị ẩn.'],
-    ['Communication · phụ huynh đã nhận gì?','Xem Announcements, Messages, Inquiries, Surveys & consents và Notifications. Chọn từng người giám hộ nếu có bộ lọc.','Phân biệt tin đã gửi, trao đổi hai chiều và việc chờ phản hồi. Các tab này dùng để tra cứu.'],
-    ['Relationship · vai trò của người liên hệ','Chọn một trẻ và mở Relationship. Xem các vai trò trên cùng một dòng. Dùng menu ⋯ của dòng chờ duyệt để duyệt hoặc từ chối.','Một người có thể có nhiều vai trò. Dấu gạch ngang là vai trò không cần duyệt. Khi phụ huynh xác nhận gỡ quyền đón, các vai trò khác vẫn giữ nguyên.']
-  ],
-  comms: [
-    'HQ Admin quản lý cả 6 centre. Centre Director tại Small Wonder Tampines có hai chế độ để thử quyền xem và quyền sửa, xoá.',
-    'System Administration → Communication settings → Chọn tab → Thêm hoặc sửa → Review changes → Confirm',
-    ['US-001 · Tải ảnh · FR-001–004','Chọn Add setting. Gõ để tìm Country, chọn Singapore, để trống Centre rồi xem lại. Quay lại và chọn hai centre.','Lần đầu có 4 centre, lần sau chỉ có 2. Khi bật, ngày bật là ngày lưu. Thiếu Country sẽ báo lỗi (VAL-001).'],
-    ['US-002 · Thích bài đăng · FR-005–008','Chọn Post likes. Mở Edit từ menu của một dòng, tắt và xác nhận. Bật lại.','Country và Centre chỉ đọc. Chỉ bài đăng từ ngày bật lại mới được thích. Cài đặt tải ảnh không đổi.'],
-    ['US-003 · Thời hạn link · FR-009–013','Mở View tại Agape Clementi để tạo link mẫu. Sửa thời hạn, thử nhập 0 rồi đổi sang 3 ngày.','VAL-003 yêu cầu số nguyên dương. Link đã chia sẻ giữ hạn cũ, kể cả sau khi xoá cài đặt.'],
-    ['BR-003 · Xoá bản ghi','Ở Photo downloads, chọn Small Wonder Tampines. Thử huỷ, sau đó xác nhận xoá. Chọn nhiều dòng để thử xoá hàng loạt.','Dòng đã xoá biến mất khỏi danh sách. Hệ thống ngầm cho phép tải ảnh, thích mọi bài đăng hoặc áp dụng 7 ngày cho link mới, tuỳ cài đặt đã xoá. Centre Director chỉ xem không có thao tác xoá (VAL-002).'],
-    ['BR-004 · Lịch sử','Mở History từ một dòng. Mở Change log, lọc theo Setting, Country, Centre và Action.','History chỉ có thay đổi của dòng đó. Change log tổng hợp cả ba cài đặt, mới nhất trước. Khi xoá, giá trị mới là mặc định.'],
-    ['Reference Data · phân tuyến câu hỏi','Với HQ Admin, mở Reference Data → Inquiry categories → New value. Nhập Code, Label và chọn Goes to. Kiểm tra Display order, Parent và JSON nếu có. Thử lưu tên trống hoặc trùng, rồi tạo một tên mới. So sánh với Announcement.','Tên trống hoặc trùng tên đang dùng bị chặn. Inquiry có nơi nhận. Announcement dùng để phân loại thông báo.'],
-    ['Ngừng sử dụng và kiểm tra History','Dùng ↑ ↓ để sắp xếp, ⊘ để ngừng sử dụng và ↻ để kích hoạt lại. Xem Audit history để đối chiếu giá trị cũ và mới.','Danh mục ngừng sử dụng không còn để chọn cho mục mới. Fresh Data chỉ xóa danh mục tự tạo, giữ cấu hình và lịch sử.']
-  ],
-  finance: [
-    'HQ Finance hoặc HQ Admin để xuất báo cáo · Centre Director để thử quyền xem',
-    'Chọn báo cáo → Chọn kỳ → Chạy → Đối chiếu và xuất',
-    ['Report · chạy lần đầu','Chọn Transactions (sample), kỳ 11/2026, giữ tất cả lớp và Run report. Đọc từng hóa đơn rồi so tổng với các cột loại phí.','Mỗi dòng phản ánh dữ liệu hóa đơn của kỳ. Hãy giữ kết quả lần đầu để so sánh khi đổi cách tính.'],
-    ['So sánh hai cách xác định kỳ','Bật Apply New Logic rồi Run report lại cùng kỳ. Chuyển sang Billing summary by child.','Transactions mặc định xét ngày hóa đơn. Khi bật, hệ thống xét kỳ tính phí nên hóa đơn xuất khác tháng có thể đổi nhóm. Billing summary theo kỳ tính phí và không có công tắc này.'],
-    ['Lọc theo trẻ và đơn vị','Thử tìm một phần tên hoặc mã trẻ, sau đó chọn lớp, trạng thái, Centre hoặc Bill From. Thử từ khóa không khớp rồi bỏ kỳ báo cáo.','Tên và mã hỗ trợ tìm một phần. Số định danh cần nhập đầy đủ. Không khớp cho kết quả trống, thiếu kỳ phải chọn lại.'],
-    ['Fee categories · đọc cột phí','Mở Fee categories, xem các khoản thuộc từng nhóm rồi quay lại Report và đối chiếu tên cột.','Dùng bảng này để lý giải khoản phí được cộng vào nhóm nào trước khi đối chiếu tổng.'],
-    ['Xuất và kiểm tra Export log','Chạy báo cáo, đổi bộ lọc rồi chọn Export hoặc Export Summary. Kiểm tra file và mở Export log. Đổi sang Centre Director.','Trước khi xuất, báo cáo chạy lại nếu bộ lọc đã đổi. Log ghi người thực hiện, kỳ, bộ lọc và định dạng. Giám đốc chỉ xem dữ liệu cơ sở của mình và không có quyền xuất.']
-  ]
-};
 const css=document.createElement('style');
 css.textContent=`
 #review-tools{display:flex;gap:8px;flex-wrap:wrap}
 #review-tools[hidden],#review-tools button[hidden]{display:none}
-#review-panel{color:#24262c;background:white;position:fixed;margin:0;inset:0 0 0 auto;width:min(475px,95vw);height:100dvh;max-height:none;max-width:none;padding:0;border:0;border-left:1px solid #ddd;box-shadow:-8px 0 35px #15233322;font:14px/1.55 Inter,Arial,sans-serif;z-index:2000;box-sizing:border-box}
-#review-panel[open]{display:flex;flex-direction:column}
-#review-panel header{display:flex;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid #eee}
-#review-panel header strong{flex:1;font-size:17px}
-#review-panel button,#fresh-panel button{border:1px solid #dedede;padding:8px 12px;border-radius:6px;background:white;cursor:pointer;font:inherit;color:inherit}
-#review-panel article{overflow:auto;padding:18px 20px}
-#review-panel aside{border-radius:9px;padding:14px;background:#fff3f4;color:#942436;margin:12px 0 20px;font-weight:600}
-#review-panel details{border-bottom:1px solid #e5e5e5;padding:12px 0}
-#review-panel summary{cursor:pointer;font-weight:600;list-style:none;display:flex;gap:10px;align-items:baseline}
-#review-panel summary:after{content:'+';margin-left:auto}
-#review-panel details[open] summary:after{content:'−'}
-#review-panel summary span{color:#af2940;font-size:12px}
-#review-panel p{margin:10px 0 4px;padding-left:25px}
-#review-panel .expected{background:#eff8f5;padding:10px 12px;color:#15584b;border-radius:6px;margin-left:24px}
-#review-panel footer{padding:14px 20px;border-top:1px solid #eee;display:flex;justify-content:space-between}
+#fresh-panel button{border:1px solid #dedede;padding:8px 12px;border-radius:6px;background:white;cursor:pointer;font:inherit;color:inherit}
 #fresh-panel{margin:auto;color:#262626;max-width:min(430px,92vw);border:0;border-radius:14px;padding:24px;line-height:1.55;font-size:14px}
 #fresh-panel::backdrop{background:#15192366}
 #fresh-panel p{margin:14px 0}
@@ -97,49 +17,19 @@ css.textContent=`
 document.head.append(css);
 const tools=document.createElement('div');
 tools.id='review-tools';
-tools.innerHTML='<button class="requirements-trigger" id="fresh-data">Fresh Data</button><button class="requirements-trigger" id="open-guide">Hướng dẫn</button>';
+tools.innerHTML='<button class="requirements-trigger" id="fresh-data">Fresh Data</button>';
 document.querySelector('#requirements-button').before(tools);
-const guide=document.createElement('dialog'), fresh=document.createElement('dialog');
-guide.id='review-panel'; fresh.id='fresh-panel';
-guide.lang=fresh.lang='vi';
-guide.setAttribute('aria-labelledby','guide-title');
+const fresh=document.createElement('dialog');
+fresh.id='fresh-panel';
+fresh.lang='vi';
 fresh.setAttribute('aria-label','Fresh Data');
-document.body.append(guide,fresh);
-const cache={};
-const done = new Set();
-function showGuide(){
-  const [role,flow,...cases]=guides[active];
-  const previous=guide.querySelector('article');
-  if(previous) cache[previous.dataset.key]={top:previous.scrollTop,open:[...previous.querySelectorAll('details')].map(d=>d.open)};
-  const state=cache[active];
-  guide.innerHTML='<header><strong id="guide-title">'+S6[active][1]+'</strong><button aria-label="Đóng">×</button></header>'+
-    '<article data-key="'+active+'"><b>Vai trò</b><br>'+role+'<aside>'+flow+'</aside><b id="review-count"></b>'+
-    cases.map(([title,steps,result],i)=>'<details '+((state?state.open[i]:i===0)?'open':'')+'><summary><span>'+String(i+1).padStart(2,'0')+'</span>'+title+'</summary><p>'+steps+'</p><p class="expected"><b>Kết quả cần thấy</b><br>'+result+'</p><label style="display:block;margin:10px 0 0 24px;cursor:pointer"><input type="checkbox" '+(done.has(active+i)?'checked':'')+'> Đã kiểm tra</label></details>').join('')+
-    '</article><footer><button>Mở tất cả</button><button>Thu gọn</button><button>Thử trên màn hình</button></footer>';
-  const progress=()=>guide.querySelector('#review-count').textContent='Đã kiểm tra '+cases.filter((_,i)=>done.has(active+i)).length+' / '+cases.length+' tình huống trong phiên này';
-  guide.querySelectorAll('input').forEach((el,i)=>el.onchange=()=>{
-    if(el.checked)done.add(active+i);else done.delete(active+i);
-    progress();
-  });
-  progress();
-  const [close,expand,collapse,tryIt]=guide.querySelectorAll('button');
-  close.onclick=tryIt.onclick=()=>guide.close();
-  expand.onclick=collapse.onclick=e=>guide.querySelectorAll('details').forEach(d=>d.open=e.target===expand);
-  if(!guide.open) guide.show();
-  guide.querySelector('article').scrollTop=state?.top||0;
-}
-const reset=tools.querySelector('#fresh-data');
-tools.querySelector('#open-guide').onclick=showGuide;
+document.body.append(fresh);
 function syncTools(){
-  tools.hidden=!guides[active];
-  reset.hidden=!['visits','events','holidays','comms'].includes(active);
-  if(guide.open) tools.hidden?guide.close():showGuide();
+  tools.hidden=!['visits','events','holidays','comms'].includes(active);
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-pane]'))syncTools()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape' && guide.open && !fresh.open)guide.close()});
 syncTools();
-reset.onclick=()=>{
-  guide.close();
+tools.querySelector('#fresh-data').onclick=()=>{
   const comms=active==='comms';
   const targets=comms?['comms']:['holidays','visits','events'];
   const busy=()=>targets.some(k=>frames[k].contentDocument?.querySelector('.overlay,[aria-modal=true]'));

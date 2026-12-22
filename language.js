@@ -6,6 +6,13 @@
 Centre schedules|Lịch học theo cơ sở
 Weekly school days and hours in each centre’s local time.|Các ngày học trong tuần và giờ học theo giờ địa phương của từng cơ sở.
 Schedule history|Lịch sử thay đổi lịch học
+Default schedule|Lịch học mặc định
+Update default schedule|Cập nhật lịch học mặc định
+Default schedule updated.|Đã cập nhật lịch học mặc định.
+Default schedule history|Lịch sử thay đổi lịch học mặc định
+Only centres without a separate schedule use these days and hours.|Lịch này chỉ áp dụng cho các cơ sở chưa có lịch học riêng.
+Deleting this schedule will restore the default for this centre.|Sau khi xóa lịch này, cơ sở sẽ dùng lịch học mặc định.
+Change the school days or hours before saving.|Vui lòng thay đổi ngày hoặc giờ học trước khi lưu.
 Report releases|Phát hành báo cáo
 All schedules|Tất cả lịch học
 All days|Tất cả các ngày

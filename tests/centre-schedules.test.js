@@ -37,3 +37,26 @@ test('create, edit and delete keep independent audit snapshots and leave other s
   assert.equal(removed.history[2].after.start,'08:00');
   assert.equal(run(removed,'delete',id).error,'stale');
 });
+test('Centres without a schedule inherit 07:00–17:00 weekdays, including older data',()=>{
+  const {baseline,effectiveRows}=require('../sprint6/centre-schedule-data.js');
+  const centre='Agape Petaling Jaya';
+  const hours={days:[1,2,3,4,5],start:'07:00',end:'17:00'};
+  assert.deepEqual(baseline(db),hours);
+  const inherited=state=>effectiveRows(state,org).find(r=>r.centre===centre);
+  assert.equal(inherited(db).inherited,true);
+  const update=fields=>change(db,org,{action:'baseline',actor:'HQ',fields});
+  assert.equal(update(hours).error,'unchanged');
+  assert.equal(update({...hours,start:'17:00'}).error,'time');
+  assert.equal(update({...hours,days:[]}).error,'days');
+  const updated=update({...hours,start:'07:15'}).db;
+  assert.deepEqual(updated.history[0].affected,[centre]);
+  assert.equal(updated.history[0].before.start,'07:00');
+  assert.equal(inherited(updated).start,'07:15');
+  assert.deepEqual(updated.rows,db.rows);
+  const custom=change(updated,org,{action:'add',actor:'HQ',country:'Malaysia',fields:{...hours,centre,days:[6]}}).db;
+  assert.equal(effectiveRows(custom,org).filter(r=>r.centre===centre).length,1);
+  assert.deepEqual(inherited(custom).days,[6]);
+  const reset=change(custom,org,{action:'delete',id:custom.rows[0].id,actor:'HQ'}).db;
+  assert.equal(inherited(reset).start,'07:15');
+  assert.deepEqual(inherited(reset).days,hours.days);
+});

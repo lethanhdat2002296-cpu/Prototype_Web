@@ -15,9 +15,9 @@
   const canEdit=()=>['curriculum','admin'].includes(roles.value);
   const allowed=()=>Object.keys(org).filter(name=>canEdit()||name==='Small Wonder Tampines');
   const days=['','Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-  const headings={add:'Add schedule',edit:'Edit schedule',view:'Schedule details',delete:'Delete schedule?'};
-  const messages={add:'Schedule added.',edit:'Schedule updated.',delete:'Schedule deleted.'};
-  const errors={country:'Select a country.',centre:'Select a centre in this country.',days:'Select at least one school day.',
+  const headings={baseline:'Update default schedule',add:'Add schedule',edit:'Edit schedule',view:'Schedule details',delete:'Delete schedule?'};
+  const messages={baseline:'Default schedule updated.',add:'Schedule added.',edit:'Schedule updated.',delete:'Schedule deleted.'};
+  const errors={unchanged:'Change the school days or hours before saving.',country:'Select a country.',centre:'Select a centre in this country.',days:'Select at least one school day.',
     time:'End time must be later than start time.',overlap:'This centre already has a schedule that overlaps the selected days and times.',
     stale:'Schedules have changed. Close this window and try again.',save:'Could not save this schedule. Please try again.'};
   let mode='list',country='',centre='',filterDay='',activeRole=roles.value;
@@ -36,30 +36,36 @@
     }
     return parts.join(', ');
   }
-  const summary=r=>r?'<strong>'+esc(r.centre)+'</strong><br>'+dayText(r.days)+' · '+esc(r.start)+' – '+esc(r.end):'—';
+  const summary=r=>r?'<strong>'+esc(r.centre||'Default schedule')+'</strong><br>'+dayText(r.days)+' · '+esc(r.start)+' – '+esc(r.end):'—';
   const action=(label,cmd,id='',cls='')=>'<button type="button" class="btn '+cls+'" data-schedule="'+cmd+'" data-id="'+id+'">'+label+'</button>';
   const menu=r=>'<details class="menu"><summary aria-label="Actions for '+esc(r.centre+' '+r.start+'–'+r.end)+'">⋯</summary><div class="options">'+
-    action('View','view',r.id)+(canEdit()?action('Edit','edit',r.id)+action('Delete','delete',r.id,'danger'):'')+'</div></details>';
+    action('View','view',r.id)+(canEdit()&&r.inherited?action('Add schedule','add',r.id):canEdit()?action('Edit','edit',r.id)+action('Delete','delete',r.id,'danger'):'')+'</div></details>';
   function clear(){
     country=centre=filterDay='';
     s5Grid.reset('schoolHours');
   }
   function list(db){
-    const visible=db.rows.filter(r=>centresFor(country).includes(r.centre)&&(!centre||centre===r.centre)&&(!filterDay||r.days.includes(+filterDay)));
+    const visible=store.effectiveRows(db,org).filter(r=>centresFor(country).includes(r.centre)&&(!centre||centre===r.centre)&&(!filterDay||r.days.includes(+filterDay)));
     const filters='<select data-by="country" aria-label="Country">'+opts(countries(),country,'All countries')+'</select>'+
       '<select data-by="centre" aria-label="Centre">'+opts(centresFor(country),centre,'All centres')+'</select>'+
       '<select data-by="day" aria-label="School days"><option value="">All days</option>'+days.slice(1).map((d,i)=>'<option value="'+(i+1)+'" '+(+filterDay===i+1?'selected':'')+'>'+d+'</option>').join('')+'</select>'+
       action('Clear filters','clear');
-    return s5Grid.build({id:'schoolHours',title:'Centre schedules',description:'Weekly school days and hours in each centre’s local time.',
+    const base=store.baseline(db);
+    const level=own=>'<span class="schedule-level '+(own?'own':'')+'">'+(own?'Centre':'Default')+'</span>';
+    const hours=r=>['<span class="school-days" data-order="'+r.days.join('')+'">'+dayText(r.days)+'</span>',esc(r.start),esc(r.end)];
+    const commands=canEdit()?action('Update','baseline')+action('Change log','baseline-log'):'';
+    const pinned='<tr class="schedule-default">'+['','', 'All other centres',...hours(base),level(false),commands].map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+    const table=s5Grid.build({id:'schoolHours',title:'Centre schedules',description:'Weekly school days and hours in each centre’s local time.',
       actions:canEdit()?action('＋ <span>Add schedule</span>','add','','primary'):'',
       view:'All schedules',label:'schedules',placeholder:'Search by centre',searchAt:1,filters,
-      columns:['Country','Centre','School days','Start time','End time'],empty:'No schedules match the filters.',
+      columns:['Country','Centre','School days','Start time','End time','Set at'],empty:'No schedules match the filters.',
       rows:visible.map(r=>({name:r.centre,actions:menu(r),cells:[esc(org[r.centre].country),action(esc(r.centre),'view',r.id,'title-link'),
-        '<span class="school-days" data-order="'+r.days.join('')+'">'+dayText(r.days)+'</span>',esc(r.start),esc(r.end)]}))});
+        ...hours(r),level(!r.inherited)]}))});
+    return table.replace('</thead>',pinned+'</thead>');
   }
   function historyList(db){
-    const labels={add:'Added',edit:'Edited',delete:'Deleted'};
-    return '<h1>Schedule history</h1><div class="schedule-history"><table><thead><tr>'+
+    const labels={baseline:'Update default schedule',add:'Added',edit:'Edited',delete:'Deleted'};
+    return '<div class="schedule-history"><table><thead><tr>'+
       ['Action','Before','After','Changed by','Changed at'].map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
       (db.history.map(h=>'<tr><td>'+labels[h.action]+'</td><td>'+summary(h.before)+'</td><td>'+summary(h.after)+'</td><td>'+esc(h.actor)+'</td><td>'+
         new Date(h.at).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'})+'</td></tr>').join('')||'<tr><td colspan="5">No changes yet.</td></tr>')+
@@ -70,34 +76,48 @@
     const tabs=[['list','School schedules'],...(canEdit()?[['audit','Schedule history']]:[]),['reports','Report releases']];
     reports.hidden=mode!=='reports';
     root.innerHTML='<nav class="tabs">'+tabs.map(([key,label])=>action(label,key,'',mode===key?'current':'')).join('')+'</nav>'+
-      '<div role="status">'+esc(notice)+'</div>'+(mode==='reports'?'':mode==='audit'?historyList(data(read())):list(data(read())));
+      '<div role="status">'+esc(notice)+'</div>'+(mode==='reports'?'':mode==='audit'?'<h1>Schedule history</h1>'+historyList(data(read())):list(data(read())));
     const grid=root.querySelector('.s5-list');
     if(grid)s5Grid.draw(grid);
   }
   function show(cmd,id){
-    const revision=read(),db=data(revision),r=db.rows.find(item=>item.id===id);
+    const revision=read(),db=data(revision),base=store.baseline(db),isBase=cmd==='baseline';
+    const effective=store.effectiveRows(db,org);
+    const r=isBase?base:effective.find(item=>item.id===id);
     if(cmd!=='view'&&!canEdit())return;
-    if(cmd!=='add'&&(!r||!allowed().includes(r.centre)))return draw(errors.stale);
-    const editing=cmd==='edit'||cmd==='add';
+    if(cmd==='baseline-log'){
+      dialog.innerHTML='<header><h2 id="schedule-title">Default schedule history</h2>'+action('×','close','','close')+'</header>'+
+        historyList({history:db.history.filter(h=>h.action==='baseline')})+'<footer>'+action('Close','close')+'</footer>';
+      dialog.querySelectorAll('button').forEach(b=>b.onclick=()=>dialog.close());
+      dialog.showModal();
+      return;
+    }
+    if(!isBase&&cmd!=='add'&&(!r||!allowed().includes(r.centre)||(r.inherited&&cmd!=='view')))return draw(errors.stale);
+    const editing=isBase||cmd==='edit'||cmd==='add';
     const selected=r?.centre||centre,area=org[selected]?.country||country;
     const label=(text,field)=>'<label><span>'+text+' <b>*</b></span>'+field+'</label>';
-    const fields=label('Country','<select name="country" required>'+opts(countries(),area,'Select country')+'</select>')+
-      label('Centre','<select name="centre" required '+(area?'':'disabled')+'>'+opts(area?centresFor(area):[],selected,'Select centre')+'</select>')+
+    const affected=effective.filter(x=>x.inherited);
+    const defaultsNote='<div class="schedule-impact"><strong>All other centres</strong><p>Only centres without a separate schedule use these days and hours.</p>'+
+      '<span>'+affected.length+'</span> <span>centres affected</span>'+(affected.length?'<ul>'+affected.map(x=>'<li>'+esc(x.centre)+'</li>').join('')+'</ul>':'')+'</div>';
+    const fields=(isBase?defaultsNote:label('Country','<select name="country" required>'+opts(countries(),area,'Select country')+'</select>')+
+      label('Centre','<select name="centre" required '+(area?'':'disabled')+'>'+opts(area?centresFor(area):[],selected,'Select centre')+'</select>'))+
       '<fieldset><legend>School days <b>*</b></legend><div class="school-week">'+days.slice(1).map((d,i)=>
-        '<label><input type="checkbox" name="day" value="'+(i+1)+'" '+((r?.days||store.weekdays).includes(i+1)?'checked':'')+'><span>'+d+'</span></label>').join('')+'</div></fieldset>'+
-      label('Start time','<input type="time" name="start" required value="'+esc(r?.start||'08:00')+'">')+
-      label('End time','<input type="time" name="end" required value="'+esc(r?.end||'17:00')+'">');
-    const info=r?'<dl>'+[['Country',esc(area)],['Centre',esc(selected)],['School days',dayText(r.days)],['Start time',esc(r.start)],['End time',esc(r.end)]].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>':'';
+        '<label><input type="checkbox" name="day" value="'+(i+1)+'" '+((r?.days||base.days).includes(i+1)?'checked':'')+'><span>'+d+'</span></label>').join('')+'</div></fieldset>'+
+      label('Start time','<input type="time" name="start" required value="'+esc(r?.start||base.start)+'">')+
+      label('End time','<input type="time" name="end" required value="'+esc(r?.end||base.end)+'">');
+    const info=r&&!isBase?'<dl>'+[['Country',esc(area)],['Centre',esc(selected)],['School days',dayText(r.days)],['Start time',esc(r.start)],['End time',esc(r.end)],['Set at',r.inherited?'Default':'Centre']].map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+v+'</dd></div>').join('')+'</dl>':'';
+    const fallback=cmd==='delete'&&db.rows.filter(x=>x.centre===r.centre).length===1?
+      '<div class="schedule-impact"><p>Deleting this schedule will restore the default for this centre.</p>'+summary(base)+'</div>':'';
     dialog.innerHTML='<form novalidate><header><h2 id="schedule-title">'+headings[cmd]+'</h2>'+action('×','close','','close')+'</header>'+
-      (editing?'<div class="schedule-fields">'+fields+'</div>':info)+'<p role="alert" hidden></p><footer>'+
-      action(cmd==='view'?'Close':'Cancel','close')+(cmd==='view'?(canEdit()?action('Edit','edit',id,'primary'):''):'<button class="btn primary" type="submit">'+(editing?'Save':'Delete')+'</button>')+'</footer></form>';
+      (editing?'<div class="schedule-fields">'+fields+'</div>':info+fallback)+'<p role="alert" hidden></p><footer>'+
+      action(cmd==='view'?'Close':'Cancel','close')+(cmd==='view'?(canEdit()?(r.inherited?action('Add schedule','add',id,'primary'):action('Edit','edit',id,'primary')):''):'<button class="btn primary" type="submit">'+(editing?'Save':'Delete')+'</button>')+'</footer></form>';
     const form=dialog.querySelector('form'),error=form.querySelector('[role=alert]');
     form.querySelector('.close').setAttribute('aria-label','Close');
     form.onclick=e=>{
       const b=e.target.closest('[data-schedule]');
       if(!b)return;
       dialog.close();
-      if(b.dataset.schedule==='edit')show('edit',id);
+      if(['edit','add'].includes(b.dataset.schedule))show(b.dataset.schedule,id);
     };
     form.oninput=()=>{error.hidden=true};
     form.onchange=e=>{
@@ -125,7 +145,7 @@
       draw(messages[cmd]);
     };
     dialog.showModal();
-    (form.querySelector('select')||form.querySelector('footer button')).focus();
+    (form.querySelector('select, input[name=day]')||form.querySelector('footer button')).focus();
   }
   root.addEventListener('click',e=>{
     const b=e.target.closest('[data-schedule],[data-grid-action="reset"]');

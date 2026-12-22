@@ -1,6 +1,11 @@
 // Academic years, terms and school hours (FRS Academic Year - Term). Dates and rules only, no screen code.
 'use strict';
 const ACADEMIC_KEY = 'academic-years-v1';
+// Centres used by the Learning screens but not by the visit calendar.
+const ACADEMIC_CENTRES = {
+  'Small Wonder Mountbatten': { country: 'Singapore', brand: 'Small Wonder' }, 'Odyssey Orchard': { country: 'Singapore', brand: 'Odyssey' },
+  'Brighton Campus': { country: 'Singapore', brand: 'Brighton Montessori' }, 'Bright Path Centre': { country: 'Singapore', brand: 'Bright Path' }
+};
 const Academic = (() => {
   const pad = n => String(n).padStart(2, '0');
   const utc = s => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
@@ -99,19 +104,47 @@ const Academic = (() => {
     for (let d = t.from; d <= t.to; d = addDays(d, 1)) if (open.has(weekday(d))) holidays.some(h => d >= h.from && d <= h.to) ? off++ : days++;
     return { days, off };
   }
-  // A centre's own academic year comes before the one shared by its brand.
-  function forCentre(years, centre, info, calendarYear) {
-    const range = { from: calendarYear + '-01-01', to: calendarYear + '-12-31' };
-    const match = years.filter(y => y.country === info.country && y.brand === info.brand && crosses(y, range)).sort(byDate);
-    const own = match.filter(y => y.centre === centre);
-    return own.length ? own : match.filter(y => !y.centre);
+  // A centre's own academic year replaces any brand year it overlaps.
+  function forCentre(years, centre, info) {
+    const match = years.filter(y => y.country === info.country && y.brand === info.brand), own = match.filter(y => y.centre === centre);
+    return [...own, ...match.filter(y => !y.centre && !own.some(o => crosses(o, y)))].sort(byDate);
+  }
+  const inYear = (y, calendarYear) => crosses(y, { from: calendarYear + '-01-01', to: calendarYear + '-12-31' });
+  // ---- For Release calendar and Progress reports, which keep the centre name without its brand ----
+  const centreName = (brand, centre) => centre.startsWith(brand.split(' ')[0]) ? centre : brand + ' ' + centre;
+  // Saved years, or the samples when nothing was saved yet. Read again each time, so other screens follow changes.
+  function read() {
+    try { const db = JSON.parse(localStorage.getItem(ACADEMIC_KEY)); if (Array.isArray(db?.years)) return db; } catch { /* use the samples */ }
+    return seed();
+  }
+  const yearsOf = (brand, centre, country = 'Singapore') => forCentre(read().years, centreName(brand, centre), { country, brand });
+  // The year chosen earlier. If the centre has since moved to its own year, that year takes over.
+  function pickYear(years, id, name) {
+    const found = years.find(y => y.id === id) || (!id && (years.find(y => y.name === name) || years.find(y => y.from.startsWith(name + '-'))));
+    if (found) return found;
+    const old = id && read().years.find(y => y.id === id);
+    return (old && years.find(y => crosses(y, old))) || null;
+  }
+  // Data saved before terms were shared used the sample names. Move it to the term ids.
+  function byTermId(records, brand, pattern) {
+    const terms = seed().years.find(y => y.name === '2026' && y.country === 'Singapore' && y.brand === brand)?.terms || [];
+    return Object.fromEntries(Object.entries(records).map(([k, r]) => {
+      const m = k.match(pattern), t = m && terms.find(x => x.name === m[2]);
+      return t ? [m[1] + t.id, { ...r, label: k.slice(m[1].length) }] : [k, r];
+    }));
+  }
+  // Data saved for a period, by term id. When the centre moved to another year, match the same name once,
+  // but never a term that still exists under a new name.
+  function savedFor(records, id, label, ids, prefix = '') {
+    if (records[prefix + id]) return records[prefix + id];
+    return Object.entries(records).find(([k, r]) => k.startsWith(prefix) && !ids.includes(k.slice(prefix.length)) && r.label === label)?.[1];
   }
   function currentTerm(y, today) {
     const terms = [...y.terms].sort(byDate);
     return terms.find(t => t.to >= today) || terms.at(-1);
   }
 
-  function seed(year) {
+  function seed(year = 2026) {
     const all = (start, end) => [{ name: 'Full day', days: [1, 2, 3, 4, 5], start, end }];
     const halves = (start, noon, end) => [...all(start, end), { name: 'Half day AM', days: [1, 2, 3, 4, 5], start, end: noon }, { name: 'Half day PM', days: [1, 2, 3, 4, 5], start: noon, end }];
     let id = 1;
@@ -138,5 +171,5 @@ const Academic = (() => {
     ];
     return { years, next: 100, history: years.map(y => ({ year: y.id, name: y.name, country: y.country, brand: y.brand, centre: y.centre, item: 'Academic year', action: 'Created', by: y.createdBy, at: y.createdAt })) };
   }
-  return { addDays, daysBetween, validDate, byDate, status, locked, split, yearErrors, fitTerms, termErrors, hourErrors, gap, schoolDays, forCentre, currentTerm, seed };
+  return { addDays, daysBetween, validDate, byDate, status, locked, split, yearErrors, fitTerms, termErrors, hourErrors, gap, schoolDays, forCentre, inYear, yearsOf, pickYear, byTermId, savedFor, read, currentTerm, seed };
 })();

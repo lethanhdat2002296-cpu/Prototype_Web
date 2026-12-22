@@ -286,6 +286,10 @@ Search by scale name|Tìm theo tên thang đánh giá
 Search centres...|Tìm cơ sở...
 Search period...|Tìm kỳ...
 All academic years|Tất cả năm học
+Select academic year|Chọn năm học
+No academic year set up|Chưa có năm học
+This Centre has no terms yet.|Cơ sở này chưa có học kỳ.
+This academic year has changed. Select it again.|Năm học này đã thay đổi. Vui lòng chọn lại.
 All release types|Tất cả kiểu phát hành
 List options|Tùy chọn danh sách
 Copy list|Sao chép danh sách

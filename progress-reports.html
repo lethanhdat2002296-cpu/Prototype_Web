@@ -43,7 +43,7 @@ dialog:has(.report){width:min(680px,calc(100% - 24px))}.rtable{width:100%;margin
 <section class="card grid" id="grid"></section>
 <p class="hint">Prototype on sample data. Ratings are saved on this device.</p>
 </main></div></div><dialog id="confirm"></dialog>
-<script>
+<script src="sprint6/academic-data.js"></script><script>
 'use strict';
 const FALLBACK={"templates":[{"id":1,"family":1,"name":"N2 Development Checklist","brand":"Small Wonder","level":"N2","language":"English","year":2026,"version":3,"status":"Published","goals":[["Literacy","Listening","Follows two-step instructions"],["Literacy","Listening","Identifies familiar sounds"],["Literacy","Speaking","Describes a familiar activity"],["Literacy","Speaking","Retells an event in sequence"],["Literacy","Reading","Recognises familiar letters"],["Numeracy","Counting","Counts up to ten objects"],["Numeracy","Patterns","Continues a two-part pattern"],["Numeracy","Sorting","Sorts objects by colour"],["Numeracy","Comparison","Compares two groups of objects"],["Motor Skills","Gross motor","Balances on one foot"],["Motor Skills","Fine motor","Uses scissors along a line"],["Motor Skills","Fine motor","Copies a simple shape"],["Social-Emotional","","Takes turns in group activities"],["Social-Emotional","","Names a feeling"],["Social-Emotional","","Asks a peer for help"]],"publication":{"n":3,"effective":"2026-01-06","total":15,"actor":"Priya Nair"},"centreScope":{"all":false,"selected":["Small Wonder Tampines","Small Wonder Mountbatten"]}},{"id":5,"family":1,"name":"N2 Development Checklist","brand":"Small Wonder","level":"N2","language":"English","year":2026,"version":4,"status":"Published","goals":[["Literacy","Listening","Follows two-step instructions"],["Literacy","Listening","Identifies familiar sounds"],["Literacy","Speaking","Describes a familiar activity"],["Literacy","Speaking","Retells an event in sequence"],["Literacy","Reading","Recognises familiar letters"],["Numeracy","Counting","Counts up to ten objects"],["Numeracy","Patterns","Continues a two-part pattern"],["Numeracy","Sorting","Sorts objects by colour"],["Numeracy","Comparison","Compares two groups of objects"],["Motor Skills","Gross motor","Balances on one foot"],["Motor Skills","Fine motor","Uses scissors along a line"],["Motor Skills","Fine motor","Copies a simple shape"],["Social-Emotional","","Takes turns in group activities"],["Social-Emotional","","Names a feeling"],["Social-Emotional","","Asks a peer for help"]],"publication":{"n":4,"effective":"2027-03-01","total":15,"actor":"Priya Nair"},"centreScope":{"all":false,"selected":["Small Wonder Tampines","Small Wonder Mountbatten"]}},{"id":6,"family":1,"name":"N2 Development Checklist","brand":"Small Wonder","level":"N2","language":"English","year":2026,"version":2,"status":"Published","goals":[["Literacy","Listening","Follows two-step instructions"],["Literacy","Listening","Identifies familiar sounds"],["Literacy","Speaking","Describes a familiar activity"],["Literacy","Speaking","Retells an event in sequence"],["Literacy","Reading","Recognises familiar letters"],["Numeracy","Counting","Counts up to ten objects"],["Numeracy","Patterns","Continues a two-part pattern"],["Numeracy","Sorting","Sorts objects by colour"],["Numeracy","Comparison","Compares two groups of objects"],["Motor Skills","Gross motor","Balances on one foot"],["Motor Skills","Fine motor","Uses scissors along a line"],["Motor Skills","Fine motor","Copies a simple shape"],["Social-Emotional","","Takes turns in group activities"],["Social-Emotional","","Names a feeling"],["Social-Emotional","","Asks a peer for help"]],"publication":{"n":2,"effective":"2025-12-15","total":15,"actor":"Priya Nair"},"centreScope":{"all":false,"selected":["Small Wonder Tampines","Small Wonder Mountbatten"]}},{"id":2,"family":2,"name":"N2 Chinese Language Checklist","brand":"Small Wonder","level":"N2","language":"Chinese","year":2026,"version":1,"status":"Published","goals":[["Chinese Language","Listening","听懂简单的指令"],["Chinese Language","Speaking","用简单句表达想法"]],"publication":{"n":1,"effective":"2026-01-06","total":2,"actor":"Priya Nair"},"centreScope":{"all":false,"selected":["Small Wonder Tampines"]}},{"id":3,"family":3,"name":"N2 Malay Language Checklist","brand":"Small Wonder","level":"N2","language":"Malay","year":2026,"version":1,"status":"Draft","goals":[["Bahasa Melayu","Mendengar","Memahami arahan mudah"]],"publication":null,"centreScope":{"all":false,"selected":[]}},{"id":4,"family":4,"name":"K1 Early Learning Checklist","brand":"Brighton","level":"K1","language":"English","year":2027,"version":1,"status":"Draft","goals":[["Literacy","Listening","Follows two-step instructions"],["Literacy","Listening","Identifies familiar sounds"],["Literacy","Speaking","Describes a familiar activity"],["Literacy","Speaking","Retells an event in sequence"]],"publication":null,"centreScope":{"all":false,"selected":[]}}],"scales":[{"id":"sw-tampines","brand":"small-wonder","centre":"Tampines","name":"3-point developmental scale","levels":[{"id":"sw-beginning","name":"Beginning","display":"","symbol":"","repeat":"1","show":true},{"id":"sw-developing","name":"Developing","display":"","symbol":"","repeat":"1","show":true},{"id":"sw-proficient","name":"Proficient","display":"","symbol":"","repeat":"1","show":true},{"id":"sw-not-taught","name":"Not taught yet","display":"Will be taught later","symbol":"","repeat":"1","show":true},{"id":"sw-not-assessed","name":"Taught but not assessed","display":"To be assessed later","symbol":"","repeat":"1","show":false}]},{"id":"agape-all","brand":"agape","centre":"","name":"Agape developmental scale","levels":[{"id":"ag-beginning","name":"Beginning","display":"","symbol":"✿","repeat":"1","show":true},{"id":"ag-developing","name":"Developing","display":"","symbol":"✿","repeat":"2","show":true},{"id":"ag-proficient","name":"Proficient","display":"","symbol":"✿","repeat":"3","show":true}]}]};
 const $=id=>document.getElementById(id);
@@ -53,10 +53,12 @@ const classes=[
  {id:'daisies',name:'Daisies',level:'N2',brand:'Small Wonder',brandId:'small-wonder',centre:'Tampines',children:['Aiden Koh','Sofia Lee','Ryan Lim']},
  {id:'willows',name:'Willows',level:'N2',brand:'Small Wonder',brandId:'small-wonder',centre:'Mountbatten',children:['Emma Tan','Lucas Ng']}
 ];
-// Term dates follow Academic year & terms (as on Release calendar).
-const terms=[['Term 1','2026-01-02','2026-03-13'],['Term 2','2026-03-23','2026-05-29'],['Term 3','2026-06-29','2026-09-04'],['Term 4','2026-09-14','2026-12-18']];
 const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Singapore',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-const periodState=t=>today>t[2]?'closed':today<t[1]?'not started':'open';
+// Periods are the terms of the centre's academic years that have started (Academic year & terms).
+function termsFor(cls){
+ return Academic.yearsOf(cls.brand,cls.centre).filter(y=>y.from<=today).flatMap(y=>[...y.terms].sort(Academic.byDate).map(t=>({id:t.id,from:t.from,to:t.to,label:t.name+' · '+y.name,year:+(y.name.match(/\d{4}/)||y.from.match(/\d{4}/))[0]})));
+}
+const periodState=t=>today>t.to?'closed':today<t.from?'not started':'open';
 const storeKey='bba-progress-grid-v1';
 function read(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch{return null}}
 function setup(){
@@ -65,7 +67,7 @@ function setup(){
  const scales=Array.isArray(sc?.scales)?sc.scales:FALLBACK.scales;
  return {templates,scales};
 }
-let data=setup(),store=read(storeKey)||seedStore(),state={classId:'sunbeams',period:'',domain:''};
+let data=setup(),store=Academic.byTermId(read(storeKey)||seedStore(),'Small Wonder',/^(\w+\|)(Term \d) · 2026$/),state={classId:'sunbeams',period:'',domain:''};
 function seedStore(){
  const r={},key='sunbeams|Term 3 · 2026',v=(c,i)=>['Ethan Lim','Noah Tan','Chloe Tan','Mia Wong'][c]+'|1:'+i;
  r[key]={templates:[1,2],cells:{},columns:{}};
@@ -77,10 +79,10 @@ const keyOf=t=>[t.brand,t.level,t.language,t.year].join('|');
 function templatesFor(cls,term,pinned){
  if(pinned)return pinned.map(id=>data.templates.find(t=>t.id===id)).filter(Boolean);
  // Not started yet: use the version published on the day the report starts (today, or the period end if it has passed).
- const centre=cls.brand+' '+cls.centre,day=today<term[2]?today:term[2],families=new Map();
+ const centre=cls.brand+' '+cls.centre,day=today<term.to?today:term.to,families=new Map();
  for(const t of data.templates){
   const from=effective(t.publication);
-  if(t.brand!==cls.brand||t.level!==cls.level||+t.year!==2026||!from||from>day)continue;
+  if(t.brand!==cls.brand||t.level!==cls.level||+t.year!==term.year||!from||from>day)continue;
   if(!(t.centreScope?.all||(t.centreScope?.selected||[]).includes(centre)))continue;
   const best=families.get(keyOf(t));
   if(!best||from>effective(best.publication)||from===effective(best.publication)&&t.version>best.version)families.set(keyOf(t),t);
@@ -93,21 +95,29 @@ function scaleFor(cls){
 
  return {scale,levels:scale.levels};
 }
+const current=()=>classes.find(c=>c.id===state.classId);
+const currentTerm=()=>termsFor(current()).find(t=>t.id===state.period);
 const reportKey=()=>state.classId+'|'+state.period;
-const record=()=>store[reportKey()]||{cells:{},columns:{}};
+const saved=()=>{const all=termsFor(current()),term=all.find(t=>t.id===state.period);return term&&Academic.savedFor(store,term.id,term.label,all.map(t=>t.id),state.classId+'|')};
+const record=()=>saved()||{cells:{},columns:{}};
 
 function persist(rec,templates){
  rec.templates??=templates.map(t=>t.id); // keep the checklist version once the report has started
- store[reportKey()]=rec;try{localStorage.setItem(storeKey,JSON.stringify(store))}catch{}
+ rec.label=currentTerm().label;store[reportKey()]=rec;try{localStorage.setItem(storeKey,JSON.stringify(store))}catch{}
  $('status').textContent='Saved · '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
 }
 function options(sel,list,value){sel.innerHTML=list.map(([v,l])=>'<option value="'+esc(v)+'"'+(v===value?' selected':'')+'>'+esc(l)+'</option>').join('')}
 function render(){
  const cls=classes.find(c=>c.id===state.classId);
  options($('class'),classes.map(c=>[c.id,c.level+' · '+c.name+' ('+c.brand+' '+c.centre+')']),state.classId);
- if(!state.period)state.period=(terms.find(t=>periodState(t)==='open')||terms[terms.length-1])[0]+' · 2026';
- options($('period'),terms.map(t=>[t[0]+' · 2026',t[0]+' · 2026 ('+periodState(t)+')']),state.period);
- const term=terms.find(t=>t[0]+' · 2026'===state.period),rec=record(),templates=templatesFor(cls,term,store[reportKey()]?.templates),sc=scaleFor(cls);
+ const terms=termsFor(cls);
+ // Open on the running term, or the last one that ended.
+ if(!terms.some(t=>t.id===state.period))state.period=(terms.find(t=>t.label===state.label)||terms.find(t=>periodState(t)==='open')||terms.filter(t=>periodState(t)==='closed').at(-1)||terms[0])?.id||'';
+ options($('period'),terms.length?terms.map(t=>[t.id,t.label+' ('+periodState(t)+')']):[['','—']],state.period);
+ const term=terms.find(t=>t.id===state.period);
+ if(!term){options($('domain'),[['','—']],'');$('chips').innerHTML=$('grid').innerHTML='';$('notice').innerHTML='<div class="notice"><span>This Centre has no terms yet.</span> <a href="index.html?school=academic">Academic year &amp; terms</a></div>';return}
+ state.label=term.label;
+ const rec=record(),templates=templatesFor(cls,term,rec.templates),sc=scaleFor(cls);
  const objectives=templates.flatMap(t=>t.goals.map((g,i)=>({key:t.id+':'+i,domain:g[0],sub:g[1],text:g[2],template:t})));
  const domains=[...new Set(objectives.map(o=>o.domain))];
  if(!domains.includes(state.domain))state.domain=domains[0]||'';
@@ -117,7 +127,7 @@ function render(){
  let notice='';
  if(!templates.length)notice='<div class="notice">No published checklist template applies to '+esc(cls.level+' · '+cls.brand+' '+cls.centre)+' for this period. Publish one in <a href="index.html">Learning › Setup › Checklist templates</a>.</div>';
  else if(!sc)notice='<div class="notice">'+esc(cls.brand+' '+cls.centre)+' has no rating scale. Add one in <a href="index.html">Learning › Setup › Rating scales</a> before rating.</div>';
- else if(!editable)notice='<div class="notice info">'+esc(state.period)+' is '+periodState(term)+'. Ratings are read-only.</div>';
+ else if(!editable)notice='<div class="notice info">'+esc(term.label)+' is '+periodState(term)+'. Ratings are read-only.</div>';
  $('notice').innerHTML=notice;
  if(!templates.length||!sc){$('grid').innerHTML='';return}
 
@@ -139,7 +149,8 @@ function render(){
 }
 // Parent report simulation (BBA-115 BR-006, BR-007, BR-011): Display text or level name, printed symbol repeated, hidden levels left out.
 function parentReport(child){
- const cls=classes.find(c=>c.id===state.classId),term=terms.find(t=>t[0]+' · 2026'===state.period),rec=record(),templates=templatesFor(cls,term,store[reportKey()]?.templates),sc=scaleFor(cls);
+ const cls=current(),term=currentTerm();if(!term)return;
+ const rec=record(),templates=templatesFor(cls,term,rec.templates),sc=scaleFor(cls);
  if(!sc)return;
  const levelOf=id=>sc.scale.levels.find(l=>l.id===id),shown=[],left=[];
  for(const t of templates)t.goals.forEach((g,i)=>{const key=t.id+':'+i,l=levelOf(rec.cells[child+'|'+key]);
@@ -150,7 +161,7 @@ function parentReport(child){
  const body=shown.map(([g,l])=>{const h=g[0]!==domain?'<tr class="rdomain"><td colspan="2">'+esc(g[0])+'</td></tr>':'';domain=g[0];return h+'<tr><td>'+esc(g[2])+'</td><td>'+mark(l)+'</td></tr>'}).join('');
  const key=sc.scale.levels.filter(l=>l.symbol&&l.show);
  const d=$('confirm');d.returnValue='';
- d.innerHTML='<form class="dlg report" method="dialog"><h2>'+esc(child)+' · Progress report</h2><p class="hint">'+esc(cls.brand+' '+cls.centre+' · '+cls.level+' · '+cls.name+' · '+state.period)+' · Preview of what parents see</p><table class="rtable"><thead><tr><th>Objective</th><th>Progress</th></tr></thead><tbody>'+(body||'<tr><td colspan="2" class="hint">Nothing to show yet.</td></tr>')+'</tbody></table>'+
+ d.innerHTML='<form class="dlg report" method="dialog"><h2>'+esc(child)+' · Progress report</h2><p class="hint">'+esc(cls.brand+' '+cls.centre+' · '+cls.level+' · '+cls.name+' · '+term.label)+' · Preview of what parents see</p><table class="rtable"><thead><tr><th>Objective</th><th>Progress</th></tr></thead><tbody>'+(body||'<tr><td colspan="2" class="hint">Nothing to show yet.</td></tr>')+'</tbody></table>'+
   (key.length?'<p class="hint">Key: '+key.map(l=>esc(l.symbol.repeat(Math.max(1,+l.repeat||1)))+' '+esc(l.display||l.name)).join(' · ')+'</p>':'')+
   (left.length?'<details class="left"><summary>'+left.length+' objective'+(left.length>1?'s are':' is')+' not on the parent report</summary><ul>'+left.map(([g,why])=>'<li>'+esc(g[2])+' — '+esc(why)+'</li>').join('')+'</ul></details>':'')+
   '<div class="foot"><button class="btn primary" value="cancel">Close</button></div></form>';
@@ -158,16 +169,16 @@ function parentReport(child){
 }
 function ask(title,text,ok,cancel){const d=$('confirm');d.returnValue='';d.innerHTML='<form class="dlg" method="dialog"><h2>'+esc(title)+'</h2><p>'+esc(text)+'</p><div class="foot"><button class="btn" value="cancel">Cancel</button><button class="btn primary" value="ok">Apply</button></div></form>';d.onclose=()=>{if(d.returnValue==='ok')ok();else cancel?.()};d.showModal()}
 function change(mutator){
- const cls=classes.find(c=>c.id===state.classId),term=terms.find(t=>t[0]+' · 2026'===state.period);
- if(periodState(term)!=='open')return;
- const templates=templatesFor(cls,term,store[reportKey()]?.templates),rec=structuredClone(record());
+ const cls=current(),term=currentTerm();
+ if(!term||periodState(term)!=='open')return render();
+ const rec=structuredClone(record()),templates=templatesFor(cls,term,rec.templates);
  mutator(rec);persist(rec,templates);render();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-report]');if(b)parentReport(b.dataset.report)});
 document.addEventListener('change',e=>{
  const t=e.target,d=t.dataset;
  if(t.id==='class'){state.classId=t.value;state.domain='';$('status').textContent='';return render()}
- if(t.id==='period'){state.period=t.value;$('status').textContent='';return render()}
+ if(t.id==='period'){state.period=t.value;state.label='';$('status').textContent='';return render()}
  if(t.id==='domain'){state.domain=t.value;return render()}
 
  if(d.cell){
@@ -178,7 +189,7 @@ document.addEventListener('change',e=>{
   return change(r=>{if(t.value)r.cells[d.cell]=t.value;else delete r.cells[d.cell]});
  }
 });
-window.addEventListener('storage',e=>{if(['bba114-checklists-v03-demo','bba115-rating-scales-frs-v0.1'].includes(e.key)){data=setup();render()}});
-const q=new URLSearchParams(location.search);if(classes.some(c=>c.id===q.get('classId')))state.classId=q.get('classId');if(terms.some(t=>t[0]+' · 2026'===q.get('period')))state.period=q.get('period');
+window.addEventListener('storage',e=>{if([ACADEMIC_KEY,'bba114-checklists-v03-demo','bba115-rating-scales-frs-v0.1'].includes(e.key)){data=setup();render()}});
+const q=new URLSearchParams(location.search);if(classes.some(c=>c.id===q.get('classId')))state.classId=q.get('classId');state.label=q.get('period')||'';
 render();
 </script><script src="language.js"></script></body></html>

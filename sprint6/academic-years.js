@@ -3,8 +3,7 @@
 const tr = (en, vi) => lang === 'vi' ? vi : en;
 const app = $('#app');
 const A = Academic;
-// The visit calendar centres, plus the brands already used by Release calendar.
-const ORG = { ...CENTRE_INFO, 'Odyssey Orchard': { country: 'Singapore', brand: 'Odyssey' }, 'Brighton Campus': { country: 'Singapore', brand: 'Brighton Montessori' } };
+const ORG = { ...CENTRE_INFO, ...ACADEMIC_CENTRES };
 const uniq = list => [...new Set(list)];
 const countries = uniq(Object.values(ORG).map(o => o.country));
 const orgBrands = country => uniq(Object.values(ORG).filter(o => !country || o.country === country).map(o => o.brand));
@@ -16,7 +15,7 @@ const mayView = y => editor() || (y.country === ORG[HOME].country && y.brand ===
 
 const read = () => { try { return localStorage.getItem(ACADEMIC_KEY); } catch { return null; } };
 let revision = read();
-const load = () => { revision = read(); return store(ACADEMIC_KEY, A.seed(TODAY.getFullYear())); };
+const load = () => { revision = read(); return store(ACADEMIC_KEY, A.seed()); };
 let db = load(), tab = 'list', openId = null, detailTab = 'terms', dialog = null, message = '';
 const blank = () => ({ country: '', brand: '', centre: '', status: '' });
 let f = blank(), calendarYear = TODAY.getFullYear();
@@ -93,7 +92,7 @@ function listView() {
 function centreView() {
   const list = orgCentres(f.country, f.brand).filter(c => (!f.centre || c === f.centre) && (editor() || c === HOME));
   return '<section class="panel">' + filterBar(false) + list.map(c => {
-    const years = A.forCentre(db.years, c, ORG[c], calendarYear), own = years.some(y => y.centre);
+    const years = A.forCentre(db.years, c, ORG[c]).filter(y => A.inYear(y, calendarYear)), own = years.some(y => y.centre);
     return '<div class="centre-row"><div><strong>' + esc(c) + '</strong><div class="muted">' + esc(ORG[c].country + ' · ' + ORG[c].brand) + '</div>' +
       '<span class="badge ' + (!years.length ? 'pending' : own ? 'info' : '') + '">' + (!years.length ? tr('Not set up', 'Chưa thiết lập') : own ? tr('Centre schedule', 'Lịch riêng của cơ sở') : tr('Brand schedule', 'Lịch chung thương hiệu')) + '</span>' +
       years.map(y => '<div style="margin-top:7px"><button type="button" class="linkish" data-action="view" data-id="' + y.id + '">' + T.year() + ' ' + esc(y.name) + ' ›</button></div>').join('') + '</div>' +
@@ -372,12 +371,14 @@ document.addEventListener('keydown', e => {
 onLangChange(render);
 $('#role').addEventListener('change', () => { dialog = null; message = ''; f = blank(); render(); });
 window.addEventListener('storage', e => { if (e.key === ACADEMIC_KEY && !dialog) { db = load(); render(); } });
-// Row menus are fixed so the table can scroll: place each one beside its trigger.
-document.addEventListener('toggle', e => {
-  if (!e.target.matches?.('details.menu[open]')) return;
-  const box = e.target.querySelector('.options'), r = e.target.getBoundingClientRect();
+// Row menus are fixed so the table can scroll: keep each one beside its trigger.
+function placeMenu() {
+  const open = $('details.menu[open]');
+  if (!open) return;
+  const box = open.querySelector('.options'), r = open.getBoundingClientRect();
   box.style.left = Math.max(8, r.right - box.offsetWidth) + 'px'; box.style.right = 'auto';
-  box.style.top = (r.bottom + box.offsetHeight + 8 > innerHeight ? Math.max(8, r.top - box.offsetHeight - 4) : r.bottom + 4) + 'px';
-}, true);
-document.addEventListener('scroll', e => { if (!e.target.closest?.('.dialog-body')) closeMenus(); }, true);
+  box.style.top = (r.bottom + box.offsetHeight + 8 > innerHeight ? r.top - box.offsetHeight - 4 : r.bottom + 4) + 'px';
+}
+document.addEventListener('toggle', placeMenu, true);
+document.addEventListener('scroll', placeMenu, true);
 render();

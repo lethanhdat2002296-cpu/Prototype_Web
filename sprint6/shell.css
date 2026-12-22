@@ -1,4 +1,13 @@
 .six .workspace{position:relative}
+@media(min-width:1300px){
+ .six .topline #top-crumb.child-trail{display:flex!important;align-items:center;gap:10px;width:216px}
+ .six .child-trail button{border:0;background:none;padding:0;color:#737373;font-size:13px}
+ .six .child-trail button:hover{color:#b31d3a}
+ .six .child-trail strong{overflow:hidden;text-overflow:ellipsis;font-weight:500}
+ .six .workspace:has(.child-trail)>.head{left:280px}
+ .six .workspace:has(.child-trail)>.demo-role-strip{left:386px}
+ .six .workspace:has(.child-trail)>.toolbar{left:636px}
+}
 .six .workspace>.head,.six .toolbar,.six .demo-role-strip{position:absolute;z-index:2;display:flex;align-items:center;top:0;width:auto;height:49px;margin:0;padding:0;background:transparent;border:0}
 .six .workspace>.head{left:48px}
 .six .head-main{margin:0;padding:0;width:max-content;min-width:0}

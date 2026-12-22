@@ -1032,6 +1032,27 @@ Teachers see their class threads, group chats they are in and inquiries assigned
       .replace(/(\d+) of (\d+)/g,'$1 trên $2')
       .replace(tokens,word=>vi.get(word.toLowerCase())||word);
   }
+  const childTerms = new Map(Object.entries({
+    'Save as new view':'Lưu thành chế độ xem mới','View name':'Tên chế độ xem',
+    'No enrolment information yet.':'Chưa có thông tin ghi danh.',
+    'Children':'Hồ sơ trẻ','All children':'Tất cả trẻ','‹ All children':'‹ Tất cả trẻ',
+    'Child information':'Thông tin trẻ','Age':'Tuổi','Medical alert':'Cảnh báo y tế',
+    'Health':'Sức khỏe','Documents':'Giấy tờ','Citizenship':'Tình trạng công dân',
+    'IC-registered name':'Họ tên trên giấy tờ','Race':'Dân tộc','Nationality':'Quốc tịch','Nickname':'Tên thường gọi',
+    'Chinese':'Hoa','Malay':'Mã Lai','Malaysian':'Công dân Malaysia','Indian':'Ấn Độ','Foreigner':'Người nước ngoài',
+    'Permanent Resident':'Thường trú nhân','NRIC / Identity document number':'Số giấy tờ tùy thân',
+    'Show identity number':'Hiện số giấy tờ','Hide identity number':'Ẩn số giấy tờ','Birth certificate':'Giấy khai sinh',
+    'Allergies':'Dị ứng','No medical alerts.':'Không có cảnh báo y tế.','by':'·','Administration':'Thông tin quản trị',
+    'Cow milk protein (Lactose / Dairy) allergy. Dairy-free catering menu, soy/oat milk substitute only.':'Dị ứng đạm sữa bò. Dùng thực đơn không có sữa, chỉ thay bằng sữa đậu nành hoặc sữa yến mạch.',
+    'Children converted from Enquiries. Registration and Enrolment Journey are retained.':'Hồ sơ trẻ được chuyển từ yêu cầu tư vấn và giữ nguyên thông tin đăng ký, ghi danh.',
+    'All genders':'Tất cả giới tính','All citizenships':'Tất cả tình trạng công dân',
+    'Parent / Guardian':'Phụ huynh / Người giám hộ','Search child name, ID or parent':'Tìm theo tên trẻ, mã trẻ hoặc phụ huynh',
+    'Search children':'Tìm trẻ','New child':'Thêm trẻ','＋ New child':'＋ Thêm trẻ','Graduated':'Đã tốt nghiệp',
+    'Advanced filter':'Lọc nâng cao','First name':'Tên','Last name':'Họ','Upload avatar':'Tải ảnh đại diện',
+    'PNG, JPG up to 2 MB':'PNG, JPG tối đa 2 MB','Choose a PNG or JPG up to 2 MB.':'Vui lòng chọn ảnh PNG hoặc JPG tối đa 2 MB.',
+    'Child created.':'Đã tạo hồ sơ trẻ.','This document number is already in use.':'Số giấy tờ này đã được sử dụng.',
+    'Could not save changes.':'Không lưu được thay đổi.','Bank transfer':'Chuyển khoản','Expected date of birth':'Ngày dự sinh'
+  }));
   const original = new WeakMap();
   function update(node,attr=''){
     const value=attr?node.getAttribute(attr):node.data;
@@ -1040,7 +1061,11 @@ Teachers see their class threads, group chats they are in and inquiries assigned
     const cache=original.get(node), prior=cache.get(attr);
     const source=prior?.output===value?prior.source:value;
     const docId=node.parentElement?.closest('#requirement-switch button')?.dataset.doc;
-    const output=['child','pickup'].includes(docId)&&language==='vi'?(docId==='child'?'Hồ sơ trẻ':'Đưa đón trẻ'):translate(source);
+    const childScreen=language==='vi' && (document.body.classList.contains('child-screen') || node.parentElement?.closest('[data-s6nav="child"],#top-crumb.child-trail'));
+    const term=childScreen && childTerms.get(source.trim());
+    const output=term?source.replace(source.trim(),term):
+      childScreen && /^\s*\d+[ym]( \d+m)?\s*$/.test(source)?source.replace('y',' tuổi').replace('m',' tháng'):
+      ['child','pickup'].includes(docId)&&language==='vi'?(docId==='child'?'Hồ sơ trẻ':'Đưa đón trẻ'):translate(source);
     cache.set(attr,{source,output});
     if(output===value)return;
     if(attr)node.setAttribute(attr,output);

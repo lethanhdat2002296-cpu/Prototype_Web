@@ -44,7 +44,7 @@ tr[data-action="go"],.threads tbody tr:has(details),.todo:has(button){cursor:poi
 #app .threads .group-row td{background:#f6f6f6;padding-block:7px;font-size:12px}
 #app .section-gap .grid2{grid-template-columns:repeat(auto-fit,minmax(min(100%,395px),1fr))}
 @media(max-width:900px){.picker{margin-left:0}}
-</style></head><body>
+</style><link rel="stylesheet" href="child-overview.css"></head><body class="child-screen">
 <div class="top"><select id="role">
 <option value="cd">Centre Director</option>
 <option value="admin">School Admin</option>
@@ -58,6 +58,8 @@ tr[data-action="go"],.threads tbody tr:has(details),.todo:has(button){cursor:poi
 </select></div>
 <main id="app" class="main"></main>
 <dialog id="record-detail" aria-labelledby="detail-title"></dialog>
+<dialog id="child-editor" aria-labelledby="editor-title"></dialog>
+<dialog id="child-discard" aria-labelledby="discard-title"><form method="dialog"><div class="dialog-head"><h2 id="discard-title">Unsaved changes</h2></div><div class="dialog-body">Leave without saving your changes?</div><div class="dialog-foot"><button class="btn" value="keep">Keep editing</button><button class="btn primary" value="discard">Leave without saving</button></div></form></dialog>
 <script src="s6.js"></script><script src="pickup-data.js"></script><script src="pickup-form.js"></script><script src="pickup-staff.js"></script><script>
 'use strict';
 const TODAY = new Date(new Date().toDateString());
@@ -76,7 +78,7 @@ const ROLES = {
   teacherk1: { label: 'Teacher · K1 Sunflowers', tabs: ['enrolment', 'enrichment', 'attendance', 'communication', 'pickup'], klass: 'K1 · Sunflowers', teacherName: 'Ms Priya Nair' },
   trainer: { label: 'Enrichment Trainer · Speech & Drama', tabs: ['enrichment'], trainer: 'Mr Daniel Ho' }
 };
-const TAB_LABEL = { enrolment: 'Enrolment', enrichment: 'Enrichment', attendance: 'Attendance', finance: 'Finance', communication: 'Communication', pickup: 'Relationship' };
+const TAB_LABEL = { overview:'Overview',health:'Health',documents:'Documents', enrolment: 'Enrolment', enrichment: 'Enrichment', attendance: 'Attendance', finance: 'Finance', communication: 'Communication', pickup: 'Relationship' };
 
 // ---- Demo children ------------------------------------------------------
 function attendanceFor(seed, { from, lateDays = [], fever = [], leave = [], voided = [], corrected = [], skipMonth = false }) {
@@ -201,7 +203,7 @@ const COMMS = {
   }
 };
 // ---- State --------------------------------------------------------------
-let role = 'cd', childId = 'ethan', tab = 'enrolment', sub = { enrichment:'all', comms: 'messages', guardian: '' , billing: 'schedule', pay: 'all' }, payment = null, payTab = 'overview', page = 1, size = 20, message = '';
+let role = 'cd', childId = 'ethan', tab = 'overview', sub = { enrichment:'all', comms: 'messages', guardian: '' , billing: 'schedule', pay: 'all' }, payment = null, payTab = 'overview', page = 1, size = 20, message = '';
 const me = () => ROLES[role];
 for(const p of PICKUP_CHILDREN.filter(p=>['emma','miatan','noah','liam','ava','ben','zoe'].includes(p.id))){
   CHILDREN.push({...p,otherContacts:p.id==='emma'?[{contactId:'emergency-1',name:'Grace Teo',relation:'Aunt',roles:['Emergency contact']}]:[],id:p.id==='ava'?'ava-bt':p.id,ic:'',country:'SG',level:p.klass.split(' ')[0],citizen:'Singapore Citizen',status:'Enrolled',
@@ -265,6 +267,7 @@ function showRecord(screen,html){
 const empty = text => '<div class="empty">' + esc(text) + '</div>';
 // ---- Tabs ---------------------------------------------------------------
 function enrolmentTab(c) {
+  if(c.isNew)return '<section class="panel">'+empty('No enrolment information yet.')+'</section>';
   const records=[{...c.enrol,centre:c.centre,klass:c.klass,level:c.level,status:c.status},...(c.previous||[])];
   const rows=records.map(r=>({...r,date:r.enrolled}));
   for(const change of c.changes){
@@ -460,15 +463,21 @@ function relationshipTab(){
 }
 function openRelationships(){
   if(!me().tabs.includes('pickup'))return;
-  payment=null;tab='pickup';render();
+  listOpen=false;payment=null;tab='pickup';render();
 }
 function updateRelationshipCounts(db){
+  const count=$('.child-tabs [data-id=pickup] .ch-count');
+  if(tab==='pickup'&&count&&$('#relationship-pickup')){
+    count.textContent=relationshipsFor({...familyOf(child()),manage:canEditChild(),teacher:!!me().klass},db.requests,db.guardians).length;
+  }
   const centre=role==='kl'?'Small Wonder Kuala Lumpur':role==='cdbt'?'Small Wonder Bukit Timah':'Small Wonder Tampines';
   if(window!==window.top&&window.parent.updatePickupCounts){
     const requests=db.requests.filter(r=>childOf(r.child)?.centre===centre);
     window.parent.updatePickupCounts(requests.filter(r=>r.status==='Pending').length,(db.alerts||[]).filter(a=>a.recipient==='centre'&&requests.some(r=>r.id===a.req)).length,['cd','admin','kl','cdbt'].includes(role));
   }
 }
+</script><script src="child-overview.js"></script><script>
+'use strict';
 // ---- Page ---------------------------------------------------------------
 function render() {
   $('#record-detail').close();
@@ -478,14 +487,20 @@ function render() {
   if (!kids.some(k => k.id === childId)) childId = kids[0].id;
   const c = child();
   const blocked = me().trainer && !trainerCanOpen(c);
-  const tabsAllowed = me().tabs;
+  const tabsAllowed = childTabs();
+  const embedded=window!==window.top;
+  const useBar=embedded && window.parent.childTrail;
+  if(useBar&&!window.frameElement.hidden)window.parent.childTrail(listOpen?'':c.name);
+  if(listOpen){
+    if(embedded&&!window.frameElement.hidden)window.parent.relationshipLocation?.(false);
+    $('#app').innerHTML=childList(kids);return;
+  }
   if (!tabsAllowed.includes(tab)) tab = tabsAllowed[0];
   const picker = '<label class="picker muted">Open record <select id="child">' + kids.map(k => '<option value="' + k.id + '"' + (k.id === childId ? ' selected' : '') + '>' + esc(k.name) + ' · ' + esc(k.klass) + '</option>').join('') + '</select></label>';
   if (blocked) { $('#app').innerHTML = '<div class="crumb">Children &amp; Family / Child records</div><div class="head"><h1>Child record</h1>' + picker + '</div><section class="panel"><div class="empty" role="alert">You cannot open this child record. ' + esc(c.name) + ' is not in any of your enrichment classes.</div></section>'; return; }
-  $('#app').innerHTML = '<div class="crumb">Children &amp; Family / Child records / ' + esc(c.name) + '</div>' +
-    '<div class="head"><div class="child-head"><span class="avatar">' + initials(c.name) + '</span><div><h1>' + esc(c.name) + '</h1><div class="child-meta"><span>' + esc(c.centre) + '</span><span>' + esc(c.klass) + '</span><span>' + (c.ic ? (c.country === 'MY' ? 'MyKad ' : 'Birth cert. ') + maskId(c.ic) : c.id==='baby'?'Not born yet':'—') + '</span><span class="badge ' + (c.status === 'Enrolled' ? 'ok' : 'off') + '">' + esc(c.status) + '</span></div></div></div>' + picker + '</div>' +
-    '<nav class="tabs" aria-label="Child record">' + tabsAllowed.map(k => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (tab === k ? 'active' : '') + '">' + TAB_LABEL[k] + '</button>').join('') + '</nav>' +
-    ({ enrolment: enrolmentTab, enrichment: enrichmentTab, attendance: attendanceTab, finance: financeTab, communication: commsTab, pickup: relationshipTab }[tab])(c);
+  const back=btn('‹ All children','children','',useBar?'ch-back quiet':'quiet');
+  $('#app').innerHTML = back+recordTop(c,tabsAllowed)+
+    ({ overview: overviewTab,health:childHealth,documents:childDocuments, enrolment: enrolmentTab, enrichment: enrichmentTab, attendance: attendanceTab, finance: financeTab, communication: commsTab, pickup: relationshipTab }[tab])(c);
   if(window!==window.top&&!window.frameElement?.hidden)window.parent.relationshipLocation?.(tab==='pickup');
   if(tab==='pickup'){
     mountPickup($('#relationship-pickup'),role,{...familyOf(c),teacher:!!me().klass,by:me().label+' · '+c.centre,manage:['cd','admin','kl','cdbt'].includes(role)});
@@ -494,12 +509,12 @@ function render() {
 // Keep the shared menu visible for short or horizontally scrolled tables.
 document.addEventListener('toggle',e=>{
   const menu=e.target;
-  if(!menu.open||!menu.matches('.threads details.menu'))return;
+  if(!menu.open||!menu.matches(':is(.threads,.ch-list) details.menu'))return;
   const box=menu.querySelector('.options'),r=menu.querySelector('summary').getBoundingClientRect();
   box.style.cssText='right:'+Math.max(8,innerWidth-r.right)+'px;bottom:auto;top:'+
     (r.bottom+box.offsetHeight+8>innerHeight?r.top-box.offsetHeight-3:r.bottom+3)+'px';
 },true);
-document.addEventListener('scroll',()=>{if($('.threads details.menu[open]'))closeMenus()},true);
+document.addEventListener('scroll',()=>{if($(':is(.threads,.ch-list) details.menu[open]'))closeMenus()},true);
 $('#app').addEventListener('click', e => {
   if(!e.target.closest('button,details,select,a')){
     const link=e.target.closest('.threads tr,.todo')?.querySelector('[data-action="go"]');
@@ -513,10 +528,11 @@ $('#app').addEventListener('click', e => {
   if (a === 'pay-filter') { sub.pay = id; render(); $('[data-action="pay-filter"][data-id="' + id + '"]').focus(); return; }
   if (a === 'billing') { sub.billing = id; render(); $('[data-action="billing"][data-id="' + id + '"]').focus(); return; }
   if (a === 'tasks') { showTasks(); return; }
-  if (a === 'tab') { tab = id; payment = null; page = 1; render(); return; }
+  if (a === 'tab'||a==='jump') { if(!childTabs().includes(id))return;tab = id; payment = null; page = 1; render();$('.child-tabs .active').scrollIntoView({inline:'nearest',block:'nearest'}); return; }
   if (a === 'enr') { sub.enrichment = id; render(); return; }
   if (a === 'comms') { sub.comms = id; render(); return; }
   if (a === 'page') { page = Number(id); render(); return; }
+  handleChildAction(a,id,el);
   if (a === 'announcement') { openAnnouncement(id);return; }
   if (a === 'go') { go(id,el); return; }
 });
@@ -531,7 +547,7 @@ $('#app').addEventListener('change', e => {
   if (t.id === 'f-size') { size = Number(t.value); page = 1; render(); }
   if (t.id === 'guardian') { sub.guardian = t.value; render(); }
 });
-$('#role').addEventListener('change', e => { role = e.target.value; page=1;payment=null;sub={ enrichment:'all',comms:'messages',guardian:'',billing:'schedule',pay:'all' }; render(); });
+$('#role').addEventListener('change', e => { editor.close();$('#child-discard').close();filters=blankFilters();role = e.target.value; page=1;payment=null;sub={ enrichment:'all',comms:'messages',guardian:'',billing:'schedule',pay:'all' }; render(); });
 
 render();
 </script><script src="../language.js"></script></body></html>

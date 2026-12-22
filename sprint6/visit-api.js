@@ -53,7 +53,7 @@ function validateBooking(b) {
   // Console JSON is not guaranteed to contain text fields like the simulator does.
   for(const [prefix,object,keys] of [
     ['',b,['slotId','notes','campaign']],
-    ['parent.',p,['fullName','phone','email','idType','idNumber']],
+    ['parent.',p,['fullName','relation','phone','email','idType','idNumber']],
     ['child.',c,['firstName','lastName','dateOfBirth']],
     ['preferences.',pr,['level','session','startDate']]
   ]){
@@ -140,7 +140,7 @@ function apiBook(ctx, body, opts = {}) {
       }
       // Relationship
       if (!c2.relationships.some(r => r.contactId === contact.id && r.leadId === lead.id)) {
-        c2.relationships.push({ contactId: contact.id, leadId: lead.id, type: 'Parent/guardian', relation: '' });
+        c2.relationships.push({ contactId: contact.id, leadId: lead.id, type: 'Parent/guardian', relation: (p.relation || '').trim() });
         trace.push('Bước 4 · Tạo Relationship Parent/guardian ' + contact.id + ' – ' + lead.id + '.');
       } else trace.push('Bước 4 · Relationship đã có.');
       // Enquiry

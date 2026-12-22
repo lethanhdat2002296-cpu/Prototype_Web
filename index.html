@@ -1090,7 +1090,11 @@ const tabs=document.querySelectorAll('[data-pane]');const frames={checklists:doc
 const S6={pickup:['Children & Family','My approvals'],child:['Children & Family','Child records'],visits:['Enquiry & Enrolment','Calender'],events:['Enquiry & Enrolment','Event catalogue'],crm:['Enquiry & Enrolment','Leads, Enquiries, Contacts'],apilab:['Enquiry & Enrolment','Visit booking API'],comms:['Administration','Communication settings'],holidays:['Administration','Public Holidays']};
 Object.keys(S6).forEach(id=>{const f=document.getElementById(id);if(f)frames[id]=f});
 const roleSelect=document.querySelector('#role'),s5RoleOptions=roleSelect.innerHTML,paneRole={};let s5Role=roleSelect.value,sprint=5;const lastPane={5:'scales',6:'child'};
-function loadPane(id){const f=frames[id];if(f&&f.dataset.src&&!f.getAttribute('src'))f.src=f.dataset.src}
+function loadPane(id){
+  const f=frames[id];
+  if(f&&f.dataset.src&&!f.getAttribute('src'))f.src=f.dataset.src;
+  else if(id==='apilab' && f?.hidden)f.contentWindow?.resetBooking?.();
+}
 // Each Sprint 6 screen brings its own demo roles; Sprint 5 keeps the original list.
 // Route pickup decisions through My approvals, never through the directory.
 const [notices,approvals]=document.querySelectorAll('aside.side .utility');

@@ -1,208 +1,239 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Visit booking API</title>
+<title>Book a centre visit</title>
 <link rel="stylesheet" href="s6.css">
 <style>
-.main .scroll{overflow-x:auto}
-.main td{overflow-wrap:anywhere;vertical-align:top}
-.main pre{background:#f6f7fa;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0;max-height:420px;overflow:auto}
-.main .lab-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
-@media(max-width:1000px){.main .lab-grid{grid-template-columns:1fr}}
-.main .site{border:1px solid var(--line);border-radius:10px;background:#fff;overflow:hidden}
-.main .site-bar{background:#fbe9ec;color:#9e1933;padding:10px 14px;font-weight:600;font-size:13px}
-.main .site-body{padding:14px}
-.main .slots{display:grid;gap:10px;margin:8px 0 4px}
-.main .slots .day{font-size:12px;font-weight:600;color:var(--muted);margin-top:4px}
-.main .slots .row-slots{display:flex;flex-wrap:wrap;gap:6px}
-.main .slot-btn{border:1px solid #cfd3d8;background:#fff;border-radius:6px;padding:6px 9px;font-size:12px;cursor:pointer;text-align:left}
-.main .slot-btn small{display:block;color:var(--muted)}
-.main .slot-btn[aria-pressed=true]{border-color:#B31D3A;background:#fff2f4}
-.main .fields.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.main .field .err{color:#b42318;font-size:12px}
-.main .status{font-weight:700;font-variant-numeric:tabular-nums}
-.main .status.ok{color:#23714a}.main .status.bad{color:#b42318}
-.main .trace{margin:6px 0;padding-left:18px;font-size:12px;line-height:1.6}
-.main .pass{background:#edf8f2;color:#23714a}.main .fail{background:#fdecec;color:#b42318}
-.main .checks{list-style:none;padding:0;margin:4px 0;font-size:12px}
-.main .checks li:before{content:'✔ ';color:#23714a}.main .checks li.no:before{content:'✘ ';color:#b42318}
-.main textarea.json{font:12px/1.5 ui-monospace,Consolas,monospace;width:100%;min-height:330px}
-.main details summary{cursor:pointer;color:#334d72;font-weight:550;font-size:12px}
-.main .hint{font-size:12px;color:var(--muted)}
-.main .result{margin-top:12px;padding:12px;border-radius:8px}
-.main .result.okbox{background:#edf8f2}.main .result.badbox{background:#fdecec}
-.main td:last-child .btn{white-space:nowrap}.main .menu .options{bottom:auto;z-index:55}
-.main .toolbar-row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:6px 0 10px}
+.main{max-width:1080px;margin:auto}
+.main .panel-body{padding:20px}
+.main .field{align-content:start;min-width:0}
+.main .field select:disabled{background:#f7f7f7;color:var(--muted)}
+.main .field :is(input,select,textarea){min-width:0}
+.main .field :is(input,select,textarea):focus,.slot-btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.main .field [aria-invalid=true]{border-color:var(--accent)}
+.err{color:#b42318;font-weight:400}
+.times .panel-body{padding-top:0}
+.day{display:grid;grid-template-columns:155px 1fr;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.day:first-child{border-top:0}
+.day:last-child{padding-bottom:0}
+.day time{font-weight:600}
+.day time small{display:block;color:var(--muted);font-weight:400}
+.row-slots{display:flex;flex-wrap:wrap;gap:9px}
+.slot-btn{border:1px solid #d4d4d4;background:#fff;border-radius:7px;padding:7px 12px;min-width:135px;font-weight:600;text-align:left;font-variant-numeric:tabular-nums}
+.slot-btn small{display:block;font-weight:400;color:#616161;margin-top:2px}
+.slot-btn:hover,.slot-btn[aria-expanded=true]{border-color:var(--accent);color:var(--accent-dark);background:var(--soft)}
+.result{margin-top:16px;padding:12px 14px;border-radius:7px;background:#eef8f3;color:#196340}
+.result.warn{background:#fff3f1;color:#982a22}
+dialog{border:0;border-radius:10px;padding:0;max-width:calc(100% - 24px);color:inherit}
+dialog::backdrop{background:#10151c66}
+body:has(dialog[open]){overflow:hidden}
+.main .dialog{width:min(680px,calc(100vw - 26px));max-height:calc(100dvh - 36px)}
+.dialog-body h3{margin:0 0 10px}
+.dialog-body h3:not(:first-child){border-top:1px solid var(--line);margin-top:16px;padding-top:14px}
+.dialog-body .fields{gap:10px 16px}
+.dialog-body .three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dialog-body textarea{min-height:56px}
+.dialog-head .muted{font-size:13px;margin-top:5px}
+@media(max-width:700px){
+  .dialog-body .three{grid-template-columns:1fr}
+  body .main{padding:16px 12px}
+  .main .panel-body{padding:14px}
+  .day{grid-template-columns:1fr;gap:8px}
+  .day time small{display:inline;margin-left:6px}
+  .row-slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(134px,100%),1fr))}
+  .slot-btn{min-width:0;padding:7px}
+}
 </style></head><body>
 <div class="top"><select id="role">
 <option value="hq">HQ Admin</option>
 <option value="enrol">Enrolment staff · Small Wonder</option>
 </select></div>
-<main id="app" class="main"></main>
-<script src="s6.js"></script><script src="../s5-grid.js"></script><script src="calendar-data.js"></script><script src="i18n.js"></script>
-<script src="crm-data.js"></script><script src="visit-api.js"></script><script src="visit-api-scenarios.js"></script>
+<main id="app" class="main" data-no-i18n></main>
+<script src="s6.js"></script><script src="calendar-data.js"></script><script src="i18n.js"></script>
+<script src="crm-data.js"></script><script src="visit-api.js"></script>
 <script>
 'use strict';
-let tab = 'site', site = { country: 'Singapore', centre: 'Small Wonder Tampines', slots: null, pick: '', form: {}, result: null, last: null, errors: {} };
-let consoleState = { method: 'GET', country: 'SG', centre: 'TAM', body: '', result: null, race: null };
-let results = {}, openLog = '';
-const pretty = o => JSON.stringify(o, null, 2);
-const statusHtml = s => '<span class="status ' + (s < 300 ? 'ok' : 'bad') + '">HTTP ' + s + '</span>';
-const traceHtml = t => t?.length ? '<ol class="trace">' + t.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' : '';
-function sampleBody() {
-  const r = apiGetSlots({ cal: loadCal(), crm: { apiLog: [], next: { A: 0 } } }, { centre: 'TAM' });
-  const s = r.body.slots?.[0];
-  return pretty({ slotId: s ? s.slotId : 'TAM-20270105-1000', parent: { fullName: 'Anna Tan', phone: '+6581112222', email: 'anna.tan@example.com', idType: '', idNumber: '' }, child: { firstName: 'Mia', lastName: 'Tan', dateOfBirth: '10/03/2023' }, preferences: { level: 'K1', session: 'Full Day', startDate: '01/02/2027' }, notes: 'Booked from the website', campaign: 'Website' });
+const textFor = (en, vi) => lang === 'vi' ? vi : en;
+const initialSite = () => ({country:'', centre:'', slots:null, pick:'', form:{}, result:null, errors:{}});
+let site = initialSite();
+const options = (list, value, placeholder) => '<option value="">' + esc(placeholder) + '</option>' +
+  list.map(item => {
+    const [key, label] = Array.isArray(item) ? item : [item, item];
+    return '<option value="' + esc(key) + '"' + (value === key ? ' selected' : '') + '>' + esc(label) + '</option>';
+  }).join('');
+const query = () => ({country:COUNTRY_CODES[site.country], centre:CENTRE_CODES[site.centre]});
+const available = () => site.slots?.body.slots || [];
+const slotTime = s => esc(s.start + '–' + s.end);
+const summary = s => esc(s.centre.name) + ' · ' + esc(fmtDate(toIso(s.date))) + ' · ' + slotTime(s);
+function slotHtml(s) {
+  const type = s.visitType === 'Tour' ? textFor('Tour','Tham quan') : textFor('Tour + trial','Tham quan và học thử');
+  const left = textFor(s.remaining + ' left','Còn ' + s.remaining + ' chỗ');
+  return '<button type="button" class="slot-btn" data-action="pick" data-id="' + esc(s.slotId) +
+    '" aria-haspopup="dialog" aria-expanded="' + (site.pick === s.slotId) + '">' + slotTime(s) +
+    '<small>' + type + ' · ' + left + '</small></button>';
 }
-
-// ---- Website simulator --------------------------------------------------------
-function loadSlots() {
-  const r = callLive(apiGetSlots, { country: COUNTRY_CODES[site.country], centre: CENTRE_CODES[site.centre] }, 'Website');
-  site.slots = r; site.last = { req: 'GET /v1/visit-slots?country=' + COUNTRY_CODES[site.country] + '&centre=' + CENTRE_CODES[site.centre], res: r };
-  if (!r.body.slots?.some(s => s.slotId === site.pick)) site.pick = '';
-}
-function siteHtml() {
-  if (!site.slots) loadSlots();
-  const f = site.form, er = site.errors;
-  const inp = (key, label, req, ph = '') => '<label class="field">' + esc(label) + (req ? ' *' : '') + '<input data-f="' + key + '" value="' + esc(f[key] || '') + '" placeholder="' + esc(ph) + '">' + (er[key] ? '<span class="err">' + esc(er[key]) + '</span>' : '') + '</label>';
-  const sel = (key, label, list) => '<label class="field">' + esc(label) + '<select data-f="' + key + '"><option value="">—</option>' + list.map(v => '<option' + (f[key] === v ? ' selected' : '') + '>' + esc(v) + '</option>').join('') + '</select></label>';
+function timesHtml() {
+  if (!site.centre) return '';
+  if (!site.slots) return '<p role="status">' + textFor('Loading times…','Đang tải khung giờ…') + '</p>';
+  if (site.slots.status !== 200) return '<p role="alert">' + textFor('Could not load visit times. Please choose the centre again.','Không tải được khung giờ. Vui lòng chọn lại cơ sở.') + '</p>';
+  if (!available().length) return '<p role="status">' + textFor('No times available. Please choose another centre.','Cơ sở này đã hết khung giờ trống. Vui lòng chọn cơ sở khác.') + '</p>';
   const byDay = {};
-  for (const s of site.slots.body.slots || []) (byDay[s.date] ||= []).push(s);
-  const slotsHtml = site.slots.status !== 200 ? '<div class="note warn">' + esc(site.slots.body.message) + '</div>' :
-    !site.slots.body.slots.length ? '<div class="note neutral">No visit times are available at this centre. Please choose another centre.</div>' :
-    '<div class="slots">' + Object.entries(byDay).slice(0, 8).map(([d, list]) => '<div><div class="day">' + esc(fmtDate(toIso(d))) + '</div><div class="row-slots">' + list.map(s => '<button type="button" class="slot-btn" data-action="pick" data-id="' + s.slotId + '" aria-pressed="' + (site.pick === s.slotId) + '">' + esc(s.start + '–' + s.end) + '<small>' + esc(s.visitType) + ' · ' + s.remaining + ' left</small></button>').join('') + '</div></div>').join('') + '</div><div class="hint">Showing the first 8 days. Places shown are as of now; EMS checks again when you submit.</div>';
-  const res = site.result;
-  const resHtml = !res ? '' : res.status === 201
-    ? '<div class="result okbox"><b>Your visit is booked.</b><br>' + esc(res.body.centre.name) + ' · ' + esc(res.body.date) + ' · ' + esc(res.body.start + '–' + res.body.end) + '<br>Reference: <b>' + esc(res.body.enquiryId) + '</b></div>'
-    : '<div class="result badbox"><b>' + esc(res.body.message) + '</b>' + (res.body.fields ? '<br>' + res.body.fields.map(x => esc(x.field + ': ' + x.error)).join('<br>') : '') + '</div>';
-  return '<div class="lab-grid"><div class="site"><div class="site-bar">busybees.example · Book a centre visit</div><div class="site-body">' +
-    '<div class="fields two"><label class="field">Country<select id="s-country">' + COUNTRIES.map(c => '<option' + (c === site.country ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></label>' +
-    '<label class="field">Centre<select id="s-centre">' + centresOf(site.country).map(c => '<option' + (c === site.centre ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></label></div>' +
-    '<h3 style="font-size:14px;margin:14px 0 4px">1. Choose a time</h3>' + slotsHtml +
-    (site.pick ? '<h3 style="font-size:14px;margin:16px 0 4px">2. Your details</h3><div class="fields two">' + inp('fullName', 'Parent full name', 1) + inp('phone', 'Phone', 1, '+6581112222') + inp('email', 'Email', 0) +
-      sel('idType', 'ID type', ['NRIC', 'FIN', 'MyKad', 'Passport']) + inp('idNumber', 'ID number', 0) + '<span></span>' +
-      inp('firstName', 'Child first name', 1) + inp('lastName', 'Child last name', 1) + inp('dob', 'Child date of birth', 0, 'dd/mm/yyyy') +
-      sel('level', 'Preferred Level', LEVELS) + sel('session', 'Preferred Session', SESSIONS) + inp('startDate', 'Preferred Start Date', 0, 'dd/mm/yyyy') +
-      '</div><label class="field">Notes<textarea data-f="notes">' + esc(f.notes || '') + '</textarea></label><div class="toolbar-row">' + btn('Book visit', 'book', '', 'primary') + btn('Fill sample parent', 'fill') + '</div>' : '') +
-    resHtml + '</div></div>' +
-    '<section class="panel"><div class="panel-head"><b>What the website sent and received</b></div><div class="panel-body">' + (site.last ? '<pre>' + esc(site.last.req) + (site.last.body ? '\n\n' + esc(pretty(site.last.body)) : '') + '</pre>' + statusHtml(site.last.res.status) + '<pre>' + esc(pretty(site.last.res.body)) + '</pre><details open><summary>EMS processing steps</summary>' + traceHtml(site.last.res.trace) + '</details>' : '') +
-    '<div class="hint">Records created here appear in Leads, Enquiries, Contacts and on the Calender.</div></div></section></div>';
+  for (const s of available()) (byDay[s.date] ||= []).push(s);
+  return '<section class="panel times"><div class="panel-head"><h2>' + textFor('Choose a visit time','Chọn khung giờ tham quan') +
+    '</h2></div><div class="panel-body">' +
+    Object.entries(byDay).map(([date, slots]) => {
+      const isoDate = toIso(date);
+      const weekday = new Date(isoDate + 'T00:00:00').toLocaleDateString(S6_LOCALE,{weekday:'long'});
+      return '<div class="day"><time datetime="' + isoDate + '">' + weekday + '<small>' + fmtDate(isoDate) +
+        '</small></time><div class="row-slots">' + slots.map(slotHtml).join('') + '</div></div>';
+    }).join('') + '</div></section>';
+}
+function formHtml(s) {
+  const t = textFor;
+  function field(key,label,required=false,choices=null,placeholder='',kind='text') {
+    const value=site.form[key] || '', error=site.errors[key];
+    const attrs=' name="'+key+'" data-f="'+key+'"'+(required?' required':'')+
+      (error?' aria-invalid="true" aria-describedby="err-'+key+'"':'');
+    const control = choices ? '<select'+attrs+'>'+options(choices,value,t('Select','Chọn'))+'</select>' :
+      '<input type="'+kind+'"'+attrs+' value="'+esc(value)+'" placeholder="'+esc(placeholder)+'">';
+    return '<label class="field"><span>'+esc(label)+(required?' <span class="err">*</span>':'')+'</span>'+control+
+      (error?'<span id="err-'+key+'" class="err">'+(error==='required'?t('Required.','Vui lòng nhập thông tin.'):t('Check the format.','Vui lòng kiểm tra định dạng.'))+'</span>':'')+'</label>';
+  }
+  const relations = [['Mother',t('Mother','Mẹ')],['Father',t('Father','Cha')],['Guardian',t('Guardian','Người giám hộ')],['Other',t('Other','Khác')]];
+  const sessions = SESSIONS.map((v,i)=>[v,t(v,['Cả ngày','Buổi sáng','Buổi chiều','Cả ngày mở rộng','Linh hoạt 3','Chăm sóc khẩn cấp'][i] || v)]);
+  const dateHint=t('dd/mm/yyyy','ngày/tháng/năm');
+  return '<dialog aria-labelledby="booking-title" aria-describedby="booking-slot"><form class="dialog" id="booking" novalidate>'+
+    '<div class="dialog-head"><div><h2 id="booking-title">'+t('Book a centre visit','Đặt lịch tham quan')+'</h2>'+
+    '<div class="muted" id="booking-slot">'+summary(s)+'</div></div>'+
+    btn('×','close','','dialog-close',' aria-label="'+t('Close','Đóng')+'"')+'</div>'+
+    '<div class="dialog-body">'+
+    (site.result?.status===500?'<p role="alert" class="err">'+t('Unable to book. Please try again.','Không thể đặt lịch. Vui lòng thử lại.')+'</p>':'')+
+    '<h3>'+t('Parent or guardian','Phụ huynh hoặc người giám hộ')+'</h3><div class="fields two">'+
+    field('fullName',t('Full name','Họ và tên'),true)+field('relation',t('Relationship to child','Mối quan hệ với trẻ'),false,relations)+
+    field('phone',t('Phone number','Số điện thoại'),true,null,'','tel')+field('email','Email',false,null,'','email')+
+    field('idType',t('ID type','Loại giấy tờ'),false,['NRIC','FIN','MyKad',['Passport',t('Passport','Hộ chiếu')]])+
+    field('idNumber',t('ID number','Số giấy tờ'))+'</div>'+
+    '<h3>'+t('Child details','Thông tin trẻ')+'</h3><div class="fields three">'+
+    field('firstName',t('First name','Tên trẻ'),true)+field('lastName',t('Last name','Họ của trẻ'),true)+
+    field('dob',t('Date of birth','Ngày sinh'),false,null,dateHint)+'</div>'+
+    '<h3>'+t('Enrolment preferences','Nguyện vọng ghi danh')+'</h3><div class="fields three">'+
+    field('level',t('Preferred level','Khối lớp mong muốn'),false,LEVELS)+
+    field('session',t('Preferred session','Buổi học mong muốn'),false,sessions)+
+    field('startDate',t('Preferred start date','Ngày nhập học dự kiến'),false,null,dateHint)+
+    '<label class="field span">'+t('Notes','Ghi chú')+'<textarea data-f="notes" name="notes">'+esc(site.form.notes || '')+'</textarea></label></div></div>'+
+    '<div class="dialog-foot">'+btn(t('Cancel','Hủy'),'close')+
+    '<button type="submit" class="btn primary" data-action="book">'+t('Book visit','Đặt lịch')+'</button></div></form></dialog>';
+}
+function resultHtml() {
+  const res=site.result;
+  if (res?.status===201) return '<div class="result" tabindex="-1" role="status"><b>'+textFor('Visit booked','Đặt lịch thành công')+'</b><br>'+
+    summary(res.body)+'<br>'+textFor('Booking reference','Mã đặt lịch')+' <b>'+esc(res.body.enquiryId)+'</b></div>';
+  if (res?.status===409) return '<div class="result warn" tabindex="-1" role="alert">'+
+    textFor('This time is no longer available. Please choose another time.','Khung giờ này đã hết chỗ. Vui lòng chọn khung giờ khác.')+'</div>';
+  return '';
+}
+function render(focusId) {
+  const t=textFor, selected=available().find(s=>s.slotId===site.pick);
+  document.title=t('Book a centre visit','Đặt lịch tham quan');
+  $('#app').innerHTML='<div class="head"><h1>'+document.title+'</h1></div>'+
+    '<section class="panel"><div class="panel-body"><div class="fields two">'+
+    '<label class="field">'+t('Country','Quốc gia')+'<select id="s-country">'+options(COUNTRIES,site.country,t('Select country','Chọn quốc gia'))+'</select></label>'+
+    '<label class="field">'+t('Centre','Cơ sở')+'<select id="s-centre"'+(site.country?'':' disabled')+'>'+
+    options(site.country?centresOf(site.country):[],site.centre,t('Select centre','Chọn cơ sở'))+'</select></label></div>'+
+    resultHtml()+'</div></section>'+timesHtml()+(selected?formHtml(selected):'');
+  if (selected) {
+    const dialog=$('dialog');
+    dialog.addEventListener('cancel', e=>{e.preventDefault();closeForm()});
+    dialog.showModal();
+    ($('[aria-invalid=true]') || $('[name=fullName]')).focus();
+  } else if (focusId) {
+    const target=document.getElementById(focusId) || $('.result') || $('[data-id="'+CSS.escape(focusId)+'"]');
+    target?.focus({preventScroll:true});
+    if(!focusId.startsWith('s-'))target?.scrollIntoView({block:'nearest'});
+  }
+}
+function resetBooking(){
+  site=initialSite();
+  render();
+  window.scrollTo(0,0);
+}
+function closeForm(){
+  const id=site.pick;
+  site.pick=''; site.form={}; site.result=null; site.errors={};
+  render(id);
+}
+function refreshTimes(){
+  // A calendar change is a local refresh. Only a new selection makes a logged availability request.
+  site.slots=apiGetSlots({cal:loadCal(),crm:{apiLog:[],next:{A:0}}},query());
+  if (site.pick && !available().some(s=>s.slotId===site.pick)) {
+    site.pick=''; site.result={status:409}; site.errors={};
+  }
 }
 function bookFromSite() {
-  const f = site.form, body = { slotId: site.pick, parent: { fullName: f.fullName || '', phone: f.phone || '', email: f.email || '', idType: f.idType || '', idNumber: f.idNumber || '' }, child: { firstName: f.firstName || '', lastName: f.lastName || '', dateOfBirth: f.dob || '' }, preferences: { level: f.level || '', session: f.session || '', startDate: f.startDate || '' }, notes: f.notes || '', campaign: 'Website' };
-  const r = callLive(apiBook, body, 'Website');
-  site.result = r; site.last = { req: 'POST /v1/visit-bookings', body, res: r };
-  const map = { 'parent.fullName': 'fullName', 'parent.phone': 'phone', 'parent.email': 'email', 'child.firstName': 'firstName', 'child.lastName': 'lastName', 'child.dateOfBirth': 'dob', 'preferences.startDate': 'startDate' };
-  site.errors = {}; for (const x of r.body.fields || []) if (map[x.field]) site.errors[map[x.field]] = x.error === 'required' ? 'Required.' : 'Check the format.';
-  const last = site.last; loadSlots(); site.last = last;
-  if (r.status === 201) { site.form = {}; site.pick = ''; }
-}
-
-// ---- API console --------------------------------------------------------------
-function consoleHtml() {
-  const c = consoleState;
-  if (!c.body) c.body = sampleBody();
-  const curl = c.method === 'GET' ? 'curl "https://ems.example/v1/visit-slots?country=' + c.country + '&centre=' + c.centre + '"' : "curl -X POST https://ems.example/v1/visit-bookings \\\n  -H 'Content-Type: application/json' \\\n  -d @booking.json";
-  const res = c.result;
-  return '<div class="lab-grid"><section class="panel"><div class="panel-head"><b>Request</b></div><div class="panel-body">' +
-    '<div class="segmented">' + ['GET', 'POST'].map(m => '<button type="button" data-action="method" data-id="' + m + '" aria-pressed="' + (c.method === m) + '">' + (m === 'GET' ? 'GET /v1/visit-slots' : 'POST /v1/visit-bookings') + '</button>').join('') + '</div>' +
-    (c.method === 'GET' ? '<div class="fields two" style="margin-top:10px"><label class="field">country<input id="c-country" value="' + esc(c.country) + '"></label><label class="field">centre<input id="c-centre" value="' + esc(c.centre) + '"></label></div><div class="hint">Centre codes: ' + Object.entries(CENTRE_CODES).map(([n, k]) => k + ' = ' + n).join(' · ') + '. Country: SG, MY (optional).</div>'
-      : '<label class="field" style="margin-top:10px">Body (JSON)<textarea id="c-body" class="json" spellcheck="false">' + esc(c.body) + '</textarea></label><div class="toolbar-row">' + btn('Use first free TAM slot', 'sample') + '</div>') +
-    '<div class="toolbar-row">' + btn('Send', 'send', '', 'primary') + (c.method === 'POST' ? btn('Send twice at once', 'race') : '') + '</div>' + (c.method === 'POST' ? '<div class="hint">To see BR-005, use a slotId with 1 place left: the first request gets it, the second receives 409.</div>' : '') + '<details><summary>Same call with curl (for the real EMS later)</summary><pre>' + esc(curl) + '</pre></details></div></section>' +
-    '<section class="panel"><div class="panel-head"><b>Response</b></div><div class="panel-body">' +
-    (c.race ? c.race.map((r, i) => '<div><b>Request ' + (i + 1) + '</b> ' + statusHtml(r.status) + '<pre>' + esc(pretty(r.body)) + '</pre></div>').join('') + '<div class="hint">EMS handles the requests one at a time; the first one received gets the place (BR-005).</div>'
-      : res ? statusHtml(res.status) + '<pre>' + esc(pretty(res.body)) + '</pre><details open><summary>EMS processing steps</summary>' + traceHtml(res.trace) + '</details>' : '<div class="muted">Send a request to see the response.</div>') +
-    '</div></section></div>';
-}
-function send(race) {
-  const c = consoleState;
-  c.race = null;
-  if (c.method === 'GET') { c.result = callLive(apiGetSlots, { country: c.country, centre: c.centre }, 'Console'); return; }
-  let body;
-  try { body = JSON.parse(c.body); } catch (e) { c.result = { status: 400, body: { errorCode: 'INVALID_JSON', message: 'Body is not valid JSON: ' + e.message }, trace: [] }; return; }
-  if (!race || !body || typeof body!=='object' || Array.isArray(body)) { c.result = callLive(apiBook, body, 'Console'); return; }
-  const other = clone(body); other.parent = { ...other.parent, fullName: 'Ken Lim', phone: '+6583334444', email: 'ken.lim@example.com', idNumber: '' }; other.child = { ...other.child, firstName: 'Leo', lastName: 'Lim' };
-  c.race = [callLive(apiBook, body, 'Console · race 1'), callLive(apiBook, other, 'Console · race 2')];
-}
-
-// ---- Scenarios -------------------------------------------------------------------
-function scenariosHtml() {
-  const done = Object.values(results), pass = done.filter(r => r.pass).length;
-  return '<section class="panel"><div class="panel-head"><div><b>Acceptance criteria · FRS BBA-167</b><div class="muted">Each scenario runs on a copy of the demo data with its own Given. Nothing is saved.</div></div><span class="spacer"></span>' +
-    (done.length ? '<span class="badge ' + (pass === done.length ? 'pass' : 'fail') + '">' + pass + ' / ' + done.length + ' passed</span> ' : '') + btn('Run all', 'runall', '', 'primary') + '</div>' +
-    '<div class="scroll"><table><thead><tr><th>ID</th><th>Rules</th><th>Given</th><th>When</th><th>Then</th><th>Result</th><th></th></tr></thead><tbody>' +
-    VISIT_API_SCENARIOS.map(sc => { const r = results[sc.id];
-      return '<tr><td class="nowrap"><b>' + esc(sc.id) + '</b><br><span class="muted">' + esc(sc.title) + '</span></td><td>' + esc(sc.rules) + '</td><td>' + esc(sc.given) + '</td><td>' + esc(sc.when) + '</td><td>' + esc(sc.then) + '</td><td>' +
-        (r ? '<span class="badge ' + (r.pass ? 'pass' : 'fail') + '">' + (r.pass ? 'PASS' : 'FAIL') + '</span><ul class="checks">' + r.checks.map(c => '<li class="' + (c.ok ? '' : 'no') + '">' + esc(c.label) + (c.detail && !c.ok ? ' [' + esc(c.detail) + ']' : '') + '</li>').join('') + '</ul><details><summary>Responses and steps</summary>' + r.calls.map(c => statusHtml(c.status) + '<pre>' + esc(pretty(c.body)) + '</pre>' + traceHtml(c.trace)).join('') + '</details>' : '<span class="muted">Not run</span>') +
-        '</td><td>' + btn('Run', 'run', sc.id, 'small') + '</td></tr>'; }).join('') + '</tbody></table></div></section>';
-}
-
-// ---- API log -----------------------------------------------------------------------
-function logHtml() {
-  const log = loadCrm().apiLog;
-  const outcome = o => o ? 'Lead ' + o.lead + ' (' + o.leadId + ') · Contact ' + o.contact + ' (' + o.contactId + ') · Enquiry ' + o.enquiry + ' (' + o.enquiryId + ')' : '';
-  return '<section class="panel"><div class="panel-head"><div><b>API log</b><div class="muted">Every call from the website simulator and the console (DATA-001, DATA-002). Newest first.</div></div><span class="spacer"></span>' + btn('Clear log', 'clearlog') + '</div>' +
-    '<div class="scroll"><table><thead><tr><th>When</th><th>Source</th><th>Call</th><th>Result</th><th>Duplicate check</th><th></th></tr></thead><tbody>' +
-    (log.length ? log.map(l => '<tr><td class="nowrap">' + fmtTime(l.at) + '</td><td>' + esc(l.source) + '</td><td class="nowrap">' + esc(l.method + ' ' + l.path) + '</td><td>' + statusHtml(l.status) + (l.response?.errorCode ? '<br>' + esc(l.response.errorCode) : '') + '</td><td>' + esc(outcome(l.outcome)) + '</td><td>' + rowMenu(l.id, [[openLog===l.id?'Hide':'Details','log',l.id]]) + '</td></tr>' +
-      (openLog === l.id ? '<tr><td colspan="6"><div class="lab-grid"><div><b>Request</b><pre>' + esc(pretty(l.request)) + '</pre></div><div><b>Response</b><pre>' + esc(pretty(l.response)) + '</pre></div></div>' + traceHtml(l.trace) + '</td></tr>' : '')).join('')
-      : '<tr><td colspan="6" class="empty">No calls yet.</td></tr>') + '</tbody></table></div></section>';
-}
-
-const TABS = [['site', 'Website simulator'], ['console', 'API console'], ['scenarios', 'Test scenarios'], ['log', 'API log']];
-function render() {
-  $('#app').innerHTML = '<div class="head"><div><h1>Visit booking API</h1><div class="muted">Test bench for FRS BBA-167. A mock EMS runs in this browser on the demo Calender, Leads, Enquiries and Contacts.</div></div><span class="spacer"></span>' + btn('Reset CRM demo data', 'reset') + '</div>' +
-    '<div class="tabs">' + TABS.map(([k, l]) => '<button type="button" data-action="tab" data-id="' + k + '" class="' + (k === tab ? 'active' : '') + '">' + esc(l) + '</button>').join('') + '</div>' +
-    ({ site: siteHtml, console: consoleHtml, scenarios: scenariosHtml, log: logHtml }[tab])();
-}
-document.addEventListener('input', e => {
-  const k = e.target.dataset.f; if (k) { site.form[k] = e.target.value; return; }
-  if (e.target.id === 'c-body') consoleState.body = e.target.value;
-  if (e.target.id === 'c-country') consoleState.country = e.target.value;
-  if (e.target.id === 'c-centre') consoleState.centre = e.target.value;
-});
-document.addEventListener('change', e => {
-  const k = e.target.dataset.f; if (k) { site.form[k] = e.target.value; return; }
-  if (e.target.id === 's-country') { site.country = e.target.value; site.centre = centresOf(site.country)[0]; site.slots = null; site.pick = ''; site.result = null; site.errors={}; withDemoLock(render); }
-  if (e.target.id === 's-centre') { site.centre = e.target.value; site.slots = null; site.pick = ''; site.result = null; site.errors={}; withDemoLock(render); }
-});
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-action]'); if (!b) return;
-  const a = b.dataset.action, id = b.dataset.id;
-  if (a==='reset'&&!confirm('Reset Leads, Enquiries, Contacts and the API log to the demo data? Visits booked through the API are removed from the Calender.')) return;
-  if (a==='clearlog'&&!confirm('Clear the API log?')) return;
-  withDemoLock(()=>{
-  if (a === 'tab') { tab = id; if (tab === 'site') site.slots = null; }
-  else if (a === 'pick') { site.pick = id; site.result = null; site.errors={}; }
-  else if (a === 'fill') { site.errors={}; site.result=null; site.form = { ...site.form, fullName: 'Anna Tan', phone: '+6581112222', email: 'anna.tan@example.com', firstName: 'Mia', lastName: 'Tan', dob: '10/03/2023', level: 'K1', session: 'Full Day', startDate: '01/02/2027' }; }
-  else if (a === 'book') bookFromSite();
-  else if (a === 'method') { consoleState.method = id; consoleState.result = null; consoleState.race = null; }
-  else if (a === 'sample') consoleState.body = sampleBody();
-  else if (a === 'send') send(false);
-  else if (a === 'race') send(true);
-  else if (a === 'run') { const sc = VISIT_API_SCENARIOS.find(s => s.id === id); results[id] = runScenario(sc, loadCal()); }
-  else if (a === 'runall') { const cal = loadCal(); for (const sc of VISIT_API_SCENARIOS) results[sc.id] = runScenario(sc, cal); }
-  else if (a === 'log') openLog = openLog === id ? '' : id;
-  else if (a === 'clearlog') { const c = loadCrm(); c.apiLog = []; saveCrm(c); }
-  else if (a === 'reset') {
-    const cal = loadCal(); cal.visits = cal.visits.filter(v => v.source !== 'Website self-booking'); commitDemo(crmSeed(),cal);
-    site = { ...site, slots: null, pick: '', result: null, last: null, errors: {} }; consoleState.result = null; consoleState.race = null; toast('Demo data reset.');
+  const f=site.form;
+  const body={slotId:site.pick,
+    parent:{fullName:f.fullName,relation:f.relation,phone:f.phone,email:f.email,idType:f.idType,idNumber:f.idNumber},
+    child:{firstName:f.firstName,lastName:f.lastName,dateOfBirth:f.dob},
+    preferences:{level:f.level,session:f.session,startDate:f.startDate},notes:f.notes,campaign:'Website'};
+  const r=callLive(apiBook,body,'Website');
+  site.result={status:r.status,body:r.body};
+  site.errors={};
+  for(const item of r.body.fields || []){
+    const key=item.field.split('.').pop();
+    site.errors[key==='dateOfBirth'?'dob':key]=item.error;
   }
-  else return;
-  render();
-  });
+  if(r.status===201){site.form={};site.pick=''}
+  if(r.status===409)site.pick='';
+  if(r.status===201 || r.status===409)refreshTimes();
+  render('result');
+}
+document.addEventListener('input', e=>{
+  if(e.target.dataset.f)site.form[e.target.dataset.f]=e.target.value;
 });
-// Reflect changes made in Calender, Public Holidays or another simulator without
-// overwriting a booking response or re-logging a background refresh.
-window.addEventListener('storage',e=>{
-  if(e.key===CAL_KEY&&tab==='site'&&site.slots){
-    const current=apiGetSlots({cal:loadCal(),crm:{apiLog:[],next:{A:0}}},{centre:CENTRE_CODES[site.centre],country:COUNTRY_CODES[site.country]});
-    site.slots=current;
-    if(site.last?.req.startsWith('GET'))site.last.res=current;
-    if(site.pick&&!current.body.slots?.some(s=>s.slotId===site.pick)){
-      site.pick='';site.result={status:409,body:{message:'This time is no longer available. Please choose another time.'}};
-    }
+document.addEventListener('change', async e=>{
+  if(e.target.id==='s-country'){
+    site={...initialSite(),country:e.target.value};
+    render('s-country');
+  }
+  if(e.target.id==='s-centre'){
+    site={...initialSite(),country:site.country,centre:e.target.value};
+    render('s-centre');
+    if(!site.country || !site.centre)return;
+    const pending=site;
+    await withDemoLock(()=>{
+      if(site===pending)site.slots=callLive(apiGetSlots,query(),'Website');
+    });
+    if(site!==pending)return;
+    site.slots ||= {status:500,body:{}};
+    render('s-centre');
+  }
+});
+document.addEventListener('click', e=>{
+  const b=e.target.closest('[data-action]');
+  if(!b)return;
+  if(b.dataset.action==='close')closeForm();
+  if(b.dataset.action==='pick'){
+    site.pick=b.dataset.id;site.result=null;site.errors={};
     render();
   }
-  if(e.key===CRM_KEY&&tab==='log')render();
 });
-withDemoLock(render);
+document.addEventListener('submit',async e=>{
+  if(e.target.id!=='booking')return;
+  e.preventDefault();
+  const form=e.target, submit=form.querySelector('[type=submit]');
+  if(submit.disabled)return;
+  submit.disabled=true;
+  try{
+    await withDemoLock(()=>{
+      if(!form.isConnected || !site.pick)return;
+      site.form=Object.fromEntries(new FormData(form));
+      bookFromSite();
+    });
+  }finally{submit.disabled=false}
+});
+window.addEventListener('storage',e=>{
+  if(e.key!==CAL_KEY || !site.slots)return;
+  refreshTimes();
+  if(!site.pick)render(site.result?.status===409?'result':null);
+});
+render();
 </script><script src="../language.js"></script></body></html>

@@ -24,6 +24,20 @@ test('Scenarios never change the base data', () => {
 const {sandbox,pickSlot,booking,publicSlotId,commitDemo} = vm.runInContext(
   '({sandbox,pickSlot,booking,publicSlotId,commitDemo})',ctx);
 const centre = 'Small Wonder Tampines';
+test('A website booking saves the relationship only on a new contact–lead link',()=>{
+  const state=sandbox(cal), slot=pickSlot(state,centre);
+  const first=m.apiBook(state,booking(slot,{parent:{relation:'Father'}}));
+  assert.equal(first.status,201);
+  const {contactId,leadId}=first.crm.lastBooking;
+  const linked=r=>r.contactId===contactId && r.leadId===leadId;
+  assert.equal(first.crm.relationships.find(linked).relation,'Father');
+  const next=m.apiBook(first,booking(pickSlot(first,centre),{parent:{relation:'Guardian'}}));
+  assert.equal(next.status,201);
+  assert.equal(next.crm.lastBooking.contactId,contactId);
+  assert.equal(next.crm.lastBooking.leadId,leadId);
+  assert.equal(next.crm.relationships.filter(linked).length,1);
+  assert.equal(next.crm.relationships.find(linked).relation,'Father');
+});
 test('Invalid console types and malformed phone numbers never mutate the calendar', () => {
   const state=sandbox(cal), slot=pickSlot(state,centre), count=state.cal.visits.length;
   for(const patch of [{parent:{fullName:42}},{child:{firstName:['Anna']}},{parent:{phone:'abc+6581112222'}},{notes:{}}]){

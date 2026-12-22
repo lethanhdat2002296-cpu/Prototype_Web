@@ -75,7 +75,7 @@ function pick(field,v){
     if(key==='country')grid.centre='';
   }else{
     const d=dialog;
-    if(d?.kind!=='comm-edit'||d.name)return;
+    if(d?.kind!=='comm-edit')return;
     if(field==='country'){d.country=d.country===v?'':v;d.names=[]}
     else if(field==='centre'&&v===ALL){
       if(!canCountry(d.country))return;
@@ -125,12 +125,21 @@ function commList(){
 }
 // No centre chosen: one country-level target, stored once. Otherwise one target per chosen centre.
 function commTargets(d){
-  if(d.name)return [commScope(d.name)];
   if(!d.names.length)return d.country?[{level:'country',country:d.country,name:ALL}]:[];
   return CENTRES.filter(c=>c.country===d.country&&d.names.includes(c.name));
 }
-const commKeeps=(t,k)=>{
-  const names=t.level==='country'?commOwnCentres(t.country,k):[];
+const commTargetId=t=>t.level==='country'?countryId(t.country):t.name;
+// Edit moves the original record only when it is no longer in the selection.
+// Apply both changes to the same copy so review and save agree on inherited values.
+function commProposal(d,targets){
+  const copy=clone(db),at=now(),value=d.key==='expiry'?Number(d.value):d.value;
+  const removed=d.name&&!targets.some(t=>commTargetId(t)===d.name)?d.name:null;
+  Communication.change(copy,targets,d.key,value,d.unit,d.names.length?'Centre':'Country',me().label,at);
+  if(removed)Communication.change(copy,[commScope(removed)],d.key,null,null,null,me().label,at,true);
+  return {copy,removed};
+}
+const commKeeps=(t,k,removed=null)=>{
+  const names=t.level==='country'?commOwnCentres(t.country,k).filter(n=>n!==removed):[];
   return names.length?'<p class="note neutral">'+esc('Centres with their own setting keep it: '+names.join(', ')+'.')+'</p>':'';
 };
 function commError(d,key){return d.error?.[key]?'<small role="alert">'+esc(d.error[key])+'</small>':''}
@@ -157,22 +166,27 @@ function commOverlay(d){
   }
   if(d.review){
     const targets=commTargets(d);
-    const rows=targets.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+esc(commLabel(commRecord(c.level==='country'?countryId(c.country):c.name)))+'</td><td>'+esc(commLabel(d))+'</td></tr>').join('');
-    return shell('Confirm changes',title+' · '+d.country,
-      '<table><thead><tr><th>Centre</th><th>Old value</th><th>New value</th></tr></thead><tbody>'+rows+'</tbody></table>'+targets.map(t=>commKeeps(t,k)).join('')+'<p>'+commInfo[k]+'</p>',
+    const {copy,removed}=commProposal(d,targets);
+    const replacing=targets.filter(t=>commTargetId(t)!==d.name&&hasCommSetting(commTargetId(t),k));
+    const notice=(label,names)=>'<div class="note neutral"><span>'+label+'</span> <strong>'+names.map(esc).join(', ')+'</strong></div>';
+    const move=removed?notice('The previous setting will be removed from',[commName(removed)]):'';
+    const replace=replacing.length?notice('Existing settings will be replaced for',replacing.map(t=>commName(commTargetId(t)))):'';
+    const rows=copy.history.slice(0,targets.length+(removed?1:0)).reverse().map(h=>
+      '<tr><td>'+esc(h.country)+'</td><td>'+esc(h.centre)+'</td><td>'+esc(h.before)+'</td><td>'+esc(h.after)+'</td></tr>').join('');
+    return shell('Confirm changes',title,
+      move+replace+'<table><thead><tr><th>Country</th><th>Centre</th><th>Old value</th><th>New value</th></tr></thead><tbody>'+rows+'</tbody></table>'+targets.map(t=>commKeeps(t,k,removed)).join('')+'<p>'+commInfo[k]+'</p>',
       cancel+btn('Back','revise')+btn('Confirm','comm-commit','','primary'),'comm-dialog');
   }
   const choices=commCentres().filter(c=>c.country===d.country);
-  const fixed=v=>'<input readonly value="'+esc(v)+'">';
-  const country=d.name?fixed(d.country):lookup('country',commCountries(),d.country,'Select country');
+  const country=lookup('country',commCountries(),d.country,'Select country');
   const allowAll=d.country?canCountry(d.country):me().levels.includes('country');
-  const picker=d.name?fixed(isCountryId(d.name)?ALL:d.name):lookup('centre',choices.map(c=>c.name),d.names,d.country?'Select centres':'Select country first',!d.country,allowAll);
+  const picker=lookup('centre',choices.map(c=>c.name),d.names,d.country?'Select centres':'Select country first',!d.country,allowAll);
   const control=expiry?'<div class="comm-duration"><label class="field">Link expiry *<input type="number" required min="1" step="1" inputmode="numeric" id="v-num" value="'+esc(d.value)+'">'+commError(d,'value')+'</label><label class="field">Unit'+commSelect('unit',[['hours','Hours'],['days','Days']],d.unit)+'</label></div>':
     valueControl({name:k==='download'?'Parents can download photos':'Parents can like posts',type:'bool'},d.value);
   return shell(d.name?'Edit setting':'Add setting',title,
     '<div class="comm-fields"><div class="field">Country *'+country+commError(d,'country')+'</div>'+
     '<div class="field">Centre'+picker+
-    (!d.name&&!allowAll?'<small>Select centres within your access.</small>':'')+commError(d,'centre')+'</div>'+
+    (!allowAll?'<small>Select centres within your access.</small>':'')+commError(d,'centre')+'</div>'+
     control+'<div class="note neutral">'+commInfo[k]+'</div></div>',cancel+btn('Review changes','comm-review','','primary'),'comm-dialog');
 }
 function commChange(t){
@@ -191,6 +205,7 @@ function commChange(t){
 }
 function commSubmit(d,commit){
   if(d.kind!=='comm-edit'||!canEdit(setting(d.key))||d.review!==commit)return;
+  if(d.name&&(!commManages(d.name)||!hasCommSetting(d.name,d.key)))return;
   const targets=commTargets(d);
   const err=d.error={};
   if(!commCountries().includes(d.country))err.country='Select a country within your access.';
@@ -202,11 +217,10 @@ function commSubmit(d,commit){
   if(d.version!==localStorage.getItem(KEY)){
     db=loadCommPolicy();dialog=null;render();toast('Settings changed elsewhere. Review the latest values and try again.');return;
   }
-  const copy=clone(db),value=d.key==='expiry'?Number(d.value):d.value;
-  Communication.change(copy,targets,d.key,value,d.unit,d.names.length?'Centre':'Country',me().label,now());
+  const {copy}=commProposal(d,targets);
   try{localStorage.setItem(KEY,JSON.stringify(copy))}catch{toast('Unable to save changes.');return}
   db=copy;
-  if(!d.name){s5Grid.reset('comm-'+grid.key);grid.country=d.country;grid.centre=d.names.length===1?d.names[0]:''}
+  if(!d.name||targets.length!==1||commTargetId(targets[0])!==d.name){s5Grid.reset('comm-'+grid.key);grid.country=d.country;grid.centre=d.names.length===1?d.names[0]:''}
   dialog=null;render();toast('Changes saved.');
 }
 function commDelete(names,commit){

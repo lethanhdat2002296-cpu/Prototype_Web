@@ -756,6 +756,10 @@ Changes|Thay đổi
 Save changes|Lưu thay đổi
 Discard changes|Bỏ thay đổi
 Unsaved changes|Thay đổi chưa lưu
+Leave without saving your changes?|Nếu thoát bây giờ, bạn sẽ mất các thay đổi chưa lưu.
+Leave without saving|Thoát không lưu
+The previous setting will be removed from|Cài đặt cũ sẽ được gỡ khỏi
+Existing settings will be replaced for|Cài đặt mới sẽ thay thế cài đặt hiện có tại
 Keep editing|Tiếp tục chỉnh sửa
 Move up|Di chuyển lên
 Move down|Di chuyển xuống

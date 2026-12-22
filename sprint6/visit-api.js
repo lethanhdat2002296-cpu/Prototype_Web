@@ -182,15 +182,58 @@ function callLive(fn, arg, source, opts) {
   return r;
 }
 
-// Serialize API Lab read-modify-write cycles across tabs on the same origin.
-function withDemoLock(work){
-  return globalThis.navigator?.locks?.request('s6-visit-bookings',work) ?? work();
+// Web Locks serialize writers, but another window can still have a stale localStorage
+// cache on hand-off. IndexedDB holds only the commit token, never a second calendar.
+let syncDb, committedRevision;
+function openSyncDb(){
+  return syncDb ||= new Promise((resolve,reject)=>{
+    const request=indexedDB.open('s6-visit-sync',1);
+    request.onupgradeneeded=()=>request.result.createObjectStore('sync');
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+  });
+}
+function revision(db,token){
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction('sync',token?'readwrite':'readonly');
+    const store=tx.objectStore('sync');
+    const request=token?store.put({token,at:Date.now()},'last'):store.get('last');
+    tx.oncomplete=()=>resolve(request.result);
+    tx.onabort=()=>reject(tx.error);
+  });
+}
+async function withDemoLock(work){
+  const locks=globalThis.navigator?.locks;
+  if(!locks)return work();
+  return locks.request('s6-visit-bookings',async()=>{
+    const db=await openSyncDb().catch(()=>null);
+    const last=db&&await revision(db);
+    // A full demo reset can also clear localStorage independently of IndexedDB.
+    if(last && Date.now()-last.at<10000){
+      const ready=()=>[CRM_KEY,CAL_KEY].every(key=>store(key,null)?.bookingRevision===last.token);
+      for(let i=0;i<50&&!ready();i++)await new Promise(resolve=>setTimeout(resolve,20));
+      if(!ready()){
+        if(localStorage.getItem(CRM_KEY)&&localStorage.getItem(CAL_KEY)){
+          toast('Calendar data is still syncing. Please refresh and try again.');
+          return;
+        }
+      }
+    }
+    committedRevision=null;
+    const result=work();
+    if(committedRevision){
+      if(db)await revision(db,committedRevision);
+      else await new Promise(resolve=>setTimeout(resolve,60));
+    }
+    return result;
+  });
 }
 function commitDemo(crm,cal){
   const before=localStorage.getItem(CRM_KEY);
+  if(cal)crm.bookingRevision=cal.bookingRevision=crypto.randomUUID();
   localStorage.setItem(CRM_KEY, JSON.stringify(crm));
   if(!cal)return;
-  try { localStorage.setItem(CAL_KEY,JSON.stringify(cal)); }
+  try { localStorage.setItem(CAL_KEY,JSON.stringify(cal)); committedRevision=cal.bookingRevision; }
   catch (error) {
     if(before===null)localStorage.removeItem(CRM_KEY);
     else localStorage.setItem(CRM_KEY,before);

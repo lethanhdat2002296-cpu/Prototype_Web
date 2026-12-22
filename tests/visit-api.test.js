@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const {readFileSync} = require('node:fs');
 const vm = require('node:vm');
 const src = f => readFileSync(require.resolve('../sprint6/' + f), 'utf8');
-const ctx = vm.createContext({structuredClone, console});
+const ctx = vm.createContext({structuredClone, console, crypto:require('node:crypto')});
 vm.runInContext(`const clone=x=>structuredClone(x);const store=(k,s)=>clone(s);const save=()=>{};const esc=String;`, ctx);
 for (const f of ['calendar-data.js', 'crm-data.js', 'visit-api.js', 'visit-api-scenarios.js']) vm.runInContext(src(f), ctx);
 const m = vm.runInContext('({VISIT_API_SCENARIOS, runScenario, calendarSeed, apiBook, apiGetSlots, crmSeed})', ctx);

@@ -99,13 +99,3 @@ test('Old conflicting settings are archived once and never reappear after deleti
   policy.change(db,[{level:'country',country:'Singapore'}],'download',null,null,'Country','HQ',at,true);
   assert.equal(policy.record(db,'North','download','Singapore').scope,'Default');
 });
-
-test('Several countries can be saved together, but never with a centre of the same country',()=>{
-  const sg={level:'country',country:'Singapore',name:policy.ALL},my={level:'country',country:'Malaysia',name:policy.ALL},north=centres.find(c=>c.country==='Singapore');
-  const db={history:[]};
-  assert.equal(policy.conflict(db,[sg,my],'download','',centres),'');
-  assert.equal(policy.conflict(db,[sg,north],'download','',centres),'centres');
-  policy.change(db,[sg,my],'download',false,null,'Country','HQ','2026-12-22T01:00:00Z');
-  assert.deepEqual(Object.keys(db.countryCommunication).sort(),['Malaysia','Singapore']);
-  assert.equal(db.history.length,2);
-});

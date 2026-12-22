@@ -23,7 +23,7 @@ const Communication = (()=>{
       keys.add(id);
       if((!all||editing!==undefined)&&countryId(t.country)!==editing&&db.countryCommunication?.[t.country]?.[k])return 'country';
       if(all){
-        if(targets.some(o=>o!==t&&o.country===t.country)||Object.entries(db.communication||{}).some(([name,settings])=>{
+        if(targets.length>1||Object.entries(db.communication||{}).some(([name,settings])=>{
           if(name===editing||!settings[k])return false;
           return (settings[k].country||centres.find(c=>c.name===name)?.country)===t.country;
         }))return 'centres';

@@ -61,3 +61,10 @@ test('Explicit guardian roles control pickup access and replace previous contact
   assert.equal(teacher().length,0);
   assert.equal(family()[0].roles.join(','),'Guardian,Billing contact');
 });
+
+test('A child can have several billing contacts next to their other roles',()=>{
+  const family={id:'demo',manage:true,guardians:[['Mum','Mother · primary contact',true,['Billing contact']],['Dad','Father',true,['Billing contact']],['Aunt','Aunt',true]]};
+  const billing=list=>list.filter(c=>c.roles.includes('Billing contact')).map(c=>c.name).join();
+  assert.equal(billing(relationshipsFor(family,[])),'Mum,Dad');
+  assert.equal(relationshipsFor(family,[])[0].roles.join(),'Guardian,Primary contact,Billing contact');
+});

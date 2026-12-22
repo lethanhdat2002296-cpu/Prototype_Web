@@ -9,6 +9,15 @@
 .detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.detail-grid .stat strong{font-size:13px}
 .photo{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:8px;background:#f1f1f1;color:#888;font-size:10px;margin-top:6px}
 .group-row td{background:#FAFAFA;font-weight:600;color:#555}
+.alertbar{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-bottom:16px;padding:10px 14px;background:#fffbe6;border:1px solid #fde9a8;border-radius:6px;color:#8a5a00;font-size:13px;line-height:1.5}
+.section-gap .alertbar,.section-gap .subsidy{margin:0}.alertbar svg{flex:none}.alertbar strong{font-weight:650}.alertbar .btn{margin-left:auto;border-color:#ecd48a}
+.day-detail .alertbar{margin-bottom:12px}.hot{color:#c0182f;font-weight:700}
+.names{display:block;margin-top:5px;font-size:12px}.names b{font-weight:600}
+.pay-row{cursor:pointer}.pay-row td{vertical-align:top}.pay-row .overdue{color:#a3213b;font-weight:600;font-size:11px}
+.type-tag{display:inline-block;border-radius:5px;padding:2px 8px;font-size:11px;background:#eef1f5;color:#4a5866}.type-tag.adhoc{background:#efe7fd;color:#6538a8}
+.pay-head{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:14px}.pay-head h2{display:flex;gap:10px;align-items:center;font-size:20px}
+.pay-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;align-items:start}.pay-grid .panel{margin:0;overflow:hidden}
+.pay-total{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;background:#fafafa;border-top:1px solid var(--line);font-weight:600}.pay-total b{font-size:18px;color:var(--accent-dark)}
 .todo{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.todo:last-child{border-bottom:0}
 .feed-item{padding:10px 0;border-bottom:1px solid var(--line)}.feed-item:last-child{border:0}
 .section-gap{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
@@ -79,14 +88,15 @@ function attendanceFor(seed, { from, lateDays = [], fever = [], leave = [], void
     const wd = d.getDay();
     if (wd && wd < 6 && !(skipMonth && d.getMonth() === TODAY.getMonth())) {
       const key = iso(d), i = n++;
-      const rec = { date: key, status: 'Present', in: '08:' + String(5 + (i * 7) % 40).padStart(2, '0'), out: '17:' + String(10 + (i * 11) % 45).padStart(2, '0'), dropBy: i % 3 ? seed.drop[0] : seed.drop[1], pickBy: i % 4 ? seed.pick[0] : seed.pick[1], temps: [['08:00', '36.' + (4 + i % 5)]] };
+      const rec = { date: key, status: 'Present', in: '08:' + String(5 + (i * 7) % 40).padStart(2, '0'), out: '17:' + String(10 + (i * 11) % 45).padStart(2, '0'), dropBy: i % 3 ? seed.drop[0] : seed.drop[1], pickBy: i % 4 ? seed.pick[0] : seed.pick[1], temps: [['08:00', '36.' + (4 + i % 5), 'Check-in']] };
       rec.source=i%4===1?'SMS':'App';
       rec.temps[0][0]=rec.in;
       if (lateDays.includes(i)) { rec.in = '09:2' + (i % 9); rec.temps[0][0]=rec.in;rec.late = true; }
       if(i===2||i===17){rec.out='18:45';rec.latePickup=true}
       if(i===4)rec.pending=true;
       if(i===6)Object.assign(rec,{status:'Absent',in:'',out:'',temps:[]});
-      if (fever.includes(i)) rec.temps.push(['13:05', '37.8']);
+      if (fever.includes(i)) rec.temps.push(['13:05', '37.8', 'After nap']);
+      if (rec.out) rec.temps.push([rec.out, fever.includes(i) ? '37.6' : '36.' + (5 + i % 4), 'Check-out']);
       if (leave.includes(i)) Object.assign(rec, { status: 'On leave', leaveType: i % 2 ? 'Personal' : 'Medical', in: '', out: '', dropBy: '', pickBy: '', temps: [] });
       if(i===0||i===7)rec.tempOut=i===0?'11:15–12:00':'14:10–14:40';
       if (voided.includes(i)) rec.void = { by: 'Centre Admin · Lim Hui', approved: 'Centre Director · Ms Wong', at: key + 'T10:15:00', reason: 'Wrong child checked in' };
@@ -94,7 +104,7 @@ function attendanceFor(seed, { from, lateDays = [], fever = [], leave = [], void
         { field:'Check-in',from:'08:40',to:rec.in,by:'Centre Admin · Lim Hui',at:key+'T16:30:00',reason:'Time entered late at the gate' },
         { field:'Temperature',from:'35.6 °C',to:rec.temps[0][1]+' °C',by:'Centre Admin · Lim Hui',at:key+'T16:31:00',reason:'Transcription error' }
       ];
-      if(i===12&&rec.void)out.push({...rec,void:null,in:'10:25',temps:[['10:25','36.6']],recreated:true});
+      if(i===12&&rec.void)out.push({...rec,void:null,in:'10:25',temps:[['10:25','36.6','Check-in'],[rec.out,'36.7','Check-out']],recreated:true});
       out.push(rec);
     }
     d = addDays(d, -1);
@@ -111,7 +121,7 @@ const CHILDREN = [
       { cls: 'Art Explorers', prog: 'Art', sched: 'Fri 15:30–16:15', trainer: 'Ms Nur Aini', fee: 28, start: '2026-03-02', end: '2026-11-27', status: 'Left', how: 'Class closed' },
       { cls: 'Little Chefs', prog: 'Cooking', sched: 'Wed 15:30–16:15', trainer: 'Mr Ravi Kumar', fee: 32, start: '2026-01-14', end: '2026-06-30', status: 'Left', how: 'Removed from class' }],
     attendance: { drop: ['Serena Lim (mother)', 'Alvin Tan (father)'], pick: ['Lim Poh Choo (grandmother)', 'Serena Lim (mother)'], opts: { from: '2026-01-05', lateDays: [3, 17], fever: [5], leave: [8, 9], voided: [12], corrected: [1] } },
-    finance: 'ethan', comms: 'ethan', guardians: [['Serena Lim', 'Mother · primary contact', true], ['Alvin Tan', 'Father', true], ['Lim Poh Choo', 'Grandmother', false]] },
+    finance: 'ethan', comms: 'ethan', guardians: [['Serena Lim', 'Mother · primary contact', true, ['Billing contact']], ['Alvin Tan', 'Father', true, ['Billing contact']], ['Lim Poh Choo', 'Grandmother', false]] },
   { id: 'mia', name: 'Mia Wong', ic: 'T2009876A', centre: 'Small Wonder Tampines', country: 'SG', klass: 'K1 · Sunflowers', level: 'K1', citizen: 'Singapore Citizen', status: 'Withdrawn',
     enrol: { programme: 'Half day', enrolled: '2024-11-02', start: '2025-01-06', last:'2026-06-30', reason:'Family relocated' },
     changes: [{ type: 'Withdrawal', date: '2026-06-30', note: 'Family relocated' }, { type: 'Temporary withdrawal', date: '2026-03-02', note: 'Until 2026-03-31 · overseas travel' }],
@@ -121,19 +131,22 @@ const CHILDREN = [
     enrol: { programme: 'Full day', enrolled: '2026-11-11', start: '2027-01-04' }, changes: [], enrichment: [], attendance: null, finance: null, comms: null, guardians: [['Joanne Lim', 'Mother · primary contact', true]] },
   { id: 'ava', name: 'Ava Koh', ic: 'T2101122B', centre: 'Small Wonder Tampines', country: 'SG', klass: 'N2 · Sunbeams', level: 'N2', citizen: 'Singapore Citizen', status: 'Enrolled',
     enrol: { programme: 'Full day', enrolled: '2025-10-01', start: '2026-01-05' }, changes: [], enrichment: [],
-    attendance: { drop: ['Melissa Koh (mother)', 'Melissa Koh (mother)'], pick: ['Melissa Koh (mother)', 'Melissa Koh (mother)'], opts: { from: '2026-01-05', skipMonth: true } }, finance: 'ava', comms: null, guardians: [['Melissa Koh', 'Mother · primary contact', true]] },
+    attendance: { drop: ['Melissa Koh (mother)', 'Melissa Koh (mother)'], pick: ['Melissa Koh (mother)', 'Melissa Koh (mother)'], opts: { from: '2026-01-05', skipMonth: true } }, finance: 'ava', comms: null, guardians: [['Melissa Koh', 'Mother · primary contact', true, ['Billing contact']]] },
   { id: 'baby', name: 'Baby of Joanne Lim', ic: '', centre: 'Small Wonder Tampines', country: 'SG', klass: 'Infant care · Little Sprouts', level: 'Infant', citizen: 'Singapore Citizen', status: 'Enrolled',
     enrol: { programme: 'Full day', enrolled: '2026-10-20', start: '2027-04-05', expected: '2027-01-15' }, changes: [], enrichment: [], attendance: null, finance: null, comms: null, guardians: [['Joanne Lim', 'Mother · primary contact', true]] },
   { id: 'adam', name: 'Adam Rahman', ic: '190512-14-5531', centre: 'Small Wonder Kuala Lumpur', country: 'MY', klass: 'K1 · Stars', level: 'K1', citizen: 'Malaysian', status: 'Enrolled',
     enrol: { programme: 'Full day', enrolled: '2025-12-01', start: '2026-01-05' }, changes: [], enrichment: [],
-    attendance: { drop: ['Farah Rahman (mother)', 'Hafiz Rahman (father)'], pick: ['Farah Rahman (mother)', 'Hafiz Rahman (father)'], opts: { from: '2026-01-05', lateDays: [2] } }, finance: 'adam', comms: null, guardians: [['Farah Rahman', 'Mother · primary contact', true]] }
+    attendance: { drop: ['Farah Rahman (mother)', 'Hafiz Rahman (father)'], pick: ['Farah Rahman (mother)', 'Hafiz Rahman (father)'], opts: { from: '2026-01-05', lateDays: [2] } }, finance: 'adam', comms: null, guardians: [['Farah Rahman', 'Mother · primary contact', true, ['Billing contact']]] }
 ];
 // Unrecorded dates and temporary withdrawals have no attendance row.
 for (const c of CHILDREN) if (c.attendance) c.days = attendanceFor(c.attendance, c.attendance.opts);
+// Today's open visit: checked in above the temperature limit, not collected yet.
+if (TODAY.getDay() % 6) CHILDREN.find(c => c.id === 'ethan').days.unshift({ date: iso(TODAY), status: 'Present', in: '08:05', out: '', dropBy: 'Serena Lim (mother)', pickBy: '', source: 'App', temps: [['08:05', '37.9', 'Check-in']] });
 const yearSchedule=(fee,discount)=>'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ').map(month=>[month+' 2026',fee,discount]);
 const FINANCE = {
   ava:{cur:'SGD',method:'PayNow',billTo:'Parent',deposit:{amount:950,remaining:950,entity:'Small Wonder Preschools Pte Ltd',date:'2025-10-01',ref:'DEP-SW-TAM-0009'},
     invoices:[['School fees','SW-TAM-2026-12-0120','Dec 2026',due(-7),'PayNow','non-CDA','Paid',780,0]],
+    payments:[{id:'PAY-00121',created:due(-21),payer:'Melissa Koh',invoices:['SW-TAM-2026-12-0120'],tx:[['TRX-00318',due(-9),'PayNow','PN-261213-02',780,'RCP-00318']]}],
     todos:[],giro:[],reminders:[],subsidies:[['Basic subsidy',300,due(51),'ECDA form A','ECDA-BS-54004']],discounts:[],schedule:yearSchedule(780,0)},
   ethan: { cur: 'SGD', method: 'GIRO', billTo: 'Parent', deposit: { amount: 1180, entity: 'Small Wonder Preschools Pte Ltd', date: '2025-11-24', ref: 'DEP-SW-TAM-0031', remaining: 1180 },
     invoices: [
@@ -143,16 +156,25 @@ const FINANCE = {
       ['School fees', 'SW-TAM-2026-10-0041', 'Oct 2026', due(-34), 'GIRO', 'non-CDA', 'Partially paid', 855.40, 137.58, true],
       ['School fees', 'SW-TAM-2026-09-0012', 'Sep 2026', due(-64), 'GIRO', 'non-CDA', 'Paid', 855.40, 0, false],
       ['Enrichment', 'SW-TAM-ENR-2026-10-0007', 'Oct 2026', due(-40), 'GIRO', 'non-CDA', 'Paid', 260.00, 0, false],
-      ['Registration', 'SW-TAM-REG-2025-11-0003', 'Nov 2025', '2025-11-30', 'PayNow', 'non-CDA', 'Paid', 250.00, 0, false],
-      ['Ad hoc', 'SW-TAM-ADH-2026-08-0019', 'Aug 2026', '2026-08-31', 'GIRO', 'non-CDA', 'Void', 45.00, 0, false]],
+      ['Registration', 'SW-TAM-REG-2025-11-0003', 'Nov 2025', '2025-11-30', 'PayNow', 'non-CDA', 'Paid', 250.00, 0, false]],
+    // One payment collects one or more invoices. Ad hoc payments hold fee items instead.
+    payments: [
+      { id: 'PAY-00118', created: due(-4), payer: 'Serena Lim', invoices: ['SW-TAM-2026-12-0102'], tx: [] },
+      { id: 'PAY-00104', created: due(-26), payer: 'Serena Lim', invoices: ['SW-TAM-2026-11-0071', 'SW-TAM-2026-11-0072'], tx: [['TRX-00311', due(-12), 'GIRO', 'DDA-2025-0981', 655.40, 'RCP-00311']] },
+      { id: 'PAY-00091', created: due(-48), payer: 'Serena Lim', invoices: ['SW-TAM-2026-10-0041'], tx: [['TRX-00274', due(-34), 'GIRO', 'DDA-2025-0981', 717.82, 'RCP-00274']] },
+      { id: 'PAY-00088', created: due(-54), payer: 'Alvin Tan', invoices: ['SW-TAM-ENR-2026-10-0007'], tx: [['TRX-00268', due(-40), 'GIRO', 'DDA-2025-0981', 260.00, 'RCP-00268']] },
+      { id: 'PAY-00072', created: due(-78), payer: 'Serena Lim', invoices: ['SW-TAM-2026-09-0012'], tx: [['TRX-00229', due(-64), 'GIRO', 'DDA-2025-0981', 855.40, 'RCP-00229']] },
+      { id: 'ADH-00019', created: '2026-08-31', payer: 'Serena Lim', adhoc: true, voided: true, invoices: [], fees: [['School uniform', 1, 45.00]], tx: [] },
+      { id: 'PAY-00006', created: '2025-11-24', payer: 'Serena Lim', invoices: ['SW-TAM-REG-2025-11-0003'], tx: [['TRX-00011', '2025-11-28', 'PayNow', 'PN-251128-07', 250.00, 'RCP-00011']] }],
     reminders: [[due(-20), 'Serena Lim · email and app'], [due(-6), 'Serena Lim, Alvin Tan · email and app']],
-    todos:[[due(-1),'Refund RF-0032 failed · SGD 45.00','Refunds'],[due(-10),'GIRO CDA deduction for SW-TAM-2026-11-0071 was rejected by OCBC (insufficient funds)','GIRO accounts']],
+    todos:[{date:due(-1),title:'Refund failed',ref:'RF-0032',amount:45,where:'Refunds'},{date:due(-10),title:'GIRO deduction rejected',ref:'SW-TAM-2026-11-0071',note:'OCBC · Insufficient funds',amount:200,where:'GIRO accounts'}],
     giro: [['GIRO CDA', 'OCBC', '501-882-7788', 'CDA-2026-0144', 'e-GIRO', 'Active', true], ['GIRO', 'DBS', '072-311-4021', 'DDA-2025-0981', 'Paper form', 'Active', true]],
     subsidies: [['Basic subsidy', 300, '2027-06-30', 'ECDA form A', 'ECDA-BS-55120'], ['Additional subsidy', 467, due(18), 'ECDA form B', 'ECDA-AS-80213']],
     discounts: [['Staff child discount', '50%', 'Monthly', '2026-01-05', '2026-12-31', 'HQ Finance · Ang Wei', ''], ['Second child discount', '5%', 'Monthly', '2026-01-05', '2026-12-31', 'Centre Admin · Lim Hui', 'Only one discount applies to an invoice; the higher one is used.']],
     schedule: yearSchedule(1710.80,855.40) },
   adam: { cur: 'MYR', method: 'Bank transfer', billTo: 'Parent', deposit: { amount: 1500, entity: 'Small Wonder Education Sdn Bhd', date: '2025-12-01', ref: 'DEP-SW-KL-0008', remaining: 1500 },
     invoices: [['School fees', 'SW-KL-2026-12-0044', 'Dec 2026', due(5), 'Bank transfer', '—', 'Billed', 1450, 1450, false], ['School fees', 'SW-KL-2026-11-0040', 'Nov 2026', due(-25), 'Bank transfer', '—', 'Paid', 1450, 0, false]],
+    payments: [{ id: 'PAY-00116', created: due(-9), payer: 'Farah Rahman', invoices: ['SW-KL-2026-12-0044'], tx: [] }, { id: 'PAY-00098', created: due(-39), payer: 'Farah Rahman', invoices: ['SW-KL-2026-11-0040'], tx: [['TRX-00290', due(-27), 'Bank transfer', 'MBB-880213', 1450, 'RCP-00290']] }],
     reminders: [], todos: [], giro: [], subsidies: [], discounts: [], schedule: yearSchedule(1450,0) }
 };
 const daysAgo = n => new Date(Date.now() - n * 864e5).toISOString();
@@ -182,7 +204,7 @@ const COMMS = {
   }
 };
 // ---- State --------------------------------------------------------------
-let role = 'cd', childId = 'ethan', tab = 'enrolment', sub = { enrichment:'all', comms: 'messages', guardian: '' }, page = 1, size = 20, open = null, message = '';
+let role = 'cd', childId = 'ethan', tab = 'enrolment', sub = { enrichment:'all', comms: 'messages', guardian: '' , billing: 'schedule', pay: 'all' }, payment = null, payTab = 'overview', page = 1, size = 20, open = null, message = '';
 const me = () => ROLES[role];
 for(const p of PICKUP_CHILDREN.filter(p=>['emma','miatan','noah','liam','ava','ben','zoe'].includes(p.id))){
   CHILDREN.push({...p,otherContacts:p.id==='emma'?[{contactId:'emergency-1',name:'Grace Teo',relation:'Aunt',roles:['Emergency contact']}]:[],id:p.id==='ava'?'ava-bt':p.id,ic:'',country:'SG',level:p.klass.split(' ')[0],citizen:'Singapore Citizen',status:'Enrolled',
@@ -241,7 +263,7 @@ function showRecord(screen,html){
   const body=typeof html==='string'?document.createElement('div'):html;
   body.className='dialog-body';if(typeof html==='string')body.innerHTML=html;
   modal.innerHTML='<div class="dialog-head"><div><h2 id="detail-title">'+esc(screen)+'</h2><div class="muted">'+esc(child().name)+' · '+esc(child().centre)+' · <span>Read only</span></div></div><form method="dialog"><button class="dialog-close" aria-label="Close">×</button></form></div>';
-  modal.append(body);modal.showModal();modal.scrollTop=0;
+  modal.append(body);if(!modal.open)modal.showModal();modal.scrollTop=0;
 }
 const empty = text => '<div class="empty">' + esc(text) + '</div>';
 // ---- Tabs ---------------------------------------------------------------
@@ -283,59 +305,135 @@ function subsidyAlert(c){
   return `<aside class="note warn subsidy" role="alert"><strong>This child is below the minimum attendance required for the subsidy this month.</strong>
     <div><span><span>Days attended</span> · ${count}</span><span><span>Minimum days</span> · ${rule.minimum}</span><span><span>Days left this month</span> · ${remaining}</span></div></aside>`;
 }
+// The temperature limit is set per country (BBA-74 BR-002). Both default to 37.5 °C.
+const TEMP_LIMIT = { SG: 37.5, MY: 37.5 };
+const tempLimit = c => TEMP_LIMIT[c.country] || 37.5;
+const alertBar = (icon, title, body, action = '') => '<aside class="alertbar" role="status"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + icon + '"/></svg><strong>' + title + '</strong>' + body + action + '</aside>';
+function temperatureAlert(c,d){
+  const high=d.temps.filter(t=>Number(t[1])>=tempLimit(c));
+  if(!high.length)return '';
+  return alertBar('M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0zM12 9v8','Temperature alert','<span>'+fmtDate(d.date)+'</span>'+
+    high.map(t=>'<span><span>'+t[2]+'</span> '+t[0]+' · <b class="hot">'+t[1]+' °C</b></span>').join('')+'<span><span>Temperature limit</span> '+tempLimit(c).toFixed(1)+' °C</span>');
+}
 function attendanceTab(c) {
   const days = (c.days||[]).filter(d=>!d.void&&!(c.breaks||[]).some(([start,end])=>start<=d.date&&d.date<=end));
 
   const pages = Math.max(1, Math.ceil(days.length / size)); page = Math.min(page, pages);
   const shown = days.slice((page - 1) * size, page * size);
-  const fever=t=>Number(t[1])>=37.5;
-  const flags = d => [
-    [d.late,'late','Late arrival'],[d.latePickup,'late','Late pickup'],[d.temps.some(fever),'fever','Fever'],
-    [d.pending,'late','Pending void'],[d.void,'void','Voided'],[d.fixes,'fix','Corrected']
-  ].map(([show,style,label])=>show?'<span class="flag '+style+'">'+label+'</span>':'').join('');
-  const gate=(label,time,person,source)=>`<div class="stat"><small>${label}</small><strong>${esc(time)} · ${source}</strong>
-    <small>${esc(person)}</small>${source==='App'?'<span class="photo"><svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="#e6edf2"/><circle cx="20" cy="15" r="8" fill="#edba95"/><path d="M11 16Q10 3 21 5Q30 5 29 16L21 10Q17 15 11 16" fill="#58453e"/><path d="M6 40Q7 24 20 24Q33 24 34 40" fill="#7b9eb6"/></svg><span>Photo · demo</span></span>':''}</div>`;
-  const detail = d => `<tr class="day-detail"><td colspan="8"><div class="detail-grid">
+  const fever=t=>Number(t[1])>=tempLimit(c);
+  const reading=(d,round)=>{const t=d.temps.find(t=>t[2]===round);return t?'<span'+(fever(t)?' class="hot"':'')+'>'+t[1]+' °C</span>':'—'};
+  const today=days.find(d=>d.date===iso(TODAY));
+  const gate=(label,time,person,source)=>`<div class="stat"><small>${label}</small><strong>${time?esc(time)+' · '+source:'—'}</strong>
+    <small>${esc(person)}</small>${time&&source==='App'?'<span class="photo"><svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="#e6edf2"/><circle cx="20" cy="15" r="8" fill="#edba95"/><path d="M11 16Q10 3 21 5Q30 5 29 16L21 10Q17 15 11 16" fill="#58453e"/><path d="M6 40Q7 24 20 24Q33 24 34 40" fill="#7b9eb6"/></svg><span>Photo · demo</span></span>':''}</div>`;
+  const detail = d => `<tr class="day-detail"><td colspan="8">${temperatureAlert(c,d)}<div class="detail-grid">
     ${d.status!=='Present'?'<div class="stat"><strong>'+esc(d.status)+'</strong><small>'+esc(d.leaveType||'—')+'</small></div>':
       gate('Check-in',d.in,d.dropBy,d.source)+gate('Check-out',d.out,d.pickBy,d.source)+
       '<div class="stat"><small>Temperature</small>'+d.temps.map((t,i)=>
-        '<div><strong><span>'+(i?'After nap':'On arrival')+'</span> · '+t[0]+' · '+t[1]+' °C</strong><small><span>Ear thermometer</span>'+
-        (fever(t)?' · <span>Felt warm</span> <span class="flag fever">Fever</span>':'')+'</small></div>').join('')+'</div>'}
+        '<div><strong><span>'+t[2]+'</span> · '+t[0]+' · '+t[1]+' °C</strong><small><span>Ear thermometer</span>'+
+        (fever(t)?' <span class="flag fever">Fever</span>':'')+'</small></div>').join('')+'</div>'+
+      (d.tempOut?'<div class="stat"><small>Temporary exit</small><strong>'+esc(d.tempOut)+'</strong></div>':'')}
     </div></td></tr>`;
 
   return (
-    '<section class="panel"><div class="panel-head"><h2>Attendance</h2></div>' +
-    (!days.length ? empty('No attendance recorded yet.') : '<div class="scroll"><table><thead><tr><th>Date</th><th>Status</th><th>Check-in</th><th>Check-out</th><th>Leave</th><th>Temp-Out</th><th>Flags</th><th></th></tr></thead><tbody>' +
-      shown.map(d => {const key=d.date+(d.void?'-void':'');return '<tr class="day-row" data-action="day" data-id="' + key + '"><td' + (d.void ? ' class="strike"' : '') + '>' + fmtDate(d.date) + '</td><td' + (d.void ? ' class="strike"' : '') + '>' + esc(d.status) + '</td><td' + (d.void ? ' class="strike"' : '') + '>' + esc(d.in || '—') + '</td><td' + (d.void ? ' class="strike"' : '') + '>' + esc(d.out || '—') + '</td><td>' + esc(d.leaveType||'—')+'</td><td>'+esc(d.tempOut||'—')+'</td><td>' + flags(d) + '</td><td><button type="button" class="btn small" data-action="day" data-id="' + key + '" aria-expanded="' + (open === key) + '" aria-label="' + (open === key ? 'Hide' : 'Show') + ' details for ' + key + '">' + (open === key ? 'Hide' : 'Details') + '</button></td></tr>' + (open === key ? detail(d) : '')}).join('') +
+    (today?temperatureAlert(c,today):'')+'<section class="panel"><div class="panel-head"><h2>Attendance</h2></div>' +
+    (!days.length ? empty('No attendance recorded yet.') : '<div class="scroll"><table><thead><tr><th>Date</th><th>Status</th><th>Check-in</th><th>Temp-In</th><th>Check-out</th><th>Temp-Out</th><th>Leave</th><th></th></tr></thead><tbody>' +
+      shown.map(d => {const key=d.date+(d.void?'-void':'');return '<tr class="day-row" data-action="day" data-id="' + key + '"><td>' + fmtDate(d.date) + '</td><td>' + esc(d.status) + (d.temps.some(fever)?' <span class="flag fever">Fever</span>':'') + '</td><td>' + esc(d.in || '—') + '</td><td>' + reading(d,'Check-in') + '</td><td>' + esc(d.out || '—') + '</td><td>' + reading(d,'Check-out') + '</td><td>' + esc(d.leaveType||'—') + '</td><td><button type="button" class="btn small" data-action="day" data-id="' + key + '" aria-expanded="' + (open === key) + '" aria-label="' + (open === key ? 'Hide' : 'Show') + ' details for ' + key + '">' + (open === key ? 'Hide' : 'Details') + '</button></td></tr>' + (open === key ? detail(d) : '')}).join('') +
       '</tbody></table></div><div class="pager"><span>' + ((page - 1) * size + 1) + '-' + Math.min(page * size, days.length) + ' of ' + days.length + '</span><label>Rows <select id="f-size">' + [20, 50, 100].map(n => '<option' + (n === size ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' + btn('‹ Prev', 'page', page - 1, 'small', page <= 1 ? ' disabled' : '') + btn('Next ›', 'page', page + 1, 'small', page >= pages ? ' disabled' : '') + '</div>') + '</section>');
+}
+// Same family data as the Relationship tab, so Bill to always follows the Billing contact role there.
+function familyOf(c){
+  const id=c.id==='ava'&&c.centre==='Small Wonder Tampines'?'ava-tam':c.id==='ava-bt'?'ava':c.id;
+  return {id,centre:c.centre,guardians:c.guardians,otherContacts:c.otherContacts};
+}
+function billingContacts(c){
+  const db=loadPickup();
+  return relationshipsFor({...familyOf(c),manage:true},db.requests,db.guardians).filter(x=>x.roles.includes('Billing contact'));
+}
+const cents=n=>Math.round(n*100)/100;
+function paymentInfo(f,p){
+  const invoices=p.invoices.map(no=>f.invoices.find(i=>i[1]===no));
+  const total=p.voided?0:cents(p.adhoc?p.fees.reduce((s,[,q,price])=>s+q*price,0):invoices.reduce((s,i)=>s+i[7],0));
+  const collected=p.voided?0:cents(p.tx.reduce((s,t)=>s+t[4],0));
+  const left=cents(total-collected);
+  const dueDate=invoices.filter(i=>i[8]>0).map(i=>i[3]).sort()[0]||'';
+  const late=dueDate?daysBetween(dueDate,iso(TODAY)):0;
+  const status=p.voided?['Voided','off']:!left?['Settled','ok']:collected?['Partially paid','info']:['Unpaid','pending'];
+  return {...p,invoices,total,collected,left,dueDate,late,status};
+}
+const statusTag=([label,style])=>'<span class="badge '+style+'">'+label+'</span>';
+const overdueText=n=>n+(n===1?' day overdue':' days overdue');
+function financeTasks(f){
+  return [...f.todos,...f.payments.map(p=>paymentInfo(f,p)).filter(p=>p.left>0&&p.late>0).map(p=>({date:p.dueDate,title:'Payment overdue',ref:p.id,late:p.late,amount:p.left,payment:p.id}))]
+    .sort((a,b)=>b.date.localeCompare(a.date));
+}
+function showTasks(){
+  const f=FINANCE[child().finance];
+  showRecord('What needs doing',financeTasks(f).map(t=>'<div class="todo"><div><strong>'+esc(t.title)+'</strong> · <span>'+esc(t.ref)+'</span> · <span>'+money(t.amount,f.cur)+'</span><div class="muted"><span>'+fmtDate(t.date)+'</span>'+
+    (t.late?' · <span>'+overdueText(t.late)+'</span>':'')+(t.note?' · <span>'+esc(t.note)+'</span>':'')+'</div></div>'+
+    (t.payment?btn('View payment','payment',t.payment,'small',' aria-label="View payment '+esc(t.payment)+'"'):btn('Open in '+t.where,'go','Fees & Payments › '+t.where,'small'))+'</div>').join(''));
+}
+function openPayment(id){
+  if(!me().tabs.includes('finance')||!FINANCE[child().finance]?.payments.some(p=>p.id===id))return;
+  tab='finance';payment=id;payTab='overview';render();window.scrollTo(0,0);
+  $('[data-action="pay-back"]').focus();
+}
+const invoiceBadge={Paid:'ok','Partially paid':'info',Billed:'pending'};
+function paymentDetail(c,f){
+  const p=paymentInfo(f,f.payments.find(x=>x.id===payment)),m=n=>money(n,f.cur);
+  const list=rows=>'<dl class="kv">'+rows.map(([k,v])=>'<dt>'+k+'</dt><dd>'+v+'</dd>').join('')+'</dl>';
+  const fees=p.adhoc?'<section class="panel"><div class="panel-head"><h2>Fee items</h2></div><div class="scroll"><table><thead><tr><th>Fee item</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Amount</th></tr></thead><tbody>'+
+    p.fees.map(([name,q,price])=>'<tr><td>'+esc(name)+'</td><td class="num">'+q+'</td><td class="num">'+m(price)+'</td><td class="num">'+m(q*price)+'</td></tr>').join('')+'</tbody></table></div></section>':'';
+  const views={
+    overview:()=>'<div class="pay-grid"><section class="panel"><div class="panel-head"><h2>Basic information</h2></div><div class="panel-body">'+list([
+      ['Type',p.adhoc?'Ad hoc':'Normal'],['Payer',esc(p.payer)],['Child',esc(c.name)],['Centre',esc(c.centre)],['Created',fmtDate(p.created)],
+      ['Earliest due date',p.dueDate?fmtDate(p.dueDate)+(p.late>0?' <span class="badge bad">'+overdueText(p.late)+'</span>':''):'—'],['No. of invoices',p.invoices.length]])+'</div></section>'+
+      '<section class="panel"><div class="panel-head"><h2>Payment summary</h2></div><div class="panel-body">'+list([['Total payable',m(p.total)],['Collected',m(p.collected)]])+
+      '</div><div class="pay-total"><span>Outstanding</span><b>'+m(p.left)+'</b></div></section>'+fees+'</div>',
+    invoices:()=>'<section class="panel">'+(p.invoices.length?'<div class="scroll"><table><thead><tr><th>Invoice</th><th>Type</th><th>Month</th><th>Due date</th><th>Payment method</th><th>Status</th><th class="num">Amount</th><th class="num">Balance</th></tr></thead><tbody>'+
+      p.invoices.map(i=>'<tr><td><button type="button" class="linkish" data-action="go" data-id="Fees &amp; Payments › Invoice '+i[1]+'">'+i[1]+'</button></td><td>'+i[0]+'</td><td>'+i[2]+'</td><td>'+fmtDate(i[3])+'</td><td>'+i[4]+'</td><td>'+statusTag([i[6],invoiceBadge[i[6]]])+'</td><td class="num">'+m(i[7])+'</td><td class="num">'+m(i[8])+'</td></tr>').join('')+'</tbody></table></div>':empty('Ad hoc payments have no invoices.'))+'</section>',
+    transactions:()=>'<section class="panel">'+(p.tx.length?'<div class="scroll"><table><thead><tr><th>Transaction</th><th>Date</th><th>Payment method</th><th>Reference</th><th>Receipt</th><th class="num">Amount</th></tr></thead><tbody>'+
+      p.tx.map(t=>'<tr><td><strong>'+t[0]+'</strong></td><td>'+fmtDate(t[1])+'</td><td>'+t[2]+'</td><td>'+t[3]+'</td><td>'+t[5]+'</td><td class="num">'+m(t[4])+'</td></tr>').join('')+'</tbody></table></div>':empty('No transactions yet.'))+'</section>'
+  };
+  const tabs=[['overview','Overview'],['invoices','Invoices',p.invoices.length],['transactions','Transactions',p.tx.length]];
+  return '<div class="pay-head"><div><h2><span>'+p.id+'</span>'+statusTag(p.status)+'</h2></div>'+btn('← Back to Finance','pay-back')+'</div>'+
+    '<div class="row" style="margin-bottom:14px"><div class="segmented" role="group" aria-label="Payment">'+tabs.map(([k,l,n])=>'<button type="button" data-action="pay-tab" data-id="'+k+'" aria-pressed="'+(payTab===k)+'"><span>'+l+'</span>'+(n==null?'':' ('+n+')')+'</button>').join('')+'</div></div>'+views[payTab]();
 }
 function financeTab(c) {
   const f = FINANCE[c.finance];
   if (!f) return subsidyAlert(c)+'<section class="panel">' + empty('No billing yet for this child.') + '</section>';
+  if (payment) return paymentDetail(c,f);
   const sg = c.country === 'SG', m = n => money(n, f.cur);
-  const outstanding = f.invoices.filter(i => i[8] > 0);
-  const total = outstanding.reduce((s, i) => s + i[8], 0);
-  const deposit = me().maskDeposit ? f.cur + ' •••••' : m(f.deposit.amount);
-  const age = d => { const n = daysBetween(d, iso(TODAY)); return n <= 0 ? 'Not due' : n <= 30 ? '1–30 days' : n <= 60 ? '31–60 days' : n <= 90 ? '61–90 days' : 'Over 90 days'; };
-  const groups = ['School fees', 'Enrichment', 'Registration', 'Ad hoc'].map(g => [g, f.invoices.filter(i => i[0] === g)]).filter(([, l]) => l.length);
-  const tasks=[...f.todos,...outstanding.filter(i=>i[3]<iso(TODAY)).map(i=>[i[3],'Invoice '+i[1]+' is '+daysBetween(i[3],iso(TODAY))+' days overdue — '+m(i[8]),'Receivables'])].sort((a,b)=>b[0].localeCompare(a[0]));
-  return '<div class="section-gap"><section class="panel"><div class="panel-head"><h2>How this family pays</h2></div><div class="panel-body summary-grid">' +
-    [['Payment method', f.method], ['Citizenship used for fees', c.citizen], ['Bill to', f.billTo], ['Deposit held', deposit], ['Outstanding', m(total)]].map(([k, v]) => '<div class="stat"><small>' + k + '</small><strong>' + esc(v) + '</strong>'+(k==='Deposit held'?'<small>'+esc(f.deposit.entity)+'</small>':'')+'</div>').join('') + '</div></section>' +
-    '<section class="panel"><div class="panel-head"><h2>What needs doing</h2></div><div class="panel-body">' + (tasks.length ? tasks.map(([date,t,where]) => '<div class="todo"><span>' + esc(t) + '<div class="muted">'+fmtDate(date)+'</div></span><button type="button" class="linkish" data-action="go" data-id="Fees & Payments › ' + where + '">Open in ' + where + ' ›</button></div>').join('') : '<span class="muted">Nothing needs doing.</span>') + '</div></section>' +
-    '<section class="panel"><div class="panel-head"><h2>Invoices</h2><span class="muted">Newest first</span></div><div class="scroll"><table><thead><tr><th>Invoice</th><th>Month</th><th>Due date</th><th>Payment method</th><th>Account</th><th>Status</th><th class="num">Amount</th><th class="num">Balance</th></tr></thead><tbody>' +
-    groups.map(([g, list]) => '<tr class="group-row"><td colspan="8">' + g + ' · ' + list.length + '</td></tr>' + list.map(i => '<tr><td><button type="button" class="linkish" data-action="go" data-id="Fees & Payments › Invoice ' + i[1] + '">' + i[1] + '</button></td><td>' + i[2] + '</td><td>' + fmtDate(i[3]) + '</td><td>' + i[4] + '</td><td>' + i[5] + '</td><td><span class="badge ' + ({ Paid: 'ok', Void: 'off', 'Partially paid': 'pending', Billed: 'info' }[i[6]] || '') + '">' + i[6] + '</span></td><td class="num">' + m(i[7]) + '</td><td class="num">' + m(i[8]) + '</td></tr>').join('')).join('') + '</tbody></table></div></section>' +
-    '<section class="panel"><div class="panel-head"><div><h2>Outstanding</h2><div class="muted">Total ' + m(total) + '</div></div><button type="button" class="linkish" data-action="go" data-id="Fees & Payments › Receivables">Open in Receivables ›</button></div>' +
-    (outstanding.length ? '<div class="scroll"><table><thead><tr><th>Invoice</th><th>Due date</th><th>Ageing</th><th class="num">Balance</th></tr></thead><tbody>' + outstanding.map(i => '<tr><td><button class="linkish" data-action="go" data-id="Fees &amp; Payments › Invoice '+i[1]+'">' + i[1] + '</button></td><td>' + fmtDate(i[3]) + '</td><td>' + age(i[3]) + '</td><td class="num">' + m(i[8]) + '</td></tr>').join('') + '</tbody></table></div>' : empty('Nothing outstanding.')) +
-    '</section>' +
-    (sg ? (f.giro.length? '<section class="panel"><div class="panel-head"><h2>GIRO and CDA accounts</h2><button type="button" class="linkish" data-action="go" data-id="Fees & Payments › GIRO accounts">Open in GIRO accounts ›</button></div><div class="scroll"><table><thead><tr><th>Type</th><th>Bank · account</th><th>DDA reference</th><th>Submitted as</th><th>Status</th><th>Pays by GIRO</th></tr></thead><tbody>' +
-      f.giro.map(g => '<tr><td>' + g[0] + '</td><td>' + g[1] + ' · ' + maskId(g[2].replace(/\D/g, '')) + '</td><td>' + g[3] + '</td><td>' + g[4] + '</td><td><span class="badge ok">' + g[5] + '</span></td><td>' + (g[6] ? 'Yes' : 'No') + '</td></tr>').join('') + '</tbody></table></div></section>':'<section class="panel"><div class="panel-head"><h2>GIRO and CDA accounts</h2></div>'+empty('No linked accounts.')+'</section>') +
-      '<section class="panel"><div class="panel-head"><h2>Subsidies</h2></div>'+subsidyAlert(c)+'<div class="scroll"><table><thead><tr><th>Subsidy</th><th class="num">Per month</th><th>Expires</th><th>ECDA form</th><th>Reference</th></tr></thead><tbody>' +
-      f.subsidies.map(s => { const days=daysBetween(iso(TODAY),s[2]),soon=days>=0&&days<=30; return '<tr><td>' + s[0] + '</td><td class="num">' + m(s[1]) + '</td><td>' + fmtDate(s[2]) + (soon ? ' <span class="badge pending">Expires soon</span>' : '') + '</td><td>' + s[3] + '</td><td>' + s[4] + '</td></tr>'; }).join('') + '</tbody></table></div></section>' : '') +
-    '<section class="panel"><div class="panel-head"><h2>Discounts</h2></div>' + (f.discounts.length ? '<div class="scroll"><table><thead><tr><th>Discount</th><th>Rate</th><th>Period</th><th>From → to</th><th>Added by</th><th>Applied</th></tr></thead><tbody>' +
-      f.discounts.map(d => '<tr><td>' + d[0] + '</td><td>' + d[1] + '</td><td>' + d[2] + '</td><td>' + fmtDate(d[3]) + ' → ' + fmtDate(d[4]) + '</td><td>' + d[5] + '</td><td>' + (d[6] ? '<span class="badge off">Not applied</span><div class="muted">' + esc(d[6]) + '</div>' : '<span class="badge ok">Applied</span>') + '</td></tr>').join('') + '</tbody></table></div>' : empty('No discounts.')) + '</section>' +
-    '<div class="grid2"><section class="panel"><div class="panel-head"><h2>Deposit</h2><button type="button" class="linkish" data-action="go" data-id="Fees & Payments › Deposits">Open in Deposits ›</button></div><div class="panel-body"><dl class="kv"><dt>Received</dt><dd>' + fmtDate(f.deposit.date) + '</dd><dt>Reference</dt><dd>' + f.deposit.ref + '</dd><dt>Amount</dt><dd>' + deposit + '</dd><dt>Remaining</dt><dd>' + (me().maskDeposit ? f.cur + ' •••••' : m(f.deposit.remaining)) + '</dd></dl></div></section>' +
-    '<section class="panel"><div class="panel-head"><h2><span>Payment schedule</span> · '+f.schedule[0][0].slice(-4)+'</h2><button type="button" class="linkish" data-action="go" data-id="Fees & Payments › Payment schedule">Open schedule ›</button></div><div class="scroll"><table style="min-width:0"><thead><tr><th>Month</th><th class="num">Fee</th><th class="num">Discount</th><th class="num">To pay</th></tr></thead><tbody>' +
-    f.schedule.map(s => '<tr><td>' + s[0] + '</td><td class="num">' + m(s[1]) + '</td><td class="num">' + m(s[2]) + '</td><td class="num">' + m(s[1] - s[2]) + '</td></tr>').join('') + '</tbody></table></div></section></div></div>';
+  const masked = n => me().maskDeposit ? f.cur + ' •••••' : m(n);
+  const payments = f.payments.map(p => paymentInfo(f,p)).sort((a,b) => b.created.localeCompare(a.created));
+  const owing = payments.filter(p => p.left > 0), total = cents(owing.reduce((s,p) => s + p.left, 0));
+  const tasks = financeTasks(f), contacts = billingContacts(c);
+  const stat = (label, value, more = '') => '<div class="stat"><small>' + label + '</small><strong>' + value + '</strong>' + more + '</div>';
+  const billTo = stat('Bill to', esc(f.billTo), contacts.map(x => '<span class="names"><b data-no-i18n>' + esc(x.name) + '</b> · <span>' + esc(x.relation) + '</span></span>').join('') || '<small>No billing contact selected.</small>');
+  const summary = '<section class="panel"><div class="panel-head"><h2>How this family pays</h2></div><div class="panel-body summary-grid">' +
+    stat('Payment method', esc(f.method)) + billTo + stat('Deposit held', masked(f.deposit.amount), '<small>' + esc(f.deposit.entity) + '</small>') + stat('Outstanding', m(total)) + '</div></section>';
+  const shown = sub.pay === 'owing' ? owing : payments;
+  const list = '<section class="panel"><div class="panel-head"><h2>Payments</h2><div class="segmented" role="group" aria-label="Show">' +
+    [['all','All',payments.length],['owing','Outstanding',owing.length]].map(([k,l,n]) => '<button type="button" data-action="pay-filter" data-id="' + k + '" aria-pressed="' + (sub.pay === k) + '"><span>' + l + '</span> (' + n + ')</button>').join('') + '</div></div>' +
+    (shown.length ? '<div class="scroll"><table><thead><tr><th>Payment No.</th><th>Type</th><th>Payer</th><th class="num">No. of invoices</th><th class="num">Total payable</th><th class="num">Collected</th><th class="num">Outstanding</th><th>Status</th></tr></thead><tbody>' +
+    shown.map(p => '<tr class="pay-row" data-action="payment" data-id="' + p.id + '"><td><button type="button" class="linkish" data-action="payment" data-id="' + p.id + '">' + p.id + '</button><div class="muted">' + fmtDate(p.created) + '</div>' +
+      (p.dueDate ? '<div class="muted"><span>Earliest due date</span> · ' + fmtDate(p.dueDate) + '</div>' : '') + (p.late > 0 ? '<div class="overdue">' + overdueText(p.late) + '</div>' : '') +
+      '</td><td><span class="type-tag' + (p.adhoc ? ' adhoc' : '') + '">' + (p.adhoc ? 'Ad hoc' : 'Normal') + '</span></td><td data-no-i18n>' + esc(p.payer) + '</td><td class="num">' + p.invoices.length + '</td><td class="num">' + m(p.total) + '</td><td class="num">' + m(p.collected) + '</td><td class="num"><strong>' + m(p.left) + '</strong></td><td>' + statusTag(p.status) + '</td></tr>').join('') + '</tbody></table></div>' : empty('No payments found.')) + '</section>';
+  // Reference data opens one group at a time under the payments.
+  const open = (label, screen) => '<button type="button" class="linkish" data-action="go" data-id="Fees & Payments › ' + screen + '">' + label + ' ›</button>';
+  const table = (head, rows) => '<div class="scroll"><table><thead><tr>' + head.map(h => h[0] === '#' ? '<th class="num">' + h.slice(1) + '</th>' : '<th>' + h + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+  const groups = [
+    ['schedule', 'Payment schedule', null, open('Open schedule','Payment schedule'), () => table(['Month','#Fee','#Discount','#To pay'], f.schedule.map(s => '<tr><td>' + s[0] + '</td><td class="num">' + m(s[1]) + '</td><td class="num">' + m(s[2]) + '</td><td class="num">' + m(s[1] - s[2]) + '</td></tr>'))],
+    sg && ['giro', 'GIRO and CDA accounts', f.giro.length, f.giro.length ? open('Open in GIRO accounts','GIRO accounts') : '', () => f.giro.length ? table(['Type','Bank · account','DDA reference','Submitted as','Status','Pays by GIRO'], f.giro.map(g => '<tr><td>' + g[0] + '</td><td>' + g[1] + ' · ' + maskId(g[2].replace(/\D/g, '')) + '</td><td>' + g[3] + '</td><td>' + g[4] + '</td><td><span class="badge ok">' + g[5] + '</span></td><td>' + (g[6] ? 'Yes' : 'No') + '</td></tr>')) : empty('No linked accounts.')],
+    sg && ['subsidies', 'Subsidies', f.subsidies.length, '', () => table(['Subsidy','#Per month','Expires','ECDA form','Reference'], f.subsidies.map(s => { const days = daysBetween(iso(TODAY), s[2]), soon = days >= 0 && days <= 30; return '<tr><td>' + s[0] + '</td><td class="num">' + m(s[1]) + '</td><td>' + fmtDate(s[2]) + (soon ? ' <span class="badge pending">Expires soon</span>' : '') + '</td><td>' + s[3] + '</td><td>' + s[4] + '</td></tr>'; }))],
+    ['discounts', 'Discounts', f.discounts.length, '', () => f.discounts.length ? table(['Discount','Rate','Period','From → to','Added by','Applied'], f.discounts.map(d => '<tr><td>' + d[0] + '</td><td>' + d[1] + '</td><td>' + d[2] + '</td><td>' + fmtDate(d[3]) + ' → ' + fmtDate(d[4]) + '</td><td>' + d[5] + '</td><td>' + (d[6] ? '<span class="badge off">Not applied</span><div class="muted">' + esc(d[6]) + '</div>' : '<span class="badge ok">Applied</span>') + '</td></tr>')) : empty('No discounts.')],
+    ['deposit', 'Deposit', null, open('Open in Deposits','Deposits'), () => '<div class="panel-body"><dl class="kv"><dt>Received</dt><dd>' + fmtDate(f.deposit.date) + '</dd><dt>Reference</dt><dd>' + f.deposit.ref + '</dd><dt>Amount</dt><dd>' + masked(f.deposit.amount) + '</dd><dt>Remaining</dt><dd>' + masked(f.deposit.remaining) + '</dd></dl></div>']
+  ].filter(Boolean);
+  const current = groups.find(g => g[0] === sub.billing) || groups[0];
+  const details = '<section class="panel"><div class="panel-head"><div class="segmented" role="group" aria-label="Billing details">' +
+    groups.map(([k,l,n]) => '<button type="button" data-action="billing" data-id="' + k + '" aria-pressed="' + (k === current[0]) + '"><span>' + l + '</span>' + (n == null ? '' : ' (' + n + ')') + '</button>').join('') + '</div>' + current[3] + '</div>' + current[4]() + '</section>';
+  return '<div class="section-gap">' +
+    (tasks.length ? alertBar('M12 9v4m0 4h.01M10.3 3.9 2.4 17.6A2 2 0 0 0 4.1 20.6h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', 'Action needed', '<span>' + tasks.length + (tasks.length === 1 ? ' item' : ' items') + ' to resolve</span>', btn('View','tasks','','small',' aria-label="View what needs doing"')) : '') +
+    subsidyAlert(c) + summary + list + details + '</div>';
 }
 function commsTab(c) {
   const d = COMMS[c.comms] || { announcements: [], messages: [], inquiries: [], surveys: [], feed: {} };
@@ -373,7 +471,7 @@ function relationshipTab(){
 }
 function openRelationships(){
   if(!me().tabs.includes('pickup'))return;
-  tab='pickup';render();
+  payment=null;tab='pickup';render();
 }
 function updateRelationshipCounts(db){
   const centre=role==='kl'?'Small Wonder Kuala Lumpur':role==='cdbt'?'Small Wonder Bukit Timah':'Small Wonder Tampines';
@@ -401,8 +499,7 @@ function render() {
     ({ enrolment: enrolmentTab, enrichment: enrichmentTab, attendance: attendanceTab, finance: financeTab, communication: commsTab, pickup: relationshipTab }[tab])(c);
   if(window!==window.top&&!window.frameElement?.hidden)window.parent.relationshipLocation?.(tab==='pickup');
   if(tab==='pickup'){
-    const id=c.id==='ava'&&c.centre==='Small Wonder Tampines'?'ava-tam':c.id==='ava-bt'?'ava':c.id;
-    mountPickup($('#relationship-pickup'),role,{id,centre:c.centre,guardians:c.guardians,otherContacts:c.otherContacts,teacher:!!me().klass,by:me().label+' · '+c.centre,manage:['cd','admin','kl','cdbt'].includes(role)});
+    mountPickup($('#relationship-pickup'),role,{...familyOf(c),teacher:!!me().klass,by:me().label+' · '+c.centre,manage:['cd','admin','kl','cdbt'].includes(role)});
   }
 }
 // Keep the shared menu visible for short or horizontally scrolled tables.
@@ -421,7 +518,13 @@ $('#app').addEventListener('click', e => {
   }
   const el = e.target.closest('[data-action]'); if (!el) return;
   const a = el.dataset.action, id = el.dataset.id;
-  if (a === 'tab') { tab = id; open = null; page = 1; render(); return; }
+  if (a === 'payment') { openPayment(id); return; }
+  if (a === 'pay-back') { const last = payment; payment = null; render(); $('.pay-row button[data-id="' + last + '"]')?.focus(); return; }
+  if (a === 'pay-tab') { payTab = id; render(); $('[data-action="pay-tab"][data-id="' + id + '"]').focus(); return; }
+  if (a === 'pay-filter') { sub.pay = id; render(); $('[data-action="pay-filter"][data-id="' + id + '"]').focus(); return; }
+  if (a === 'billing') { sub.billing = id; render(); $('[data-action="billing"][data-id="' + id + '"]').focus(); return; }
+  if (a === 'tasks') { showTasks(); return; }
+  if (a === 'tab') { tab = id; payment = null; open = null; page = 1; render(); return; }
   if (a === 'enr') { sub.enrichment = id; render(); return; }
   if (a === 'comms') { sub.comms = id; render(); return; }
   if (a === 'day') { open = open === id ? null : id; render(); $('[data-action="day"][data-id="' + id + '"].btn')?.focus(); return; }
@@ -429,13 +532,18 @@ $('#app').addEventListener('click', e => {
   if (a === 'announcement') { openAnnouncement(id);return; }
   if (a === 'go') { go(id,el); return; }
 });
+$('#record-detail').addEventListener('click', e => {
+  const el = e.target.closest('[data-action]'); if (!el) return;
+  if (el.dataset.action === 'payment') openPayment(el.dataset.id);
+  if (el.dataset.action === 'go') go(el.dataset.id, el);
+});
 $('#app').addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'child') { childId = t.value; open = null; page = 1; sub = { enrichment:'all',comms:'messages',guardian:'' }; render(); }
+  if (t.id === 'child') { childId = t.value; open = null; page = 1; payment = null; sub = { enrichment:'all',comms:'messages',guardian:'',billing:'schedule',pay:'all' }; render(); }
   if (t.id === 'f-size') { size = Number(t.value); page = 1; render(); }
   if (t.id === 'guardian') { sub.guardian = t.value; render(); }
 });
-$('#role').addEventListener('change', e => { role = e.target.value; open = null;page=1;sub={ enrichment:'all',comms:'messages',guardian:'' }; render(); });
+$('#role').addEventListener('change', e => { role = e.target.value; open = null;page=1;payment=null;sub={ enrichment:'all',comms:'messages',guardian:'',billing:'schedule',pay:'all' }; render(); });
 
 render();
 </script><script src="../language.js"></script></body></html>

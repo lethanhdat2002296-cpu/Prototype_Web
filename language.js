@@ -79,7 +79,43 @@ Settings changed elsewhere. Review the latest values and try again.|Cài đặt 
 Enrolment information|Thông tin ghi danh
 Attending|Đang học
 Not attending|Nghỉ học
-Temp-Out|Ra ngoài tạm thời
+Temp-In|Nhiệt độ lúc vào
+Temp-Out|Nhiệt độ lúc ra
+Temporary exit|Ra ngoài tạm thời
+Temperature alert|Cảnh báo nhiệt độ
+Temperature limit|Mức nhiệt cho phép
+Qty|Số lượng
+Unit price|Đơn giá
+Action needed|Việc cần xử lý
+Payments|Yêu cầu thanh toán
+Payment No.|Mã Payment
+Payer|Người thanh toán
+No. of invoices|Số hóa đơn
+Total payable|Tổng phải thu
+Collected|Đã thu
+Unpaid|Chưa thanh toán
+Settled|Đã tất toán
+Normal|Theo hóa đơn
+Earliest due date|Hạn sớm nhất
+View payment|Xem Payment
+Refund failed|Hoàn tiền không thành công
+GIRO deduction rejected|Ngân hàng từ chối trích nợ GIRO
+Insufficient funds|Không đủ số dư
+Payment overdue|Payment quá hạn
+Back to Finance|Quay lại Tài chính
+Basic information|Thông tin cơ bản
+Payment summary|Tổng hợp thanh toán
+Transactions|Giao dịch
+Transaction|Giao dịch
+Receipt|Biên nhận
+No transactions yet.|Chưa phát sinh giao dịch.
+Ad hoc payments have no invoices.|Payment phát sinh không gắn với hóa đơn.
+Fee items|Các khoản phí
+Fee item|Khoản phí
+School uniform|Đồng phục
+Billing details|Chi tiết tài chính khác
+No billing contact selected.|Chưa chọn người nhận hóa đơn ở tab Quan hệ.
+No payments found.|Không có Payment phù hợp.
 Leave|Nghỉ phép
 Post publication date|Ngày đăng bài
 Effective from|Hiệu lực từ ngày
@@ -967,6 +1003,8 @@ Teachers see their class threads, group chats they are in and inquiries assigned
     if(/^Centres with their own setting keep it: /.test(text))return text.replace(/^Centres with their own setting keep it: (.*)\.$/,'Các cơ sở có cài đặt riêng giữ nguyên cài đặt: $1.');
     if(/^Applies to every centre in (.+)\.$/.test(text))return text.replace(/^Applies to every centre in (.+)\.$/,'Áp dụng cho mọi cơ sở thuộc $1.');
     if(/ · All Centres$/.test(text))return text.replace(/ · All Centres$/,' · Tất cả cơ sở');
+    if(/^\d+ days? overdue$/.test(text))return 'Quá hạn '+text.match(/\d+/)[0]+' ngày';
+    if(/^\d+ items? to resolve$/.test(text))return text.match(/\d+/)[0]+' việc đang chờ xử lý';
     if(/^\d+ (hours?|days?)$/.test(text))return text.replace(/hours?$/,'giờ').replace(/days?$/,'ngày');
     if(/^Sent to (.+) only$/.test(text))return text.replace(/^Sent to (.+) only$/,"Chỉ gửi cho $1");
     if(/^\d+ approved\. |^\d+ not saved:/.test(text))return text.replace(/(\d+) approved\. .*?in-app\./,'Đã duyệt $1 yêu cầu và thông báo cho phụ huynh.').replace(/(\d+) not saved: no longer pending\./,'Không lưu $1 yêu cầu vì trạng thái đã thay đổi.');

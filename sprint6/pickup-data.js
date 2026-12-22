@@ -88,10 +88,11 @@ function relationshipsFor(profile, requests, guardians={}) {
   const records = requests.filter(r => r.child === profile.id);
   const byId = new Map(records.map(r => [r.id, r]));
   const links = familyPickupLinks[profile.id] || [];
-  const contacts = profile.guardians.map(([name, label], i) => {
+  const contacts = profile.guardians.map(([name, label, , extra = []], i) => {
     const [relation, primary] = label.split(' · ');
     const roles = ['Guardian'];
     if (primary === 'primary contact') roles.push('Primary contact');
+    roles.push(...extra);
     return {name, relation, roles, linked: links[i], contactId:'guardian-'+i};
   });
   for (const contact of profile.otherContacts || []) contacts.push({...contact,roles:[...contact.roles]});

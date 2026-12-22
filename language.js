@@ -1033,6 +1033,8 @@ Teachers see their class threads, group chats they are in and inquiries assigned
       .replace(tokens,word=>vi.get(word.toLowerCase())||word);
   }
   const childTerms = new Map(Object.entries({
+    'this month':'ngày trong tháng này','this term':'ngày trong học kỳ này','last term':'ngày trong học kỳ trước',
+    'absence recorded':'ngày vắng đã ghi nhận','absences recorded':'ngày vắng đã ghi nhận',
     'Save as new view':'Lưu thành chế độ xem mới','View name':'Tên chế độ xem',
     'No enrolment information yet.':'Chưa có thông tin ghi danh.',
     'Children':'Hồ sơ trẻ','All children':'Tất cả trẻ','‹ All children':'‹ Tất cả trẻ',

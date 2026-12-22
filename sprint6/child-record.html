@@ -81,7 +81,7 @@ const ROLES = {
   teacherk1: { label: 'Teacher · K1 Sunflowers', tabs: ['enrolment', 'enrichment', 'attendance', 'communication', 'pickup'], klass: 'K1 · Sunflowers', teacherName: 'Ms Priya Nair' },
   trainer: { label: 'Enrichment Trainer · Speech & Drama', tabs: ['enrichment'], trainer: 'Mr Daniel Ho' }
 };
-const TAB_LABEL = { overview:'Overview',health:'Health',documents:'Documents', enrolment: 'Enrolment', enrichment: 'Enrichment', attendance: 'Attendance', finance: 'Finance', communication: 'Communication', pickup: 'Relationship' };
+const TAB_LABEL = { overview:'Overview', enrolment: 'Enrolment', enrichment: 'Enrichment', attendance: 'Attendance', finance: 'Finance', communication: 'Communication', pickup: 'Relationship' };
 
 // ---- Demo children ------------------------------------------------------
 function attendanceFor(seed, { from, lateDays = [], fever = [], leave = [], voided = [], corrected = [], skipMonth = false }) {
@@ -511,7 +511,7 @@ function render() {
   if (blocked) { $('#app').innerHTML = '<div class="crumb">Children &amp; Family / Child records</div><div class="head"><h1>Child record</h1>' + picker + '</div><section class="panel"><div class="empty" role="alert">You cannot open this child record. ' + esc(c.name) + ' is not in any of your enrichment classes.</div></section>'; return; }
   const back=btn('‹ All children','children','',useBar?'ch-back quiet':'quiet');
   $('#app').innerHTML = back+recordTop(c,tabsAllowed)+
-    ({ overview: overviewTab,health:childHealth,documents:childDocuments, enrolment: enrolmentTab, enrichment: enrichmentTab, attendance: attendanceTab, finance: financeTab, communication: commsTab, pickup: relationshipTab }[tab])(c);
+    ({ overview: overviewTab, enrolment: enrolmentTab, enrichment: enrichmentTab, attendance: attendanceTab, finance: financeTab, communication: commsTab, pickup: relationshipTab }[tab])(c);
   if(window!==window.top&&!window.frameElement?.hidden)window.parent.relationshipLocation?.(tab==='pickup');
   if(tab==='pickup'){
     mountPickup($('#relationship-pickup'),role,{...familyOf(c),teacher:!!me().klass,by:me().label+' · '+c.centre,manage:['cd','admin','kl','cdbt'].includes(role)});

@@ -43,9 +43,7 @@ const childIcons={
  pickup:'M15 20v-2c0-5-12-5-12 0v2M12.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M16 5a3 3 0 0 1 0 6m1 3q5 1 4 6',
  attendance:'M3 5h17v7M3 5v15h8M7 3v4m9-4v4M3 10h17m2 7a5 5 0 1 1-10 0 5 5 0 1 1 10 0m-5-3v3l2 1',
  finance:'M5 3h14v18l-3-2-4 2-4-2-3 2ZM9 8h6m-6 4h6m-6 4h4',
- health:'M12 21 4 13C-2 6 7 0 12 6c5-6 14 0 8 7Z',
  communication:'M15 14c-2 1-4 2-7 1l-5 2 1-4C0 7 5 3 10 3c5 0 8 3 7 7m-7 6q2 5 8 4l4 1-1-4q2-5-4-7',
- documents:'M5 2h9l5 5v15H5ZM14 2v6h5',
  calendar:'M4 5h16v16H4ZM8 3v5m8-5v5M4 11h16M8 15h2m4 0h2',
  flag:'M4 22V4c6-5 10 4 16-1v11c-6 5-10-4-16 1',
  wallet:'M20 9V6H5a2 2 0 0 0-2 2v11h17v-4m0-6h-5a3 3 0 0 0 0 6h6V9ZM5 6l11-4 1 4m-2 6h1',
@@ -72,8 +70,8 @@ function chPhoto(c){
 }
 function chStatus(c){return '<span class="ch-status '+c.status+'">'+c.status+'</span>'}
 function childTabs(){
-  const keys=me().trainer?['enrichment']:['overview','enrolment','enrichment','pickup','attendance','finance','health','communication','documents'];
-  return keys.filter(k=>me().tabs.includes(k)||k==='overview'||(k==='health'&&role!=='hqfinance')||(k==='documents'&&canEditChild()));
+  const keys=me().trainer?['enrichment']:['overview','enrolment','enrichment','pickup','attendance','finance','communication'];
+  return keys.filter(k=>me().tabs.includes(k)||k==='overview');
 }
 function chButton(icon,label,action,id='',cls='',extra=''){
   return '<button type="button" class="btn '+cls+'" data-action="'+action+'" data-id="'+esc(id)+'"'+extra+'>'+
@@ -82,13 +80,13 @@ function chButton(icon,label,action,id='',cls='',extra=''){
 function recordTop(c,tabs){
   const db=loadPickup();
   const counts={pickup:relationshipsFor({...familyOf(c),manage:canEditChild(),teacher:!!me().klass},db.requests,db.guardians).length,
-    finance:FINANCE[c.finance]?financeTasks(FINANCE[c.finance]).length:0,health:c.medical?1:0,documents:c.ic?1:0};
+    finance:FINANCE[c.finance]?financeTasks(FINANCE[c.finance]).length:0};
   const navigation=tabs.map(k=>'<button type="button" data-action="tab" data-id="'+k+'" aria-current="'+(tab===k?'page':'false')+'" class="'+(tab===k?'active':'')+'">'+chIcon(k)+'<span>'+TAB_LABEL[k]+'</span>'+(counts[k]?'<span class="ch-count">'+counts[k]+'</span>':'')+'</button>').join('');
   const edit=canEditChild()?chButton('edit','Edit','edit-child',c.id,'ch-edit'):'';
   const more=rowMenu(c.name,[['All children','children'],...tabs.filter(k=>['pickup','enrolment','attendance'].includes(k)).map(k=>[TAB_LABEL[k],'jump',k])]);
   return '<nav class="tabs child-tabs" aria-label="Child record">'+navigation+'</nav>'+
     '<div class="record-head">'+chPhoto(c)+'<h1 data-no-i18n>'+esc(c.name)+'</h1>'+chStatus(c)+'<div class="record-actions">'+edit+more+'</div></div>'+
-    (c.medical&&!me().trainer&&tabs.includes('health')?medicalAlert(c.medical):'');
+    (c.medical&&!me().trainer&&role!=='hqfinance'?medicalAlert(c.medical):'');
 }
 function medicalAlert(text){
   const [allergy,...notes]=text.split(/(?<=\.)\s+/);
@@ -125,14 +123,6 @@ function overviewTab(c){
       chValue('Nationality',(c.nationality==='Singapore'?'<i class="sg-flag" aria-hidden="true"></i>':'')+esc(c.nationality))+chValue('Race',esc(c.race))+
       chValue('NRIC / Identity document number',idDisplay(c)))+
     chSection('Administration',chValue('Centre',esc(c.centre))+chValue('Created at',audit(c.created,c.createdBy))+chValue('Updated at',audit(c.updated,c.updatedBy)))+'</section>';
-}
-function childHealth(c){
-  return '<section class="panel"><div class="panel-head"><h2>Health</h2></div><div class="panel-body">'+
-    (c.medical?'<strong>Allergies</strong><p>'+esc(c.medical)+'</p>':empty('No medical alerts.'))+'</div></section>';
-}
-function childDocuments(c){
-  return '<section class="panel ch-details">'+chSection('Documents',chValue('ID type',c.ic?(c.country==='MY'?'MyKad':'Birth certificate'):'—')+
-    chValue('NRIC / Identity document number',idDisplay(c)))+'</section>';
 }
 function auditChild(id,action,fields=[]){
   const events=store('s6-child-audit',[]);

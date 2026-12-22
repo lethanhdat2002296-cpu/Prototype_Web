@@ -14,6 +14,14 @@
 #app .relationships:not(.can-select) tr>:first-child{display:none}
 #app .relationships .s5-list td{vertical-align:middle}
 #app .relationships td:first-child{min-width:36px}
+#app .relationships td:last-child{white-space:nowrap;text-align:right}
+#app .relationships td:last-child>*{display:inline-block;margin-left:6px;vertical-align:middle}
+#app .relationships td:last-child .btn.small{padding:5px 10px;min-height:30px;font-size:13px}
+@media(min-width:760px){
+  #app .relationships td:last-child{position:sticky;right:0;background:#fff}
+  #app .relationships tbody tr:hover td:last-child{background:#fafafa}
+  #app .relationships td:last-child:has(details[open]){z-index:2}
+}
 #app .relationships .badge.approved{background:#dcfce7;color:#166534}
 #app .relationships .badge.pending{background:#ffedd5;color:#9a3412}
 #app .relationships .menu .options{bottom:auto}

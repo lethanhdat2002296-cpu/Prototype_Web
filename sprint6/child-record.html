@@ -3,15 +3,14 @@
 .child-head{display:flex;gap:14px;align-items:center;flex-wrap:wrap}.child-head .avatar{width:48px;height:48px;font-size:15px}
 .child-meta{display:flex;gap:6px 14px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:3px}
 .picker{margin-left:auto}.picker select{height:34px;border:1px solid #D4D4D4;border-radius:6px;padding:5px 9px;background:#fff;min-width:220px}
-.day-row{cursor:pointer}.day-row td:first-child{white-space:nowrap}.day-detail td{background:#FCFCFC}
+.day-row td:first-child{white-space:nowrap}
 .flag{display:inline-block;margin-right:4px;border-radius:10px;padding:1px 7px;font-size:10px;font-weight:700}
 .flag.late{background:#fff4dd;color:#8a5a00}.flag.fever{background:#fde8eb;color:#a3213b}.flag.void{background:#eee;color:#555}.flag.fix{background:#e8f0fb;color:#2b5797}
-.detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.detail-grid .stat strong{font-size:13px}
 .photo{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:8px;background:#f1f1f1;color:#888;font-size:10px;margin-top:6px}
 .group-row td{background:#FAFAFA;font-weight:600;color:#555}
 .alertbar{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin-bottom:16px;padding:10px 14px;background:#fffbe6;border:1px solid #fde9a8;border-radius:6px;color:#8a5a00;font-size:13px;line-height:1.5}
 .section-gap .alertbar,.section-gap .subsidy{margin:0}.alertbar svg{flex:none}.alertbar strong{font-weight:650}.alertbar .btn{margin-left:auto;border-color:#ecd48a}
-.day-detail .alertbar{margin-bottom:12px}.hot{color:#c0182f;font-weight:700}
+.hot{color:#c0182f;font-weight:700}
 .names{display:block;margin-top:5px;font-size:12px}.names b{font-weight:600}
 .pay-row{cursor:pointer}.pay-row td{vertical-align:top}.pay-row .overdue{color:#a3213b;font-weight:600;font-size:11px}
 .type-tag{display:inline-block;border-radius:5px;padding:2px 8px;font-size:11px;background:#eef1f5;color:#4a5866}.type-tag.adhoc{background:#efe7fd;color:#6538a8}
@@ -26,14 +25,12 @@
 #app .history td,#app .history th{padding:13px 9px}
 .history td:nth-child(n+5):nth-child(-n+7){white-space:nowrap}
 tr[data-action="go"],.threads tbody tr:has(details),.todo:has(button){cursor:pointer}
-#app tr[data-action="go"]:hover,#app .day-row:has([aria-expanded=true]){background:#fff6f6}
+#app tr[data-action="go"]:hover{background:#fff6f6}
 #app .summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:12px}
 .summary-grid .stat strong{font-size:14px;margin-top:5px}
 .summary-grid .stat:last-child{background:#fff7f7;border-color:#fad4d9}
 .subsidy{margin-bottom:14px}.panel .subsidy{margin:14px}
 .subsidy div{display:flex;gap:20px;flex-wrap:wrap;margin-top:6px}
-.day-detail .stat small{font-size:12px;margin-block:3px}
-.day-detail .photo{display:inline-flex;gap:7px;align-items:center;width:auto;height:auto;padding:5px 8px;font-size:12px;color:#555}
 #record-detail{width:min(760px,94vw);padding:0;border:1px solid var(--line);border-radius:10px;color:inherit}
 #record-detail::backdrop{background:#18181b66}
 #record-detail .dialog-head{background:white;position:sticky;top:0}
@@ -46,7 +43,7 @@ tr[data-action="go"],.threads tbody tr:has(details),.todo:has(button){cursor:poi
 .threads .panel-head{gap:10px;flex-wrap:wrap}
 #app .threads .group-row td{background:#f6f6f6;padding-block:7px;font-size:12px}
 #app .section-gap .grid2{grid-template-columns:repeat(auto-fit,minmax(min(100%,395px),1fr))}
-@media(max-width:900px){.detail-grid{grid-template-columns:1fr}.picker{margin-left:0}}
+@media(max-width:900px){.picker{margin-left:0}}
 </style></head><body>
 <div class="top"><select id="role">
 <option value="cd">Centre Director</option>
@@ -204,7 +201,7 @@ const COMMS = {
   }
 };
 // ---- State --------------------------------------------------------------
-let role = 'cd', childId = 'ethan', tab = 'enrolment', sub = { enrichment:'all', comms: 'messages', guardian: '' , billing: 'schedule', pay: 'all' }, payment = null, payTab = 'overview', page = 1, size = 20, open = null, message = '';
+let role = 'cd', childId = 'ethan', tab = 'enrolment', sub = { enrichment:'all', comms: 'messages', guardian: '' , billing: 'schedule', pay: 'all' }, payment = null, payTab = 'overview', page = 1, size = 20, message = '';
 const me = () => ROLES[role];
 for(const p of PICKUP_CHILDREN.filter(p=>['emma','miatan','noah','liam','ava','ben','zoe'].includes(p.id))){
   CHILDREN.push({...p,otherContacts:p.id==='emma'?[{contactId:'emergency-1',name:'Grace Teo',relation:'Aunt',roles:['Emergency contact']}]:[],id:p.id==='ava'?'ava-bt':p.id,ic:'',country:'SG',level:p.klass.split(' ')[0],citizen:'Singapore Citizen',status:'Enrolled',
@@ -245,13 +242,13 @@ function go(screen,el){
     const labels=['Invoice','Type','Month','Due date','Payment method','Account','Status','Amount','Balance'];
     const values=[invoice[1],invoice[0],invoice[2],fmtDate(invoice[3]),invoice[4],invoice[5],invoice[6],moneyFor(invoice[7]),moneyFor(invoice[8])];
     body.innerHTML='<dl class="kv">'+labels.map((label,i)=>'<dt>'+label+'</dt><dd>'+esc(values[i])+'</dd>').join('')+'</dl>';
-  }else if(row&&!row.classList.contains('day-detail')){
+  }else if(row){
     const headers=row.closest('table').tHead.rows[0].cells;
     const values=[...row.cells].map((td,i)=>td.querySelector('details')?'':
       '<dt>'+esc(headers[i].innerText)+'</dt><dd>'+esc(td.innerText||'—')+'</dd>').join('');
     body.innerHTML='<dl class="kv">'+values+'</dl>';
   }else{
-    const source=row?.cells[0]||task||el.closest('section');
+    const source=task||el.closest('section');
     const copy=source.cloneNode(true);
     copy.querySelectorAll('button,details').forEach(item=>item.remove());
     body.append(...copy.childNodes);
@@ -323,21 +320,13 @@ function attendanceTab(c) {
   const fever=t=>Number(t[1])>=tempLimit(c);
   const reading=(d,round)=>{const t=d.temps.find(t=>t[2]===round);return t?'<span'+(fever(t)?' class="hot"':'')+'>'+t[1]+' °C</span>':'—'};
   const today=days.find(d=>d.date===iso(TODAY));
-  const gate=(label,time,person,source)=>`<div class="stat"><small>${label}</small><strong>${time?esc(time)+' · '+source:'—'}</strong>
-    <small>${esc(person)}</small>${time&&source==='App'?'<span class="photo"><svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="#e6edf2"/><circle cx="20" cy="15" r="8" fill="#edba95"/><path d="M11 16Q10 3 21 5Q30 5 29 16L21 10Q17 15 11 16" fill="#58453e"/><path d="M6 40Q7 24 20 24Q33 24 34 40" fill="#7b9eb6"/></svg><span>Photo · demo</span></span>':''}</div>`;
-  const detail = d => `<tr class="day-detail"><td colspan="8">${temperatureAlert(c,d)}<div class="detail-grid">
-    ${d.status!=='Present'?'<div class="stat"><strong>'+esc(d.status)+'</strong><small>'+esc(d.leaveType||'—')+'</small></div>':
-      gate('Check-in',d.in,d.dropBy,d.source)+gate('Check-out',d.out,d.pickBy,d.source)+
-      '<div class="stat"><small>Temperature</small>'+d.temps.map((t,i)=>
-        '<div><strong><span>'+t[2]+'</span> · '+t[0]+' · '+t[1]+' °C</strong><small><span>Ear thermometer</span>'+
-        (fever(t)?' <span class="flag fever">Fever</span>':'')+'</small></div>').join('')+'</div>'+
-      (d.tempOut?'<div class="stat"><small>Temporary exit</small><strong>'+esc(d.tempOut)+'</strong></div>':'')}
-    </div></td></tr>`;
-
   return (
     (today?temperatureAlert(c,today):'')+'<section class="panel"><div class="panel-head"><h2>Attendance</h2></div>' +
-    (!days.length ? empty('No attendance recorded yet.') : '<div class="scroll"><table><thead><tr><th>Date</th><th>Status</th><th>Check-in</th><th>Temp-In</th><th>Check-out</th><th>Temp-Out</th><th>Leave</th><th></th></tr></thead><tbody>' +
-      shown.map(d => {const key=d.date+(d.void?'-void':'');return '<tr class="day-row" data-action="day" data-id="' + key + '"><td>' + fmtDate(d.date) + '</td><td>' + esc(d.status) + (d.temps.some(fever)?' <span class="flag fever">Fever</span>':'') + '</td><td>' + esc(d.in || '—') + '</td><td>' + reading(d,'Check-in') + '</td><td>' + esc(d.out || '—') + '</td><td>' + reading(d,'Check-out') + '</td><td>' + esc(d.leaveType||'—') + '</td><td><button type="button" class="btn small" data-action="day" data-id="' + key + '" aria-expanded="' + (open === key) + '" aria-label="' + (open === key ? 'Hide' : 'Show') + ' details for ' + key + '">' + (open === key ? 'Hide' : 'Details') + '</button></td></tr>' + (open === key ? detail(d) : '')}).join('') +
+    (!days.length ? empty('No attendance recorded yet.') : '<div class="scroll"><table><thead><tr><th>Date</th><th>Status</th><th>Check-in</th><th>Temp-In</th><th>Check-out</th><th>Temp-Out</th><th>Leave</th></tr></thead><tbody>' +
+      shown.map(d => '<tr class="day-row"><td>'+fmtDate(d.date)+'</td><td>'+esc(d.status)+
+        (d.temps.some(fever)?' <span class="flag fever">Fever</span>':'')+'</td><td>'+
+        esc(d.in||'—')+'</td><td>'+reading(d,'Check-in')+'</td><td>'+esc(d.out||'—')+
+        '</td><td>'+reading(d,'Check-out')+'</td><td>'+esc(d.leaveType||'—')+'</td></tr>').join('') +
       '</tbody></table></div><div class="pager"><span>' + ((page - 1) * size + 1) + '-' + Math.min(page * size, days.length) + ' of ' + days.length + '</span><label>Rows <select id="f-size">' + [20, 50, 100].map(n => '<option' + (n === size ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' + btn('‹ Prev', 'page', page - 1, 'small', page <= 1 ? ' disabled' : '') + btn('Next ›', 'page', page + 1, 'small', page >= pages ? ' disabled' : '') + '</div>') + '</section>');
 }
 // Same family data as the Relationship tab, so Bill to always follows the Billing contact role there.
@@ -524,11 +513,10 @@ $('#app').addEventListener('click', e => {
   if (a === 'pay-filter') { sub.pay = id; render(); $('[data-action="pay-filter"][data-id="' + id + '"]').focus(); return; }
   if (a === 'billing') { sub.billing = id; render(); $('[data-action="billing"][data-id="' + id + '"]').focus(); return; }
   if (a === 'tasks') { showTasks(); return; }
-  if (a === 'tab') { tab = id; payment = null; open = null; page = 1; render(); return; }
+  if (a === 'tab') { tab = id; payment = null; page = 1; render(); return; }
   if (a === 'enr') { sub.enrichment = id; render(); return; }
   if (a === 'comms') { sub.comms = id; render(); return; }
-  if (a === 'day') { open = open === id ? null : id; render(); $('[data-action="day"][data-id="' + id + '"].btn')?.focus(); return; }
-  if (a === 'page') { page = Number(id); open = null; render(); return; }
+  if (a === 'page') { page = Number(id); render(); return; }
   if (a === 'announcement') { openAnnouncement(id);return; }
   if (a === 'go') { go(id,el); return; }
 });
@@ -539,11 +527,11 @@ $('#record-detail').addEventListener('click', e => {
 });
 $('#app').addEventListener('change', e => {
   const t = e.target;
-  if (t.id === 'child') { childId = t.value; open = null; page = 1; payment = null; sub = { enrichment:'all',comms:'messages',guardian:'',billing:'schedule',pay:'all' }; render(); }
+  if (t.id === 'child') { childId = t.value; page = 1; payment = null; sub = { enrichment:'all',comms:'messages',guardian:'',billing:'schedule',pay:'all' }; render(); }
   if (t.id === 'f-size') { size = Number(t.value); page = 1; render(); }
   if (t.id === 'guardian') { sub.guardian = t.value; render(); }
 });
-$('#role').addEventListener('change', e => { role = e.target.value; open = null;page=1;payment=null;sub={ enrichment:'all',comms:'messages',guardian:'',billing:'schedule',pay:'all' }; render(); });
+$('#role').addEventListener('change', e => { role = e.target.value; page=1;payment=null;sub={ enrichment:'all',comms:'messages',guardian:'',billing:'schedule',pay:'all' }; render(); });
 
 render();
 </script><script src="../language.js"></script></body></html>

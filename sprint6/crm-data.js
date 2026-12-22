@@ -1,6 +1,5 @@
-// Demo CRM store for the Visit booking API (FRS BBA-167): Contact, Lead, Enquiry, Relationship,
-// Reference Log and the API log. Slots and visits stay in the calendar store (calendar-data.js),
-// so a booking made through the API shows on the Calender screen as well.
+// Demo CRM store for the Leads, Enquiries and Contacts screens: Contact, Lead, Enquiry, Relationship
+// and Reference Log. Slots and visits stay in the calendar store (calendar-data.js).
 'use strict';
 const CRM_KEY = 's6-crm-v1';
 const CENTRE_CODES = {
@@ -15,7 +14,7 @@ const SESSIONS = ['Full Day', 'Half Day (AM)', 'Half Day (PM)', 'Extended Full D
 const LEAD_STATUSES = ['New', 'In progress', 'Enrolled', 'Closed', 'Inactive'];
 const ENQUIRY_STATUSES = ['New', 'In progress', 'Closed', 'Inactive'];
 const EXCLUDE_YEARS = 3;
-// Dates in the API and on screen are dd/mm/yyyy; the store keeps ISO.
+// Dates on screen are dd/mm/yyyy; the store keeps ISO.
 const toIso = dmyText => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(dmyText || '').trim()); if (!m) return null; const d = new Date(+m[3], +m[2] - 1, +m[1]); return d.getDate() === +m[1] && d.getMonth() === +m[2] - 1 ? m[3] + '-' + m[2] + '-' + m[1] : null; };
 const norm = v => String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').trim().replace(/\s+/g, ' ').toLowerCase();
 const normPhone = v => String(v ?? '').replace(/[^\d+]/g, '');

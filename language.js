@@ -5,7 +5,6 @@
   const entries = `School schedules|Lịch học
 Centre schedules|Lịch học theo cơ sở
 Weekly school days and hours in each centre’s local time.|Các ngày học trong tuần và giờ học theo giờ địa phương của từng cơ sở.
-Schedule history|Lịch sử thay đổi lịch học
 Default schedule|Lịch học mặc định
 Update default schedule|Cập nhật lịch học mặc định
 Default schedule updated.|Đã cập nhật lịch học mặc định.

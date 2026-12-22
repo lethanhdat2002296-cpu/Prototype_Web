@@ -16,7 +16,7 @@
   const errors={unchanged:'Change the school days or hours before saving.',country:'Select a country.',centre:'Select a centre in this country.',days:'Select at least one school day.',
     time:'End time must be later than start time.',overlap:'This centre already has a schedule that overlaps the selected days and times.',
     stale:'Schedules have changed. Close this window and try again.',save:'Could not save this schedule. Please try again.'};
-  let mode='list',country='',centre='',filterDay='',activeRole=roles.value;
+  let country='',centre='',filterDay='',activeRole=roles.value;
   const read=()=>localStorage.getItem(store.key);
   const data=raw=>raw?JSON.parse(raw):store.seed();
   const opts=(items,value,all)=>'<option value="">'+esc(all)+'</option>'+items.map(item=>'<option value="'+esc(item)+'"'+(item===value?' selected':'')+'>'+esc(item)+'</option>').join('');
@@ -60,20 +60,16 @@
     return table.replace('</thead>',pinned+'</thead>');
   }
   function historyList(db){
-    const labels={baseline:'Update default schedule',add:'Added',edit:'Edited',delete:'Deleted'};
     return '<div class="schedule-history"><table><thead><tr>'+
       ['Action','Before','After','Changed by','Changed at'].map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
-      (db.history.map(h=>'<tr><td>'+labels[h.action]+'</td><td>'+summary(h.before)+'</td><td>'+summary(h.after)+'</td><td>'+esc(h.actor)+'</td><td>'+
+      (db.history.map(h=>'<tr><td>'+headings[h.action]+'</td><td>'+summary(h.before)+'</td><td>'+summary(h.after)+'</td><td>'+esc(h.actor)+'</td><td>'+
         new Date(h.at).toLocaleString('en-GB',{dateStyle:'short',timeStyle:'short'})+'</td></tr>').join('')||'<tr><td colspan="5">No changes yet.</td></tr>')+
       '</tbody></table></div>';
   }
   function draw(notice=''){
-    if(mode==='audit'&&!canEdit())mode='list';
-    const tabs=[['list','School schedules'],...(canEdit()?[['audit','Schedule history']]:[])];
-    root.innerHTML='<nav class="tabs">'+tabs.map(([key,label])=>action(label,key,'',mode===key?'current':'')).join('')+'</nav>'+
-      '<div role="status">'+esc(notice)+'</div>'+(mode==='audit'?'<h1>Schedule history</h1>'+historyList(data(read())):list(data(read())));
-    const grid=root.querySelector('.s5-list');
-    if(grid)s5Grid.draw(grid);
+    root.innerHTML='<nav class="tabs">'+action('School schedules','list','','current')+'</nav>'+
+      '<div role="status">'+esc(notice)+'</div>'+list(data(read()));
+    s5Grid.draw(root.querySelector('.s5-list'));
   }
   function show(cmd,id){
     const revision=read(),db=data(revision),base=store.baseline(db),isBase=cmd==='baseline';
@@ -148,7 +144,7 @@
     if(b.dataset.gridAction==='reset')e.stopPropagation();
     const cmd=b.dataset.schedule;
     if(cmd==='clear'||!cmd){clear();draw();return}
-    if(['list','audit'].includes(cmd)){mode=cmd;draw();return}
+    if(cmd==='list'){draw();return}
     show(cmd,Number(b.dataset.id));
   });
   root.addEventListener('change',e=>{

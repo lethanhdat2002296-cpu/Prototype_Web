@@ -1003,7 +1003,6 @@ Paid|Đã thanh toán
 Open in Receivables|Mở mục Công nợ
 Open in Refunds|Mở mục Hoàn tiền
 Open in GIRO accounts|Mở tài khoản GIRO
-Open in Deposits|Mở mục Tiền đặt cọc
 Ageing|Tuổi nợ
 Not due|Chưa đến hạn
 Nothing outstanding.|Không có khoản cần thanh toán.

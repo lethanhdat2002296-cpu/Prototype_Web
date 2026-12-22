@@ -369,7 +369,9 @@ document.addEventListener('keydown', e => {
   if (document.activeElement === end) { e.preventDefault(); (e.shiftKey ? items.at(-1) : items[0]).focus(); }
 });
 onLangChange(render);
-$('#role').addEventListener('change', () => { dialog = null; message = ''; f = blank(); render(); });
+// The shell sends the role again when the frame finishes loading. Keep an open dialog if it did not change.
+let lastRole = $('#role').value;
+$('#role').addEventListener('change', e => { if (e.target.value === lastRole) return; lastRole = e.target.value; dialog = null; message = ''; f = blank(); render(); });
 window.addEventListener('storage', e => { if (e.key === ACADEMIC_KEY && !dialog) { db = load(); render(); } });
 // Row menus are fixed so the table can scroll: keep each one beside its trigger.
 function placeMenu() {

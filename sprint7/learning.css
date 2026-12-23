@@ -65,13 +65,6 @@ button:focus-visible,select:focus,input:focus,textarea:focus{outline:2px solid #
 @media(max-width:740px){.target,.two{grid-template-columns:1fr}main{padding-inline:10px}nav{margin-inline:-10px}.panel{padding:10px}.tools{flex-wrap:wrap}.tools>label{width:100%}.content{padding:14px}.error{max-width:100%}.notices small{margin-left:0}}
 .upload{display:inline-block;border:1px solid #d9d9d9;border-radius:6px;padding:6px 12px;cursor:pointer;background:white;font-weight:400}.upload:hover{background:#fff1f2;color:#be1933}.upload input{position:absolute;width:1px;height:1px;opacity:0}.upload:focus-within{outline:2px solid #ed365754}.lines{display:grid;gap:12px}
 
-.day-picks,.class-dates{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.day-picks label{display:flex;align-items:center;gap:5px;border:1px solid #ddd;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:13px}
-.day-picks label:has(:checked){color:#ba1c37;border-color:#eb5366;background:#fff5f6}
-.day-picks input{margin:0}
-.class-dates{max-height:96px;overflow:auto}
-.class-dates span{background:#fff;border:1px solid var(--line);padding:4px 8px;font-size:12px;border-radius:5px}
-#course-plan{margin:0}
 .course-editor input[readonly]{background:#f6f7f8;color:#525f6d}
 .class-log{min-width:240px;white-space:normal;overflow-wrap:anywhere;max-width:540px}
 #roster-preview{margin-top:14px}
@@ -83,7 +76,25 @@ button:focus-visible,select:focus,input:focus,textarea:focus{outline:2px solid #
 main>.two>.panel{align-self:stretch}
 main>.two>.panel .kv{grid-template-columns:36% 1fr}
 main>header+nav{margin-top:4px;border-top:1px solid var(--line)}
-.day-picks label[hidden]{display:none}
-.weekday-filter{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.weekday-filter input{font-weight:400;width:190px}
 #roster-preview tr:has(.field-error) td{background:#fff4f5}
+.weekday-field>label{display:block;font-weight:600;margin-bottom:5px}
+.weekday-box{position:relative}
+.weekday-input{display:flex;flex-wrap:wrap;align-items:center;gap:5px;border:1px solid #d9d9d9;border-radius:6px;padding:3px 10px 3px 6px;background:white;cursor:text}
+.weekday-input:focus-within{border-color:var(--red);box-shadow:0 0 0 2px #ed365718}
+.weekday-input:has([aria-invalid=true]){border-color:#d92b45}
+.weekday-input input{padding:3px 0;min-width:110px;flex:1;border:0;outline:none;box-shadow:none}
+.weekday-input svg{color:#808080;margin-left:3px}
+.weekday-chips{display:contents}
+.weekday-chips button{display:inline-flex;align-items:center;gap:8px;border:none;font-weight:400;font-size:13px;padding:4px 7px;background:#f3f4f6;border-radius:4px}
+.weekday-chips button:hover{background:#fff1f2}
+.weekday-sr{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+.weekday-arrow{width:8px;height:8px;border:solid #777;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-4px 2px 0 5px;cursor:pointer}
+.weekday-input:has([aria-expanded=true]) .weekday-arrow{transform:rotate(225deg);margin-top:4px}
+#weekday-options{position:absolute;top:calc(100% + 4px);left:0;right:0;padding:4px;overflow:auto;border:1px solid var(--line);border-radius:6px;box-shadow:0 5px 16px #13223c22;background:white;z-index:4}
+#weekday-options.above{top:auto;bottom:calc(100% + 4px)}
+#weekday-options button:not([hidden]){display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:4px;font-size:13px}
+#weekday-options button:before{content:"";display:grid;place-items:center;border:1px solid #bbb;border-radius:3px;width:15px;height:15px;line-height:1;font-size:12px}
+#weekday-options button[aria-selected=true]:before{content:"✓" / "";color:white;background:var(--red);border-color:var(--red)}
+#weekday-options button.highlight,#weekday-options button:hover{background:#fff1f2}
+#weekday-options small:not([hidden]){padding:10px}
+#weekday-options [hidden]{display:none}

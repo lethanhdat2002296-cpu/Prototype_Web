@@ -4,7 +4,74 @@ const nothingChanged=()=>{closeAll();toast('No changes to save.')};
 const trainers=distinct(classes7.map(t=>t.trainer));
 const facilities=brand=>Enrichment7.centres.filter(x=>x.brand===brand).map(x=>x.name);
 const suggestions=(name,values,v='',attr='')=>inp(name,v,'search','autocomplete="off" list="options-'+name+'" required '+attr)+'<datalist id="options-'+name+'">'+opts(values.map(x=>[x,x,1]))+'</datalist>';
-const dayPicks=form=>[...form.querySelectorAll('[name=days]:checked')].map(x=>+x.value);
+const dayPicks=form=>[...form.querySelectorAll('#weekday-options [aria-selected=true]')].map(x=>+x.dataset.day);
+function weekdayLookup(days=[]){
+ const choices=[1,2,3,4,5,6,0].map(n=>'<button type="button" role="option" tabindex="-1" id="weekday-'+n+'" data-day="'+n+'" aria-selected="'+days.includes(n)+'">'+days7[n]+'</button>').join('');
+ return '<div class="wide group weekday-field"><label for="weekday-query">Weekdays *</label>'+
+  '<div class="weekday-box"><div class="weekday-input"><span class="weekday-chips"></span>'+
+  icon('<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>')+
+  inp('findDay','','text','id="weekday-query" role="combobox" autocomplete="off" aria-required="true" aria-expanded="false" aria-autocomplete="list" aria-controls="weekday-options" placeholder="Filter weekdays"')+
+  '<span class="weekday-arrow"></span></div><div id="weekday-options" role="listbox" aria-multiselectable="true" hidden>'+choices+'<small hidden>No results</small></div></div></div>'
+}
+function bindWeekdayLookup(form,refresh){
+ const input=form.elements.findDay,field=input.closest('.weekday-field'),box=field.querySelector('.weekday-input');
+ const list=field.querySelector('[role=listbox]'),options=[...list.querySelectorAll('[role=option]')];
+ let current=null;
+ const visible=()=>options.filter(b=>!b.hidden);
+ const matchText=s=>s.normalize('NFD').replace(/\p{M}/gu,'').trim().toLowerCase();
+ function highlight(b){
+  current?.classList.remove('highlight');current=b;
+  if(!b){input.removeAttribute('aria-activedescendant');return}
+  b.classList.add('highlight');input.setAttribute('aria-activedescendant',b.id);
+  b.scrollIntoView({block:'nearest'})
+ }
+ function show(open){
+  highlight(null);list.hidden=!open;input.setAttribute('aria-expanded',String(open));
+  if(!open){input.value='';return}
+  const q=matchText(input.value);
+  for(const b of options)b.hidden=![b.textContent,days7[b.dataset.day]].some(s=>matchText(s).includes(q));
+  list.lastElementChild.hidden=visible().length>0;
+  const r=box.getBoundingClientRect(),dialog=modal.getBoundingClientRect();
+  const below=dialog.bottom-modal.querySelector('footer').offsetHeight-r.bottom-10,above=r.top-dialog.top-modal.querySelector('header').offsetHeight-10;
+  const flip=below<list.scrollHeight&&above>below;
+  list.classList.toggle('above',flip);
+  list.style.maxHeight=Math.max(90,flip?above:below)+'px';
+  if(q)highlight(visible()[0])
+ }
+ function chips(){
+  box.querySelector('.weekday-chips').innerHTML=dayPicks(form).map(n=>'<button type="button" data-remove="'+n+'"><span>'+days7[n]+'</span><span aria-hidden="true">×</span><span class="weekday-sr">Remove</span></button>').join('')
+ }
+ function toggle(b){
+  b.setAttribute('aria-selected',String(b.getAttribute('aria-selected')!=='true'));
+  input.value='';chips();refresh();
+  if(dayPicks(form).length){input.removeAttribute('aria-invalid');field.querySelector('.field-error')?.remove()}
+  input.focus({preventScroll:true});show(true);highlight(b)
+ }
+ box.onmousedown=e=>{if(e.target!==input)e.preventDefault()};
+ box.onclick=e=>{
+  const remove=e.target.closest('[data-remove]');
+  if(remove){const closed=list.hidden;toggle(options.find(b=>b.dataset.day===remove.dataset.remove));if(closed)show(false);return}
+  if(e.target.closest('.weekday-arrow')&&!list.hidden){show(false);return}
+  input.focus();show(true)
+ };
+ input.onfocus=()=>show(true);
+ input.oninput=()=>show(true);
+ list.onmousedown=e=>e.preventDefault();
+ list.onclick=e=>{const b=e.target.closest('[role=option]');if(b)toggle(b)};
+ field.onfocusout=e=>{if(!field.contains(e.relatedTarget))show(false)};
+ form.addEventListener('pointerdown',e=>{if(!field.contains(e.target))show(false)});
+ input.onkeydown=e=>{
+  if(e.key==='Escape'&&!list.hidden){e.preventDefault();e.stopPropagation();show(false);return}
+  if(e.key==='Backspace'&&!input.value){const last=options.filter(b=>b.getAttribute('aria-selected')==='true').at(-1);if(last)toggle(last);return}
+  if(!['ArrowDown','ArrowUp','Enter'].includes(e.key))return;
+  e.preventDefault();if(list.hidden)show(true);
+  const rows=visible();if(!rows.length)return;
+  if(e.key==='Enter'){toggle(current||rows[0]);return}
+  const i=rows.indexOf(current),dir=e.key==='ArrowDown'?1:-1;
+  highlight(rows[i<0?(dir===1?0:rows.length-1):(i+dir+rows.length)%rows.length])
+ };
+ chips()
+}
 function planFor(term,created,days){
  if(!term||!created||!Academic.validDate(created)||!days.length)return [];
  const after=Academic.addDays(created,1);
@@ -24,11 +91,11 @@ function classForm(t){
  field('Price model *',sel('model',locked||legacy?[model]:models,model,'required'))+
  field(feeTitle(model),inp('price',price,'number','min="0.01" step="0.01" placeholder="Set the fee for this centre"'))+
  field('Term *',sel('term',[],null,'required'))+field('Capacity',inp('capacity',t?.capacity||12,'number','min="1" step="1" required'))+
- '<div class="wide group" data-required="days"><div class="weekday-filter"><strong>Weekdays *</strong>'+inp('findDay','','search','placeholder="Filter weekdays" aria-label="Filter weekdays"')+'</div><div class="day-picks">'+[1,2,3,4,5,6,0].map(n=>'<label>'+inp('days',n,'checkbox',t?.days.includes(n)?'checked':'')+'<span>'+days7[n]+'</span></label>').join('')+'</div></div>'+
+ weekdayLookup(t?.days)+
  field('Start time *',inp('from',from,'time','required'))+field('End time *',inp('to',to,'time','required'))+
  field('Creation date (demo)',inp('created',created,'date',t?'readonly':'required max="'+today+'"'))+
  field('Number of sessions *',inp('count','','number','min="1" required readonly'))+
- '<div class="wide note" id="course-plan" aria-live="polite"></div></div>';
+ '</div>';
  let terms=[];
  const f=openForm(t?'Edit course':'Create course',body,'Save',(v,fd,form)=>{
   const name=v.name.trim(),programName=v.programme.trim()||name,days=dayPicks(form),term=terms.find(q=>q.id===v.term);
@@ -37,6 +104,7 @@ function classForm(t){
   if(!facilities(v.brand).includes(v.centre))errors.push(['centre','Choose a centre belonging to this brand.']);
   if(!trainers.includes(v.trainer))errors.push(['trainer','Select a trainer from the list.']);
   if(!term)errors.push(['term',REQUIRED]);
+  if(!days.length)errors.push(['findDay',REQUIRED]);
   if(!t&&v.created>today)errors.push(['created','The creation date cannot be in the future.']);
   if(v.to<=v.from)errors.push(['to','End time must be after start time.']);
   if(!Number.isInteger(+v.capacity)||+v.capacity<1)errors.push(['capacity','Enter a whole number of 1 or more.']);
@@ -67,13 +135,7 @@ function classForm(t){
   save()
  },true);
  const e=f.elements;
- e.findDay.oninput=()=>{
-  const query=e.findDay.value.trim().toLowerCase();
-  for(const el of f.querySelectorAll('.day-picks label')){
-   const input=el.querySelector('input');
-   el.hidden=!input.checked&&![el.textContent,days7[input.value]].some(x=>x.toLowerCase().includes(query))
-  }
- };
+ bindWeekdayLookup(f,refresh);
  function plan(){
   const term=terms.find(q=>q.id===e.term.value),days=dayPicks(f);
   if(!term)return [];
@@ -84,12 +146,7 @@ function classForm(t){
   if(locked)return [...sessions(t,t.first,today),...planFor(term,today,days)];
   return planFor(term,e.created.value,days)
  }
- function refresh(){
-  const dates=plan();e.count.value=dates.length;
-  const q=terms.find(t=>t.id===e.term.value);
-  const hint=!q?'Select a centre and term.':!dayPicks(f).length?'Select weekdays to see the schedule.':!dates.length?'No sessions remain. Choose another term or weekday.':locked?'Schedule changes apply from tomorrow.':'Sessions start after the creation date and include the term end date.';
-  $('#course-plan').innerHTML='<span>'+hint+'</span>'+(dates.length?'<div class="class-dates">'+dates.map(d=>'<span>'+date(d)+'</span>').join('')+'</div>':'')
- }
+ function refresh(){e.count.value=plan().length}
  function syncCentre(){
   terms=fixed&&selected?[selected]:availableTerms(e.centre.value);
   const selectedId=t&&terms.some(q=>q.id===selected?.id)?selected.id:terms.find(q=>q.to>e.created.value)?.id;
@@ -100,7 +157,7 @@ function classForm(t){
  e.centre.disabled=!brand;e.centre.oninput=syncCentre;
  e.created.oninput=()=>{if(!e.term.value)syncCentre()};
  f.addEventListener('input',ev=>{
-  if(['days','term','created'].includes(ev.target.name))refresh();
+  if(['term','created'].includes(ev.target.name))refresh();
   if(ev.target===e.model)e.price.previousElementSibling.textContent=feeTitle(e.model.value)+' ('+moneyCode({centre:e.centre.value})+')'
  });syncCentre()
 }

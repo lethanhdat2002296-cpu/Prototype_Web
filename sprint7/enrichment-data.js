@@ -47,8 +47,10 @@ function createData(){
  }
  return {courses,students,registers,sent:{},reports:{},rev:0}
 }
+// An extra session may extend attendance without changing the academic term.
+const enrolmentEnd=t=>[t.term?.to,t.lastSession].filter(Boolean).sort().at(-1);
 function stopInfo(r,t=room(r.room)){
- const end=[[r.end,'Removed from the class'],[kid(r.child).left,'Left the school'],[t.closed,'Class closed'],[t.term?.to,'Term ended']].filter(x=>x[0]).sort((a,b)=>a[0].localeCompare(b[0]))[0]||[];
+ const end=[[r.end,'Removed from the class'],[kid(r.child).left,'Left the school'],[t.closed,'Class closed'],[enrolmentEnd(t),'Term ended']].filter(x=>x[0]).sort((a,b)=>a[0].localeCompare(b[0]))[0]||[];
  return {last:end[0]||'',reason:end[1]||''}
 }
 const pause=(r,d)=>kid(r.child).pauses.some(([from,to])=>from<=d&&d<=to);
@@ -62,5 +64,5 @@ function forChild(name,older=[]){
  });
  return [...rows,...older.filter(e=>!rows.some(r=>r.prog===e.cls))]
 }
-return {key,centres,today,centreSG,centreMY,bukit,country,models,children,classes,fees,kid,room,createData,stopInfo,pause,status,forChild}
+return {key,centres,today,centreSG,centreMY,bukit,country,models,children,classes,fees,kid,room,createData,enrolmentEnd,stopInfo,pause,status,forChild}
 })();

@@ -6,18 +6,18 @@ const defaultFee=t=>t.custom?'Class fee':({'1':'Mandarin tuition','2':'Drama ter
 function departureWarning(k){
  return k?.left&&k.left>=today?note(k.name+' is leaving the centre on '+k.left+'. Add them only if the family still wants the programme until then.',true):''
 }
-const lastPossibleDay=(t,k,end)=>[end,t.term?.to,k.left].filter(Boolean).sort()[0]||'9999-12-31';
+const lastPossibleDay=(t,k,end)=>[end,t.lastSession||t.term?.to,k.left].filter(Boolean).sort()[0]||'9999-12-31';
 function placeError(t,k,start,end='',edit=null,planned=[]){
  if(!eligible(t).includes(k))return 'Check the child’s centre, brand and level.';
  if(!Academic.validDate(start)||end&&!Academic.validDate(end))return 'Use YYYY-MM-DD.';
  if(end&&end<start)return END_BEFORE;
- if(t.term&&(start<t.term.from||start<=t.created||start>t.term.to||end&&end>t.term.to))return 'Choose dates within the class period.';
+ if(t.term&&(start<t.term.from||start<=t.created||start>Enrichment7.enrolmentEnd(t)||end&&end>Enrichment7.enrolmentEnd(t)))return 'Choose dates within the class period.';
  if(k.left&&start>k.left)return 'Start date must be on or before the child’s last day at the centre.';
  const last=lastPossibleDay(t,k,end),others=[...members(t).filter(r=>r!==edit),...planned];
  const overlap=others.filter(r=>r.start<=last&&(!stopInfo(r).last||stopInfo(r).last>=start));
  if(overlap.some(r=>r.child===k.name))return 'This child is already in this class.';
  for(const d of [start,...overlap.map(r=>r.start).filter(d=>d>start)])if(overlap.filter(r=>r.start<=d&&(!stopInfo(r).last||stopInfo(r).last>=d)).length>=(t.capacity||12))return 'No places left for these dates.';
- if((t.term||k.left)&&!sessions(t,start,last).length)return 'There are no sessions in this date range.';
+ if((t.term||t.lastSession||k.left)&&!sessions(t,start,last).length)return 'There are no sessions in this date range.';
  return ''
 }
 function addPlace(t,k,start,action,extra={}){

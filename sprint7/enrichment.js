@@ -13,7 +13,7 @@ function attendanceTotals(t){
  return counts
 }
 function sessionList(t){
- const base=t.first>today?t.first:[t.closed,t.term?.to,today].filter(Boolean).sort()[0];
+ const base=t.first>today?t.first:[t.closed,t.lastSession||t.term?.to,today].filter(Boolean).sort()[0];
  const m=filters.month||base.slice(0,7),dates=sessions(t,m+'-01',monthEnd(m));
  const d=dates.includes(filters.session)?filters.session:dates.filter(day=>day<=today).at(-1)||dates[0];
  const picker=field('Month',inp('month',m,'month','data-filter'))+
@@ -59,12 +59,12 @@ const billingTerm=Academic.yearsOf('Small Wonder','Tampines').flatMap(y=>y.terms
 const periods=[...[['2026-12','December 2026'],['2026-11','November 2026'],['2026-10','October 2026'],['2026-09','September 2026']].map(([id,label])=>({id,label,from:id+'-01',to:monthEnd(id)})),...(billingTerm?[billingTerm]:[])].sort((a,b)=>b.to.localeCompare(a.to));
 function syncBillingPeriods(){
  for(const t of rooms()){
-  if(!t.term)continue;
+  if(!t.term&&!t.lastSession)continue;
   if(courseFor(t.course).model==='Per term'){
-   const q=t.term;
+   const q=t.term;if(!q)continue;
    if(!periods.some(p=>p.term&&p.from===q.from&&p.to===q.to))periods.push({id:'term-'+q.id,term:true,label:termName(q)+' · '+t.centre,from:q.from,to:q.to});
   }else{
-   for(let start=t.first;start<=t.term.to;){
+   for(let start=t.first||today;start<=(t.lastSession||t.term.to);){
     const id=start.slice(0,7),to=monthEnd(id);
     if(!periods.some(p=>p.id===id))periods.push({id,label:id,from:id+'-01',to});
     start=Academic.addDays(to,1)
@@ -87,7 +87,9 @@ function charges(data,p,preview){
  const t=room(r.room,data),c=data.courses.find(x=>x.id==t.course),key=p+':'+r.id,{last:end}=Enrichment7.stopInfo(r,t);
  if(term&&(t.term?(t.term.from!==first||t.term.to!==last):p!=='T4'))return [];
  if(data.sent[key]||term!==(c.model==='Per term')||r.start>last||end&&end<first)return [];
- const fee=fees[r.fee],unit=Object.hasOwn(t,"price")?t.price:fee?.from>first?null:fee?.[t.centre]??null,days=sessions(t,r.start>first?r.start:first,end&&end<last?end:last);
+ const through=term&&t.lastSession>last?t.lastSession:last;
+ const fee=fees[r.fee],unit=Object.hasOwn(t,"price")?t.price:fee?.from>first?null:fee?.[t.centre]??null,days=sessions(t,r.start>first?r.start:first,end&&end<through?end:through);
+ if(t.lastSession&&!days.length)return [];
  const reason=c.model==='Per package'?PACKAGE:unit==null?NO_PRICE:term&&(r.start>first||end&&end<last)?PART_TERM:'';
  const marks=days.map(d=>pause(r,d)?'Temporary withdrawal':data.registers[t.id+':'+d]?.marks[r.id]||'Not taken');
  return [{key,child:r.child,ref:r.id,period:p,brand:brandOf(t),centre:t.centre,course:t.programme||c.name,cls:t.name,model:c.model,fee:r.fee,days,marks,unit,reason,currency:moneyCode(t),amount:reason?null:unit*(term?1:days.length),status:reason?'Needs attention':'To review'}]

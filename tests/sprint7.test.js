@@ -121,3 +121,31 @@ test('Selectable terms include the last day and future terms without removing hi
  assert.equal(selectableTerms(centreMY,'2027-01-01').length,0);
  assert.equal(classTerm(room('M1')).id,last.id);
 `));
+test('Editing the number of sessions shows the exact dates beyond the term',()=>run(`
+ const term={from:'2026-12-01',to:'2026-12-31'},days=[1,3],dates=planFor(term,'2026-12-01',days);
+ const project=count=>sessionProjection(term,dates,days,count);
+ assert.equal(project(1).last,'2026-12-02');
+ assert.equal(project(9).overflow,0);
+ assert.equal(project(9).last,'2026-12-30');
+ assert.equal(project(11).examples.join(','),'2027-01-04,2027-01-06');
+ assert.equal(project(11).overflow,2);assert.equal(project(11).within,9);
+ assert.equal(project(17).last,'2027-01-27');
+ for(const n of [0,-1,1.5,Infinity,1e10])assert.ok(project(n).error);
+ assert.equal(sessionProjection(term,['2026-12-31'],[1],2,'2027-01-04').last,'2027-01-11');
+`));
+test('Manual limits work across month boundaries without changing the academic term or past attendance',()=>run(`
+ const t=ownRoom(room('M1'));
+ t.term={from:'2026-12-01',to:'2026-12-31'};t.first='2026-12-02';t.created='2026-12-01';t.lastSession='2026-12-23';
+ const byMonth=m=>classCharges(t,m).find(x=>x[0].includes('Emma Tan'));
+ assert.equal(byMonth('2026-12')[3],7);
+ assert.equal(sessions(t,'2026-12-24','2027-01-31').length,0);
+ assert.ok(placeError(t,kid('Oliver Ong'),'2026-12-24'));
+ t.lastSession='2027-01-06';
+ assert.equal(sessions(t,t.first,'2027-01-31').length,11);
+ assert.equal(byMonth('2027-01')[3],2);
+ assert.equal(byMonth('2027-01')[5],'SGD 60.00');
+ assert.equal(roster(t.id,'2027-01-06').some(r=>r.child==='Emma Tan'),true);
+ assert.equal(roster(t.id,'2027-01-11').length,0);
+ filters.month='2027-01';assert.match(sessionList(t),/06.01.2027/);assert.doesNotMatch(sessionList(t),/11.01.2027/);
+ assert.equal(t.term.to,'2026-12-31');assert.equal(db.registers['M1:2026-12-21'].marks.en0,'Present');
+`));

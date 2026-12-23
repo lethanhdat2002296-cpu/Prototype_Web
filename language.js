@@ -1280,6 +1280,10 @@ Teachers see their class threads, group chats they are in and inquiries assigned
 Add child|Thêm trẻ
 Session|Buổi học
 Sessions attended in class|Tổng số buổi đã học
+Last session|Buổi cuối
+The session count is too large.|Số buổi học quá lớn.
+Keep all sessions with recorded attendance.|Không thể giảm số buổi vì đã có buổi được điểm danh sau ngày kết thúc mới.
+The last session cannot be before a student’s start date.|Buổi cuối không được sớm hơn ngày bắt đầu học của học sinh.
 Take attendance|Điểm danh
 Edit attendance|Sửa điểm danh
 Mark all as|Điểm danh hàng loạt
@@ -1497,6 +1501,8 @@ Album|Album ảnh`.split('\n').map(row=>row.split('|')));
       return value.replace(/[^·/＋←→›‹*:\n]+/g, part=>part.replace(part.trim(),en.get(part.trim())||part.trim()));
     }
     const s7=s7Page&&[
+      [/^(\d+) sessions? fits? in this term\.$/,'Theo lịch đã chọn, học kỳ có $1 buổi.'],
+      [/^(\d+) sessions? after (\d{2}\/\d{2}\/\d{4})$/,'Có $1 buổi sau ngày kết thúc học kỳ $2'],
       [/^(.+) is leaving the centre on (\d{4})-(\d{2})-(\d{2})\. Add them only if the family still wants the programme until then\.$/,'$1 sẽ rời cơ sở vào ngày $4/$3/$2. Chỉ thêm trẻ nếu gia đình vẫn muốn cho trẻ học đến ngày đó.'],
       [/^Showing (\d+) to (\d+) of (\d+)$/,'Hiển thị $1 đến $2 trong $3'],[/^(\d+) children have no attendance yet\.$/,'Còn $1 trẻ chưa điểm danh.'],[/^(\d+) objectives not marked yet\.$/,'Còn $1 mục tiêu chưa chấm.'],
       [/^(.+) has no media consent\. Send the update back for the teacher to fix\.$/,'$1 không có media consent. Trả lại bài để giáo viên sửa.'],[/^(.+) no longer has media consent\. Remove this child to send\.$/,'$1 không còn media consent. Bỏ trẻ khỏi bài để gửi.'],

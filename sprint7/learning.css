@@ -112,3 +112,7 @@ main>header+nav{margin-top:4px;border-top:1px solid var(--line)}
 .register-table td:last-child{min-width:180px}
 .register-table td:last-child select{width:100%}
 .register-table{margin-block:16px}
+
+.course-editor .field:has([name=count]),.course-editor .field:has([name=created]){align-content:start}
+#session-hint{min-height:1.45em}
+#session-hint .session-warning{display:block;color:#965009;font-weight:500;overflow-wrap:anywhere}

@@ -19,7 +19,7 @@ function availableTerms(centre){
 // Pre-S7 sample classes ran across terms. Preserve existing registers and locate
 // them in the latest applicable academic term without truncating old records.
 const classTerm=t=>t.term||availableTerms(t.centre).filter(q=>q.from<=(t.closed||today)).at(-1);
-const isShut=t=>!!(t.closed&&t.closed<=today||t.term?.to<today);
+const isShut=t=>!!(t.closed&&t.closed<=today||Enrichment7.enrolmentEnd(t)<today);
 const trainerName=()=>role==='trainer'?'Mei Ling Chua':role?.startsWith('trainer-')?trainers[+role.slice(8)]:'';
 const visibleClass=t=>!!t&&(!trainerName()||t.trainer===trainerName());
 const canMarkAttendance=t=>role==='hq'||trainerName()===t.trainer;
@@ -30,7 +30,7 @@ const roomFee=t=>t.price??fees[t.fee||({'1':'Mandarin tuition','2':'Drama term',
 const displayFee=t=>currency(roomFee(t),moneyCode(t));
 const feeTitle=model=>model==='Per session'?'Fee per session':model==='Per package'?'Package fee':'Term fee';
 const sessions=(t,start,end)=>{
- const from=t.first&&t.first>start?t.first:start,to=[end,t.closed,t.term?.to].filter(Boolean).sort()[0],dates=[];
+ const from=t.first&&t.first>start?t.first:start,to=[end,t.closed,t.lastSession||t.term?.to].filter(Boolean).sort()[0],dates=[];
  if(!from||!to||from>to)return dates;
  for(let d=from;d<=to;d=Academic.addDays(d,1)){
   const pattern=t.patterns?.filter(p=>p.from<=d).at(-1)||t;
@@ -42,7 +42,7 @@ const sessionTime=(t,d)=>t.patterns?.filter(p=>p.from<=d).at(-1)?.time||t.time;
 const monthEnd=m=>new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).toISOString().slice(0,10);
 const roster=(id,d)=>db.students.filter(r=>r.room===id&&status(r,d)==='Inprocess').sort((a,b)=>a.child.localeCompare(b.child));
 const clock=()=>new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit'});
-const nextSession=t=>sessions(t,today,t.term?.to||Academic.addDays(today,90)).find(d=>d>today||sessionTime(t,d).slice(0,5)>clock());
+const nextSession=t=>sessions(t,today,t.lastSession||t.term?.to||Academic.addDays(today,90)).find(d=>d>today||sessionTime(t,d).slice(0,5)>clock());
 const defaultQueue=[{id:'req1',room:'M1',child:'Oliver Ong',by:'Centre · Serene Koh',at:'21/12/2026, 09:20:00'},{id:'req2',room:'M1',child:'Ella Lim',by:'Parents App · Sarah Lim',at:'22/12/2026, 15:10:00'}];
 const waitingFor=t=>(db.requests||defaultQueue).filter(q=>q.room===t.id&&!q.result);
 function decide(q,result){db.requests??=structuredClone(defaultQueue);db.requests.find(x=>x.id===q.id).result=result}
@@ -91,7 +91,7 @@ function historyList(group,extra){
  return list('History',['When','Centre','Class name','Record','Action','Details','By'],events.filter(x=>match('event',x.action)&&search([x.cls,x.what,x.by,x.info,x.action].join(' '))).sort((a,b)=>stamp(b.at).localeCompare(stamp(a.at))).map(x=>[timeCell(x.at),own(x.centre),own(x.cls),own(x.what),esc(x.action),'<div class="class-log">'+esc(x.info||'—')+'</div>',esc(x.by)]),extra+filter('event',distinct(events.map(x=>x.action)),'All actions'))
 }
 function overviewTab(t){
- const c=courseFor(t.course),term=classTerm(t),next=nextSession(t),start=t.first||term?.from||today,end=t.term?.to||t.closed||[term?.to,today].filter(Boolean).sort().at(-1);
+ const c=courseFor(t.course),term=classTerm(t),next=nextSession(t),start=t.first||term?.from||today,end=t.lastSession||t.term?.to||t.closed||[term?.to,today].filter(Boolean).sort().at(-1);
  const month=filters.month||(t.first>today?t.first:t.closed||today).slice(0,7);
  const rows=classCharges(t,month);
  const [from,to]=t.time.split('–');

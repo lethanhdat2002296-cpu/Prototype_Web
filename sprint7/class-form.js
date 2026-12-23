@@ -77,6 +77,31 @@ function planFor(term,created,days){
  const after=Academic.addDays(created,1);
  return sessions({days},after>term.from?after:term.from,term.to)
 }
+// Keep recorded schedules intact. After the last planned date, repeat the
+// selected weekdays in order without building an array the size of the input.
+function sessionProjection(term,dates,days,count,frozenThrough=''){
+ if(!Number.isSafeInteger(count)||count<1)return {error:'Enter a whole number of 1 or more.'};
+ if(!term||!dates.length||!days.length)return {error:'No sessions remain. Choose another term or weekday.'};
+ const within=dates.filter(d=>d<=term.to).length;
+ const anchor=frozenThrough>dates.at(-1)?frozenThrough:dates.at(-1),week=sessions({days},Academic.addDays(anchor,1),Academic.addDays(anchor,7));
+ function at(i){
+  if(i<dates.length)return dates[i];
+  const extra=i-dates.length;
+  return Academic.addDays(week[extra%week.length],7*Math.floor(extra/week.length))
+ }
+ const last=at(count-1);
+ if(!Academic.validDate(last))return {error:'The session count is too large.'};
+ const overflow=Math.max(0,count-within);
+ const examples=Array.from({length:Math.min(overflow,4)},(_,i)=>at(within+i));
+ if(overflow>4)examples.splice(3,1,'…',last);
+ return {within,last,overflow,examples}
+}
+function countHint(plan,term){
+ const hint='<span>'+plan.within+(plan.within===1?' session fits':' sessions fit')+' in this term.</span>';
+ if(!plan.overflow)return hint+' <span>Last session</span> '+date(plan.last);
+ const extra=plan.overflow+(plan.overflow===1?' session':' sessions')+' after '+date(term.to);
+ return hint+'<span class="session-warning"><span>'+extra+'</span> ('+plan.examples.map(d=>d==='…'?d:date(d)).join(', ')+')</span>'
+}
 // Backdating the demo creation date must not bring expired terms back into the picker.
 const selectableTerms=(centre,asOf=new Date().toLocaleDateString('sv-SE'))=>availableTerms(centre).filter(q=>q.to>=asOf);
 function classForm(t){
@@ -95,9 +120,9 @@ function classForm(t){
  weekdayLookup(t?.days)+
  field('Start time *',inp('from',from,'time','required'))+field('End time *',inp('to',to,'time','required'))+
  field('Creation date (demo)',inp('created',created,'date',t?'readonly':'required max="'+today+'"'))+
- field('Number of sessions *',inp('count','','number','min="1" required readonly'))+
+ field('Number of sessions *',inp('count','','number','min="1" step="1" required aria-label="Number of sessions *" aria-describedby="session-hint"')+'<small id="session-hint" aria-live="polite"></small>')+
  '</div>';
- let terms=[];
+ let terms=[],manual=t?.sessionCount!=null,initialCount;
  const f=openForm(t?'Edit course':'Create course',body,'Save',(v,fd,form)=>{
   const name=v.name.trim(),days=dayPicks(form),term=terms.find(q=>q.id===v.term);
   const programName=!t||(t.custom&&programme(t)===t.name)?name:programme(t);
@@ -114,17 +139,21 @@ function classForm(t){
   if(rooms().some(x=>x!==t&&x.centre===v.centre&&classTerm(x)?.id===v.term&&x.name.toLowerCase()===name.toLowerCase()))errors.push(['name','This class already exists for this centre and term.']);
   if(!showErrors(form,errors))return;
   const dates=plan(),time=v.from+'–'+v.to,price=v.price?+v.price:null;
-  if(!dates.length)return fieldError(form,'count','No sessions remain. Choose another term or weekday.');
+  const count=Number(v.count),projection=sessionProjection(term,dates,days,count,locked||legacy?today:'');
+  const error=projection.error||protectedDateError(projection.last);
+  if(error){hint.innerHTML='';return fieldError(form,'count',error)}
+  const customCount=manual&&(count!==dates.length||!!t?.sessionCount);
   if(locked&&members(t).some(r=>presentSeats(t,r.start)>+v.capacity))return fieldError(form,'capacity','Capacity cannot be lower than existing enrolment.');
   const next={name,programme:programName,description:v.description.trim(),brand:v.brand,centre:v.centre,trainer:v.trainer,time,days,capacity:+v.capacity,price,schedule:weekdays({days})+' · '+time};
   if(!legacy)Object.assign(next,{term,created:v.created,first:dates[0]});
-  const before=t?{...t,programme:programme(t),brand:brandOf(t),price:roomFee(t),capacity:t.capacity||12,description:t.description??c.description,termLabel:termName(selected),model:c.model}:{};
-  const diff=differences({name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',description:'Description',trainer:'Trainer',schedule:'Schedule',termLabel:'Term',model:'Price model',price:'Fee',capacity:'Capacity'},before,{...next,termLabel:termName(term),model:v.model});
+  if(customCount)Object.assign(next,{sessionCount:count,lastSession:projection.last});
+  const before=t?{...t,count:initialCount,programme:programme(t),brand:brandOf(t),price:roomFee(t),capacity:t.capacity||12,description:t.description??c.description,termLabel:termName(selected),model:c.model}:{};
+  const diff=differences({name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',description:'Description',trainer:'Trainer',schedule:'Schedule',count:'Number of sessions',termLabel:'Term',model:'Price model',price:'Fee',capacity:'Capacity'},before,{...next,count,termLabel:termName(term),model:v.model});
   if(!diff)return nothingChanged();
-  if(t&&locked&&(t.time!==time||String(t.days)!==String(days))){
+  if(t&&(locked||legacy)&&(t.time!==time||String(t.days)!==String(days))){
    const effective=Academic.addDays(today,1);
    next.patterns=[...(t.patterns||[{from:'0001-01-01',days:t.days,time:t.time}]).filter(p=>p.from<effective),{from:effective,time,days}];
-   next.first=t.first&&t.first<=today?t.first:dates[0]
+   if(!legacy)next.first=t.first&&t.first<=today?t.first:dates[0]
   }
   const item=t?ownRoom(t):{id:uid(),course:uid(),custom:true};
   if(!t){
@@ -132,7 +161,7 @@ function classForm(t){
    db.courses.push({id:item.course,name:programName,levels:[...levels],model:v.model,status:'Active',provider:'',description:next.description})
   }else if(t.custom)Object.assign(c,{name:programName,description:next.description,model:v.model});
   if(legacy&&price===roomFee(t)&&!Object.hasOwn(t,'price'))delete next.price;
-  Object.assign(item,next);audit(item,t?'Edited':'Created',diff+' / Sessions · '+dates.length);
+  Object.assign(item,next);audit(item,t?'Edited':'Created',diff);
   if(!t){previousList=null;openedRoom=item.id;tab='overview';filters={};pageNo=1;sorted={i:-1,dir:1}}
   save()
  },true);
@@ -141,14 +170,35 @@ function classForm(t){
  function plan(){
   const term=terms.find(q=>q.id===e.term.value),days=dayPicks(f);
   if(!term)return [];
-  if(legacy){
-   const last=[term.to,...Object.keys(db.registers).filter(k=>k.startsWith(t.id+':')).map(k=>k.split(':')[1])].sort().at(-1);
-   return [...sessions(t,term.from,today<last?today:last),...planFor(term,today,days)]
+  if(legacy||locked){
+   const start=t.first||term.from;
+   return [...sessions({...t,lastSession:null},start,today),...planFor(term,today,days)]
   }
-  if(locked)return [...sessions(t,t.first,today),...planFor(term,today,days)];
   return planFor(term,e.created.value,days)
  }
- function refresh(){e.count.value=plan().length}
+ function protectedDateError(last){
+  if(!t)return '';
+  if(Object.keys(db.registers).some(key=>key.startsWith(t.id+':')&&key.split(':')[1]>last))return 'Keep all sessions with recorded attendance.';
+  if(members(t).some(r=>r.start>last))return 'The last session cannot be before a student’s start date.';
+  return ''
+ }
+ const hint=f.querySelector('#session-hint');
+ function refresh(){
+  const dates=plan(),term=terms.find(q=>q.id===e.term.value),days=dayPicks(f);
+  if(initialCount===undefined)initialCount=t?.sessionCount??dates.length;
+  if(!manual)e.count.value=dates.length||'';
+  e.count.removeAttribute('aria-invalid');
+  e.count.closest('.field').querySelector('.field-error')?.remove();
+  hint.innerHTML='';
+  if(!term||!days.length||!e.created.value)return;
+  if(!dates.length){hint.textContent='No sessions remain. Choose another term or weekday.';return}
+  if(!e.count.value)return;
+  const projection=sessionProjection(term,dates,days,Number(e.count.value),locked||legacy?today:'');
+  const error=projection.error||protectedDateError(projection.last);
+  hint.innerHTML=error?'<span class="session-warning">'+esc(error)+'</span>':countHint(projection,term)
+ }
+ if(manual)e.count.value=t.sessionCount;
+ e.count.oninput=()=>{manual=true;refresh()};
  function syncCentre(){
   terms=fixed&&selected?[selected]:selectableTerms(e.centre.value);
   const selectedId=t&&terms.some(q=>q.id===selected?.id)?selected.id:terms.find(q=>q.to>e.created.value)?.id;

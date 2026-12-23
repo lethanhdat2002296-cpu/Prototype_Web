@@ -1,62 +1,121 @@
 'use strict';
 // A weekly school schedule uses centre-local times. Report periods and visit slots
 // have independent calendars and are never changed by these commands.
+// As in Communication settings (BBA-180), a centre takes its own schedule first, then
+// the brand, the country and finally the default. One schedule is the whole week.
 const CentreSchedule = (() => {
-  // Preserve schedules and audit entries saved before the move to Sprint 6.
-  const key = 's5-centre-school-schedules-v1';
-  const weekdays = [1,2,3,4,5];
-  const baseline = db => db.baseline || {days:[...weekdays],start:'07:00',end:'17:00'};
-  // An explicit timetable replaces the entire week, including days off.
-  function effectiveRows(db,org){
-    const assigned=new Set(db.rows.map(r=>r.centre));
-    const inherited=Object.keys(org).map((centre,i)=>({...baseline(db),centre,id:-(i+1),inherited:true}))
-      .filter(r=>!assigned.has(r.centre));
-    return [...db.rows,...inherited];
-  }
-  const validTime = value => /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
-  function seed(){
-    return {next:5, history:[], rows:[
-      {id:1,centre:'Small Wonder Tampines',days:[...weekdays],start:'08:00',end:'17:00'},
-      {id:2,centre:'Small Wonder Bukit Timah',days:[...weekdays],start:'07:30',end:'18:30'},
-      {id:3,centre:'Small Wonder Bukit Timah',days:[6],start:'08:00',end:'12:00'},
-      {id:4,centre:'Small Wonder Kuala Lumpur',days:[...weekdays],start:'07:30',end:'18:00'}
-    ]};
-  }
-  function validateHours(entry){
-    if(!Array.isArray(entry.days)||!entry.days.length||entry.days.some(d=>!Number.isInteger(d)||d<1||d>7))return 'days';
-    if(!validTime(entry.start)||!validTime(entry.end)||entry.start>=entry.end)return 'time';
-    return '';
-  }
-  function validate(org,rows,entry,country){
-    if(!country)return 'country';
-    if(!Object.hasOwn(org,entry.centre)||org[entry.centre].country!==country)return 'centre';
-    const error=validateHours(entry);
-    if(error)return error;
-    if(rows.some(r=>r.id!==entry.id&&r.centre===entry.centre&&r.start<entry.end&&entry.start<r.end&&r.days.some(d=>entry.days.includes(d))))return 'overlap';
-    return '';
-  }
-  function change(db,org,{action,id,fields,country,actor}){
-    if(action==='baseline'){
-      const error=validateHours(fields);
-      if(error)return {error};
-      const before=baseline(db),after={days:[...new Set(fields.days)].sort(),start:fields.start,end:fields.end};
-      if(before.start===after.start&&before.end===after.end&&before.days.join()===after.days.join())return {error:'unchanged'};
-      const affected=effectiveRows(db,org).filter(r=>r.inherited).map(r=>r.centre);
-      const event={action,actor,at:new Date().toISOString(),before,after,affected};
-      return {db:{...db,baseline:after,history:[event,...db.history]}};
+  // Schedules and audit entries saved by earlier versions are read from the same key.
+  const key='s5-centre-school-schedules-v1';
+  const weekdays=[1,2,3,4,5];
+  const LEVELS=['centre','brand','country'];
+  const title={centre:'Centre',brand:'Brand',country:'Country'};
+  const standard=()=>[{days:[...weekdays],start:'07:00',end:'17:00'}];
+  const validTime=value=>/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const normal=hours=>hours.map(h=>({days:[...new Set(h.days)].sort(),start:h.start,end:h.end}))
+    .sort((a,b)=>a.days[0]-b.days[0]||a.start.localeCompare(b.start));
+  const empty=()=>({version:2,base:null,levels:{centre:{},brand:{},country:{}},all:{},skips:{},history:[]});
+
+  // Returns the first problem as {error, at}, where at is the position of the school hours.
+  function validate(hours){
+    if(!Array.isArray(hours)||!hours.length)return {error:'days',at:0};
+    for(const [at,h] of hours.entries()){
+      if(!Array.isArray(h.days)||!h.days.length||h.days.some(d=>!Number.isInteger(d)||d<1||d>7))return {error:'days',at};
+      if(!validTime(h.start)||!validTime(h.end)||h.start>=h.end)return {error:'time',at};
+      if(hours.slice(0,at).some(x=>x.start<h.end&&h.start<x.end&&x.days.some(d=>h.days.includes(d))))return {error:'overlap',at};
     }
-    const before=action==='add'?undefined:db.rows.find(r=>r.id===id);
-    if(!['add','edit','delete'].includes(action)||(action!=='add'&&!before))return {error:'stale'};
-    let after=null;
-    if(action!=='delete'){
-      after={id:before?.id??db.next,centre:fields.centre,days:[...new Set(fields.days)].sort(),start:fields.start,end:fields.end};
-      const error=validate(org,db.rows,after,country);
-      if(error)return {error};
-    }
-    const rows=action==='add'?[after,...db.rows]:action==='delete'?db.rows.filter(r=>r!==before):db.rows.map(r=>r===before?after:r);
-    const event={action,actor,at:new Date().toISOString(),before,after};
-    return {db:{...db,next:db.next+Number(action==='add'),rows,history:[event,...db.history]}};
+    return null;
   }
-  return {key,seed,validate,change,weekdays,baseline,effectiveRows};
+  const base=db=>db.base||{hours:standard(),by:'System',at:''};
+  const itemOf=(org,level,centre)=>level==='centre'?centre:org[centre][level];
+  // An item saved by name outranks All at the same level.
+  function resolve(db,org,centre){
+    const skip=db.skips[centre];
+    for(const level of LEVELS){
+      const own=db.levels[level][itemOf(org,level,centre)];
+      if(level==='centre'&&own)return {...own,level:title[level]};
+      const found=!skip?.[level]&&(own||db.all[level]);
+      if(found)return {...found,level:title[level]};
+    }
+    return {...base(db),level:'Default'};
+  }
+  const snapshot=(db,org,names)=>names.map(centre=>({centre,before:resolve(db,org,centre)}));
+  function log(db,org,rows,{action,level,by,at,note=''}){
+    const entries=[];
+    for(const {centre,before} of rows){
+      const after=resolve(db,org,centre);
+      if(before.level===after.level&&same(before.hours,after.hours))continue;
+      entries.push({action,level,centre,note,before:before.hours,after:after.hours,beforeLevel:before.level,afterLevel:after.level,by,at});
+    }
+    db.history.unshift(...entries);
+  }
+  function setDefault(db,org,hours,by,at){
+    const before=base(db),after=normal(hours);
+    if(validate(after))throw Error('Invalid schedule');
+    if(same(before.hours,after))return false;
+    const affected=Object.keys(org).filter(c=>resolve(db,org,c).level==='Default');
+    db.base={hours:after,by,at};
+    db.history.unshift({action:'Update',level:'default',affected,before:before.hours,after,beforeLevel:'Default',afterLevel:'Default',by,at});
+    return true;
+  }
+  const centresOf=(org,level,item)=>Object.keys(org).filter(c=>itemOf(org,level,c)===item);
+  // All is stored once so centres added later follow it. Items saved by name are kept.
+  function change(db,org,{level,items,all=false,hours,by,at}){
+    const value=normal(hours),known=Object.keys(org).map(c=>LEVELS.includes(level)&&itemOf(org,level,c));
+    if(validate(value))throw Error('Invalid schedule');
+    if(!LEVELS.includes(level)||!items.length||items.some(i=>!known.includes(i)))throw Error('Choose one level');
+    const names=items.flatMap(item=>centresOf(org,level,item)),rows=snapshot(db,org,names);
+    if(all)db.all[level]={hours:value,by,at};
+    else for(const item of items)db.levels[level][item]={hours:value,by,at};
+    // Saving a level again also applies it to centres that skipped that level.
+    for(const centre of names){
+      if(!db.skips[centre]||all&&db.levels[level][itemOf(org,level,centre)])continue;
+      if(level==='centre')delete db.skips[centre];
+      else db.skips[centre][level]=false;
+    }
+    log(db,org,rows,{action:'Setting',level,by,at});
+  }
+  // Remove skips the centre level. Restore skips every level, for these centres only.
+  function withdraw(db,org,names,restore,by,at){
+    const rows=snapshot(db,org,names);
+    for(const {centre,before} of rows){
+      if(before.level==='Default'||!restore&&before.level!=='Centre')continue;
+      delete db.levels.centre[centre];
+      db.skips[centre]={centre:true,brand:restore,country:restore};
+    }
+    log(db,org,rows,{action:'Update',level:'centre',by,at,note:restore?'Restored to default':'Follows the level above'});
+  }
+  // Earlier versions kept one row per set of hours, at centre level only.
+  function upgrade(old){
+    const db=empty(),pick=r=>({days:r.days,start:r.start,end:r.end}),list=r=>r?[pick(r)]:[];
+    const history=old.history||[];
+    if(old.baseline){
+      const last=history.find(h=>h.action==='baseline');
+      db.base={hours:normal([old.baseline]),by:last?.actor||'System',at:last?.at||''};
+    }
+    for(const centre of new Set((old.rows||[]).map(r=>r.centre))){
+      const last=history.find(h=>h.action!=='baseline'&&(h.after||h.before)?.centre===centre);
+      db.levels.centre[centre]={hours:normal(old.rows.filter(r=>r.centre===centre)),by:last?.actor||'System',at:last?.at||''};
+    }
+    db.history=history.map(h=>h.action==='baseline'?
+      {action:'Update',level:'default',affected:h.affected||[],before:list(h.before),after:list(h.after),beforeLevel:'Default',afterLevel:'Default',by:h.actor,at:h.at}:
+      {action:h.action==='add'?'Setting':'Update',level:'centre',centre:(h.after||h.before).centre,note:'',before:list(h.before),after:list(h.after),beforeLevel:'',afterLevel:'',by:h.actor,at:h.at});
+    return db;
+  }
+  function seed(org){
+    const db=empty(),by='HQ Admin',week=(start,end)=>({days:[...weekdays],start,end});
+    const add=(at,level,item,hours)=>change(db,org,{level,items:[item],hours,by,at});
+    add('2026-12-14T02:00:00Z','country','Malaysia',[week('07:30','18:00')]);
+    add('2026-12-15T02:10:00Z','brand','Agape',[week('07:30','17:30')]);
+    add('2026-12-16T03:00:00Z','centre','Small Wonder Tampines',[week('08:00','17:00')]);
+    add('2026-12-17T03:20:00Z','centre','Small Wonder Bukit Timah',[week('07:30','18:30')]);
+    add('2026-12-18T06:45:00Z','centre','Small Wonder Bukit Timah',[week('07:30','18:30'),{days:[6],start:'08:00',end:'12:00'}]);
+    return db;
+  }
+  const load=(raw,org)=>{
+    const data=raw&&JSON.parse(raw);
+    return !data?seed(org):data.version===2?data:upgrade(data);
+  };
+  return {key,LEVELS,title,standard,same,normal,validate,base,resolve,setDefault,change,withdraw,upgrade,seed,load,centresOf};
 })();
 if(typeof module!=='undefined')module.exports=CentreSchedule;

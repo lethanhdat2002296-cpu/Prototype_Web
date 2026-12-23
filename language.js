@@ -7,10 +7,6 @@ Centre schedules|Lịch học theo cơ sở
 Weekly school days and hours in each centre’s local time.|Các ngày học trong tuần và giờ học theo giờ địa phương của từng cơ sở.
 Default schedule|Lịch học mặc định
 Update default schedule|Cập nhật lịch học mặc định
-Default schedule updated.|Đã cập nhật lịch học mặc định.
-Default schedule history|Lịch sử thay đổi lịch học mặc định
-Only centres without a separate schedule use these days and hours.|Lịch này chỉ áp dụng cho các cơ sở chưa có lịch học riêng.
-Deleting this schedule will restore the default for this centre.|Sau khi xóa lịch này, cơ sở sẽ dùng lịch học mặc định.
 Change the school days or hours before saving.|Vui lòng thay đổi ngày hoặc giờ học trước khi lưu.
 Report releases|Phát hành báo cáo
 All schedules|Tất cả lịch học
@@ -20,19 +16,23 @@ Start time|Giờ bắt đầu
 End time|Giờ kết thúc
 Add schedule|Thêm lịch học
 Edit schedule|Chỉnh sửa lịch học
+＋ Add schedule|＋ Thêm lịch học
+＋ Add hours|＋ Thêm khung giờ
+Remove hours|Gỡ khung giờ
+Start time *|Giờ bắt đầu *
+End time *|Giờ kết thúc *
+School days *|Ngày học *
+These hours overlap other hours on the same day.|Khung giờ này trùng với khung giờ khác trong cùng ngày.
+Only centres without a country, brand or centre schedule use these days and hours.|Chỉ cơ sở chưa có lịch học cấp quốc gia, thương hiệu hoặc cơ sở mới dùng lịch này.
+A centre uses its own schedule first, then its brand, its country and the default.|Cơ sở ưu tiên dùng lịch riêng, sau đó đến lịch của thương hiệu, quốc gia và lịch mặc định.
+Unable to save changes.|Không lưu được thay đổi.
 Schedule details|Chi tiết lịch học
-Delete schedule?|Xóa lịch học này?
 Select centre|Chọn cơ sở
 Select a country.|Vui lòng chọn quốc gia.
 Select a centre in this country.|Vui lòng chọn cơ sở thuộc quốc gia đã chọn.
 Select at least one school day.|Vui lòng chọn ít nhất một ngày học.
 End time must be later than start time.|Giờ kết thúc phải sau giờ bắt đầu.
-This centre already has a schedule that overlaps the selected days and times.|Cơ sở này đã có lịch học trùng ngày và giờ. Vui lòng chọn khung giờ khác.
 Schedules have changed. Close this window and try again.|Lịch học vừa thay đổi. Vui lòng đóng cửa sổ và thử lại.
-Could not save this schedule. Please try again.|Không lưu được lịch học. Vui lòng thử lại.
-Schedule added.|Đã thêm lịch học.
-Schedule updated.|Đã cập nhật lịch học.
-Schedule deleted.|Đã xóa lịch học.
 No schedules match the filters.|Không có lịch học phù hợp với bộ lọc.
 Before|Trước thay đổi
 After|Sau thay đổi

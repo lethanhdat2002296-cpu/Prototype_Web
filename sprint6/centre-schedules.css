@@ -1,54 +1,31 @@
-#school-schedules [role=status]:not(:empty){margin:0 0 14px;color:#08734b}
-#school-schedules .school-days{display:inline-block;border-radius:5px;background:#f5f5f5;padding:4px 9px;font-weight:500;white-space:nowrap}
-#school-schedules :is(.s5-card,.schedule-history) table{min-width:760px}
-#school-schedules .s5-list tr>:first-child{display:none}
-#school-schedules .menu .options:not(.up){bottom:auto}
-#school-schedules .menu .danger{color:#be233a}
-#school-schedules .s5-list :is(th:nth-child(5),th:nth-child(6),td:nth-child(5),td:nth-child(6)){width:16%;font-variant-numeric:tabular-nums}
-#school-schedules .schedule-history{overflow:auto;background:white;border:1px solid #e5e5e5;border-radius:7px;margin-top:14px}
-#school-schedules .schedule-history strong{font-weight:550}
-#school-schedules .s5-filters select{max-width:270px}
-#school-schedules .s5-filters [data-by=centre]{flex-basis:270px}
-#schedule-dialog{color:#292929;padding:0;width:min(600px,calc(100vw - 28px));max-height:95vh;overflow:auto;background:white;border:1px solid #ddd;border-radius:10px;box-shadow:0 16px 48px #0002}
-#schedule-dialog::backdrop{background:rgb(22 24 26 / 46%)}
-#schedule-dialog :is(header,footer){display:flex;align-items:center;padding:14px 20px;gap:10px}
-#schedule-dialog header{justify-content:space-between;border-bottom:1px solid #e5e5e5}
-#schedule-dialog h2{font-size:17px;margin:0;font-weight:600}
-#schedule-dialog .close{background:none;border:0;font-size:18px;color:#737373}
-#schedule-dialog footer{justify-content:flex-end;border-top:1px solid #e5e5e5}
-#schedule-dialog :is(.schedule-fields,dl){display:grid;grid-template-columns:1fr 1fr;gap:18px 14px;padding:20px;margin:0}
-#schedule-dialog dl div:nth-child(3){grid-column:1/-1}
-#schedule-dialog dt{color:#737373;font-size:13px}
-#schedule-dialog dd{font-weight:550;margin:4px 0 0;font-size:14px}
-#schedule-dialog label,#schedule-dialog legend{min-width:0;display:grid;gap:6px;font-weight:550;font-size:13px}
-#schedule-dialog b,#schedule-dialog [role=alert]{color:#be233a}
-#schedule-dialog [role=alert]{margin:0 20px 18px;font-size:13px}
-#schedule-dialog :is(select,input[type=time]){width:100%;min-width:0;display:block;padding:6px 10px;border:1px solid #d4d4d4;background:#fff;height:37px;font-weight:400}
-#schedule-dialog select:disabled{background:#f5f5f5;color:#737373}
-#schedule-dialog fieldset{grid-column:1/-1;min-width:0;margin:0;padding:0;border:0}
-#schedule-dialog legend{display:block;margin-bottom:7px;padding:0}
+/* Lists, dialogs and the Apply To picker come from communication-grid.css. */
+#school-schedules .school-line{display:block;line-height:26px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#school-schedules .school-line+.school-line{margin-top:5px}
+#school-schedules .school-days{display:inline-block;border-radius:5px;background:#f5f5f5;padding:0 9px;font-weight:500}
+#school-schedules :is(.dialog,.comm-default-review) .school-line{line-height:1.5;margin:0 0 3px}
+#school-schedules .comm-info .school-line{font-weight:500}
+#school-schedules .school-hours{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#school-schedules .school-hours+.school-hours{border-top:1px solid #e5e5e5;padding-top:16px}
+#school-schedules .school-hours :is(fieldset,[role=alert]){grid-column:1/-1}
+#school-schedules .school-hours fieldset{min-width:0;margin:0;padding:0;border:0}
+#school-schedules .school-hours legend{margin-bottom:7px;padding:0;font-size:12px;font-weight:600;color:#414c48}
+#school-schedules .school-hours [data-action=hours-drop]{justify-self:start;color:#be233a}
+#school-schedules [data-action=hours-add]{justify-self:start}
 .school-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
-.school-week label{position:relative}
-.school-week input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.school-week label{position:relative;font-size:13px}
+.comm-dialog .school-week input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
 .school-week span{display:grid;place-content:center;min-height:36px;border:1px solid #ddd;border-radius:6px}
 .school-week input:checked+span{background:#fff1f2;border-color:#e6344a;color:#be233a}
 .school-week input:focus-visible+span{outline:2px solid #ab1b34;outline-offset:2px}
-@media(max-width:540px){
-  #schedule-dialog :is(.schedule-fields,dl){padding:15px;gap:14px 8px}
-  #schedule-dialog .schedule-fields>label:nth-child(-n+2){grid-column:1/-1}
-  .school-week{gap:3px}
-  .school-week span{font-size:11px}
-}
-#school-schedules .schedule-default td{background:#f9f9fa;font-weight:600;padding-block:12px;border-block:1px solid #e5e5e5}
-#school-schedules .schedule-default td:last-child{white-space:nowrap;text-align:right;width:1%}
-#school-schedules .schedule-default button{background:none;border:0;font-size:12px;font-weight:500;padding:5px 7px;color:#505664}
-#school-schedules .schedule-default button:hover{color:#b31e36;text-decoration:underline}
-#school-schedules .schedule-level{display:inline-block;font-size:12px;padding:3px 7px;border-radius:5px;background:#f4f4f5;color:#404040;white-space:nowrap}
-#school-schedules .schedule-level.own{background:#fff0f2;color:#95263d}
-#schedule-dialog .schedule-impact{grid-column:1/-1;background:#f7f8fa;border-radius:7px;padding:14px;font-size:13px;line-height:1.5}
-#schedule-dialog dl+.schedule-impact{margin:0 20px 16px}
-#schedule-dialog .schedule-impact p{margin:4px 0 8px}
-#schedule-dialog .schedule-impact ul{padding-left:20px;margin:6px 0 0;max-height:116px;overflow:auto}
-#schedule-dialog:has(.schedule-history){width:min(880px,96vw)}
-#schedule-dialog .schedule-history{overflow:auto;padding:14px}
-#schedule-dialog .schedule-history table{width:100%;font-size:13px}
+.sch-log td{vertical-align:top}
+@media(max-width:540px){.school-week{gap:3px}.school-week span{font-size:11px}}
+#school-schedules .comm-confirm{width:min(820px,96vw)}
+#school-schedules .comm-impact{font-size:13px}
+/* Eight columns: keep the row actions in view when the list scrolls sideways. */
+#school-schedules .s5-list :is(th,td){padding-inline:8px}
+#school-schedules .s5-list tr>:last-child{position:sticky;right:0;background:#fff}
+#school-schedules .s5-list tbody tr:hover>td:last-child{background:#fafafa}
+#school-schedules .s5-list .comm-default .btn{display:block;margin-left:auto;padding-block:3px;min-height:0}
+#school-schedules .s5-list .comm-default td{padding-block:6px}
+#school-schedules .s5-list .comm-default>td:last-child{background:#f9f9fa}
+#school-schedules .s5-list tr:has(.menu[open])>:last-child{z-index:2}

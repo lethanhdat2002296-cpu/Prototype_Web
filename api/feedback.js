@@ -6,6 +6,7 @@ const PATH = 'review-feedback.json';
 const MOBILE_REPO = 'Prototype_Mobi';
 const MODULES = new Set(['checklists', 'scales', 'calendar', 'academic', 'portfolio', 'pickup', 'child', 'visits', 'events', 'visitapi', 'comms', 'finance', 'holidays']);
 const MOBILE_MODULES = new Set(['145', '146', '148', '149', '150', '151'].map(id => 'mobi-' + id));
+const DOCUMENTS = new Set(['checklists', 'scales', 'calendar', 'academic', 'child', 'pickup', 'visits', 'events', 'holidays', 'comms']);
 const empty = () => ({ comments: [], overrides: {}, order: {} });
 
 function sameSecret(actual, supplied) {
@@ -65,6 +66,21 @@ module.exports = async (req, res) => {
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed.' });
     const input = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
     const moduleName = String(input.module || '');
+    if (input.operation === 'docStatus') {
+      const by = typeof input.reviewer === 'string' ? input.reviewer.trim() : '';
+      if (mobileFeed || !DOCUMENTS.has(moduleName) || !['todo', 'review', 'done'].includes(input.status) || !by || by.length > 80) {
+        return res.status(400).json({ error: 'Invalid document status.' });
+      }
+      const output = await commit(REPO, data => {
+        const all = data.statuses ??= {}, prior = all[moduleName];
+        if ((prior?.at || '') !== String(input.since || '')) {
+          throw Object.assign(new Error('Status has changed. Reload before continuing.'), { reviewStatus: 409 });
+        }
+        const history = prior ? [...(prior.history || []), { status: prior.status, by: prior.by, at: prior.at }] : [];
+        return all[moduleName] = { status: input.status, by, at: new Date().toISOString(), history };
+      }, `Document status: ${moduleName} ${input.status}`);
+      return res.status(200).json(output.result);
+    }
     const story = String(input.story || '');
     const overview = (moduleName === 'comms' && ['related','roles','terms','types'].includes(story)) ||
       ['purpose','scope'].includes(story) ||

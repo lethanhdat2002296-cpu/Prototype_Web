@@ -1,0 +1,57 @@
+/* Review navigation: one entry per requirement document, styled like the sprint switch. */
+.has-doc-tabs .workspace{display:flex;flex-direction:column;height:100dvh;position:sticky;top:0;align-self:start}
+.has-doc-tabs .workspace .topline{flex:none}
+.has-doc-tabs .workspace .setup-tabs.setup-tabs.setup-tabs{display:none!important}
+.has-doc-tabs .workspace .pane:not([hidden]){flex:1;height:auto;min-height:0}
+.doc-tabs{flex:none;display:flex;gap:3px;align-items:center;padding:5px 12px;background:#f5f5f5;border-bottom:1px solid #e5e5e5;overflow-x:auto;scrollbar-width:thin}
+.doc-tabs button{flex:none;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 11px;border:1px solid transparent;border-radius:6px;background:none;color:#5f5f5f;font:500 12.5px/1 InterM,Arial,sans-serif;cursor:pointer;white-space:nowrap}
+.doc-tabs button:hover{background:#fff}
+.doc-tabs button[aria-current=page]{background:#fff;border-color:#ddd;color:#262626;font-weight:600;box-shadow:0 1px 2px #0001}
+.doc-tabs .doc-report{margin-right:7px;background:#fff;border-color:#ddd;color:#b31d3a;font-weight:600}
+.doc-tabs .doc-report[aria-pressed=true]{background:#e6344a;border-color:#e6344a;color:#fff}
+.doc-dot{width:8px;height:8px;border-radius:50%;box-sizing:border-box;border:1.5px dashed #a3a3a3}
+.doc-dot.todo{border:0;background:#a3a3a3}.doc-dot.review{border:0;background:#f59e0b}.doc-dot.done{border:0;background:#16a34a}
+.doc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.doc-report-open .workspace :is(.pane,.toolbar,.demo-role-strip,#other){display:none!important}
+.doc-progress{flex:1;min-height:0;overflow:auto;padding:20px 20px 40px;font:14px/1.45 InterM,Inter,Arial,sans-serif;color:#404040}
+.doc-progress[hidden]{display:none}
+.doc-progress button,.doc-dialog button{cursor:pointer}
+.doc-head{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.doc-head h1{font-size:18px;line-height:26px;font-weight:650;color:#262626;margin:0}.doc-head p{margin:4px 0 0;color:#525252}
+.doc-primary{height:34px;padding:0 14px;border:0;border-radius:6px;background:#e6344a;color:#fff;font-weight:500;white-space:nowrap}
+.doc-primary:hover{background:#c82439}.doc-primary:disabled{opacity:.5}
+.doc-notice{margin:10px 0 0;color:#0f6b4a}.doc-notice:empty{display:none}
+.doc-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.doc-counts div{background:#fff;border:1px solid #e5e5e5;border-left:4px solid #a3a3a3;border-radius:6px;padding:12px 16px;display:flex;align-items:baseline;gap:10px}
+.doc-counts .done{border-left-color:#16a34a}.doc-counts .review{border-left-color:#f59e0b}
+.doc-counts b{font-size:24px;font-weight:650;color:#262626}
+.doc-card{background:#fff;border:1px solid #e5e5e5;border-radius:6px;margin-bottom:16px}
+.doc-card>header{display:flex;justify-content:space-between;align-items:center;padding:13px 16px 10px}
+.doc-card h2{font-size:15px;font-weight:600;margin:0}
+.doc-bar{height:4px;background:#eee;margin:0 16px 8px;border-radius:2px;overflow:hidden}.doc-bar i{display:block;height:100%;background:#16a34a}
+.doc-scroll{overflow-x:auto}
+.doc-card table{width:100%;min-width:760px;border-collapse:collapse;table-layout:fixed}
+.doc-card :is(th,td){text-align:left;padding:9px 16px;border-top:1px solid #eee;font-size:14px;overflow-wrap:anywhere;font-weight:400}
+.doc-card th{font-weight:600;font-size:13px}.doc-card td small{display:block;color:#737373;font-size:12px}
+.doc-card tbody tr:hover{background:#fafafa}
+.doc-card th:nth-child(2){width:21%}.doc-card th:nth-child(3){width:145px}.doc-card th:nth-child(4){width:150px}.doc-card th:last-child{width:62px}
+.doc-link{border:0;background:none;padding:0;font:inherit;color:#b31d3a;text-align:left}.doc-link:hover{text-decoration:underline}
+.doc-status{display:inline-block;padding:2px 8px;border-radius:4px;font-size:12px;font-weight:600;background:#f0f0f0;color:#525252;white-space:nowrap}
+.doc-status.done{background:#dcfce7;color:#166534}.doc-status.review{background:#ffedd5;color:#9a3412}
+.doc-bare{margin:0;padding:11px 16px;border-top:1px solid #eee;color:#737373;font-size:13px}
+.doc-progress .menu>summary{list-style:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:5px;cursor:pointer;font-size:17px}
+.doc-progress .menu>summary::-webkit-details-marker{display:none}.doc-progress .menu>summary:hover{background:#eee}
+.doc-progress .options{position:fixed;z-index:20;display:grid;min-width:160px;padding:4px;background:#fff;border:1px solid #ddd;border-radius:7px;box-shadow:0 6px 15px #0002}
+.doc-progress .options button{border:0;background:none;text-align:left;padding:8px 11px;border-radius:5px;font-size:13px}.doc-progress .options button:hover{background:#fef2f2}
+.doc-dialog{width:min(460px,calc(100vw - 28px));padding:0;border:1px solid #ddd;border-radius:10px;color:#333;font:14px/1.45 InterM,Inter,Arial,sans-serif;box-shadow:0 16px 48px #0002}
+.doc-dialog::backdrop{background:rgb(22 24 26/46%)}
+.doc-dialog :is(header,footer){display:flex;align-items:center;gap:10px;padding:14px 20px}
+.doc-dialog header{justify-content:space-between;border-bottom:1px solid #e5e5e5}.doc-dialog h2{font-size:17px;font-weight:600;margin:0}
+.doc-dialog header button{border:0;background:none;font-size:18px;color:#737373}
+.doc-dialog footer{justify-content:flex-end;border-top:1px solid #e5e5e5}
+.doc-dialog footer button:not(.doc-primary){height:34px;padding:0 14px;border:1px solid #dde0e2;border-radius:6px;background:#fff}
+.doc-fields{display:grid;gap:14px;padding:18px 20px}.doc-fields p{margin:0}.doc-fields small{display:block;color:#737373;margin-top:3px;overflow-wrap:anywhere}
+.doc-fields label{display:grid;gap:6px;font-size:13px;font-weight:550}
+.doc-fields :is(select,input){height:37px;padding:6px 10px;border:1px solid #d4d4d4;border-radius:6px;background:#fff;font-weight:400;width:100%}
+.doc-fields [role=alert]{color:#be233a;font-size:13px}
+@media(max-width:700px){.doc-progress{padding:14px 12px 30px}.doc-counts{gap:7px}.doc-counts div{display:block;padding:9px 11px}.doc-head{align-items:flex-start;flex-wrap:wrap}}

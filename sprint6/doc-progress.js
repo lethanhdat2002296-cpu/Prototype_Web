@@ -1,0 +1,182 @@
+'use strict';
+// One screen per requirement document, grouped by sprint, with a shared status for progress reports.
+(() => {
+  const DOCS={
+    5:[
+      {id:'academic',code:'Academic year',name:'Academic year & terms'},
+      {id:'scales',code:'BBA-115',name:'Rating scales'},
+      {id:'checklists',code:'BBA-114',name:'Checklist templates'},
+      {id:'calendar',code:'BBA-117',name:'Release calendar'}
+    ],
+    6:[
+      {id:'child',code:'FRS-S6-12',name:'Children'},
+      {id:'pickup',code:'FRS-S6-05',name:'Pickup'},
+      {id:'visits',code:'FRS-S6-06',name:'Calender'},
+      {id:'events',code:'S6-FRS',name:'Event catalogue'},
+      {id:'holidays',code:'S6-FRS',name:'Public Holidays'},
+      {id:'comms',code:'FRS-S6-08',name:'Communication settings'},
+      {id:'crm',name:'Leads, Enquiries, Contacts'},
+      {id:'schedules',name:'School schedules'}
+    ]
+  };
+  // Kept here so that common words such as Done do not change translations on other screens.
+  const VI={'Documents':'Tài liệu','Progress':'Tiến độ','Document progress':'Tiến độ tài liệu','Each document has one screen. Update its status here to report progress.':'Mỗi tài liệu có một màn hình. Cập nhật trạng thái tại đây để báo cáo tiến độ.',
+    'Copy report':'Sao chép báo cáo','Report copied.':'Đã sao chép báo cáo.','Could not copy the report.':'Không sao chép được báo cáo.','Loading…':'Đang tải…',
+    'Not done':'Chưa hoàn thành','In review':'Chờ duyệt','Done':'Hoàn thành','completed':'hoàn thành','Document':'Tài liệu','Screen':'Màn hình','Status':'Trạng thái','Updated at':'Ngày cập nhật','Actions':'Thao tác','Actions for':'Thao tác cho',
+    'Open screen':'Mở màn hình','Open document':'Mở tài liệu','Update status':'Cập nhật trạng thái','Screens without a document:':'Màn hình chưa có tài liệu:','Your name':'Tên của bạn','Cancel':'Hủy','Save':'Lưu','Close':'Đóng',
+    'Enter your name.':'Vui lòng nhập tên của bạn.','Status updated.':'Đã cập nhật trạng thái.','The status has changed. Check the latest status and try again.':'Trạng thái đã thay đổi. Vui lòng xem trạng thái mới nhất và thử lại.',
+    'Could not save the status. Please try again.':'Không lưu được trạng thái. Vui lòng thử lại.','Could not load document statuses.':'Không tải được trạng thái tài liệu.',
+    'Academic year & terms':'Năm học và học kỳ','Rating scales':'Thang đánh giá','Checklist templates':'Mẫu bảng kiểm','Release calendar':'Lịch phát hành','Children':'Hồ sơ trẻ','Pickup':'Đón trẻ','Calender':'Lịch','Event catalogue':'Danh mục sự kiện','Public Holidays':'Ngày nghỉ lễ','Communication settings':'Cài đặt liên lạc','School schedules':'Lịch học'};
+  const t=text=>document.documentElement.lang==='vi'&&VI[text]||text;
+  const STATUS={todo:'Not done',review:'In review',done:'Done'};
+  const tracked=Object.values(DOCS).flat().filter(d=>d.code);
+  const workspace=document.querySelector('.workspace');
+  const nav=document.createElement('nav'),page=document.createElement('section'),dialog=document.createElement('dialog');
+  nav.className='doc-tabs';
+  page.className='doc-progress';page.hidden=true;
+  dialog.className='doc-dialog';dialog.setAttribute('aria-labelledby','doc-dialog-title');
+  for(const part of [nav,page,dialog])part.dataset.noI18n='';
+  workspace.querySelector('.demo-role-strip').after(nav);workspace.append(page);document.body.append(dialog);
+  document.body.classList.add('has-doc-tabs');
+  let statuses={},loaded=false,notice='',open=false;
+  const h=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+  const statusOf=id=>statuses[id]?.status||'todo';
+  const sourceOf=d=>sourceRequirements[d.id];
+  const doneIn=list=>list.filter(d=>statusOf(d.id)==='done').length;
+  const day=at=>new Date(at).toLocaleDateString('en-GB');
+  const visible=()=>[...document.querySelectorAll('.pane')].find(p=>!p.hidden)?.id;
+
+  function drawTabs(){
+    const list=DOCS[sprint],now=visible(),docs=list.filter(d=>d.code);
+    nav.setAttribute('aria-label',t('Documents'));
+    nav.innerHTML='<button type="button" class="doc-report" data-doc-report aria-pressed="'+open+'"><span>'+t('Progress')+'</span> <b>'+(loaded?doneIn(docs)+'/'+docs.length:'…')+'</b></button>'+
+      list.map(d=>{
+        const s=d.code&&loaded?statusOf(d.id):'';
+        return '<button type="button" data-doc-open="'+d.id+'"'+(d.code?' title="'+h(sourceOf(d).title)+'"':'')+' aria-current="'+(!open&&d.id===now?'page':'false')+'"><i class="doc-dot '+s+'" aria-hidden="true"></i><span>'+h(t(d.name))+'</span>'+(s?'<small class="doc-sr">'+t(STATUS[s])+'</small>':'')+'</button>';
+      }).join('');
+    if(innerWidth<900)nav.querySelector(open?'[aria-pressed=true]':'[aria-current=page]')?.scrollIntoView({block:'nearest',inline:'center'});
+  }
+  function menu(d){
+    return '<details class="menu"><summary aria-label="'+t('Actions for')+' '+h(t(d.name))+'">⋯</summary><div class="options">'+
+      '<button type="button" data-doc-open="'+d.id+'">'+t('Open screen')+'</button>'+
+      '<button type="button" data-doc-source="'+d.id+'">'+t('Open document')+'</button>'+
+      (loaded?'<button type="button" data-doc-edit="'+d.id+'">'+t('Update status')+'</button>':'')+'</div></details>';
+  }
+  function table(n){
+    const docs=DOCS[n].filter(d=>d.code),bare=DOCS[n].filter(d=>!d.code);
+    return '<section class="doc-card"><header><h2>Sprint '+n+'</h2><span><b>'+doneIn(docs)+'/'+docs.length+'</b> <span>'+t('completed')+'</span></span></header>'+
+      '<div class="doc-bar" aria-hidden="true"><i style="width:'+(100*doneIn(docs)/docs.length)+'%"></i></div><div class="doc-scroll"><table><thead><tr>'+
+      ['Document','Screen','Status','Updated at'].map(x=>'<th>'+t(x)+'</th>').join('')+'<th aria-label="'+t('Actions')+'"></th></tr></thead><tbody>'+
+      docs.map(d=>{
+        const r=statuses[d.id],s=statusOf(d.id);
+        return '<tr data-doc="'+d.id+'"><td>'+h(sourceOf(d).title.replace(/\.docx$/,''))+'</td><td><button type="button" class="doc-link" data-doc-open="'+d.id+'">'+h(t(d.name))+'</button></td>'+
+          '<td><span class="doc-status '+s+'">'+t(STATUS[s])+'</span></td><td>'+(r?day(r.at)+'<small>'+h(r.by)+'</small>':'—')+'</td><td>'+menu(d)+'</td></tr>';
+      }).join('')+'</tbody></table></div>'+
+      (bare.length?'<p class="doc-bare"><span>'+t('Screens without a document:')+'</span> '+bare.map(d=>'<button type="button" class="doc-link" data-doc-open="'+d.id+'">'+h(t(d.name))+'</button>').join(' · ')+'</p>':'')+'</section>';
+  }
+  function drawPage(){
+    if(!open)return;
+    const count=k=>tracked.filter(d=>statusOf(d.id)===k).length;
+    page.innerHTML='<header class="doc-head"><div><h1>'+t('Document progress')+'</h1><p>'+t('Each document has one screen. Update its status here to report progress.')+'</p></div>'+
+      (loaded?'<button type="button" class="doc-primary" data-doc-copy>'+t('Copy report')+'</button>':'')+'</header><p role="status" class="doc-notice">'+h(t(notice))+'</p>'+
+      (loaded?'<div class="doc-counts">'+['done','review','todo'].map(k=>'<div class="'+k+'"><b>'+count(k)+'</b><span>'+t(STATUS[k])+'</span></div>').join('')+'</div>'+table(5)+table(6):'<p>'+t('Loading…')+'</p>');
+  }
+  const draw=()=>{drawTabs();drawPage()};
+  function show(on){
+    if(open===on)return;
+    open=on;notice='';
+    page.hidden=!on;document.body.classList.toggle('doc-report-open',on);
+    const url=new URL(location.href);
+    if(on)url.searchParams.set('report','1');else url.searchParams.delete('report');
+    history.replaceState(null,'',url);
+    draw();
+  }
+  function go(id){
+    show(false);
+    const n=DOCS[5].some(d=>d.id===id)?5:6;
+    if(n===5||id==='schedules'){setSprint(n,id)}
+    else if(id==='pickup'){setSprint(6,'pickup');pickupNavigate('approvals')}
+    else (document.querySelector('.side [data-s6nav="'+id+'"]')||document.querySelector('[data-pane="'+id+'"]')).click();
+    if(sprint!==n)setSprint(n,id);
+  }
+  // Prefer the live record; the published copy keeps the page readable if the service is down.
+  async function load(){
+    for(const url of ['/api/feedback','review-feedback.json']){
+      try{
+        const r=await fetch(url,{cache:'no-store'});
+        if(!r.ok)continue;
+        statuses=(await r.json()).statuses||{};loaded=true;break;
+      }catch{}
+    }
+    if(!loaded)notice='Could not load document statuses.';
+    draw();
+  }
+  function edit(id){
+    const d=tracked.find(x=>x.id===id),since=statuses[id]?.at||'';
+    let name='';try{name=localStorage.getItem('bba-review-name')||''}catch{}
+    dialog.innerHTML='<form novalidate><header><h2 id="doc-dialog-title">'+t('Update status')+'</h2><button type="button" data-doc-close aria-label="'+t('Close')+'">×</button></header>'+
+      '<div class="doc-fields"><p><strong>'+h(t(d.name))+'</strong><small>'+h(sourceOf(d).title.replace(/\.docx$/,''))+'</small></p>'+
+      '<label><span>'+t('Status')+'</span><select name="status">'+Object.entries(STATUS).map(([k,v])=>'<option value="'+k+'"'+(k===statusOf(id)?' selected':'')+'>'+t(v)+'</option>').join('')+'</select></label>'+
+      '<label><span>'+t('Your name')+'</span><input name="by" maxlength="80" autocomplete="name" value="'+h(name)+'"></label><p role="alert" hidden></p></div>'+
+      '<footer><button type="button" data-doc-close>'+t('Cancel')+'</button><button type="submit" class="doc-primary">'+t('Save')+'</button></footer></form>';
+    const form=dialog.querySelector('form'),alert=form.querySelector('[role=alert]'),save=form.querySelector('[type=submit]');
+    const fail=text=>{alert.textContent=t(text);alert.hidden=false};
+    form.oninput=()=>{alert.hidden=true};
+    form.onsubmit=async e=>{
+      e.preventDefault();
+      const status=form.elements.status.value,by=form.elements.by.value.trim();
+      if(status===statusOf(id)){dialog.close();return}
+      if(!by){fail('Enter your name.');form.elements.by.focus();return}
+      save.disabled=true;
+      try{
+        const r=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({operation:'docStatus',module:id,status,reviewer:by,since})});
+        if(r.status===409){dialog.close();await load();notice='The status has changed. Check the latest status and try again.';draw();return}
+        if(!r.ok)throw Error();
+        statuses[id]=await r.json();
+        try{localStorage.setItem('bba-review-name',by)}catch{}
+        dialog.close();notice='Status updated.';draw();
+      }catch{fail('Could not save the status. Please try again.')}
+      finally{save.disabled=false}
+    };
+    dialog.showModal();form.elements.status.focus();
+  }
+  async function copy(){
+    const text=[t('Document progress')+' · '+new Date().toLocaleDateString('en-GB'),
+      ...[5,6].flatMap(n=>{
+        const docs=DOCS[n].filter(d=>d.code);
+        return ['','Sprint '+n+': '+doneIn(docs)+'/'+docs.length+' '+t('completed'),
+          ...['done','review','todo'].flatMap(k=>{const l=docs.filter(d=>statusOf(d.id)===k);return l.length?['- '+t(STATUS[k])+': '+l.map(d=>t(d.name)+(/\d/.test(d.code)?' ('+d.code+')':'')).join(', ')]:[]})];
+      })].join('\n');
+    try{await navigator.clipboard.writeText(text);notice='Report copied.'}catch{notice='Could not copy the report.'}
+    drawPage();
+  }
+  document.addEventListener('click',e=>{
+    page.querySelectorAll('.menu[open]').forEach(m=>{if(!m.contains(e.target)||e.target.closest('button'))m.open=false});
+    const b=e.target.closest('button,a');if(!b)return;
+    const {docOpen,docEdit,docSource}=b.dataset;
+    if('docReport' in b.dataset){show(!open);return}
+    if(docOpen){go(docOpen);return}
+    if(docEdit){edit(docEdit);return}
+    if(docSource){window.open(sourceOf({id:docSource}).url,'_blank','noopener');return}
+    if('docCopy' in b.dataset){copy();return}
+    if('docClose' in b.dataset){dialog.close();return}
+    // Any other navigation leaves the report.
+    if(e.isTrusted&&(b.matches('[data-pane],[data-s6nav],[data-sprint]')||b.closest('.school-links')||b.matches('.side .utility')))show(false);
+  });
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')page.querySelectorAll('.menu[open]').forEach(m=>m.open=false)});
+  page.addEventListener('toggle',e=>{
+    const m=e.target;if(!m.matches?.('.menu[open]'))return;
+    page.querySelectorAll('.menu[open]').forEach(x=>{if(x!==m)x.open=false});
+    m.dataset.at=page.scrollTop;
+    const r=m.querySelector('summary').getBoundingClientRect(),box=m.querySelector('.options');
+    box.style.left=Math.max(4,r.right-box.offsetWidth)+'px';
+    box.style.top=(r.bottom+box.offsetHeight+8>innerHeight?r.top-box.offsetHeight-4:r.bottom+4)+'px';
+  },true);
+  page.addEventListener('scroll',()=>page.querySelectorAll('.menu[open]').forEach(m=>{if(Math.abs(page.scrollTop-m.dataset.at)>4)m.open=false}));
+  const watcher=new MutationObserver(drawTabs);
+  for(const pane of document.querySelectorAll('.pane'))watcher.observe(pane,{attributes:true,attributeFilter:['hidden']});
+  new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
+  drawTabs();
+  if(new URL(location.href).searchParams.has('report'))show(true);
+  load();
+})();

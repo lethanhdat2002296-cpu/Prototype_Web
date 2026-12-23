@@ -2,19 +2,19 @@
 // One screen per requirement document, grouped by sprint, with a shared status for progress reports.
 (() => {
   // Tabs carry the ticket of their document; a document without its own ticket keeps the screen name.
+  // panes: every screen covered by the ticket. The sidebar shows only the screens of the open document.
   const DOCS={
     5:[
       {id:'academic',name:'Academic year & terms'},
       {id:'scales',code:'BBA-115',name:'Rating scales'},
       {id:'checklists',code:'BBA-114',name:'Checklist templates'},
-      {id:'calendar',code:'BBA-117',name:'Release calendar'}
+      {id:'calendar',code:'BBA-117',name:'Release calendar'},
+      {id:'progress',bare:true,name:'Progress reports',href:'progress-reports.html'}
     ],
     6:[
       {id:'child',code:'BBA-67',name:'Children'},
       {id:'pickup',code:'BBA-169/181/182',name:'Pickup'},
-      {id:'visits',code:'BBA-156/157',name:'Calender'},
-      {id:'events',name:'Event catalogue'},
-      {id:'holidays',name:'Public Holidays'},
+      {id:'visits',code:'BBA-156/157',name:'Calender',panes:{visits:'Calender',events:'Event catalogue',holidays:'Public Holidays'}},
       {id:'comms',code:'BBA-180',name:'Communication settings'},
       {id:'crm',bare:true,name:'Leads, Enquiries, Contacts'},
       {id:'schedules',bare:true,name:'School schedules'}
@@ -27,7 +27,7 @@
     'Open screen':'Mở màn hình','Open document':'Mở tài liệu','Update status':'Cập nhật trạng thái','Screens without a document:':'Màn hình chưa có tài liệu:','Your name':'Tên của bạn','Cancel':'Hủy','Save':'Lưu','Close':'Đóng',
     'Enter your name.':'Vui lòng nhập tên của bạn.','Status updated.':'Đã cập nhật trạng thái.','The status has changed. Check the latest status and try again.':'Trạng thái đã thay đổi. Vui lòng xem trạng thái mới nhất và thử lại.',
     'Could not save the status. Please try again.':'Không lưu được trạng thái. Vui lòng thử lại.','Could not load document statuses.':'Không tải được trạng thái tài liệu.',
-    'Academic year & terms':'Năm học và học kỳ','Rating scales':'Thang đánh giá','Checklist templates':'Mẫu bảng kiểm','Release calendar':'Lịch phát hành','Children':'Hồ sơ trẻ','Pickup':'Đón trẻ','Calender':'Lịch','Event catalogue':'Danh mục sự kiện','Public Holidays':'Ngày nghỉ lễ','Communication settings':'Cài đặt liên lạc','School schedules':'Lịch học'};
+    'Academic year & terms':'Năm học và học kỳ','Rating scales':'Thang đánh giá','Checklist templates':'Mẫu bảng kiểm','Release calendar':'Lịch phát hành','Children':'Hồ sơ trẻ','Pickup':'Đón trẻ','Calender':'Lịch','Event catalogue':'Danh mục sự kiện','Public Holidays':'Ngày nghỉ lễ','Communication settings':'Cài đặt liên lạc','School schedules':'Lịch học','Progress reports':'Báo cáo tiến bộ'};
   const t=text=>document.documentElement.lang==='vi'&&VI[text]||text;
   const STATUS={todo:'Not done',review:'In review',done:'Done'};
   const tracked=Object.values(DOCS).flat().filter(d=>!d.bare);
@@ -42,25 +42,38 @@
   let statuses={},loaded=false,notice='',open=false;
   const h=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
   const statusOf=id=>statuses[id]?.status||'todo';
-  const sourceOf=d=>sourceRequirements[d.id];
+  const screens=d=>Object.entries(d.panes||{[d.id]:d.name});
+  const nameOf=d=>screens(d).map(([,name])=>t(name)).join(', ');
+  const titleOf=id=>sourceRequirements[id].title.replace(/\.docx$/,'');
+  const docOf=pane=>Object.values(DOCS).flat().find(d=>screens(d).some(([id])=>id===pane));
   const doneIn=list=>list.filter(d=>statusOf(d.id)==='done').length;
   const day=at=>new Date(at).toLocaleDateString('en-GB');
   const visible=()=>[...document.querySelectorAll('.pane')].find(p=>!p.hidden)?.id;
 
+  function drawSide(now){
+    const side=document.querySelector('.side'),owns=id=>docOf(id)===docOf(now);
+    const off=(node,on)=>{if(node.classList.contains('doc-off')!==on)node.classList.toggle('doc-off',on)};
+    for(const b of side.querySelectorAll('.utility'))off(b,now!=='pickup');
+    for(const a of side.querySelectorAll('.school-links a'))off(a,!owns(a.dataset.school));
+    for(const b of side.querySelectorAll('[data-s6nav]'))off(b,!owns(b.dataset.s6nav));
+    for(const b of side.querySelectorAll('a[data-s5sub]'))off(b,true);
+    for(const g of side.querySelectorAll('.group'))off(g,now==='pickup'||!(g.dataset.group||'').split(' ').includes(DOCS[5].some(d=>d.id===now)?'learning':now));
+  }
   function drawTabs(){
     const list=DOCS[sprint],now=visible(),docs=list.filter(d=>!d.bare);
+    drawSide(now);
     nav.setAttribute('aria-label',t('Documents'));
     nav.innerHTML='<button type="button" class="doc-report" data-doc-report aria-pressed="'+open+'"><span>'+t('Progress')+'</span> <b>'+(loaded?doneIn(docs)+'/'+docs.length:'…')+'</b></button>'+
       list.map(d=>{
         const s=!d.bare&&loaded?statusOf(d.id):'';
-        return '<button type="button" data-doc-open="'+d.id+'"'+(d.bare?'':' title="'+h(t(d.name)+' · '+sourceOf(d).title.replace(/\.docx$/,''))+'"')+' aria-current="'+(!open&&d.id===now?'page':'false')+'"><i class="doc-dot '+s+'" aria-hidden="true"></i><span>'+h(d.code||t(d.name))+'</span>'+(d.code?'<small class="doc-sr">'+h(t(d.name))+'</small>':'')+(s?'<small class="doc-sr">'+t(STATUS[s])+'</small>':'')+'</button>';
+        return '<button type="button" data-doc-open="'+d.id+'"'+(d.bare?'':' title="'+h(screens(d).map(([id,name])=>t(name)+' · '+titleOf(id)).join('\n'))+'"')+' aria-current="'+(!open&&d===docOf(now)?'page':'false')+'"><i class="doc-dot '+s+'" aria-hidden="true"></i><span>'+h(d.code||t(d.name))+'</span>'+(d.code?'<small class="doc-sr">'+h(nameOf(d))+'</small>':'')+(s?'<small class="doc-sr">'+t(STATUS[s])+'</small>':'')+'</button>';
       }).join('');
     if(innerWidth<900)nav.querySelector(open?'[aria-pressed=true]':'[aria-current=page]')?.scrollIntoView({block:'nearest',inline:'center'});
   }
   function menu(d){
-    return '<details class="menu"><summary aria-label="'+t('Actions for')+' '+h(t(d.name))+'">⋯</summary><div class="options">'+
+    return '<details class="menu"><summary aria-label="'+t('Actions for')+' '+h(d.code||nameOf(d))+'">⋯</summary><div class="options">'+
       '<button type="button" data-doc-open="'+d.id+'">'+t('Open screen')+'</button>'+
-      '<button type="button" data-doc-source="'+d.id+'">'+t('Open document')+'</button>'+
+      screens(d).map(([id,name],i,all)=>'<button type="button" data-doc-source="'+id+'">'+t('Open document')+(all.length>1?' · '+h(t(name)):'')+'</button>').join('')+
       (loaded?'<button type="button" data-doc-edit="'+d.id+'">'+t('Update status')+'</button>':'')+'</div></details>';
   }
   function table(n){
@@ -70,7 +83,7 @@
       ['Document','Screen','Status','Updated at'].map(x=>'<th>'+t(x)+'</th>').join('')+'<th aria-label="'+t('Actions')+'"></th></tr></thead><tbody>'+
       docs.map(d=>{
         const r=statuses[d.id],s=statusOf(d.id);
-        return '<tr data-doc="'+d.id+'"><td>'+h(sourceOf(d).title.replace(/\.docx$/,''))+'</td><td><button type="button" class="doc-link" data-doc-open="'+d.id+'">'+h(t(d.name))+'</button>'+(d.code?'<small>'+d.code+'</small>':'')+'</td>'+
+        return '<tr data-doc="'+d.id+'"><td>'+screens(d).map(([id])=>'<div>'+h(titleOf(id))+'</div>').join('')+'</td><td>'+screens(d).map(([id,name])=>'<div><button type="button" class="doc-link" data-doc-open="'+id+'">'+h(t(name))+'</button></div>').join('')+(d.code?'<small>'+d.code+'</small>':'')+'</td>'+
           '<td><span class="doc-status '+s+'">'+t(STATUS[s])+'</span></td><td>'+(r?day(r.at)+'<small>'+h(r.by)+'</small>':'—')+'</td><td>'+menu(d)+'</td></tr>';
       }).join('')+'</tbody></table></div>'+
       (bare.length?'<p class="doc-bare"><span>'+t('Screens without a document:')+'</span> '+bare.map(d=>'<button type="button" class="doc-link" data-doc-open="'+d.id+'">'+h(t(d.name))+'</button>').join(' · ')+'</p>':'')+'</section>';
@@ -93,9 +106,11 @@
     draw();
   }
   function go(id){
+    const d=docOf(id);
+    if(d.href){location.href=d.href;return}
     show(false);
-    const n=DOCS[5].some(d=>d.id===id)?5:6;
-    if(n===5||id==='schedules'){setSprint(n,id)}
+    const n=DOCS[5].includes(d)?5:6;
+    if(n===5||['schedules','comms'].includes(id)){setSprint(n,id)}
     else if(id==='pickup'){setSprint(6,'pickup');pickupNavigate('approvals')}
     else (document.querySelector('.side [data-s6nav="'+id+'"]')||document.querySelector('[data-pane="'+id+'"]')).click();
     if(sprint!==n)setSprint(n,id);
@@ -116,7 +131,7 @@
     const d=tracked.find(x=>x.id===id),since=statuses[id]?.at||'';
     let name='';try{name=localStorage.getItem('bba-review-name')||''}catch{}
     dialog.innerHTML='<form novalidate><header><h2 id="doc-dialog-title">'+t('Update status')+'</h2><button type="button" data-doc-close aria-label="'+t('Close')+'">×</button></header>'+
-      '<div class="doc-fields"><p><strong>'+h(t(d.name))+'</strong><small>'+h(sourceOf(d).title.replace(/\.docx$/,''))+'</small></p>'+
+      '<div class="doc-fields"><p><strong>'+h((d.code?d.code+' · ':'')+nameOf(d))+'</strong>'+screens(d).map(([id])=>'<small>'+h(titleOf(id))+'</small>').join('')+'</p>'+
       '<label><span>'+t('Status')+'</span><select name="status">'+Object.entries(STATUS).map(([k,v])=>'<option value="'+k+'"'+(k===statusOf(id)?' selected':'')+'>'+t(v)+'</option>').join('')+'</select></label>'+
       '<label><span>'+t('Your name')+'</span><input name="by" maxlength="80" autocomplete="name" value="'+h(name)+'"></label><p role="alert" hidden></p></div>'+
       '<footer><button type="button" data-doc-close>'+t('Cancel')+'</button><button type="submit" class="doc-primary">'+t('Save')+'</button></footer></form>';
@@ -146,7 +161,7 @@
       ...[5,6].flatMap(n=>{
         const docs=DOCS[n].filter(d=>!d.bare);
         return ['','Sprint '+n+': '+doneIn(docs)+'/'+docs.length+' '+t('completed'),
-          ...['done','review','todo'].flatMap(k=>{const l=docs.filter(d=>statusOf(d.id)===k);return l.length?['- '+t(STATUS[k])+': '+l.map(d=>t(d.name)+(d.code?' ('+d.code+')':'')).join(', ')]:[]})];
+          ...['done','review','todo'].flatMap(k=>{const l=docs.filter(d=>statusOf(d.id)===k);return l.length?['- '+t(STATUS[k])+': '+l.map(d=>nameOf(d)+(d.code?' ('+d.code+')':'')).join('; ')]:[]})];
       })].join('\n');
     try{await navigator.clipboard.writeText(text);notice='Report copied.'}catch{notice='Could not copy the report.'}
     drawPage();
@@ -158,7 +173,7 @@
     if('docReport' in b.dataset){show(!open);return}
     if(docOpen){go(docOpen);return}
     if(docEdit){edit(docEdit);return}
-    if(docSource){window.open(sourceOf({id:docSource}).url,'_blank','noopener');return}
+    if(docSource){window.open(sourceRequirements[docSource].url,'_blank','noopener');return}
     if('docCopy' in b.dataset){copy();return}
     if('docClose' in b.dataset){dialog.close();return}
     // Any other navigation leaves the report.

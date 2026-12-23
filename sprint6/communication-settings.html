@@ -573,7 +573,7 @@ if(hostWindow!==window){
   const shellDoc=hostWindow.document;
   hostWindow.addEventListener('click',e=>{
     if(shellDoc.querySelector('#comms').hidden)return;
-    const target=e.target.closest('[data-sprint],[data-pane],[data-s6nav],.side a');
+    const target=e.target.closest('[data-sprint],[data-pane],[data-s6nav],[data-doc-open],[data-doc-report],.side a');
     if(!target || target.disabled)return;
     if(guardDraft(()=>target.click())){e.preventDefault();e.stopImmediatePropagation()}
   },true);

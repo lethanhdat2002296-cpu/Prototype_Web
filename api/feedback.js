@@ -6,7 +6,7 @@ const PATH = 'review-feedback.json';
 const MOBILE_REPO = 'Prototype_Mobi';
 const MODULES = new Set(['checklists', 'scales', 'calendar', 'academic', 'portfolio', 'pickup', 'child', 'visits', 'events', 'visitapi', 'comms', 'finance', 'holidays']);
 const MOBILE_MODULES = new Set(['145', '146', '148', '149', '150', '151'].map(id => 'mobi-' + id));
-const DOCUMENTS = new Set(['checklists', 'scales', 'calendar', 'academic', 'child', 'pickup', 'visits', 'events', 'holidays', 'comms']);
+const DOCUMENTS = new Set(['checklists', 'scales', 'calendar', 'academic', 'child', 'pickup', 'visits', 'comms']);
 const empty = () => ({ comments: [], overrides: {}, order: {} });
 
 function sameSecret(actual, supplied) {

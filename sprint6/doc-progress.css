@@ -1,4 +1,5 @@
 /* Review navigation: one entry per requirement document, styled like the sprint switch. */
+.has-doc-tabs .side .doc-off{display:none!important}
 .has-doc-tabs .workspace{display:flex;flex-direction:column;height:100dvh;position:sticky;top:0;align-self:start}
 .has-doc-tabs .workspace .topline{flex:none}
 .has-doc-tabs .workspace .setup-tabs.setup-tabs.setup-tabs{display:none!important}
@@ -32,6 +33,7 @@
 .doc-scroll{overflow-x:auto}
 .doc-card table{width:100%;min-width:760px;border-collapse:collapse;table-layout:fixed}
 .doc-card :is(th,td){text-align:left;padding:9px 16px;border-top:1px solid #eee;font-size:14px;overflow-wrap:anywhere;font-weight:400}
+.doc-card td div+div{margin-top:5px}
 .doc-card th{font-weight:600;font-size:13px}.doc-card td small{display:block;color:#737373;font-size:12px}
 .doc-card tbody tr:hover{background:#fafafa}
 .doc-card th:nth-child(2){width:21%}.doc-card th:nth-child(3){width:145px}.doc-card th:nth-child(4){width:150px}.doc-card th:last-child{width:62px}

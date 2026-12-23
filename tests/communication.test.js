@@ -18,7 +18,7 @@ test('Each setting has an independent baseline and country and centre declaratio
   assert.deepEqual(db.history[0].affected,['South']);
   assert.equal(policy.record(db,'South','reactions','Singapore').value,false);
   assert.equal(policy.record(db,'South','expiry','Singapore').value,7);
-  assert.equal(policy.conflict(db,[centres[1]],'download','',all),'');
+  assert.equal(policy.conflict(db,[centres[1]],'download',all),'');
   policy.change(db,[centres[0]],'download',null,null,null,'Admin',at,true);
   policy.change(db,[{country:'Malaysia',level:'country'}],'download',null,null,null,'Admin',at,true);
   assert.deepEqual(all.map(active),[false,false,false]);
@@ -45,7 +45,11 @@ test('An updated link default affects only new links and validates the duration'
 
 for(const key of ['download','reactions'])test(key+' respects the latest activation for each centre',()=>{
   const db={history:[]};
-  const change=(targets,on,time)=>policy.change(db,targets,key,on,null,targets.length>1?'Country':'Centre','HQ',time);
+  const change=(targets,on,time)=>{
+    const assigned=targets.filter(t=>db.communication?.[t.name]?.[key]);
+    if(assigned.length)policy.change(db,assigned,key,null,null,null,'HQ',time,true);
+    policy.change(db,targets,key,on,null,'Centre','HQ',time);
+  };
   const can=(date,name='North')=>policy.canUse(db,name,key,date);
   assert.equal(can('2026-12-20'),false);
   change(centres,false,at);
@@ -104,20 +108,21 @@ for(const k of ['download','reactions','expiry']){
     const db={history:[]},sg={level:'country',country:'Singapore'},my={level:'country',country:'Malaysia'};
     const save=(t,remove=false)=>policy.change(db,[t],k,k==='expiry'?6:false,'hours',t.level?'Country':'Centre','HQ',at,remove);
     save(sg);
-    assert.equal(policy.conflict(db,centres,k,'',centres),'country');
-    assert.equal(policy.conflict(db,[sg],k,policy.countryId('Singapore'),centres),'');
-    assert.equal(policy.conflict(db,[my],k,'',centres),'');
+    assert.equal(policy.conflict(db,centres,k,centres),'country');
+    assert.equal(policy.conflict(db,[sg],k,centres),'country');
+    assert.throws(()=>save(sg),/Overlapping/);
+    assert.equal(policy.conflict(db,[my],k,centres),'');
     assert.throws(()=>save(centres[0]),/Overlapping/);
     assert.equal(db.history.length,1);
     save(sg,true);save(centres[0]);
-    assert.equal(policy.conflict(db,[sg],k,'',centres),'centres');
-    assert.equal(policy.conflict(db,[sg],k,'North',centres),'');
+    assert.equal(policy.conflict(db,[sg],k,centres),'centres');
+    assert.throws(()=>save(centres[0]),/Overlapping/);
     assert.throws(()=>save(sg),/Overlapping/);
-    assert.equal(policy.conflict(db,centres,k,'',centres),'duplicate');
-    assert.equal(policy.conflict(db,[centres[1]],k,'',centres),'');
+    assert.equal(policy.conflict(db,centres,k,centres),'duplicate');
+    assert.equal(policy.conflict(db,[centres[1]],k,centres),'');
     save(centres[1]);
-    assert.equal(policy.conflict(db,[sg],k,'North',centres),'centres');
-    assert.equal(policy.conflict(db,[centres[1]],k,'South',centres),'');
+    assert.equal(policy.conflict(db,[sg],k,centres),'centres');
+    assert.equal(policy.conflict(db,[centres[1]],k,centres),'duplicate');
     assert.equal(db.history.length,4);
   });
 }
@@ -145,7 +150,7 @@ test('Watermarks require a PNG and ignore old text without deleting history or c
   assert.equal(db.history.length,1);
   assert.equal(db.history[0].after,'On · School');
   policy.change(db,[centres[0]],'watermark',false,null,'Centre','HQ',at);
-  assert.equal(policy.conflict(db,[{level:'country',country:'Singapore'}],'watermark','',centres),'centres');
+  assert.equal(policy.conflict(db,[{level:'country',country:'Singapore'}],'watermark',centres),'centres');
   policy.change(db,[centres[0]],'download',false,null,'Centre','HQ',at);
   policy.change(db,[centres[0]],'watermark',null,null,null,'HQ',at,true);
   assert.equal(policy.canUse(db,'North','download','2026-12-22','Singapore'),false);
@@ -182,7 +187,10 @@ test('A country change is one record with a history entry for each centre',()=>{
   assert.deepEqual(db.history.slice(0,2).map(h=>[h.action,h.centre,h.before,h.after]),[['Delete','North','On','Off'],['Delete','South','On','Off']]);
 });
 test('A download link follows the current download rule without changing its expiry',()=>{
-  const db={history:[]},set=(on,time)=>policy.change(db,[centres[0]],'download',on,null,null,'HQ',time);
+  const db={history:[]},set=(on,time)=>{
+    if(db.communication?.North?.download)policy.change(db,[centres[0]],'download',null,null,null,'HQ',time,true);
+    policy.change(db,[centres[0]],'download',on,null,null,'HQ',time);
+  };
   const share=(post,time)=>policy.share(db,'North','Download','HQ','Parent',time,'Singapore',post);
   set(true,'2026-12-20T02:00:00Z');
   const link=share({title:'A',content:'',published:'2026-12-21'},at),old=share({title:'B',content:'',published:'2026-12-19'},at);
@@ -213,4 +221,20 @@ test('Demo links always include valid and expired ones and keep links people cre
       assert.ok(demo.every(l=>l.published<=policy.day(l.at)),c.name);
     }
   }
+});
+
+test('Country selection creates separate records and rejects an overlapping batch before any write',()=>{
+  const db={history:[]};
+  const sg={level:'country',country:'Singapore',centres:['North','South']};
+  const my={level:'country',country:'Malaysia',centres:['KL']};
+  const set=targets=>policy.change(db,targets,'expiry',4,'days','Country','HQ',at);
+  set([sg,my]);
+  assert.equal(db.history.length,3);
+  assert.equal(policy.record(db,'KL','expiry','Malaysia').value,4);
+  policy.change(db,[sg],'expiry',null,null,null,'HQ',at,true);
+  const before=JSON.stringify(db);
+  assert.throws(()=>set([sg,my]),/Overlapping/);
+  assert.equal(JSON.stringify(db),before);
+  assert.equal(policy.record(db,'North','expiry','Singapore').value,7);
+  assert.equal(policy.record(db,'KL','expiry','Malaysia').value,4);
 });

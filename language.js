@@ -132,6 +132,13 @@ No settings found|Không tìm thấy cài đặt
 Apply To – level *|Cấp áp dụng *
 Apply To – items *|Đối tượng áp dụng *
 Choose a level and available items.|Chọn cấp áp dụng và đối tượng phù hợp.
+Choose where to apply|Chọn cấp áp dụng
+Choose a level first|Chọn cấp áp dụng trước
+All available|Tất cả mục có thể chọn
+Select countries|Chọn quốc gia
+Has centre settings|Đã có cài đặt riêng tại cơ sở
+Only available items can be selected. Restore existing settings to default before replacing them.|Để thay cài đặt đã có, hãy khôi phục về mặc định rồi tạo lại.
+Restore existing settings to default before replacing them.|Hãy khôi phục về mặc định trước khi tạo lại cài đặt.
 See impact|Xem ảnh hưởng
 Hide impact|Ẩn ảnh hưởng
 centres affected|cơ sở bị ảnh hưởng

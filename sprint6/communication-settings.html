@@ -562,7 +562,7 @@ function render() {
   updateSave();
 }
 function dirtyForm(d){
-  if(d?.kind==='comm-edit')return d.dirty&&!d.review;
+  if(d?.kind==='comm-form')return d.dirty&&!d.review;
   return d?.kind==='change'?(postRule(setting(selected))||d.initial!==JSON.stringify(d.value)||d.initialLock!==d.locked):d?.kind==='cat'&&d.initial!==catSnapshot(d);
 }
 // The sprint toolbar is outside this frame, so intercept navigation before it hides a draft.
@@ -591,7 +591,7 @@ if(hostWindow!==window){
 function updateSave(){
   if(!dialog)return;
   const d=dialog;
-  if(d.kind==='comm-edit')return;
+  if(d.kind==='comm-form')return;
   const dirty=dirtyForm(d);
   if(dirty&&!d.review&&!$('.draft-state'))$('.dialog-foot').insertAdjacentHTML('afterbegin','<span class="draft-state" style="margin-right:auto;color:#a05b00;font-size:12px">● Unsaved changes</span>');
   if(!dirty)$('.draft-state')?.remove();
@@ -723,7 +723,7 @@ $('#app').addEventListener('change', e => {
   if (t.id === 'cat-route') d.route = t.value;
   updateSave();
 });
-$('#app').addEventListener('input', e => { const t = e.target; if(t.id==='media-query')keepFocus(t.id,()=>{orgQuery=t.value;collapsedBranches.clear();render()}); if(t.id==='admin-search')keepFocus(t.id,()=>{adminQuery=t.value;render()}); if (t.id === 'q') keepFocus('q', () => { q = t.value; grid.page=1;grid.name=''; render(); }); if(dialog?.kind==='cat' && t.id.startsWith('cat-')){const key=t.id.slice(4);dialog[key]=key==='active'?t.value==='active':t.value;} if (t.id === 'v-num'){dialog.value = t.value;dialog.dirty=true;dialog.valueTouched=true;} updateSave(); });
+$('#app').addEventListener('input', e => { const t = e.target; if(t.id==='media-query')keepFocus(t.id,()=>{orgQuery=t.value;collapsedBranches.clear();render()}); if(t.id==='admin-search')keepFocus(t.id,()=>{adminQuery=t.value;render()}); if (t.id === 'q') keepFocus('q', () => { q = t.value; grid.page=1;grid.name=''; render(); }); if(dialog?.kind==='cat' && t.id.startsWith('cat-')){const key=t.id.slice(4);dialog[key]=key==='active'?t.value==='active':t.value;} if (t.id === 'v-num'){if(dialog?.kind==='comm-form')hideImpact(dialog);dialog.value = t.value;dialog.dirty=true;dialog.valueTouched=true;} updateSave(); });
 $('#role').addEventListener('change', e => {
   if(role!==e.target.value){
     role=e.target.value;grid={...commDefault(),key:grid.key};s5Grid.reset('comm-'+grid.key);scope=role==='hq'?'country':'centre';resetWorkspace();q='';preview=me().centres[0];dialog=null;message='';

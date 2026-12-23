@@ -36,22 +36,20 @@ const Communication = (()=>{
       country:'',centre:'All other centres',affected,before:label(k,before),after:label(k,after),effectiveFrom:day(at),by,at});
     return true;
   }
-  // Each setting covers either the country or individual centres, never both.
-  // The form passes an empty id for Create or the original id for Edit.
-  // Internal writes omit it to allow updates, but never overlapping scopes.
-  function conflict(db,targets,k,editing,centres=[]){
+  // Declarations are create-only. Only internal history replay can update an existing record.
+  function conflict(db,targets,k,centres=[],replay=false){
     const keys=new Set();
     for(const t of targets){
       const all=t.level==='country', id=all?countryId(t.country):t.name;
       if(keys.has(id))return 'duplicate';
       keys.add(id);
-      if((!all||editing!==undefined)&&countryId(t.country)!==editing&&db.countryCommunication?.[t.country]?.[k])return 'country';
+      if((!all||!replay)&&db.countryCommunication?.[t.country]?.[k])return 'country';
       if(all){
-        if(targets.length>1||Object.entries(db.communication||{}).some(([name,settings])=>{
-          if(name===editing||!settings[k])return false;
+        if(targets.some(x=>x.level!=='country')||Object.entries(db.communication||{}).some(([name,settings])=>{
+          if(!settings[k])return false;
           return (settings[k].country||centres.find(c=>c.name===name)?.country)===t.country;
         }))return 'centres';
-      }else if(editing!==undefined&&id!==editing&&db.communication?.[id]?.[k])return 'duplicate';
+      }else if(!replay&&db.communication?.[id]?.[k])return 'duplicate';
     }
     return '';
   }
@@ -76,11 +74,11 @@ const Communication = (()=>{
     const policy=record(db,centre,k,country);
     return !!policy.value&&(!policy.enabledOn||published>=policy.enabledOn);
   }
-  // targets: centres ({name,country}) or one country target ({level:'country',country,centres}).
+  // targets: centres ({name,country}) or country targets ({level:'country',country,centres}).
   // A country keeps one record, but every centre it covers gets its own history entry.
-  function change(db,targets,k,value,unit,scope,by,at,remove=false,mark){
+  function change(db,targets,k,value,unit,scope,by,at,remove=false,mark,replay=false){
     const fields=remove?{}:watermarkFields(k,value,mark);
-    if(!remove&&conflict(db,targets,k))throw Error('Overlapping communication settings');
+    if(!remove&&conflict(db,targets,k,[],replay))throw Error('Overlapping communication settings');
     db.communication??={};
     db.countryCommunication??={};
     for(const t of targets){

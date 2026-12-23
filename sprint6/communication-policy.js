@@ -155,6 +155,16 @@ const Communication = (()=>{
   }
   // Checked on every download, so turning downloads off or on applies to links already shared.
   const canDownload=(db,link)=>canUse(db,link.centre,'download',link.published||day(link.at),link.country);
+  // Both the settings preview and the parent's web page use the publication date.
+  function postAccess(db,post){
+    const {centre,country,published}=post;
+    const downloads=canUse(db,centre,'download',published,country);
+    return {
+      downloads,likes:canUse(db,centre,'reactions',published,country),
+      watermarked:downloads&&!!record(db,centre,'watermark',country).value,
+      likeKey:'s6-preview-liked:'+JSON.stringify([country,centre,published,post.title])
+    };
+  }
   // Demo links keep every state visible: dates move with the current day, ids stay the same.
   const DEMO=[
     ['Small Wonder Bukit Timah','Download','art','Parent','Priya Nair','valid'],
@@ -200,5 +210,5 @@ const Communication = (()=>{
     }).join('');
     return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 360" width="650" height="360"><rect width="650" height="360" fill="#d9f2f7"/><path d="M0 260Q180 183 365 266T650 212V360H0Z" fill="#afd39c"/>'+flowers+'<path d="M0 304Q120 282 310 315T650 273V360H0Z" fill="#5fa87a"/>'+logo+'</svg>');
   }
-  return {key,withdraw,sameValue,ALL,countryId,isCountry,countryOf,day,defaults,setDefault,record,canUse,change,expiry,posts,published,share,canDownload,demoLinks,expired,artwork,downloadArtwork,isLogo,sameMark};
+  return {key,withdraw,sameValue,ALL,countryId,isCountry,countryOf,day,defaults,setDefault,record,canUse,change,expiry,posts,published,share,canDownload,postAccess,demoLinks,expired,artwork,downloadArtwork,isLogo,sameMark};
 })();

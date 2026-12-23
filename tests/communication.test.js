@@ -300,3 +300,31 @@ test('Selecting every country overwrites each one, while All keeps specific sett
   set([sg],false);set([sg,my],true,true);assert.equal(on(),false);
   set([sg,my],true,false);assert.equal(on(),true);
 });
+
+test('Web parent preview follows centre activation dates, inherited watermark and snapshots',()=>{
+  const db={history:[],centreBrands:{North:'Acorn'}},c=centres[0];
+  const set=(t,k,v)=>policy.change(db,[t],k,v,'hours',null,'HQ',at,false,logo);
+  set(sg,'download',true);
+  set(c,'reactions',true);
+  set({level:'brand',brand:'Acorn',centres:[c]},'watermark',true);
+  set(c,'expiry',2);
+  const post={...policy.posts[0],centre:c.name,country:c.country,published:'2026-12-21'};
+  const link=policy.share(db,c.name,'Post','HQ','Parent',at,c.country,post);
+  const status=p=>policy.postAccess(db,p);
+  const old={...post,published:'2026-12-20'};
+  assert.equal(status(old).downloads,false);
+  assert.equal(status(old).watermarked,false);
+  assert.equal(status(old).likes,false);
+  assert.equal(status(post).likes,true);
+  assert.equal(status(post).watermarked,true);
+  assert.equal(status(post).likeKey,status(link).likeKey);
+  assert.notEqual(status(post).likeKey,status(old).likeKey);
+  assert.equal(status(link).downloads,policy.canDownload(db,link));
+  assert.equal(policy.downloadArtwork(db,c.name,c.country),policy.artwork(logo));
+  set(c,'download',false);set(c,'expiry',1);
+  assert.equal(status(link).downloads,false);
+  assert.equal(status(link).watermarked,false);
+  assert.equal(status(link).likes,true);
+  assert.equal(link.expires,'2026-12-21T04:00:00.000Z');
+  assert.equal(policy.share(db,c.name,'Post','HQ','Parent',at,c.country,post).expires,'2026-12-21T03:00:00.000Z');
+});

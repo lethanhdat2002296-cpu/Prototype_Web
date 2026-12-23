@@ -99,7 +99,24 @@ Post|Bài đăng
 Shared at|Chia sẻ lúc
 Expires at|Hết hạn lúc
 Link|Liên kết
+Test settings|Kiểm tra cài đặt
+Effective settings|Cài đặt đang áp dụng
+Parent view|Góc nhìn phụ huynh
+Published before activation|Bài đăng trước ngày bật
+On the downloaded copy only|Chỉ hiện trên ảnh tải về
+No download for this post|Bài đăng này không cho tải ảnh
+Applies to new links only|Chỉ áp dụng cho liên kết tạo mới
+Original photo|Ảnh gốc
+Downloaded copy|Ảnh tải về
+Preview download|Xem trước ảnh tải về
+Show original|Xem ảnh gốc
+Download photo|Tải ảnh
+♡ Like|♡ Thích
+♥ Liked|♥ Đã thích
+Open link ↗|Mở liên kết ↗
+Test links open in this browser only. No message is sent.|Liên kết thử chỉ mở được trên trình duyệt này. Hệ thống không gửi tin nhắn.
 Preview links work in this browser only.|Liên kết mẫu chỉ dùng được trên trình duyệt này.
+We planted sunflower seeds and measured our first seedlings today.|Hôm nay các bé gieo hạt hướng dương và đo chiều cao của những cây con đầu tiên.
 Our school garden|Vườn trường của bé
 No changes found.|Chưa có thay đổi.
 No settings found.|Không tìm thấy cài đặt.

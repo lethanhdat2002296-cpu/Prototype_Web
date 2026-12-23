@@ -33,7 +33,7 @@ const commInfo={
   expiry:'Applies to new download links, post links and other shared links. Existing links keep their expiry time.'
 };
 function commSelect(id,items,value,hint,disabled=false){
-  return '<select id="comm-'+id+'" aria-label="'+esc(hint||id)+'" '+(disabled?'disabled':'')+'>'+
+  return '<select id="comm-'+id+'" aria-label="'+esc(hint||({'test-country':'Country','test-centre':'Centre','test-type':'Link type'})[id]||id)+'" '+(disabled?'disabled':'')+'>'+
     (hint?'<option value="">'+esc(hint)+'</option>':'')+
     items.map(item=>{const [v,label]=Array.isArray(item)?item:[item,item];return '<option value="'+esc(v)+'" '+(v===value?'selected':'')+'>'+esc(label)+'</option>'}).join('')+'</select>';
 }
@@ -187,7 +187,7 @@ function commList(){
   const table=s5Grid.build({
     id:'comm-'+k,label:'centres',title:'Communication settings',
     description:commInfo[k],
-    actions:editable?btn('＋ Add setting','comm-new','','primary'):'',
+    actions:'<div class="comm-page-actions">'+btn('Test settings','comm-test')+(editable?btn('＋ Add setting','comm-new','','primary'):'')+'</div>',
     view:commTitles[k],placeholder:'Search centre, value, level or set by...',filters,searchAt:'all',
     columns:['Centre','Country',...(mark?['Brand']:[]),...(expiry?['Link expiry']:['Status',k==='watermark'?'Watermark content':'Enabled on']),'Set at','Set by'],
     rows,empty:'No settings found.',
@@ -247,6 +247,7 @@ const affectedText=n=>n?'<strong>'+n+'</strong> <span>'+(n===1?'centre affected'
 function commError(d,key){return d.error?.[key]?'<small role="alert">'+esc(d.error[key])+'</small>':''}
 function commOverlay(d){
   const k=d.key,expiry=k==='expiry',cancel=btn('Cancel','close'),title=commTitles[k];
+  if(d.kind==='comm-test')return commTestDialog(d);
   if(d.kind==='comm-share')return commShareDialog(d);
   if(d.kind==='comm-form'&&d.review)return commReview(d);
   if(d.kind==='comm-delete'){
@@ -335,6 +336,7 @@ function hideImpact(d){
   if(button)button.textContent='See impact';
 }
 function commChange(t){
+  if(dialog?.kind==='comm-test'&&t.id.startsWith('comm-test-'))return commTestChange(dialog,t);
   const field=t.id.replace(/^comm-/,'');
   if(field.endsWith('-filter')&&t.id.startsWith('comm-')){
     grid[field.split('-')[0]]=t.value;
@@ -400,6 +402,7 @@ function commDelete(names,commit,restore){
   db=copy;dialog=null;render();toast('Changes saved.');
 }
 function commClick(a,id,el){
+  if(a==='comm-test'||a.startsWith('comm-test-'))return commTestClick(a);
   if(a==='comm-clear-logo'&&dialog?.key==='watermark'&&dialog.kind==='comm-form'){
     dialog.expanded=false;dialog.image=null;dialog.dirty=true;dialog.error={};render();return;
   }

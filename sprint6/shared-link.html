@@ -4,7 +4,7 @@
 <style>
 body{background:#f7f7f8;color:#2b2a33;font:16px/1.5 system-ui;margin:6vh auto;padding:16px;max-width:600px}
 main{background:white;border:1px solid #eee;border-radius:16px;padding:24px}img{width:100%;border-radius:12px}
-strong,a{color:#bd1d39}.off{background:#f6f6f7;border-radius:8px;padding:10px 14px}small{display:block;color:#666}h1{font-size:24px}
+strong,a{color:#bd1d39}button{font:inherit;color:#ac1936;border:1px solid #e6cdd3;background:white;border-radius:8px;padding:7px 14px;margin:10px 15px 10px 0;cursor:pointer}button[aria-pressed=true]{background:#fff1f3}a{display:inline-block;margin:12px 0}small:last-child{margin-top:12px}.off{background:#f6f6f7;border-radius:8px;padding:10px 14px}small{display:block;color:#666}h1{font-size:24px}
 </style></head><body><main aria-live="polite"></main>
 <script src="communication-policy.js"></script><script>
 const id=window.sharedLinkId||new URL(location.href).searchParams.get('id'),main=document.querySelector('main');
@@ -17,15 +17,32 @@ function render(){
   const link=JSON.parse(localStorage.getItem('s6-school-links')||'[]').find(l=>l.id===id);
   main.replaceChildren();add('strong','BeeHive');
   if(!link||Communication.expired(link)){add('h1',vi?'Link đã hết hạn.':'Link expired.');return}
-  add('h1',link.title);add('small',link.centre+' · '+link.by);
-  add('p',link.content);const img=add('img','');img.src=Communication.artwork();img.alt='';
-  if(link.type==='Download'){
-    const db=()=>JSON.parse(localStorage.getItem(Communication.key)||'{}'),file=()=>Communication.downloadArtwork(db(),link.centre,link.country);
-    if(Communication.canDownload(db(),link)){
-      const a=add('a',vi?'Tải xuống':'Download');a.download='photo.svg';a.href=file();
-      // Use the rules in effect when the photo is downloaded, not when the page was opened.
-      a.onclick=e=>{if(Communication.expired(link)||!Communication.canDownload(db(),link)){e.preventDefault();render()}else a.href=file()};
-    }else add('p',vi?'Centre hiện không cho phép tải ảnh.':'This centre does not currently allow photo downloads.').className='off';
+  const sample=vi&&link.title===Communication.posts[0].title;
+  add('h1',sample?'Vườn trường của bé':link.title);
+  add('small',link.centre+' · '+link.by+' · '+(link.published||Communication.day(link.at)));
+  add('p',sample?'Hôm nay các bé gieo hạt hướng dương và đo chiều cao của những cây con đầu tiên.':link.content);
+  const img=add('img','');img.src=Communication.artwork();img.alt='';
+  const db=()=>JSON.parse(localStorage.getItem(Communication.key)||'{}');
+  const access=()=>Communication.postAccess(db(),{...link,published:link.published||Communication.day(link.at)});
+  const current=access();
+  if(link.type==='Post'&&current.likes&&link.recipient==='Parent'){
+    const liked=localStorage.getItem(current.likeKey)==='1';
+    const like=add('button',liked?(vi?'♥ Đã thích':'♥ Liked'):(vi?'♡ Thích':'♡ Like'));
+    like.setAttribute('aria-pressed',String(liked));
+    like.onclick=()=>{
+      if(!Communication.expired(link)&&access().likes){
+        if(liked)localStorage.removeItem(current.likeKey);
+        else localStorage.setItem(current.likeKey,'1');
+      }
+      render();
+    };
+  }
+  if(link.type==='Download'||link.type==='Post'&&link.preview){
+    const file=()=>Communication.downloadArtwork(db(),link.centre,link.country);
+    if(current.downloads){
+      const a=add('a',vi?'Tải ảnh':'Download photo');a.download='photo.svg';a.href=file();
+      a.onclick=e=>{if(Communication.expired(link)||!access().downloads){e.preventDefault();render()}else a.href=file()};
+    }else if(link.type==='Download')add('p',vi?'Bài đăng này không cho tải ảnh.':'Photo downloads are unavailable for this post.').className='off';
   }
   add('small',(vi?'Hết hạn lúc ':'Expires ')+new Date(link.expires).toLocaleString(vi?'vi-VN':'en-GB'));
   timer=setTimeout(render,Math.min(2147483647,Math.max(1,Date.parse(link.expires)-Date.now())));

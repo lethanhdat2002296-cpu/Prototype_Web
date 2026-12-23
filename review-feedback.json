@@ -436,5 +436,35 @@
         }
       ]
     }
-  }
+  },
+  "pins": [
+    {
+      "id": "98b14f57-f5c5-4d1f-916c-f5225bdaba5e",
+      "module": "comms",
+      "pane": "comms",
+      "number": 1,
+      "anchor": {
+        "path": "#app",
+        "x": 0.5261952255211968,
+        "y": 0.06264743980035696,
+        "state": {
+          "steps": [
+            "#app > nav:nth-of-type(1) > button[data-action=\"comm-tab\"][data-id=\"expiry\"]"
+          ],
+          "screen": {
+            "page": "media",
+            "kind": ""
+          }
+        },
+        "role": "hq",
+        "label": "Tải ảnh Hình mờ Lượt thích bài đăng Thời hạn liên kết Cài đặt liên lạc Áp dụng c"
+      },
+      "author": "Đạt",
+      "text": "Download ảnh trên bài post kể từ ngày đăng",
+      "at": "2026-12-23T05:13:48.071Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
+    }
+  ]
 }

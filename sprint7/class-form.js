@@ -77,6 +77,8 @@ function planFor(term,created,days){
  const after=Academic.addDays(created,1);
  return sessions({days},after>term.from?after:term.from,term.to)
 }
+// Backdating the demo creation date must not bring expired terms back into the picker.
+const selectableTerms=(centre,asOf=new Date().toLocaleDateString('sv-SE'))=>availableTerms(centre).filter(q=>q.to>=asOf);
 function classForm(t){
  const c=t&&courseFor(t.course),locked=!!t&&(members(t).length>0||waitingFor(t).length>0||Object.keys(db.registers).some(k=>k.startsWith(t.id+':'))),legacy=t&&!t.term;
  const selected=t&&classTerm(t),brand=t?brandOf(t):'',brands=distinct(Enrichment7.centres.map(x=>x.brand));
@@ -148,7 +150,7 @@ function classForm(t){
  }
  function refresh(){e.count.value=plan().length}
  function syncCentre(){
-  terms=fixed&&selected?[selected]:availableTerms(e.centre.value);
+  terms=fixed&&selected?[selected]:selectableTerms(e.centre.value);
   const selectedId=t&&terms.some(q=>q.id===selected?.id)?selected.id:terms.find(q=>q.to>e.created.value)?.id;
   e.term.innerHTML=opts([['',terms.length?'Choose':'No terms available'],...terms.map(q=>[q.id,termName(q)+' · '+date(q.from)+' – '+date(q.to)])],selectedId);
   e.price.previousElementSibling.textContent=feeTitle(e.model.value)+' ('+moneyCode({centre:e.centre.value})+')';refresh()

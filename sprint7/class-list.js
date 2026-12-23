@@ -106,11 +106,11 @@ function overviewTab(t){
  grid(['Child','Start date','End date','Sessions charged','Calculation','Amount'],rows)+note('Attendance is for reference only. Charges use scheduled sessions.')+'</section>'
 }
 function studentsTab(t){
- const edit=canManage()&&!isShut(t);
+ const edit=canManage()&&!isShut(t),counts=attendanceTotals(t);
  const rows=members(t).filter(r=>match('status',status(r))&&search(r.child+' '+kid(r.child).code)).sort((a,b)=>a.child.localeCompare(b.child)).map(r=>{
  const k=kid(r.child),end=stopInfo(r),can=edit&&!ended(r);
- return [btn(r.child,'student',r.id,'link',RAW)+'<small>'+k.code+'</small>',own(k.home),dayCell(r.start),dayCell(end.last),r.weekly,esc(r.fee),pill(status(r))+(ended(r)?'<small>'+esc(end.reason)+'</small>':''),actionMenu(r.child,r.id,[['View','student'],can&&['Edit','enrol'],can&&['End enrolment','end']])]
+ return [btn(r.child,'student',r.id,'link',RAW)+'<small>'+k.code+'</small>',own(k.home),dayCell(r.start),dayCell(end.last),counts.get(r.child)||0,pill(status(r))+(ended(r)?'<small>'+esc(end.reason)+'</small>':''),actionMenu(r.child,r.id,[['View','student'],can&&['Edit','enrol'],can&&['End enrolment','end']])]
  });
  return '<div class="bar"><h2 class="grow"><span>Students</span> ('+countStudents(t)+' / '+(t.capacity||12)+')</h2>'+(edit?btn('Import','import')+primary('＋ Add child','enrol'):'')+'</div>'+
- list('All enrolments',['Child name','Main class','Start date','End date','Sessions per week','Fee item','Status','Actions'],rows,filter('status',['Not start','Inprocess','Temporary withdrawal','Withdrawn','Finished'],'All statuses'))
+ list('All enrolments',['Child name','Main class','Start date','End date','Sessions attended in class','Status','Actions'],rows,filter('status',['Not start','Inprocess','Temporary withdrawal','Withdrawn','Finished'],'All statuses'))
 }

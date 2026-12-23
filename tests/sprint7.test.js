@@ -100,3 +100,24 @@ test('Attendance is session-specific and counts trials and make-ups without chan
  db.registers['M1:'+today].marks.en0='Absent';assert.equal(count('Emma Tan'),old);
  assert.equal(fee(),initial);
 `));
+test('The student list shares the class attendance totals and updates after corrections',()=>run(`
+ const t=room('M1');role='hq';filters.q='Ethan Tan';
+ const html=studentsTab(t);
+ assert.match(html,/Sessions attended in class/);
+ assert.doesNotMatch(html,/Sessions per week|Fee item|Mandarin tuition/);
+ assert.ok(html.includes('<td>0</td>'));
+ db.registers['M1:'+today]={marks:{en1:'Make-up'}};
+ assert.ok(studentsTab(t).includes('<td>1</td>'));
+ db.registers['M1:'+today].marks.en1='Absent';
+ assert.ok(studentsTab(t).includes('<td>0</td>'));
+`));
+test('Selectable terms include the last day and future terms without removing historical class terms',()=>run(`
+ const last=classTerm(room('M1'));
+ assert.equal(last.to,'2026-12-18');
+ assert.equal(selectableTerms(centreSG,last.to)[0].id,last.id);
+ assert.equal(selectableTerms(centreSG,'2026-12-19')[0].from,'2027-01-04');
+ assert.equal(selectableTerms(centreSG,today).length,4);
+ assert.equal(selectableTerms(centreMY,today).length,1);
+ assert.equal(selectableTerms(centreMY,'2027-01-01').length,0);
+ assert.equal(classTerm(room('M1')).id,last.id);
+`));

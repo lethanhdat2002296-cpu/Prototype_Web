@@ -364,6 +364,21 @@
         "start": 480,
         "quote": "và mỗi thay đổi sau ghi danh (tạm nghỉ, thôi học, chuyển Centre, chuyển lớp, tốt nghiệp)"
       }
+    },
+    {
+      "id": "377688a3-f20d-4da4-aaee-f405a8099b3b",
+      "module": "enrichment",
+      "story": "6.1 BBA-210: US-001 - Xem danh mục khóa Enrichment",
+      "author": "Đạt",
+      "text": "Bổ sung cho US-001 như sau:\n1. Filter: Cần bổ sung thêm Centre, brand\n2. Thông tin hiển thị bổ sung thêm nếu thiếu: Class name, programme, centre, weekdays, time, trainer, fee per session, number of students, status (Active / Closed) \n3. History tap",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-23T13:51:13.878Z",
+      "anchor": {
+        "start": 3910,
+        "quote": "Xem danh mục khóa Enrichment"
+      }
     }
   ],
   "overrides": {},

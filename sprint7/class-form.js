@@ -85,8 +85,7 @@ function classForm(t){
  const body='<div class="two course-editor">'+
  field('Class name *',inp('name',t?.name,'text','required maxlength="150"'))+field('Course type *',sel('type',['Enrichment'],'Enrichment','required'))+
  field('Brand *',suggestions('brand',brands,brand,fixed))+field('Centre *',suggestions('centre',facilities(brand),t?.centre,fixed))+
- field('Programme',inp('programme',t?programme(t):'','text','placeholder="Defaults to the class name" maxlength="120" list="programmes"')+'<datalist id="programmes">'+opts(distinct(db.courses.filter(c=>c.status==='Active').map(c=>c.name)))+'</datalist>')+
- field('Trainer *',suggestions('trainer',trainers,t?.trainer))+
+ field('Trainer *',suggestions('trainer',trainers,t?.trainer),true)+
  field('Description',area('description',t?.description??c?.description),true)+
  field('Price model *',sel('model',locked||legacy?[model]:models,model,'required'))+
  field(feeTitle(model),inp('price',price,'number','min="0.01" step="0.01" placeholder="Set the fee for this centre"'))+
@@ -98,7 +97,8 @@ function classForm(t){
  '</div>';
  let terms=[];
  const f=openForm(t?'Edit course':'Create course',body,'Save',(v,fd,form)=>{
-  const name=v.name.trim(),programName=v.programme.trim()||name,days=dayPicks(form),term=terms.find(q=>q.id===v.term);
+  const name=v.name.trim(),days=dayPicks(form),term=terms.find(q=>q.id===v.term);
+  const programName=!t||(t.custom&&programme(t)===t.name)?name:programme(t);
   const errors=[];
   if(!brands.includes(v.brand))errors.push(['brand','Select a brand from the list.']);
   if(!facilities(v.brand).includes(v.centre))errors.push(['centre','Choose a centre belonging to this brand.']);

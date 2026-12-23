@@ -3,7 +3,7 @@ const read=f=>fs.readFileSync(__dirname+'/../'+f,'utf8');
 function run(code){
  const ctx={window:{},structuredClone,localStorage:{getItem:()=>null},URLSearchParams,location:{search:''},document:{querySelector:()=>({addEventListener(){}}),addEventListener(){}},assert};
  ctx.window=ctx;
- vm.runInNewContext(['sprint6/academic-data','sprint7/media','sprint7/setup','sprint7/enrichment-data','sprint7/learning','sprint7/enrichment','sprint7/reports','sprint7/review'].map(f=>read(f+'.js')).join('\n')+'\ndb=createData();\n'+code,ctx)
+ vm.runInNewContext(['sprint6/academic-data','sprint7/media','sprint7/setup','sprint7/enrichment-data','sprint7/learning','sprint7/class-list','sprint7/class-form','sprint7/roster-import','sprint7/class-students','sprint7/enrichment','sprint7/reports','sprint7/review'].map(f=>read(f+'.js')).join('\n')+'\ndb=createData();\n'+code,ctx)
 }
 test('Fees follow scheduled days, including pauses and holidays, independently of registers',()=>run(
 "const nov=()=>charges(db,'2026-11'),emma=()=>nov().find(x=>x.ref==='en0');assert.equal(emma().amount,270);assert.ok(emma().days.includes('2026-11-09'));db.registers['M1:2026-11-02'].marks.en0='Absent';assert.equal(emma().amount,270);assert.equal(nov().find(x=>x.child==='Noah Lee').amount,270);assert.equal(roster('M1','2026-11-23').some(x=>x.child==='Noah Lee'),false);assert.equal(nov().find(x=>x.child==='Adam Rahman').currency,'MYR')"));
@@ -14,7 +14,7 @@ test('Only posted assets reach their audience, and expiry keeps originals',()=>r
 test('Release periods match the centre release calendar and published checklists',()=>run(
 "data=setup();const c=classes[0],terms=reportingPeriods(c);assert.equal(terms.length,4);assert.equal(reportingPeriods(c,{type:'Semesterly'}).length,2);assert.equal(reportingPeriods(c,{type:'Monthly'}).length,12);assert.ok(templatesFor(c,terms.at(-1)).length);assert.ok(scaleFor(c).levels.length)"));
 test('Course and enrolment menus respect read-only and trainer scope',()=>run(
-"role='view';learningPage();assert.ok(!main.innerHTML.includes('Create course'));tab='students';learningPage();assert.ok(!main.innerHTML.includes('Add child'));role='hq';learningPage();assert.ok(main.innerHTML.includes('End enrolment'));role='trainer';tab='';learningPage();assert.ok(main.innerHTML.includes('Mandarin Explorers'));assert.ok(!main.innerHTML.includes('Robotics'))"));
+"role='view';learningPage();assert.ok(!main.innerHTML.includes('Create course'));openedRoom='M1';tab='students';learningPage();assert.ok(!main.innerHTML.includes('Add child'));role='hq';learningPage();assert.ok(main.innerHTML.includes('End enrolment'));role='trainer';openedRoom='';tab='';learningPage();assert.ok(main.innerHTML.includes('Mandarin Explorers'));assert.ok(!main.innerHTML.includes('Robotics'))"));
 test('All Web FRS include stories, rules, open items and source links',()=>{
  let sourceRequirements={};for(const name of ['enrichment','charges','reports7','moderation']){
  vm.runInNewContext(read('sprint7/'+name+'-frs.js'),{sourceRequirements});const doc=sourceRequirements[name];assert.match(doc.url,/docs.google.com/);assert.ok(doc.context.find(c=>c[0]==='open')[2].length);for(const story of doc.stories)assert.ok(story.FR.length&&story.BR.length)
@@ -31,3 +31,39 @@ test('Children under three months and past terms are kept apart',()=>run(
 test('Sprint 7 loads the shared language switch and its wording stays off other screens',()=>{
  assert.match(read('sprint7/index.html'),/\.\.\/language\.js/);assert.match(read('language.js'),/if\(s7Page\)entries\.push/)
 });
+test('Term planner excludes creation day, includes term end and respects a later term start',()=>run(`
+ const q=availableTerms('Agape Little Uni').find(q=>q.to==='2026-12-31');
+ assert.equal(planFor(q,'2026-12-01',[1]).length,4);
+ assert.equal(planFor(q,'2026-12-01',[3]).length,5);
+ assert.equal(planFor(q,'2026-12-07',[1]).join(','),'2026-12-14,2026-12-21,2026-12-28');
+ assert.equal(planFor(q,'2026-12-01',[1,3]).length,9);
+ assert.equal(planFor(q,'2026-12-30',[4])[0],q.to);
+ assert.equal(planFor(q,q.to,[4]).length,0);
+ assert.equal(planFor(q,'2026-09-15',[4])[0],q.from);
+ assert.ok(!facilities('Agape').includes(centreSG));
+ assert.equal(availableTerms(centreMY).length,2);
+`));
+test('Roster import checks codes, existing places, centre, dates and capacity within the same batch',()=>run(`
+ const t={...room('M1'),capacity:7};
+ const result=validateRows(t,parseText('Child ID,Class name,Start date\\ns1,other,2026-12-23\\ns12,other,2026-12-23\\ns12,other,2026-12-23\\ns17,other,2026-12-23\\ns13,other,2026-12-32\\ns99,other,2026-12-23'));
+ assert.equal(result.length,6);
+ assert.match(result[0].error,/already/);assert.equal(result[1].error,'');
+ assert.match(result[2].error,/Duplicate/);assert.match(result[3].error,/centre/);
+ assert.match(result[4].error,/YYYY/);assert.match(result[5].error,/not found/);
+ assert.match(validateRows({...t,capacity:6},[['s12','X',today],['s13','X',today]])[1].error,/places/);
+ assert.equal(parseText('s13,"Music, Art",2026-12-20')[0][1],'Music, Art');
+`));
+test('Class schedule constrains charges and attendance and is shared with child records',()=>run(`
+ const t={...room('M1'),id:'new',name:'New class',first:'2026-12-14',created:'2026-12-07',days:[1],term:{from:'2026-10-01',to:'2026-12-31'},price:35};
+ db.rooms=[...rooms(),t];db.students.push({id:'newEnrolment',room:t.id,child:'Emma Tan',start:'2026-12-15',fee:'Class fee'});
+ assert.equal(roster('new','2026-12-14').length,0);assert.equal(roster('new','2026-12-21').length,1);
+ assert.equal(charges(db,'2026-12').find(x=>x.ref==='newEnrolment').amount,70);
+ assert.equal(sessions(t,'2027-01-01','2027-01-31').length,0);
+ localStorage.getItem=()=>JSON.stringify(db);assert.ok(Enrichment7.forChild('Emma Tan').some(row=>row.cls==='New class'));
+ role='trainer-1';assert.equal(visibleClass(t),false);assert.equal(canMarkAttendance(room('S1')),true);
+`));
+test('Pending decisions are class scoped and preserved',()=>run(`
+ const t=room('M1');const q=waitingFor(t)[0];decide(q,'Declined');
+ assert.ok(!waitingFor(t).some(x=>x.id===q.id));assert.equal(waitingFor(room('M2')).length,0);
+ assert.equal(defaultQueue.length,2);
+`));

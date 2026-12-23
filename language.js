@@ -1276,7 +1276,79 @@ A task leaves this list only when it is done, not when it is read.|Việc đã �
 Read only. Replies, new messages and changes are made in Communication.|Chỉ xem. Trả lời, gửi tin nhắn và chỉnh sửa tại mục Liên lạc.
 Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
   const s7Page=!!window.s7Screen||/\/sprint7(\/|$)/.test(location.pathname);
-  if(s7Page)entries.push(...`All teachers|Tất cả giáo viên
+  if(s7Page)entries.push(...`Filter weekdays|Tìm thứ trong tuần
+Students|Học sinh
+Class details|Chi tiết lớp học
+Schedule and fees|Lịch học và học phí
+Class name|Tên lớp
+Course type|Loại khóa
+Enrichment|Lớp năng khiếu
+Programme|Chương trình
+Defaults to the class name|Mặc định lấy tên lớp
+Trainer|Giáo viên giảng dạy
+Sessions|Số buổi học
+Weekdays|Thứ trong tuần
+Fee per session|Học phí mỗi buổi
+Term fee|Học phí theo kỳ
+Package fee|Học phí theo gói
+Term dates|Thời gian học kỳ
+Main class|Lớp chính
+Term|Học kỳ
+All terms|Tất cả học kỳ
+All actions|Tất cả thao tác
+Closed|Đã đóng
+Close class|Đóng lớp
+Term ended|Kết thúc học kỳ
+Creation date (demo)|Ngày tạo lớp (mô phỏng)
+Number of sessions|Số buổi học
+Charges by child|Học phí theo trẻ
+Calculation|Cách tính
+Set the fee for this centre|Nhập mức phí tại cơ sở này
+Select a centre and term.|Chọn cơ sở và học kỳ.
+Select weekdays to see the schedule.|Chọn thứ trong tuần để xem lịch học.
+Select a brand from the list.|Chọn thương hiệu trong danh sách.
+Choose a centre belonging to this brand.|Chọn cơ sở thuộc thương hiệu đã chọn.
+Select a trainer from the list.|Chọn giáo viên trong danh sách.
+No terms available|Chưa có học kỳ
+Schedule changes apply from tomorrow.|Lịch mới áp dụng từ ngày mai.
+Sessions start after the creation date and include the term end date.|Tính từ ngày sau ngày tạo lớp đến hết ngày cuối học kỳ.
+No sessions remain. Choose another term or weekday.|Không còn buổi học. Chọn học kỳ hoặc thứ khác.
+This class already exists for this centre and term.|Tên lớp đã có tại cơ sở trong học kỳ này.
+This class is in use. Close the class instead.|Lớp đã có dữ liệu. Hãy đóng lớp để ngừng sử dụng.
+This closes the class and ends its enrolments. Previous attendance is kept.|Đóng lớp sẽ kết thúc các đăng ký và giữ nguyên dữ liệu điểm danh.
+Delete this unused class?|Xóa lớp chưa sử dụng này?
+Capacity cannot be lower than existing enrolment.|Sĩ số tối đa phải đủ cho số trẻ đã đăng ký.
+Capacity|Sĩ số tối đa
+Enter a positive amount with up to two decimals.|Nhập số tiền lớn hơn 0 với tối đa 2 chữ số thập phân.
+End time must be after start time.|Giờ kết thúc phải sau giờ bắt đầu.
+Check the child’s centre, brand and level.|Kiểm tra cơ sở, thương hiệu và cấp lớp của trẻ.
+Choose dates within the class period.|Chọn ngày trong thời gian hoạt động của lớp.
+There are no sessions in this date range.|Không có buổi học trong khoảng ngày này.
+No places left for these dates.|Đã hết chỗ trong khoảng ngày này.
+Child ID|Mã trẻ
+Class fee|Học phí của lớp
+Requested by|Người đăng ký
+Pending registrations|Đăng ký chờ xác nhận
+Confirm place|Xác nhận chỗ
+Place confirmed|Đã xác nhận chỗ
+Decline|Từ chối
+Declined|Đã từ chối
+Milk allergy|Dị ứng sữa
+Import|Nhập danh sách
+Import students|Nhập danh sách học sinh
+Paste rows|Dán danh sách
+Download CSV template|Tải mẫu CSV
+All rows go into this class, regardless of the class name in the file.|Trẻ được thêm vào lớp đang mở, kể cả khi tên lớp trong tệp khác.
+Child code not found.|Không tìm thấy mã trẻ.
+Duplicate child code.|Mã trẻ bị lặp.
+Class name is required.|Cần có tên lớp.
+Use YYYY-MM-DD.|Nhập ngày theo định dạng YYYY-MM-DD.
+Imported|Đã nhập danh sách
+Students imported.|Đã nhập danh sách học sinh.
+Cannot read file. Use a CSV, TXT or XLSX file.|Không đọc được tệp. Hãy chọn CSV, TXT hoặc XLSX.
+Record|Đối tượng
+Ready|Sẵn sàng
+All teachers|Tất cả giáo viên
 Children|Trẻ
 Read only|Chỉ xem
 Not started|Chưa bắt đầu

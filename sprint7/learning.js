@@ -7,7 +7,7 @@ const RAW='data-no-i18n',own=x=>'<span '+RAW+'>'+esc(x||'—')+'</span>',OWN=/^(
 const uid=()=>crypto.randomUUID(),today=Enrichment7.today,date=x=>x?x.split('-').reverse().join('/'):'—',now=()=>new Date().toLocaleString('en-GB',{timeZone:'Asia/Singapore'}),read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const storageKey=Enrichment7.key,noticeKey='bba-s7-notices-v1';
 const ROLES={
- enrichment:[['hq','HQ Admin'],['team','HQ Enrichment team'],['trainer','Enrichment Trainer · Mei Ling Chua'],['view','Read only']],
+ enrichment:[['hq','HQ Admin'],['team','HQ Enrichment team'],...[...new Set(Enrichment7.classes.map(t=>t.trainer))].map((name,i)=>[i?'trainer-'+i:'trainer','Enrichment Trainer · '+name]),['view','Read only']],
  charges:[['hq','HQ Admin'],['team','HQ Enrichment team'],['finance','Finance · Sent charges'],['view','Read only']],
  moderation:[['cd','Centre Director · Tampines'],['delegate','Photo reviewer · Tampines'],['priya','Teacher · Priya Nair'],['mei','Teacher · Mei Chen'],['expired','Delegate · Expired'],['view','HQ · Read only']],
  reports7:[['lead','Homeroom Teacher · Priya'],['teacher','Co-teacher · Mei'],['cd','Centre Director · Tampines'],['hqadmin','HQ Admin'],['view','HQ Curriculum · Read only']]
@@ -110,7 +110,7 @@ function dispatch(a,id,el){
  if(a==='menu'){
   const pop=document.createElement('div');pop.id='menu';pop.setAttribute('role','menu');pop.innerHTML=JSON.parse(el.dataset.items).map(([t,k])=>btn(t,k,id,k==='delete'?'danger':'','role="menuitem"')).join('');
   (modal.open?modal:document.body).append(pop);opener=el;el.setAttribute('aria-expanded','true');
-  const rect=el.getBoundingClientRect();openerTop=rect.top;pop.style.left=Math.max(5,rect.right-pop.offsetWidth)+'px';pop.style.top=(rect.bottom+pop.offsetHeight+8>innerHeight?Math.max(5,rect.top-pop.offsetHeight-4):rect.bottom+4)+'px';return
+  const rect=el.getBoundingClientRect();openerTop=rect.top;pop.style.left=Math.max(5,rect.left-pop.offsetWidth-4)+'px';pop.style.top=(rect.bottom+pop.offsetHeight+8>innerHeight?Math.max(5,rect.top-pop.offsetHeight-4):rect.bottom+4)+'px';return
  }
  if(a==='close'){(el.closest('dialog')||modal).close();return}
  if(a==='tab'||a==='clear'){filters={};pageNo=1;sorted={i:-1,dir:1};if(a==='tab')tab=id;return render()}
@@ -137,17 +137,18 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('scroll',()=>{if(opener&&Math.abs(opener.getBoundingClientRect().top-openerTop)>2)closeMenu()},true);
 main.addEventListener('input',e=>{const t=e.target;if(!t.hasAttribute('data-filter'))return;
  if(t.name==='centre')delete filters.room;
+ if(t.name==='brand'){delete filters.centre;delete filters.term}if(t.name==='centre')delete filters.term;
  if(t.name==='size')limit=+t.value;else filters[t.name]=t.value;pageNo=1;const cursor=t.selectionStart;render();const same=main.querySelector('[data-filter][name="'+t.name+'"]');same?.focus();if(t.type==='search')same.setSelectionRange(cursor,cursor)});
 function render(){closeMenu();if(page==='moderation')reviewPage();else if(page==='reports7')reportPage();else if(page==='charges')billingPage();else learningPage()}
 function start(){
  db=read(storageKey,null)||createData();
  const roles=ROLES[page];
  roleBox.innerHTML=opts(roles,roles[0][0]);roleBox.hidden=window!==parent;
- roleBox.onchange=()=>{if(role===roleBox.value)return;role=roleBox.value;tab='';filters={};pageNo=1;sorted={i:-1,dir:1};closeAll();render()};roleBox.onchange();
+ roleBox.onchange=()=>{if(role===roleBox.value)return;role=roleBox.value;if(page==='enrichment'){openedRoom='';previousList=null}tab='';filters={};pageNo=1;sorted={i:-1,dir:1};closeAll();render()};roleBox.onchange();
  let query=new URLSearchParams();try{if(!window.s7Screen)query=new URLSearchParams(parent.location.search)}catch{}
  if(query.get('tab')===page){
   const student=query.get('student');
-  if(page==='enrichment'&&db.students.some(x=>x.id===student)){tab='students';render();learningAction('student',student)}
+  if(page==='enrichment'&&db.students.some(x=>x.id===student)){enterClass(db.students.find(r=>r.id===student).room,'students');learningAction('student',student)}
   if(page==='charges'&&periods.some(p=>p.id===query.get('target')))openTarget(query.get('target'))
  }
  const reload=()=>{if(modal.open||askBox.open)return;db=read(storageKey,null)||createData();render()};

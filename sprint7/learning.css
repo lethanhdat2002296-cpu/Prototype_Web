@@ -64,3 +64,26 @@ progress{display:block;width:100px;height:6px;accent-color:#209274}
 button:focus-visible,select:focus,input:focus,textarea:focus{outline:2px solid #ed365754;outline-offset:1px}
 @media(max-width:740px){.target,.two{grid-template-columns:1fr}main{padding-inline:10px}nav{margin-inline:-10px}.panel{padding:10px}.tools{flex-wrap:wrap}.tools>label{width:100%}.content{padding:14px}.error{max-width:100%}.notices small{margin-left:0}}
 .upload{display:inline-block;border:1px solid #d9d9d9;border-radius:6px;padding:6px 12px;cursor:pointer;background:white;font-weight:400}.upload:hover{background:#fff1f2;color:#be1933}.upload input{position:absolute;width:1px;height:1px;opacity:0}.upload:focus-within{outline:2px solid #ed365754}.lines{display:grid;gap:12px}
+
+.day-picks,.class-dates{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.day-picks label{display:flex;align-items:center;gap:5px;border:1px solid #ddd;padding:6px 10px;border-radius:6px;cursor:pointer;font-size:13px}
+.day-picks label:has(:checked){color:#ba1c37;border-color:#eb5366;background:#fff5f6}
+.day-picks input{margin:0}
+.class-dates{max-height:96px;overflow:auto}
+.class-dates span{background:#fff;border:1px solid var(--line);padding:4px 8px;font-size:12px;border-radius:5px}
+#course-plan{margin:0}
+.course-editor input[readonly]{background:#f6f7f8;color:#525f6d}
+.class-log{min-width:240px;white-space:normal;overflow-wrap:anywhere;max-width:540px}
+#roster-preview{margin-top:14px}
+#roster-preview td:last-child{min-width:180px;white-space:normal}
+#roster-preview tr:has(.field-error){background:#fff4f5}
+.course-editor .group{font-size:13px}
+.course-editor .field{min-width:0}
+.course-editor textarea{min-height:60px}
+main>.two>.panel{align-self:stretch}
+main>.two>.panel .kv{grid-template-columns:36% 1fr}
+main>header+nav{margin-top:4px;border-top:1px solid var(--line)}
+.day-picks label[hidden]{display:none}
+.weekday-filter{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.weekday-filter input{font-weight:400;width:190px}
+#roster-preview tr:has(.field-error) td{background:#fff4f5}

@@ -1,0 +1,80 @@
+'use strict';
+const END_BEFORE='The end date cannot be before the start date.';
+const eligible=t=>children.filter(k=>k.centre===t.centre&&brandOf(k)===brandOf(t)&&(!k.left||k.left>=today)&&courseFor(t.course).levels.includes(k.level));
+const startFor=t=>t.first&&t.first>today?t.first:today;
+const defaultFee=t=>t.custom?'Class fee':({'1':'Mandarin tuition','2':'Drama term','3':'Robotics kit','4':'Creative arts'}[t.course]||'Class fee');
+function placeError(t,k,start,end='',edit=null,planned=[]){
+ if(!eligible(t).includes(k))return 'Check the child’s centre, brand and level.';
+ if(!Academic.validDate(start)||end&&!Academic.validDate(end))return 'Use YYYY-MM-DD.';
+ if(end&&end<start)return END_BEFORE;
+ if(t.term&&(start<t.term.from||start<=t.created||start>t.term.to||end&&end>t.term.to))return 'Choose dates within the class period.';
+ const last=end||t.term?.to||'9999-12-31',others=[...members(t).filter(r=>r!==edit),...planned];
+ const overlap=others.filter(r=>r.start<=last&&(!stopInfo(r).last||stopInfo(r).last>=start));
+ if(overlap.some(r=>r.child===k.name))return 'This child is already in this class.';
+ for(const d of [start,...overlap.map(r=>r.start).filter(d=>d>start)])if(overlap.filter(r=>r.start<=d&&(!stopInfo(r).last||stopInfo(r).last>=d)).length>=(t.capacity||12))return 'No places left for these dates.';
+ if(t.term&&!sessions(t,start,last).length)return 'There are no sessions in this date range.';
+ return ''
+}
+function addPlace(t,k,start,action,extra={}){
+ const rec={id:uid(),room:t.id,child:k.name,fee:defaultFee(t),weekly:t.days.length,start,end:'',...extra};
+ audit(rec,action,'Start date · '+date(start)+' / Fee item · '+rec.fee+' / Sessions per week · '+rec.weekly);
+ db.students.push(rec);
+ const pending=waitingFor(t).find(q=>q.child===k.name);if(pending)decide(pending,'Accepted');
+ return rec
+}
+function enrolForm(t,r,q){
+ const current=r||q,x=r||{},kids=eligible(t).filter(k=>!members(t).some(r=>r.child===k.name&&(!stopInfo(r).last||stopInfo(r).last>=(t.term?.to||'9999-12-31'))));
+ const assignment=current?facts([['Child',current.child],['Main class',kid(current.child).home]]):field('Child *',suggestions('child',kids.map(k=>k.name))+ '<small>'+kids.map(k=>esc(k.code+' · '+k.name)).join('　')+'</small>',true);
+ openForm(q?'Confirm place':r?'Edit enrolment':'Add child',facts([['Class name',t.name],['Centre',t.centre]])+'<div class="two">'+
+ (current?'<div class="wide">'+assignment+'</div>':assignment)+
+ field('Start date *',inp('start',x.start||startFor(t),'date','required'))+field('End date',inp('end',x.end,'date'))+
+ field('Fee item *',sel('fee',t.custom?['Class fee']:Object.keys(fees).filter(k=>fees[k][t.centre]!=null||x.fee===k),x.fee||defaultFee(t),'required'))+
+ field('Sessions per week *',inp('weekly',x.weekly||t.days.length,'number','min="1" step="1" required'))+'</div>',q?'Confirm':'Save',(v,fd,form)=>{
+ if(!canManage()||isShut(t))return;
+ const k=kid(current?.child||v.child),errors=[];
+ if(!current&&!kids.includes(k))errors.push(['child','Choose a child from the list.']);
+ if(!Number.isInteger(+v.weekly)||+v.weekly<1)errors.push(['weekly','Enter a whole number of 1 or more.']);
+ if(!showErrors(form,errors))return;
+ const problem=placeError(t,k,v.start,v.end,r);if(problem)return fieldError(form,problem===END_BEFORE?'end':'start',problem);
+ const next={start:v.start,end:v.end,fee:v.fee,weekly:+v.weekly};
+ if(r){
+ const diff=differences({start:'Start date',end:'End date',fee:'Fee item',weekly:'Sessions per week'},r,next,(value,key)=>['start','end'].includes(key)?date(value):value);
+ if(!diff)return nothingChanged();
+ Object.assign(r,next);audit(r,'Edited',diff)
+ }else addPlace(t,k,v.start,q?'Place confirmed':'Enrolled',next);
+ filters={};pageNo=1;save()
+ })
+}
+function learningAction(a,id){
+ const selected=room(openedRoom),t=['course','edit','shut','delete'].includes(a)?room(id):selected;
+ if(a==='back')return enterClass('','courses');
+ if(a==='create'&&canManage())return classForm();
+ if(!visibleClass(t))return;
+ if(a==='course')return enterClass(id);
+ const r=members(t).find(x=>x.id===id),q=waitingFor(t).find(x=>x.id===id);
+ if(a==='student'&&r){
+  const end=stopInfo(r);
+  return openForm(r.child,facts([['Child ID',kid(r.child).code],['Main class',kid(r.child).home],['Home centre',kid(r.child).centre],['Programme',programme(t)],['Class',t.name],['Schedule',t.schedule],['Start date',date(r.start)],['End date',date(end.last)],['Status',status(r)],...(ended(r)?[['Reason',end.reason]]:[]),['Fee item',r.fee],['Sessions per week',String(r.weekly)]])+historyBox(r),'',null,false,canManage()&&!isShut(t)&&!ended(r)?primary('Edit','enrol',id):'')
+ }
+ if((a==='register'||a==='editRegister')&&id.startsWith(t.id+':'))return register(id,a==='editRegister');
+ if(!canManage())return;
+ if(a==='delete')return openForm('Delete course',facts([['Class name',t.name],['Centre',t.centre]])+note('Delete this unused class?',true),'Delete',()=>{
+  if(members(t).length||waitingFor(t).length||Object.keys(db.registers).some(k=>k.startsWith(t.id+':')))return fail('This class is in use. Close the class instead.');
+  db.deletedClasses??=[];db.deletedClasses.push({at:now(),by:roleName(),action:'Deleted',what:t.name,cls:t.name,centre:t.centre,brand:brandOf(t),term:termName(classTerm(t)),info:t.schedule});
+  db.rooms=rooms().filter(x=>x!==t);if(t.custom)db.courses=db.courses.filter(x=>x.id!==t.course);save('Course deleted.')
+ });
+ if(isShut(t))return;
+ if(a==='edit')return classForm(t);
+ if(a==='shut')return openForm('Close class',facts([['Class name',t.name],['Centre',t.centre],['Last day',date(today)]])+note('This closes the class and ends its enrolments. Previous attendance is kept.',true),'Confirm',()=>{
+ const item=ownRoom(t);item.closed=today;audit(item,'Class closed',date(today));save()
+ });
+ if(a==='import')return importForm(t);
+ if(a==='accept'&&q)return enrolForm(t,null,q);
+ if(a==='decline'&&q)return openForm('Decline',facts([['Child',q.child],['Class name',t.name]])+field('Reason',area('reason')),'Confirm',v=>{decide(q,'Declined');audit(ownRoom(t),'Declined',q.child+' · '+v.reason);save()});
+ if(a==='end'&&r&&!ended(r))return openForm('End enrolment',facts([['Child',r.child],['Class',t.name]])+note('The end date is the last day of class.')+field('End date *',inp('end',r.end,'date','required')),'Confirm',(v,fd,form)=>{
+  const error=placeError(t,kid(r.child),r.start,v.end,r);if(error)return fieldError(form,'end',error);
+  if(v.end===r.end)return nothingChanged();
+  const info=change('End date',date(r.end),date(v.end))+' / Removed from the class';r.end=v.end;audit(r,'End enrolment',info);save()
+ });
+ if(a==='enrol'&&(!id||r&&!ended(r)))enrolForm(t,r)
+}

@@ -3,12 +3,19 @@ window.Enrichment7=(()=>{
 const key='bba-s7-learning-v2',today='2026-12-23';
 const centreSG='Small Wonder Tampines',centreMY='Small Wonder Kuala Lumpur',bukit='Small Wonder Bukit Timah';
 const country={[centreSG]:'Singapore',[bukit]:'Singapore',[centreMY]:'Malaysia'};
+const centres=[
+ [centreSG,'Small Wonder'],[bukit,'Small Wonder'],[centreMY,'Small Wonder','Malaysia'],['Small Wonder Mountbatten','Small Wonder'],
+ ['Agape Little Uni','Agape'],['Agape Clementi','Agape'],['Odyssey Orchard','Odyssey'],['Brighton Campus','Brighton Montessori'],['Learning Vision Woodlands','Learning Vision']
+].map(([name,brand,nation='Singapore'])=>{country[name]=nation;return {name,brand,country:nation}});
 const models=['Per session','Per term','Per package'];
 const children=[
  ['Emma Tan','K1',centreSG],['Ethan Tan','Nursery',centreSG],['Sofia Ng','K1',centreSG,'2026-12-14'],['Noah Lee','K1',centreSG,'',[['2026-11-15','2026-12-27']]],['Hana Koh','K2',bukit],
  ['Adam Rahman','K1',centreMY],['Chloe Ng','Nursery',centreSG],['Liam Ng','K1',centreSG],['Ryan Ong','K2',bukit],['Grace Ho','K1',centreSG],
- ['Ava Koh','Nursery',centreSG,'',[['2026-12-01','2026-12-31']]]
-].map(([name,level,centre,left='',pauses=[]])=>({name,level,centre,left,pauses}));
+ ['Ava Koh','Nursery',centreSG,'',[['2026-12-01','2026-12-31']]],
+ ['Oliver Ong','K1',centreSG],['Ella Lim','K1',centreSG],['Leah Chan','K2',centreSG],['Rafael Tan','K2',bukit],['Idris Ali','K1',centreMY],
+ ['Emma Wong','K1','Agape Little Uni'],['Adam Lee','K2','Agape Little Uni'],['Ling Li','K1','Odyssey Orchard'],['Sara Lim','K1','Brighton Campus'],
+ ['Grace Tan','K2','Small Wonder Mountbatten'],['Rose Chong','K1','Agape Clementi'],['Luke Teo','K1','Learning Vision Woodlands'],['Ari Lim','K1','Agape Little Uni'],['Kai Lin','K2',centreMY]
+].map(([name,level,centre,left='',pauses=[]],i)=>({name,level,centre,left,pauses,code:'s'+(i+1),home:level+' · '+({K1:'Sunflowers',K2:'Daisies',Nursery:'Tulips'}[level]||'Stars'),allergy:name==='Ethan Tan'?'Milk allergy':''}));
 const classes=[
  ['M1','Mandarin Explorers · A',1,centreSG,'Mei Ling Chua',[1,3],'09:00–10:00'],
  ['M2','Mandarin Explorers · B',1,bukit,'Mei Ling Chua',[2,5],'15:00–16:00'],
@@ -29,7 +36,7 @@ function createData(){
  const students=[[0,'M1',0],[1,'M1',0,'2026-07-01'],[2,'M1',0],[3,'M1',0],[4,'M2',0],[5,'M3',0],[0,'S1',1],[1,'S1',1,'2026-11-12'],[7,'R1',3],[6,'A1',2],[9,'M1',4],[10,'M1',0,'2026-07-01']].map(([i,r,f,start='2026-09-01'],j)=>{
   const rec={id:'en'+j,child:children[i].name,room:r,fee:Object.keys(fees)[f],start,end:'',weekly:room(r).days.length};
   rec.log=[{at:day(start)+', 08:30:00',by:team,action:'Enrolled',info:'Start date · '+day(start)+' / Fee item · '+rec.fee+' / Sessions per week · '+rec.weekly}];
-  const stop=stopInfo(rec);if(stop.last)rec.log.unshift({at:day(stop.last)+', 23:59:00',by:'System',action:stop.reason==='Class closed'?'Finished':'Withdrawn',info:'End date · — → '+day(stop.last)+' / '+stop.reason});
+  const stop=stopInfo(rec);if(stop.last)rec.log.unshift({at:day(stop.last)+', 23:59:00',by:'System',action:['Class closed','Term ended'].includes(stop.reason)?'Finished':'Withdrawn',info:'End date · — → '+day(stop.last)+' / '+stop.reason});
   return rec
  });
  const registers={};
@@ -39,20 +46,20 @@ function createData(){
  }
  return {courses,students,registers,sent:{},reports:{},rev:0}
 }
-function stopInfo(r){
- const end=[[r.end,'Removed from the class'],[kid(r.child).left,'Left the school'],[room(r.room).closed,'Class closed']].filter(x=>x[0]).sort((a,b)=>a[0].localeCompare(b[0]))[0]||[];
+function stopInfo(r,t=room(r.room)){
+ const end=[[r.end,'Removed from the class'],[kid(r.child).left,'Left the school'],[t.closed,'Class closed'],[t.term?.to,'Term ended']].filter(x=>x[0]).sort((a,b)=>a[0].localeCompare(b[0]))[0]||[];
  return {last:end[0]||'',reason:end[1]||''}
 }
 const pause=(r,d)=>kid(r.child).pauses.some(([from,to])=>from<=d&&d<=to);
-function status(r,d=today){const {last,reason}=stopInfo(r);return d<r.start?'Not start':last&&d>last?reason==='Class closed'?'Finished':'Withdrawn':pause(r,d)?'Temporary withdrawal':'Inprocess'}
+function status(r,d=today,t=room(r.room)){const {last,reason}=stopInfo(r,t);return d<r.start?'Not start':last&&d>last?['Class closed','Term ended'].includes(reason)?'Finished':'Withdrawn':pause(r,d)?'Temporary withdrawal':'Inprocess'}
 function load(){try{return JSON.parse(localStorage.getItem(key))||createData()}catch{return createData()}}
 // Rows for the Enrichment tab of the child record. An older entry for a course managed here is replaced, never repeated.
 function forChild(name,older=[]){
  const db=load(),rows=db.students.filter(r=>r.child===name).map(r=>{
-  const t=room(r.room),c=db.courses.find(x=>x.id==t.course),{last,reason}=stopInfo(r);
-  return {cls:t.name,prog:c.name,sched:t.schedule,trainer:t.trainer,start:r.start,end:last,left:!last?undefined:reason==='Class closed'?'finished':'withdrawn',how:last&&last<today?reason:''}
+  const t=(db.rooms||classes).find(x=>x.id===r.room),c=db.courses.find(x=>x.id==t.course),{last,reason}=stopInfo(r,t);
+  return {cls:t.name,prog:t.programme||c.name,sched:t.schedule,trainer:t.trainer,start:r.start,end:last,left:!last?undefined:['Class closed','Term ended'].includes(reason)?'finished':'withdrawn',how:last&&last<today?reason:''}
  });
  return [...rows,...older.filter(e=>!rows.some(r=>r.prog===e.cls))]
 }
-return {key,today,centreSG,centreMY,bukit,country,models,children,classes,fees,kid,room,createData,stopInfo,pause,status,forChild}
+return {key,centres,today,centreSG,centreMY,bukit,country,models,children,classes,fees,kid,room,createData,stopInfo,pause,status,forChild}
 })();

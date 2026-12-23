@@ -385,7 +385,7 @@
       "module": "enrichment",
       "story": "6.2 BBA-210: US-002 - Tạo, sửa, xóa khóa Enrichment",
       "author": "Đạt",
-      "text": "Bổ sung và chỉnh sửa US-002:\n1. Create Courses đã đủ thông tin chưa: nếu chưa thì bổ sung: Name, programme, centre, weekdays, start and end time, trainer, fee per session.\n2. Level ở đâu ? Tham khảo ở đâu để có được ? \n3. Tham khảo thêm trên Prototype https://bba-sms-crm.lovable.app/learning/enrichment để điều chỉnh thêm.\n\nLưu ý: trên prototype tao vừa gửi để tham khảo không phải lúc nào cũng đưa vào tài liệu.",
+      "text": "Bổ sung và chỉnh sửa US-002:\n1. Create Courses đã đủ thông tin chưa: nếu chưa thì bổ sung: Name, programme, centre, weekdays, start and end time, trainer, fee per, Brand, session.\n2. Level ở đâu ? Tham khảo ở đâu để có được ? \n3. Tham khảo thêm trên Prototype https://bba-sms-crm.lovable.app/learning/enrichment để điều chỉnh thêm.\n\nLưu ý: trên prototype tao vừa gửi để tham khảo không phải lúc nào cũng đưa vào tài liệu.",
       "proposal": "",
       "action": "comment",
       "status": "pending",
@@ -393,7 +393,17 @@
       "anchor": {
         "start": 7118,
         "quote": "Tạo, sửa, xóa khóa Enrichment"
-      }
+      },
+      "history": [
+        {
+          "text": "Bổ sung và chỉnh sửa US-002:\n1. Create Courses đã đủ thông tin chưa: nếu chưa thì bổ sung: Name, programme, centre, weekdays, start and end time, trainer, fee per session.\n2. Level ở đâu ? Tham khảo ở đâu để có được ? \n3. Tham khảo thêm trên Prototype https://bba-sms-crm.lovable.app/learning/enrichment để điều chỉnh thêm.\n\nLưu ý: trên prototype tao vừa gửi để tham khảo không phải lúc nào cũng đưa vào tài liệu.",
+          "by": "Đạt",
+          "at": "2026-12-23T13:56:43.457Z"
+        }
+      ],
+      "editedBy": "Đạt",
+      "editedAt": "2026-12-23T13:57:10.740Z",
+      "version": 1
     }
   ],
   "overrides": {},

@@ -107,14 +107,14 @@ const selectableTerms=(centre,asOf=new Date().toLocaleDateString('sv-SE'))=>avai
 function classForm(t){
  const c=t&&courseFor(t.course),locked=!!t&&(members(t).length>0||waitingFor(t).length>0||Object.keys(db.registers).some(k=>k.startsWith(t.id+':'))),legacy=t&&!t.term;
  const selected=t&&classTerm(t),brand=t?brandOf(t):'',brands=distinct(Enrichment7.centres.map(x=>x.brand));
- const fixed=locked||legacy?'readonly':'',model=c?.model||models[0],created=t?.created||(legacy&&selected?Academic.addDays(selected.from,-1):today);
+ const fixed=locked||legacy?'readonly':'',model=c?.model||'Per session',created=t?.created||(legacy&&selected?Academic.addDays(selected.from,-1):today);
  const price=t?roomFee(t):'',from=t?.time.split('–')[0],to=t?.time.split('–')[1];
  const body='<div class="two course-editor">'+
  field('Class name *',inp('name',t?.name,'text','required maxlength="150"'))+field('Course type *',sel('type',['Enrichment'],'Enrichment','required'))+
  field('Brand *',suggestions('brand',brands,brand,fixed))+field('Centre *',suggestions('centre',facilities(brand),t?.centre,fixed))+
  field('Trainer *',suggestions('trainer',trainers,t?.trainer),true)+
  field('Description',area('description',t?.description??c?.description),true)+
- field('Price model *',sel('model',locked||legacy?[model]:models,model,'required'))+
+ field('Price model *','<output>'+esc(model)+'</output>')+
  field(feeTitle(model),inp('price',price,'number','min="0.01" step="0.01" placeholder="Set the fee for this centre"'))+
  field('Term *',sel('term',[],null,'required'))+field('Capacity',inp('capacity',t?.capacity||12,'number','min="1" step="1" required'))+
  weekdayLookup(t?.days)+
@@ -148,7 +148,7 @@ function classForm(t){
   if(!legacy)Object.assign(next,{term,created:v.created,first:dates[0]});
   if(customCount)Object.assign(next,{sessionCount:count,lastSession:projection.last});
   const before=t?{...t,count:initialCount,programme:programme(t),brand:brandOf(t),price:roomFee(t),capacity:t.capacity||12,description:t.description??c.description,termLabel:termName(selected),model:c.model}:{};
-  const diff=differences({name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',description:'Description',trainer:'Trainer',schedule:'Schedule',count:'Number of sessions',termLabel:'Term',model:'Price model',price:'Fee',capacity:'Capacity'},before,{...next,count,termLabel:termName(term),model:v.model});
+  const diff=differences({name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',description:'Description',trainer:'Trainer',schedule:'Schedule',count:'Number of sessions',termLabel:'Term',model:'Price model',price:'Fee',capacity:'Capacity'},before,{...next,count,termLabel:termName(term),model});
   if(!diff)return nothingChanged();
   if(t&&(locked||legacy)&&(t.time!==time||String(t.days)!==String(days))){
    const effective=Academic.addDays(today,1);
@@ -158,8 +158,8 @@ function classForm(t){
   const item=t?ownRoom(t):{id:uid(),course:uid(),custom:true};
   if(!t){
    db.rooms??=structuredClone(classes7);db.rooms.push(item);
-   db.courses.push({id:item.course,name:programName,levels:[...levels],model:v.model,status:'Active',provider:'',description:next.description})
-  }else if(t.custom)Object.assign(c,{name:programName,description:next.description,model:v.model});
+   db.courses.push({id:item.course,name:programName,levels:[...levels],model,status:'Active',provider:'',description:next.description})
+  }else if(t.custom)Object.assign(c,{name:programName,description:next.description});
   if(legacy&&price===roomFee(t)&&!Object.hasOwn(t,'price'))delete next.price;
   Object.assign(item,next);audit(item,t?'Edited':'Created',diff);
   if(!t){previousList=null;openedRoom=item.id;tab='overview';filters={};pageNo=1;sorted={i:-1,dir:1}}
@@ -203,13 +203,12 @@ function classForm(t){
   terms=fixed&&selected?[selected]:selectableTerms(e.centre.value);
   const selectedId=t&&terms.some(q=>q.id===selected?.id)?selected.id:terms.find(q=>q.to>e.created.value)?.id;
   e.term.innerHTML=opts([['',terms.length?'Choose':'No terms available'],...terms.map(q=>[q.id,termName(q)+' · '+date(q.from)+' – '+date(q.to)])],selectedId);
-  e.price.previousElementSibling.textContent=feeTitle(e.model.value)+' ('+moneyCode({centre:e.centre.value})+')';refresh()
+  e.price.previousElementSibling.textContent=feeTitle(model)+' ('+moneyCode({centre:e.centre.value})+')';refresh()
  }
  e.brand.oninput=()=>{if(fixed)return;e.centre.value='';e.centre.disabled=!brands.includes(e.brand.value);$('#options-centre').innerHTML=opts(facilities(e.brand.value));syncCentre()};
  e.centre.disabled=!brand;e.centre.oninput=syncCentre;
  e.created.oninput=()=>{if(!e.term.value)syncCentre()};
  f.addEventListener('input',ev=>{
   if(['term','created'].includes(ev.target.name))refresh();
-  if(ev.target===e.model)e.price.previousElementSibling.textContent=feeTitle(e.model.value)+' ('+moneyCode({centre:e.centre.value})+')'
  });syncCentre()
 }

@@ -65,7 +65,8 @@ button:focus-visible,select:focus,input:focus,textarea:focus{outline:2px solid #
 @media(max-width:740px){.target,.two{grid-template-columns:1fr}main{padding-inline:10px}nav{margin-inline:-10px}.panel{padding:10px}.tools{flex-wrap:wrap}.tools>label{width:100%}.content{padding:14px}.error{max-width:100%}.notices small{margin-left:0}}
 .upload{display:inline-block;border:1px solid #d9d9d9;border-radius:6px;padding:6px 12px;cursor:pointer;background:white;font-weight:400}.upload:hover{background:#fff1f2;color:#be1933}.upload input{position:absolute;width:1px;height:1px;opacity:0}.upload:focus-within{outline:2px solid #ed365754}.lines{display:grid;gap:12px}
 
-.course-editor input[readonly]{background:#f6f7f8;color:#525f6d}
+.course-editor output{display:block;min-width:0;padding:6px 12px;border:1px solid #d9d9d9;border-radius:6px}
+.course-editor output,.course-editor input[readonly]{background:#f6f7f8;color:#525f6d}
 .class-log{min-width:240px;white-space:normal;overflow-wrap:anywhere;max-width:540px}
 #roster-preview{margin-top:14px}
 #roster-preview td:last-child{min-width:180px;white-space:normal}

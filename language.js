@@ -597,6 +597,19 @@ Country policy|Chính sách quốc gia
 Edit settings|Chỉnh sửa cài đặt
 Photo downloads|Tải ảnh
 Watermark|Hình mờ
+Watermark type|Loại hình mờ
+Watermark content|Nội dung hình mờ
+Watermark image *|Ảnh làm hình mờ *
+Text|Văn bản
+Image|Hình ảnh
+Upload PNG|Tải ảnh PNG lên
+Replace PNG|Thay ảnh PNG
+Loading…|Đang tải…
+PNG up to 2 MB. A transparent background and 500–1000 px width are recommended.|Ảnh PNG tối đa 2 MB. Nên dùng ảnh nền trong suốt, rộng 500–1000 px.
+Bottom right · 15% of photo width · 30% opacity|Góc dưới bên phải · Rộng 15% ảnh · Độ hiển thị 30%
+Choose a valid PNG image.|Vui lòng chọn ảnh PNG hợp lệ.
+The PNG must be 2 MB or smaller.|Dung lượng ảnh PNG không được vượt quá 2 MB.
+Upload a PNG image.|Vui lòng tải ảnh PNG lên.
 Watermark text|Nội dung hình mờ
 Watermark text *|Nội dung hình mờ *
 Enter the watermark text.|Vui lòng nhập nội dung hình mờ.

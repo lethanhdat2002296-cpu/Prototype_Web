@@ -79,3 +79,17 @@ body .s5-list[data-grid^="comm-"]:not(:has(tbody input:enabled)) tr>:first-child
 .comm-mark-text{overflow-wrap:anywhere;white-space:normal}
 .s5-list .comm-mark-text{display:inline-block;max-width:240px;vertical-align:middle}
 .comm-default-review:has(.comm-mark-text) div{white-space:normal;text-align:right}
+.comm-mark-type{display:flex;gap:22px;padding:0;margin:0;min-width:0;border:0}
+.comm-mark-type legend{font-weight:550;padding:0;margin-bottom:8px}
+.comm-dialog .comm-mark-type label{display:flex;align-items:center;gap:7px;margin:0;cursor:pointer}
+.comm-dialog .comm-mark-type input[type=radio]{width:16px;height:16px;accent-color:#e6344a;margin:0;cursor:pointer}
+.comm-upload,.comm-mark-file{display:flex;align-items:center;gap:10px;min-width:0}
+.comm-upload{flex-wrap:wrap}
+.comm-upload label.btn{position:relative;display:inline-flex;align-items:center;margin:0;overflow:hidden;cursor:pointer}
+.comm-upload label:focus-within{outline:2px solid #b31e36}
+.comm-upload input[type=file]{position:absolute;inset:0;height:100%;opacity:0;cursor:pointer}
+.comm-mark-file{display:inline-flex;vertical-align:middle;max-width:100%}
+.comm-mark-file img{width:42px;height:32px;object-fit:contain;border:1px solid #ddd;border-radius:4px;background:repeating-conic-gradient(#eee 0 25%,white 0 50%) 0 0/12px 12px}
+.comm-upload .comm-mark-text{max-width:205px}
+.comm-mark-preview .muted{font-weight:400}
+.comm-dialog .comm-fields:has(.comm-mark-type){gap:13px}

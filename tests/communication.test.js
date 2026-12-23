@@ -157,3 +157,26 @@ test('A text watermark is optional, validated on enable, and independent of down
   assert.equal(policy.canUse(db,'North','download','2026-12-22','Singapore'),false);
   assert.doesNotMatch(decodeURIComponent(policy.artwork()),/<text/);
 });
+test('A PNG watermark is validated and rendered only on the downloaded copy',()=>{
+  const db={history:[]},image={name:'logo.PNG',src:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='};
+  const set=mark=>policy.setDefault(db,'watermark',true,null,'HQ',at,centres,mark);
+  for(const invalid of [{...image,name:'logo.jpg'},{...image,src:'data:image/png;base64,ZmFrZQ=='},{...image,src:image.src+'"'}]){
+    assert.throws(()=>set(invalid),/Invalid PNG/);
+  }
+  assert.equal(set(image),true);
+  assert.equal(set({...image}),false);
+  assert.equal(db.history[0].after,'On · PNG · logo.PNG');
+  assert.ok(!JSON.stringify(db.history).includes('base64'));
+  const copy=()=>policy.downloadArtwork(db,'North','Singapore');
+  assert.equal(copy(),policy.artwork(image));
+  const svg=decodeURIComponent(copy());
+  assert.ok(svg.includes(image.src));
+  assert.match(svg,/width="97.5".*xMaxYMax meet.*opacity="0.3"/);
+  assert.doesNotMatch(decodeURIComponent(policy.artwork()),/<image /);
+  policy.change(db,[centres[0]],'watermark',true,null,'Centre','HQ',at,false,'School');
+  assert.equal(copy(),policy.artwork('School'));
+  assert.equal(set('New default'),true);
+  assert.equal(copy(),policy.artwork('School'));
+  policy.change(db,[centres[0]],'watermark',null,null,null,'HQ',at,true);
+  assert.equal(copy(),policy.artwork('New default'));
+});

@@ -1275,6 +1275,132 @@ Nothing yet.|Chưa có thông báo.
 A task leaves this list only when it is done, not when it is read.|Việc đã đọc vẫn hiển thị cho đến khi hoàn tất.
 Read only. Replies, new messages and changes are made in Communication.|Chỉ xem. Trả lời, gửi tin nhắn và chỉnh sửa tại mục Liên lạc.
 Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
+  const s7Page=!!window.s7Screen||/\/sprint7(\/|$)/.test(location.pathname);
+  if(s7Page)entries.push(...`All teachers|Tất cả giáo viên
+Children|Trẻ
+Read only|Chỉ xem
+Not started|Chưa bắt đầu
+Graduated|Đã tốt nghiệp
+Finished|Đã kết thúc
+Transferred|Chuyển cơ sở
+Schedule|Lịch học
+Trainer|Giáo viên ngoại khóa
+Submit|Gửi
+Tags|Thẻ
+Discovery|Khám phá
+Creative expression|Biểu đạt sáng tạo
+Movement|Vận động
+Nature|Thiên nhiên
+Painting|Vẽ
+Hidden|Đã ẩn
+Result|Kết quả
+Completed|Hoàn tất
+This field is required.|Trường này là bắt buộc.
+This course is already in the catalogue.|Khóa này đã có trong danh mục.
+This course is in use and cannot be deleted. Set its status to Inactive to stop using it.|Khóa đã được sử dụng, không xóa được. Chuyển trạng thái sang Ngừng hoạt động để ngừng dùng.
+Remove this course from the catalogue?|Xóa khóa này khỏi danh mục?
+Course deleted.|Đã xóa khóa học.
+No matching records|Không có kết quả phù hợp.
+The end date cannot be before the start date.|Ngày kết thúc không được trước ngày bắt đầu.
+The end date is the last day of class.|Ngày kết thúc là ngày học cuối.
+Enter a whole number of 1 or more.|Nhập số nguyên từ 1 trở lên.
+Enter a whole number of 0 or more.|Nhập số nguyên từ 0 trở lên.
+This child is already in this class.|Trẻ đã có trong lớp này.
+Choose a child from the list.|Chọn trẻ trong danh sách.
+Enter a reason for the change.|Nhập lý do sửa điểm danh.
+Attendance opens on the day of the session.|Chưa tới ngày học của buổi này.
+No changes to save.|Không có thay đổi để lưu.
+This was changed in another window. Check the latest values and try again.|Dữ liệu vừa được thay đổi ở cửa sổ khác. Kiểm tra giá trị mới nhất rồi thử lại.
+Notifications|Thông báo
+Dismiss notification|Bỏ qua thông báo
+Demo controls|Công cụ demo
+List options|Tùy chọn danh sách
+Rows per page|Số dòng mỗi trang
+Enrichment charges created|Đã tạo khoản phí ngoại khóa
+No effective price|Chưa có đơn giá hiệu lực
+Package pricing needs review|Chưa có quy tắc tính phí theo gói
+The child does not attend the full term|Trẻ không tham gia trọn học kỳ
+View fee item|Xem khoản phí
+View enrolment|Xem đăng ký
+Fee item|Khoản phí
+Effective from|Hiệu lực từ
+Period closed.|Đã đóng kỳ phí.
+Charges not sent|Khoản phí chưa chuyển
+Previous amount|Số tiền cũ
+Latest amount|Số tiền mới
+This charge has just changed. Check the new amount.|Khoản phí vừa thay đổi. Kiểm tra lại số tiền mới.
+This charge has already been sent.|Khoản phí này đã được chuyển.
+Charges are generated on the last day of the period.|Khoản phí được tạo vào ngày cuối của kỳ phí.
+Recalculated|Tính lại
+Enrolled|Đã đăng ký
+System|Hệ thống
+Finance · Sent charges|Tài chính · Khoản phí đã chuyển
+Homeroom Teacher · Priya|Giáo viên phụ trách · Priya
+Co-teacher · Mei|Giáo viên cùng lớp · Mei
+Centre Director · Tampines|Giám đốc cơ sở · Tampines
+HQ Curriculum · Read only|HQ Curriculum · Chỉ xem
+HQ · Read only|Trụ sở · Chỉ xem
+Photo reviewer · Tampines|Người duyệt ảnh · Tampines
+Delegate · Expired|Người được giao · Hết hạn
+Waiting for you|Chờ bạn duyệt
+All reports|Tất cả báo cáo
+Sent by|Người gửi
+Sent at|Thời điểm gửi
+Last edited by|Người sửa cuối
+Choose a reason and enter remarks.|Chọn lý do và nhập Remarks.
+1 objective not marked yet.|Còn 1 mục tiêu chưa chấm.
+The English summary is missing.|Thiếu tổng kết tiếng Anh.
+The Chinese summary is missing.|Thiếu tổng kết tiếng Trung.
+1 child has no attendance yet.|Còn 1 trẻ chưa điểm danh.
+Enter a comment so the teacher knows what to change.|Nhập nhận xét để giáo viên biết cần sửa gì.
+Your edits to this report are saved with the comment.|Nội dung bạn vừa sửa trong báo cáo được lưu cùng nhận xét.
+Draft saved, except the highlighted objectives.|Đã lưu nháp, trừ các mục tiêu được đánh dấu.
+Draft saved|Đã lưu nháp
+Submitted|Đã gửi
+Resubmitted|Đã gửi lại
+Resubmit|Gửi lại
+Status after approval|Trạng thái sau khi duyệt
+Report waiting for you|Báo cáo chờ bạn duyệt
+Report sent back|Báo cáo bị trả lại
+Update sent back|Bài bị trả lại
+Update waiting for review|Bài chờ duyệt
+Joined|Ngày vào học
+Period starts|Kỳ báo cáo bắt đầu
+Past reports|Báo cáo các kỳ trước
+Objective|Mục tiêu
+Parents notified|Đã thông báo phụ huynh
+An update needs at least one photo or video. Send it back if none is suitable.|Bài phải còn ít nhất một ảnh hoặc video. Trả lại bài nếu không ảnh nào phù hợp.
+Keep at least one tagged child.|Giữ ít nhất một trẻ được gắn.
+Add at least one photo or video.|Thêm ít nhất một ảnh hoặc video.
+Tag at least one child.|Gắn ít nhất một trẻ.
+No media consent.|Chưa có media consent.
+Photo review is off for this centre. New updates are posted straight away.|Cơ sở này không bật duyệt ảnh. Bài mới được đăng ngay.
+Photo review before posting|Duyệt ảnh trước khi đăng
+Your permission to review class updates has expired.|Quyền duyệt bài cập nhật của bạn đã hết hạn.
+Class update|Bài cập nhật lớp
+Edit update|Sửa bài cập nhật
+View update|Xem bài
+Private line|Chú thích riêng
+＋ Add photos or videos|＋ Thêm ảnh hoặc video
+＋ Sample photo|＋ Ảnh mẫu
+Replace|Thay
+Gallery|Thư viện ảnh
+Albums by child|Album theo trẻ
+Photos|Ảnh
+Left the centre|Rời cơ sở
+Removal date|Ngày gỡ ảnh
+Retention (months)|Thời gian lưu ảnh (tháng)
+Visible to parents|Phụ huynh xem được
+Hidden from parents|Đã ẩn với phụ huynh
+Tag removed for parents|Đã gỡ tag với phụ huynh
+No photos yet.|Chưa có ảnh.
+Whole class|Cả lớp
+Tagged children only|Chỉ trẻ được gắn
+Run date|Ngày chạy
+Returned on|Ngày học lại
+Temporary withdrawal|Tạm nghỉ
+Withdrawn|Đã thôi học
+Album|Album ảnh`.split('\n').map(row=>row.split('|')));
   const en = new Map(entries.map(([a,b])=>[b,a]));
   const vi = new Map(entries.map(([a,b])=>[a.toLowerCase(),b]));
   const phrases = [...vi.keys()].sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^$()|[\]\\]/g,'\\$&'));
@@ -1287,6 +1413,12 @@ Teachers see their class threads, group chats they are in and inquiries assigned
       if(!/[^\x00-\x7F]/.test(text))return value;
       return value.replace(/[^·/＋←→›‹*:\n]+/g, part=>part.replace(part.trim(),en.get(part.trim())||part.trim()));
     }
+    const s7=s7Page&&[[/^Showing (\d+) to (\d+) of (\d+)$/,'Hiển thị $1 đến $2 trong $3'],[/^(\d+) children have no attendance yet\.$/,'Còn $1 trẻ chưa điểm danh.'],[/^(\d+) objectives not marked yet\.$/,'Còn $1 mục tiêu chưa chấm.'],
+      [/^(.+) has no media consent\. Send the update back for the teacher to fix\.$/,'$1 không có media consent. Trả lại bài để giáo viên sửa.'],[/^(.+) no longer has media consent\. Remove this child to send\.$/,'$1 không còn media consent. Bỏ trẻ khỏi bài để gửi.'],
+      [/^This child has been at the centre for less than (\d+) months\.$/,'Trẻ học ở centre chưa đủ $1 tháng.'],[/^([\d,]+) characters$/,'$1 ký tự'],[/^Waiting for you \((\d+)\)$/,'Chờ bạn duyệt ($1)'],[/^Waiting for review \((\d+)\)$/,'Chờ duyệt ($1)']].find(([r])=>r.test(text));
+    if(s7)return value.replace(text,text.replace(...s7));
+    const already=text.match(/^This (report|update) has already been processed\. · (.*)$/);
+    if(already)return (already[1]==='report'?'Báo cáo này đã được xử lý.':'Bài này đã được xử lý.')+' · '+(vi.get(already[2].toLowerCase())||already[2]);
     const allCentres=t=>t.replace(/ · All Centres/g,' · Tất cả cơ sở').replace(/(\d+) centre\(s\)/,'$1 centre').replace(' and ',' và ');
     if(/^Delete settings for /.test(text))return 'Xoá cài đặt của '+allCentres(text.replace(/^Delete settings for (.*?)\? .*$/,'$1'))+'? Các bản ghi sẽ bị xoá. Hệ thống tự áp dụng giá trị mặc định.';
     if(/^Settings deleted for /.test(text))return 'Đã xoá cài đặt của '+allCentres(text.replace(/^Settings deleted for (.*?)\.$/,'$1'))+'.';

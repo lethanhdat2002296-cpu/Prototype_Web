@@ -3,7 +3,7 @@ const read=f=>fs.readFileSync(__dirname+'/../'+f,'utf8');
 function run(code){
  const ctx={window:{},structuredClone,localStorage:{getItem:()=>null},URLSearchParams,location:{search:''},document:{querySelector:()=>({addEventListener(){}}),addEventListener(){}},assert};
  ctx.window=ctx;
- vm.runInNewContext(['sprint6/academic-data','sprint7/media','sprint7/setup','sprint7/learning','sprint7/enrichment','sprint7/reports','sprint7/review'].map(f=>read(f+'.js')).join('\n')+'\ndb=createData();\n'+code,ctx)
+ vm.runInNewContext(['sprint6/academic-data','sprint7/media','sprint7/setup','sprint7/enrichment-data','sprint7/learning','sprint7/enrichment','sprint7/reports','sprint7/review'].map(f=>read(f+'.js')).join('\n')+'\ndb=createData();\n'+code,ctx)
 }
 test('Fees follow scheduled days, including pauses and holidays, independently of registers',()=>run(
 "const nov=()=>charges(db,'2026-11'),emma=()=>nov().find(x=>x.ref==='en0');assert.equal(emma().amount,270);assert.ok(emma().days.includes('2026-11-09'));db.registers['M1:2026-11-02'].marks.en0='Absent';assert.equal(emma().amount,270);assert.equal(nov().find(x=>x.child==='Noah Lee').amount,270);assert.equal(roster('M1','2026-11-23').some(x=>x.child==='Noah Lee'),false);assert.equal(nov().find(x=>x.child==='Adam Rahman').currency,'MYR')"));
@@ -19,4 +19,15 @@ test('All Web FRS include stories, rules, open items and source links',()=>{
  let sourceRequirements={};for(const name of ['enrichment','charges','reports7','moderation']){
  vm.runInNewContext(read('sprint7/'+name+'-frs.js'),{sourceRequirements});const doc=sourceRequirements[name];assert.match(doc.url,/docs.google.com/);assert.ok(doc.context.find(c=>c[0]==='open')[2].length);for(const story of doc.stories)assert.ok(story.FR.length&&story.BR.length)
  }
+});
+test('One enrichment record feeds both the child record and Enrichment',()=>{
+ run("const e=Enrichment7,older=[{cls:'Mandarin Explorers',prog:'Mandarin Explorers',start:'2026-01-05',end:''},{cls:'Little Chefs',prog:'Cooking',start:'2026-01-14',end:'2026-06-30'}],rows=e.forChild('Ethan Tan',older);assert.equal(rows.filter(x=>/^Mandarin Explorers/.test(x.cls)).length,1);assert.ok(rows.some(x=>x.cls==='Little Chefs'))");
+ assert.match(read('sprint6/child-record.html'),/sprint7\/enrichment-data\.js/);
+});
+test('Report edits keep other saved parts, log old and new values and reject only an invalid skip',()=>run(
+"data=setup();const b=reportBook(classes.find(c=>c.id==='sunbeams')),r=reportRecord(b,'Mia Wong'),opened=structuredClone(r),[g,h]=r.goals;r.zh='Saved by the co-teacher';const top=r.scale.at(-1).id,v={['s'+g.key]:top,['r'+g.key]:'',['n'+g.key]:'',['s'+h.key]:'skip',['r'+h.key]:'',['n'+h.key]:'',en:'New summary',zh:opened.zh};const x=applyReport(r,v,opened);assert.equal(x.bad.length,1);assert.equal(x.bad[0],h.key);assert.equal(r.scores[h.key],opened.scores[h.key]);assert.equal(r.scores[g.key],top);assert.equal(r.zh,'Saved by the co-teacher');assert.ok(x.changes.every(t=>t.includes(' → ')));assert.equal(x.changes.length,2)"));
+test('Children under three months and past terms are kept apart',()=>run(
+"data=setup();const b=reportBook(classes.find(c=>c.id==='daisies'));assert.ok(reportRecord(b,'Ryan Lim').locked);const s=classes.find(c=>c.id==='sunbeams'),now4=reportBook(s),old=reportBook(s,now4.terms[0].id);assert.equal(reportState(reportRecord(old,'Mia Wong')),'Scheduled');assert.equal(reportState(reportRecord(now4,'Mia Wong')),'With the director')"));
+test('Sprint 7 loads the shared language switch and its wording stays off other screens',()=>{
+ assert.match(read('sprint7/index.html'),/\.\.\/language\.js/);assert.match(read('language.js'),/if\(s7Page\)entries\.push/)
 });

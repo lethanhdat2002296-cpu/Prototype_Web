@@ -57,7 +57,7 @@ tr[data-action="go"],.todo:has(button){cursor:pointer}
 <dialog id="record-detail" aria-labelledby="detail-title"></dialog>
 <dialog id="child-editor" aria-labelledby="editor-title"></dialog>
 <dialog id="child-discard" aria-labelledby="discard-title"><form method="dialog"><div class="dialog-head"><h2 id="discard-title">Unsaved changes</h2></div><div class="dialog-body">Leave without saving your changes?</div><div class="dialog-foot"><button class="btn" value="keep">Keep editing</button><button class="btn primary" value="discard">Leave without saving</button></div></form></dialog>
-<script src="s6.js"></script><script src="../s5-grid.js"></script><script src="pickup-data.js"></script><script src="pickup-form.js"></script><script src="crm-data.js"></script><script src="class-status.js"></script><script src="pickup-contacts.js"></script><script src="pickup-staff.js"></script><script>
+<script src="s6.js"></script><script src="../sprint7/enrichment-data.js"></script><script src="../s5-grid.js"></script><script src="pickup-data.js"></script><script src="pickup-form.js"></script><script src="crm-data.js"></script><script src="class-status.js"></script><script src="pickup-contacts.js"></script><script src="pickup-staff.js"></script><script>
 'use strict';
 const TODAY = new Date(new Date().toDateString());
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -202,7 +202,9 @@ function visibleChildren() {
   if (role === 'cd' || role === 'admin') return CHILDREN.filter(c => c.centre === 'Small Wonder Tampines');
   return CHILDREN;
 }
-const trainerCanOpen = c => c.enrichment.some(e => e.trainer === me().trainer);
+// Enrolments managed in Learning › Enrichment come first; they replace the older entry for the same course.
+const enrichmentOf = c => Enrichment7.forChild(c.name, c.enrichment);
+const trainerCanOpen = c => enrichmentOf(c).some(e => e.trainer === me().trainer);
 // The prototype has no standalone screens for these source records.
 // Reuse only the visible fields, so a preview cannot reveal unmasked data.
 function go(screen,el){
@@ -251,8 +253,7 @@ function enrolmentTab(c) {
 }
 
 function enrichmentTab(c) {
-  const synced=JSON.parse(localStorage.getItem("bba-s7-learning-v1"))?.childEnrichment?.[c.name]||[];
-  const enrolments=[...synced,...c.enrichment];
+  const enrolments=enrichmentOf(c);
   const list = enrolments.map(e => ({ ...e, status: classStatus({ ...e, last: e.end }, c.pauses, iso(TODAY)) }))
     .filter(e => (sub.enrichment === 'all' || isCurrentStatus(e.status) === (sub.enrichment === 'current')) && (!me().trainer || e.trainer === me().trainer)).sort((a, b) => (b.end||b.start).localeCompare(a.end||a.start));
 

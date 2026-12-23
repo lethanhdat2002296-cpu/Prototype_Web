@@ -10,14 +10,28 @@ function contactDirectory(db,crm){
     if(!seen){list.set(key,{...c,key,centres:centre?[centre]:[...c.centres]});return}
     if(centre&&!seen.centres.includes(centre))seen.centres.push(centre);
     for(const k of ['idNo','idType','phone','photo'])seen[k]||=c[k];
+    if(!seen.crmId&&c.createdAt<seen.createdAt)Object.assign(seen,{code:c.code,createdAt:c.createdAt,source:c.source});
   };
-  for(const c of crm.contacts)put(contactKey(c.idNumber)||c.id,{crmId:c.id,name:c.fullName,idType:c.idType,idNo:c.idNumber,phone:c.phone,photo:c.photo||'',centres:c.centres});
+  for(const c of crm.contacts)put(contactKey(c.idNumber)||c.id,{crmId:c.id,code:c.id,email:c.email,dob:c.dob,occupation:c.occupation,gender:c.gender,source:c.source,createdAt:c.createdAt,name:c.fullName,idType:c.idType,idNo:c.idNumber,phone:c.phone,photo:c.photo||'',centres:c.centres});
   const people=[...db.requests].sort((a,b)=>b.submittedAt.localeCompare(a.submittedAt)).concat(Object.values(db.guardians||{}));
   for(const p of people){
     const centre=childOf(p.child)?.centre;
-    if(centre&&p.idNo)put(contactKey(p.idNo),{name:p.name,idType:p.idType,idNo:p.idNo,phone:p.phone,photo:p.photo||''},centre);
+    if(centre&&p.idNo)put(contactKey(p.idNo),{name:p.name,idType:p.idType,idNo:p.idNo,phone:p.phone,photo:p.photo||'',
+      code:/^r\d+$/.test(p.id||'')?'C-'+(2000+Number(p.id.slice(1))):'',createdAt:p.submittedAt||'',source:p.source||'Parents App'},centre);
   }
   return [...list.values()].sort((a,b)=>a.name.localeCompare(b.name));
+}
+// Children of a contact, joined by ID number and never by name. Used by the Contacts screen.
+function contactChildren(db,contact){
+  const key=contactKey(contact.idNo),found=new Map();
+  if(!key)return [];
+  const add=(p,status,guardian)=>{
+    const child=childOf(p.child);
+    if(child&&contactKey(p.idNo)===key&&!found.has(child.id))found.set(child.id,{child,relation:p.relation,status,type:guardian?'Parent/guardian':relationTypeFor(p)});
+  };
+  for(const r of db.requests)if(pickupActive(r))add(r,r.status,(familyPickupLinks[r.child]||[]).includes(r.id)||(r.contactId||'').startsWith('guardian-'));
+  for(const g of Object.values(db.guardians||{}))add(g,'No approval required',true);
+  return [...found.values()];
 }
 // ID numbers already in the child's relationships. These people are not added twice.
 const linkedContacts=(db,people)=>new Set(people.map(p=>contactKey(p.request?.idNo||p.idNo||db.requests.find(r=>r.id===p.linked)?.idNo)).filter(Boolean));

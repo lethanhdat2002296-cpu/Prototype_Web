@@ -168,6 +168,23 @@ Use the current default for the selected centres only?|Áp dụng giá trị m�
 Remove this centre setting and use the next applicable level?|Gỡ cài đặt riêng của cơ sở và áp dụng cấp kế tiếp đang có cài đặt?
 Select brands|Chọn thương hiệu
 Remove PNG|Gỡ PNG
+Contacts|Liên hệ
+Contact ID|Mã liên hệ
+Parents, guardians and pickup persons linked to children through Relationship.|Phụ huynh, người giám hộ và người đưa đón, liên kết với trẻ qua mục Quan hệ.
+All contacts|Tất cả liên hệ
+Search contact...|Tìm liên hệ...
+No contacts match the filters.|Không có liên hệ phù hợp với bộ lọc.
+This role cannot view contacts.|Vai trò này không xem được danh sách liên hệ.
+ID document|Giấy tờ tùy thân
+ID type|Loại giấy tờ
+ID number|Số giấy tờ
+Centre Sharing|Cơ sở được chia sẻ
+Related children|Trẻ liên quan
+Personal information|Thông tin cá nhân
+Occupation|Nghề nghiệp
+Website form|Biểu mẫu trên web
+Walk-in|Đến trực tiếp
+Enrolment staff · Small Wonder|Nhân viên ghi danh · Small Wonder
 Follows the level above|Theo cấp trên kế tiếp
 Restored to default|Đã khôi phục mặc định
 Only centres without a country, brand or centre setting use this default.|Chỉ cơ sở chưa có cài đặt cấp quốc gia, thương hiệu hoặc cơ sở mới dùng giá trị này.

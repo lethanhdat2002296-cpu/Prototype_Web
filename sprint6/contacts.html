@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contacts</title>
+<link rel="stylesheet" href="s6.css"><link rel="stylesheet" href="../s5-grid.css">
+<style>
+body .main:not(:has(.contact-detail)){padding-top:22px!important}
+.contact-detail .head{display:flex;align-items:center;justify-content:flex-start;gap:10px}
+.contact-detail .head h1{overflow-wrap:anywhere}
+.contact-detail .s5-info details+details{margin-top:22px}
+.contact-detail .s5-info dd{overflow-wrap:anywhere}
+.contact-detail .s5-info dt{margin:0}
+.contact-detail .panel h2{padding:15px 16px}
+.contact-detail .tabs button[data-action=close]::before{display:none}
+.contact-detail .scroll{overflow-x:auto}
+.main .avatar{width:36px;height:36px;background:#ffeff1;color:#bc273e;flex:none}
+.main .badge{border-radius:4px}
+.contact-list .person{min-width:150px}
+.contact-list .person strong{font-weight:550}
+.main .contact-list .pu-photo,.contact-detail .pu-photo{width:36px;height:36px;border-radius:50%;object-fit:cover;flex:none}
+.contact-list .s5-list tr>:first-child{display:none}
+.contact-list .s5-list .contact-nowrap{white-space:nowrap}
+.contact-list .s5-list td{overflow-wrap:anywhere}
+</style></head><body>
+<div class="top"><select id="role" aria-label="Role">
+<option value="cd">Centre Director · Tampines</option>
+<option value="admin">School Admin · Tampines</option>
+<option value="cdbt">Centre Director · Bukit Timah</option>
+<option value="kl">School Admin · Kuala Lumpur</option>
+<option value="hqadmin">HQ Admin</option>
+<option value="enrol">Enrolment staff · Small Wonder</option>
+<option value="teacher">Teacher · K1 Sunflowers</option>
+<option value="teachern2">Teacher · N2 Sunbeams</option>
+</select></div>
+<main id="app" class="main"></main>
+<script src="s6.js"></script><script src="../s5-grid.js"></script><script src="pickup-data.js"></script><script src="pickup-form.js"></script><script src="crm-data.js"></script><script src="pickup-contacts.js"></script>
+<script>
+'use strict';
+// Contacts of the pickup document. The Relationship form picks people from this same directory.
+const SCOPE={cd:['Small Wonder Tampines'],admin:['Small Wonder Tampines'],cdbt:['Small Wonder Bukit Timah'],kl:['Small Wonder Kuala Lumpur'],hqadmin:null,enrol:'Small Wonder ',teacher:[],teachern2:[]};
+const role=()=>$('#role').value;
+const allowed=centre=>{const s=SCOPE[role()];return s===null||(typeof s==='string'?centre.startsWith(s):s.includes(centre))};
+let lastRole=role(),fCentre='',open=null,section='overview',db,people=[];
+function load(){
+  db=loadPickup();
+  people=contactDirectory(db,loadCrm()).map(c=>({...c,centres:c.centres.filter(allowed),
+    children:contactChildren(db,c).filter(x=>allowed(x.child.centre))})).filter(c=>c.centres.length);
+}
+const picture=c=>c.photo?pickupPhoto(c):'<span class="avatar" aria-hidden="true" data-no-i18n>'+esc(initials(c.name))+'</span>';
+const nowrap=v=>'<span class="contact-nowrap">'+v+'</span>';
+const names=c=>c.children.map(x=>'<span data-no-i18n>'+esc(x.child.name)+'</span>').join(', ')||'—';
+function resetGrid(){fCentre='';render()}
+function list(){
+  const centres=[...new Set(people.flatMap(c=>c.centres))].sort(),rows=people.filter(c=>!fCentre||c.centres.includes(fCentre));
+  return '<div class="contact-list">'+s5Grid.build({id:'contacts',label:'contacts',title:'Contacts',description:'Parents, guardians and pickup persons linked to children through Relationship.',
+    view:'All contacts',placeholder:'Search contact...',searchAt:'all',empty:'No contacts match the filters.',
+    filters:centres.length>1?'<select id="fc" aria-label="Centre"><option value="">All centres</option>'+centres.map(c=>'<option'+(c===fCentre?' selected':'')+'>'+esc(c)+'</option>').join('')+'</select>':'',
+    columns:['Contact ID','Name','Phone','Email','ID document','Centre Sharing','Related children','Created'],
+    rows:rows.map(c=>({name:c.name,actions:rowMenu(c.name,[['View','open',c.key]]),cells:[btn(c.code||'—','open',c.key,'title-link contact-nowrap'),
+      '<div class="person">'+picture(c)+'<strong data-no-i18n>'+esc(c.name)+'</strong></div>',nowrap(esc(c.phone||'—')),esc(c.email||'—'),
+      c.idNo?nowrap(esc(c.idType)+' '+maskId(c.idNo)):'—',esc(c.centres.join(', ')),names(c),c.createdAt?'<span class="contact-nowrap" data-no-i18n data-order="'+esc(c.createdAt)+'">'+fmtDate(c.createdAt)+'</span>':'—']}))})+'</div>';
+}
+const facts=(title,pairs)=>'<details open><summary>'+title+'</summary><dl>'+pairs.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+(v||'—')+'</dd></div>').join('')+'</dl></details>';
+function detail(c){
+  const badge=s=>'<span class="badge '+(s==='Approved'?'ok':s==='Pending'?'pending':'')+'">'+s+'</span>';
+  const heads=['Child','Centre','Class','Type','Relationship','Status'];
+  const body=section==='relations'?'<section class="panel"><h2>Relationships</h2><div class="scroll"><table><thead><tr>'+heads.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+
+      (c.children.map(x=>'<tr><td data-no-i18n>'+esc(x.child.name)+'</td><td>'+esc(x.child.centre)+'</td><td>'+esc(x.child.klass)+'</td><td>'+esc(x.type)+'</td><td>'+esc(x.relation)+'</td><td>'+badge(x.status)+'</td></tr>').join('')||
+        '<tr><td colspan="6" class="empty">No relationships yet.</td></tr>')+'</tbody></table></div></section>':
+    '<section class="s5-info">'+facts('Personal information',[['Contact ID',esc(c.code)],['Date of birth',c.dob?fmtDate(c.dob):''],['ID type',esc(c.idType)],['ID number',c.idNo?maskId(c.idNo):''],['Phone',esc(c.phone)],['Email',esc(c.email)],['Occupation',esc(c.occupation)],['Gender',esc(c.gender)]])+
+      facts('Administration',[['Centre Sharing',esc(c.centres.join(', '))],['Created',c.createdAt?fmtTime(c.createdAt):''],['Source',esc(c.source)]])+'</section>';
+  const tab=(id,label,n)=>'<button type="button" data-action="section" data-id="'+id+'" class="'+(section===id?'active':'')+'"><span>'+label+'</span>'+(n===undefined?'':' <span>'+n+'</span>')+'</button>';
+  return '<article class="contact-detail"><nav class="tabs"><button type="button" data-action="close"><span>‹</span> <span>Contacts</span></button>'+tab('overview','Overview')+tab('relations','Relationships',c.children.length)+'</nav>'+
+    '<header class="head">'+picture(c)+'<h1 data-no-i18n>'+esc(c.name)+'</h1></header>'+body+'</article>';
+}
+function counts(){
+  const requests=db.requests.filter(r=>SCOPE[role()]?.includes?.(childOf(r.child)?.centre)),manage=['cd','admin','cdbt','kl'].includes(role());
+  window.parent.updatePickupCounts?.(requests.filter(r=>r.status==='Pending').length,(db.alerts||[]).filter(a=>a.recipient==='centre'&&requests.some(r=>r.id===a.req)).length,manage);
+}
+function render(){
+  load();
+  if(window!==window.top)counts();
+  if(Array.isArray(SCOPE[role()])&&!SCOPE[role()].length){
+    $('#app').innerHTML='<div class="head"><h1>Contacts</h1></div><section class="panel"><div class="empty" role="alert">This role cannot view contacts.</div></section>';return;
+  }
+  const c=open&&people.find(x=>x.key===open);
+  if(!c)open=null;
+  $('#app').innerHTML=c?detail(c):list();
+  s5Grid.init();
+}
+// Lets a prototype comment return to the contact it was left on.
+function reviewState(){return {contact:open||'',section}}
+function openReviewState(s){open=s.contact||null;section=s.section||'overview';render()}
+if(window===window.top)$('.top').style.display='block';
+document.addEventListener('change',e=>{
+  if(e.target.id==='fc'){fCentre=e.target.value;render();$('#fc')?.focus()}
+  if(e.target.id==='role'){if(role()!==lastRole){lastRole=role();fCentre='';open=null;s5Grid.reset('contacts')}render()}
+});
+$('#app').addEventListener('click',e=>{
+  const b=e.target.closest('[data-action]');if(!b)return;
+  const {action,id}=b.dataset;
+  if(action==='open'){open=id;section='overview'}
+  else if(action==='section')section=id;
+  else if(action==='close')open=null;
+  else return;
+  render();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){open=null;render()}});
+// The Relationship form and My approvals save to the same stores from other frames.
+window.addEventListener('storage',e=>{if([CRM_KEY,PICKUP_KEY].includes(e.key))render()});
+render();
+</script><script src="../language.js"></script></body></html>

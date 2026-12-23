@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const {randomUUID}=require('node:crypto');
-const names='contactDirectory,linkedContacts,createContact,useContact,syncContact,pickupSeed,crmSeed,loadCrm';
+const names='contactDirectory,contactChildren,linkedContacts,createContact,useContact,syncContact,pickupSeed,crmSeed,loadCrm';
 function load(){
   const box={};
   const context={document:{addEventListener(){}},crypto:{randomUUID},clone:structuredClone,esc:String,
@@ -50,14 +50,27 @@ test('Editing personal details updates the contact and active records of other c
 });
 test('Saved Contacts data gains the sample contacts once and keeps its own records',()=>{
   const m=load(),seed=m.crmSeed();
+  Object.assign(seed,{leads:[{id:'L-3001'}],enquiries:[],relationships:[],refLogs:[]});
   seed.contacts=seed.contacts.filter(c=>c.id==='C-1001');
   m.box['s6-crm-v1']=JSON.stringify(seed);
   const crm=m.loadCrm();
   assert.equal(crm.contacts.map(c=>c.id).join(),'C-1001,C-0901,C-0902,C-0903,C-0904');
-  assert.deepEqual(crm.enquiries.map(e=>e.brand+'|'+e.owner),['Small Wonder|Rachel Goh','Small Wonder|Kumar Sela','Agape|Siti Rahim']);
+  assert.equal(Object.keys(crm).sort().join(),'contacts,next');
 });
 test('People already in the relationships of the child are recognised by ID number',()=>{
   const m=load(),db=m.pickupSeed();
   const ids=m.linkedContacts(db,[{linked:'r5'},{request:{idNo:'S5012345A'}},{name:'No ID'}]);
   assert.equal([...ids].join(),'S8812345D,S5012345A');
+});
+test('A contact lists its children by ID number, with one stable Contact ID',()=>{
+  const m=load(),db=m.pickupSeed(),crm=m.crmSeed(),r1=db.requests.find(r=>r.id==='r1');
+  db.requests.push({...r1,id:'r90',child:'ava',submittedAt:'2026-12-20T00:00:00',status:'Pending'},{...r1,id:'r91',child:'zoe',status:'Rejected'});
+  const list=m.contactDirectory(db,crm),of=n=>m.contactChildren(db,list.find(c=>c.name===n));
+  const siew=list.find(c=>c.name==='Lim Siew Hoon');
+  assert.equal(siew.code,'C-2001');
+  assert.equal(siew.createdAt,r1.submittedAt);
+  assert.equal(of('Lim Siew Hoon').map(x=>x.child.id+' '+x.status).join(),'emma Approved,ava Pending');
+  assert.equal(of('Serena Lim').map(x=>x.child.id+' '+x.type).join(),'ethan Parent/guardian');
+  assert.equal(of('Jason Ong').length,0);
+  assert.equal(new Set(list.map(c=>c.code)).size,list.length);
 });

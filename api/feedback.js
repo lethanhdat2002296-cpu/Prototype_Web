@@ -7,8 +7,8 @@ const MOBILE_REPO = 'Prototype_Mobi';
 const MODULES = new Set(['checklists', 'scales', 'calendar', 'academic', 'portfolio', 'pickup', 'child', 'visits', 'events', 'visitapi', 'comms', 'finance', 'holidays']);
 const MOBILE_MODULES = new Set(['145', '146', '148', '149', '150', '151'].map(id => 'mobi-' + id));
 const DOCUMENTS = new Set(['checklists', 'scales', 'calendar', 'academic', 'child', 'pickup', 'visits', 'comms']);
-const PROTOTYPES = new Set([...DOCUMENTS, 'crm', 'schedules', 'progress']);
-const PANES = new Set([...PROTOTYPES, 'events', 'holidays']);
+const PROTOTYPES = new Set([...DOCUMENTS, 'schedules', 'progress']);
+const PANES = new Set([...PROTOTYPES, 'events', 'holidays', 'contacts']);
 const clean = (value, max) => {
   const text = typeof value === 'string' ? value.trim() : '';
   return text && text.length <= max ? text : '';

@@ -2,6 +2,7 @@
 // One screen per requirement document, grouped by sprint, with a shared status for progress reports.
 (() => {
   // Tabs carry the ticket of their document; a document without its own ticket keeps the screen name.
+  // also: a supporting screen in the sidebar of the document, without a requirement document of its own.
   // panes: every screen covered by the ticket. The sidebar shows only the screens of the open document.
   const DOCS={
     5:[
@@ -13,10 +14,9 @@
     ],
     6:[
       {id:'child',code:'BBA-67',name:'Children'},
-      {id:'pickup',code:'BBA-169/181/182',name:'Pickup'},
+      {id:'pickup',code:'BBA-169/181/182',name:'Pickup',also:['contacts']},
       {id:'visits',code:'BBA-156/157',name:'Calender',panes:{visits:'Calender',events:'Event catalogue',holidays:'Public Holidays'}},
       {id:'comms',code:'BBA-180',name:'Communication settings'},
-      {id:'crm',bare:true,name:'Leads, Enquiries, Contacts'},
       {id:'schedules',bare:true,name:'School schedules'}
     ]
   };
@@ -28,7 +28,7 @@
     'Enter your name.':'Vui lòng nhập tên của bạn.','Status updated.':'Đã cập nhật trạng thái.','The status has changed. Check the latest status and try again.':'Trạng thái đã thay đổi. Vui lòng xem trạng thái mới nhất và thử lại.',
     'Could not save the status. Please try again.':'Không lưu được trạng thái. Vui lòng thử lại.','Could not load document statuses.':'Không tải được trạng thái tài liệu.',
     'Academic year & terms':'Năm học và học kỳ','Rating scales':'Thang đánh giá','Checklist templates':'Mẫu bảng kiểm','Release calendar':'Lịch phát hành','Children':'Hồ sơ trẻ','Pickup':'Đón trẻ','Calender':'Lịch','Event catalogue':'Danh mục sự kiện','Public Holidays':'Ngày nghỉ lễ','Communication settings':'Cài đặt liên lạc','School schedules':'Lịch học','Progress reports':'Báo cáo tiến bộ',
-    'Document status':'Trạng thái tài liệu','Prototype':'Prototype','Confirmed':'Đã hoàn thành','Not confirmed':'Chưa xác nhận','Prototypes confirmed':'Prototype đã hoàn thành','open comments':'bình luận chưa xử lý','Relationship':'Quan hệ','My approvals':'Chờ tôi duyệt'};
+    'Document status':'Trạng thái tài liệu','Prototype':'Prototype','Confirmed':'Đã hoàn thành','Not confirmed':'Chưa xác nhận','Prototypes confirmed':'Prototype đã hoàn thành','open comments':'bình luận chưa xử lý','Relationship':'Quan hệ','Contacts':'Liên hệ','My approvals':'Chờ tôi duyệt'};
   const t=text=>document.documentElement.lang==='vi'&&VI[text]||text;
   const STATUS={todo:'Not done',review:'In review',done:'Done'};
   const tracked=Object.values(DOCS).flat().filter(d=>!d.bare);
@@ -50,13 +50,13 @@
   const nameOf=d=>screens(d).map(([,name])=>t(name)).join(', ');
   const titleOf=id=>sourceRequirements[id].title.replace(/\.docx$/,'');
   const openDoc=()=>{const now=visible();return docOf(now==='child'&&pickupDocument?'pickup':now)};
-  const docOf=pane=>Object.values(DOCS).flat().find(d=>screens(d).some(([id])=>id===pane));
+  const docOf=pane=>Object.values(DOCS).flat().find(d=>d.also?.includes(pane)||screens(d).some(([id])=>id===pane));
   const doneIn=list=>list.filter(d=>statusOf(d.id)==='done').length;
   const day=at=>new Date(at).toLocaleDateString('en-GB');
   const visible=()=>[...document.querySelectorAll('.pane')].find(p=>!p.hidden)?.id;
 
   function drawSide(now){
-    if(now==='pickup')pickupDocument=true;else if(now!=='child')pickupDocument=false;
+    if(['pickup','contacts'].includes(now))pickupDocument=true;else if(now!=='child')pickupDocument=false;
     const url=new URL(location.href),keep=now==='child'&&pickupDocument;
     if(keep!==(url.searchParams.get('doc')==='pickup')){
       if(keep)url.searchParams.set('doc','pickup');else url.searchParams.delete('doc');
@@ -71,7 +71,7 @@
     for(const a of side.querySelectorAll('.school-links a'))off(a,!owns(a.dataset.school));
     for(const b of side.querySelectorAll('[data-s6nav]'))off(b,!owns(b.dataset.s6nav)||!kept(b.dataset.s6nav));
     for(const b of side.querySelectorAll('[data-s5sub]'))off(b,now==='progress');
-    for(const g of side.querySelectorAll('.group'))off(g,pickup&&!kept('child')||!(g.dataset.group||'').split(' ').includes(DOCS[5].some(d=>d.id===now)?'learning':pickup?'child':now));
+    for(const g of side.querySelectorAll('.group'))off(g,pickup&&!kept('child')&&!kept('contacts')||!(g.dataset.group||'').split(' ').includes(DOCS[5].some(d=>d.id===now)?'learning':pickup?'child':now));
   }
   function drawTabs(){
     const list=DOCS[sprint],now=visible(),docs=list.filter(d=>!d.bare);
@@ -129,7 +129,7 @@
   }
   function go(id){
     show(false);
-    pickupDocument=['pickup','relationship'].includes(id);
+    pickupDocument=['pickup','relationship','contacts'].includes(id);
     const n=DOCS[5].includes(docOf(id))?5:6;
     if(n===5||['schedules','comms'].includes(id)){setSprint(n,id)}
     else if(id==='pickup'){setSprint(6,'pickup');pickupNavigate('approvals')}

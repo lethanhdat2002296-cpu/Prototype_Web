@@ -117,7 +117,7 @@
   window.prototypeExports={
     screens(d){
       const code=d.code?d.code.replace(/\//g,'-')+'_':'';
-      const list=d.id==='pickup'?[['pickup','My approvals','pickup'],['child','Relationship','relationship']]:
+      const list=d.id==='pickup'?[['pickup','My approvals','pickup'],['child','Relationship','relationship'],['contacts','Contacts','contacts']]:
         Object.entries(d.panes||{[d.id]:d.name}).map(([id,name])=>[id,name,id]);
       return list.map(([pane,name,key])=>({pane,name,query:queries[key]||'sprint=6&tab='+key,title:(d.code?d.code+' · ':'')+name,
         file:code+name.replace(/&/g,'and').replace(/[^\w]+/g,'-')+'.html'}));

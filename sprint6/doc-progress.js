@@ -18,8 +18,11 @@
       {id:'visits',code:'BBA-156/157',name:'Calender',panes:{visits:'Calender',events:'Event catalogue',holidays:'Public Holidays'}},
       {id:'comms',code:'BBA-180',name:'Communication settings'},
       {id:'schedules',bare:true,name:'School schedules'}
-    ]
+    ],
+    // Add a line here when a Sprint 7 document arrives; the report lists the sprint from then on.
+    7:[]
   };
+  const reported=()=>Object.keys(DOCS).filter(n=>DOCS[n].length).map(Number);
   // Kept here so that common words such as Done do not change translations on other screens.
   const VI={'Documents':'Tài liệu','Progress':'Tiến độ','Document progress':'Tiến độ tài liệu','Each document has one screen. Update its status here to report progress.':'Mỗi tài liệu có một màn hình. Cập nhật trạng thái tại đây để báo cáo tiến độ.',
     'Copy report':'Sao chép báo cáo','Report copied.':'Đã sao chép báo cáo.','Could not copy the report.':'Không sao chép được báo cáo.','Loading…':'Đang tải…',
@@ -115,7 +118,7 @@
     const count=k=>tracked.filter(d=>statusOf(d.id)===k).length;
     page.innerHTML='<header class="doc-head"><div><h1>'+t('Document progress')+'</h1><p>'+t('Each document has one screen. Update its status here to report progress.')+'</p></div>'+
       (loaded?'<button type="button" class="doc-primary" data-doc-copy>'+t('Copy report')+'</button>':'')+'</header><p role="status" class="doc-notice">'+h(t(notice))+'</p>'+
-      (loaded?'<div class="doc-counts">'+['done','review','todo'].map(k=>'<div class="'+k+'"><b>'+count(k)+'</b><span>'+t(STATUS[k])+'</span></div>').join('')+'</div>'+table(5)+table(6):'<p>'+t('Loading…')+'</p>');
+      (loaded?'<div class="doc-counts">'+['done','review','todo'].map(k=>'<div class="'+k+'"><b>'+count(k)+'</b><span>'+t(STATUS[k])+'</span></div>').join('')+'</div>'+reported().map(table).join(''):'<p>'+t('Loading…')+'</p>');
   }
   const draw=()=>{drawTabs();drawPage()};
   function show(on){
@@ -130,8 +133,8 @@
   function go(id){
     show(false);
     pickupDocument=['pickup','relationship','contacts'].includes(id);
-    const n=DOCS[5].includes(docOf(id))?5:6;
-    if(n===5||['schedules','comms'].includes(id)){setSprint(n,id)}
+    const n=Number(Object.keys(DOCS).find(k=>DOCS[k].includes(docOf(id)))||6);
+    if(n!==6||['schedules','comms'].includes(id)){setSprint(n,id)}
     else if(id==='pickup'){setSprint(6,'pickup');pickupNavigate('approvals')}
     else if(id==='relationship')document.querySelector('[data-relationship]').click();
     else (document.querySelector('.side [data-s6nav="'+id+'"]')||document.querySelector('[data-pane="'+id+'"]')).click();
@@ -182,7 +185,7 @@
   const label=d=>nameOf(d)+(d.code?' ('+d.code+')':'');
   async function copy(){
     const text=[t('Document progress')+' · '+new Date().toLocaleDateString('en-GB'),
-      ...[5,6].flatMap(n=>{
+      ...reported().flatMap(n=>{
         const docs=DOCS[n].filter(d=>!d.bare);
         return ['','Sprint '+n+': '+doneIn(docs)+'/'+docs.length+' '+t('completed'),
           ...['done','review','todo'].flatMap(k=>{const l=docs.filter(d=>statusOf(d.id)===k);return l.length?['- '+t(STATUS[k])+': '+l.map(label).join('; ')]:[]}),

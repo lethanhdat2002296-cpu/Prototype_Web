@@ -5,16 +5,16 @@
  .six .child-trail button:hover{color:#b31d3a}
  .six .child-trail strong{overflow:hidden;text-overflow:ellipsis;font-weight:500}
  .six .workspace:has(.child-trail)>.head{left:280px}
- .six .workspace:has(.child-trail)>.demo-role-strip{left:386px}
- .six .workspace:has(.child-trail)>.toolbar{left:636px}
+ .six .workspace:has(.child-trail)>.demo-role-strip{left:422px}
+ .six .workspace:has(.child-trail)>.toolbar{left:672px}
 }
 .six .workspace>.head,.six .toolbar,.six .demo-role-strip{position:absolute;z-index:2;display:flex;align-items:center;top:0;width:auto;height:49px;margin:0;padding:0;background:transparent;border:0}
 .six .workspace>.head{left:48px}
 .six .head-main{margin:0;padding:0;width:max-content;min-width:0}
 .six .sprint-switch{height:30px;padding:2px;margin:0}
-.six .demo-role-strip{left:154px}
+.six .demo-role-strip{left:176px}
 .six .demo-role-strip select{font-size:12px;max-width:190px}
-.six .toolbar{left:404px}
+.six .toolbar{left:426px}
 .six .toolbar .controls{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
 .six .toolbar button{font-size:12px;padding:6px 9px;white-space:nowrap}
 .six .topline .site-language{margin-left:auto}
@@ -24,10 +24,13 @@
 .six .side .sub.active{color:#be233a;background:#fff1f2}
 .six .pane{height:calc(100dvh - 50px);min-height:500px;display:block}
 .six .pane[hidden]{display:none}
-@media(max-width:1200px){.six .top-actions{display:none!important}.six .toolbar{left:337px}.six .demo-role-strip select{max-width:132px}}
+.no-screens .demo-role-strip{display:none!important}
+.no-screens .placeholder h2{margin:0 0 4px;font-size:16px;color:#303030}
+.no-screens .placeholder p{margin:0}
+@media(max-width:1200px){.six .top-actions{display:none!important}.six .toolbar{left:365px}.six .demo-role-strip select{max-width:132px}}
 @media(max-width:1060px){
 .six .app{display:block}.six .side{display:none}.six .workspace>.head{position:relative;left:0;height:auto;display:block}
 .six .head-main{position:absolute;top:-44px;left:30px}.six .workspace .setup-tabs:not([hidden]){display:flex!important;overflow:auto;width:100%!important;margin:0!important}
 .six .pane{height:calc(100dvh - 106px)}}
 @media(max-width:820px){.six .toolbar{position:static;height:auto;margin:6px}.six .toolbar .controls{flex-wrap:wrap;justify-content:center}.six .toolbar button{font-size:11px;padding:5px 6px}.six .pane{height:calc(100dvh - 150px)}}
-@media(max-width:510px){.six .demo-role-strip{left:115px}.six .demo-role-strip select{max-width:105px}.six .topline{padding:0 6px}.six .topline .site-language button{padding:0 4px}.six .demo-role-strip label{font-size:0}}
+@media(max-width:510px){.six .demo-role-strip{left:146px}.six .demo-role-strip select{max-width:105px}.six .topline{padding:0 6px}.six .topline .site-language button{padding:0 4px}.six .demo-role-strip label{font-size:0}}

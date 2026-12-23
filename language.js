@@ -304,6 +304,9 @@ Unable to read the Excel file.|Không đọc được file Excel.
 Row|Dòng
 Sub-domain|Lĩnh vực con
 Screens from the Sprint 6 FRS. Each tab opens the screen in its own module.|Mỗi thẻ mở một màn hình theo đặc tả Sprint 6.
+Screens from the Sprint 7 FRS. Each tab opens the screen in its own module.|Mỗi thẻ mở một màn hình theo đặc tả Sprint 7.
+No Sprint 7 screens yet|Chưa có màn hình Sprint 7
+Screens appear here as each requirement document is added.|Màn hình sẽ xuất hiện tại đây khi có từng tài liệu yêu cầu.
 Find tools and settings available to your account.|Tìm công cụ và cài đặt dành cho tài khoản của bạn.
 Search administration settings|Tìm cài đặt quản trị
 Reference set|Bộ dữ liệu

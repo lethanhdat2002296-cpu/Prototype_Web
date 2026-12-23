@@ -7,6 +7,10 @@
     {
       "source": "/parents.html",
       "destination": "https://prototypemobi.vercel.app/index.html"
+    },
+    {
+      "source": "/s7-app/:path*",
+      "destination": "https://prototypemobi.vercel.app/sprint7/:path*"
     }
   ]
 }

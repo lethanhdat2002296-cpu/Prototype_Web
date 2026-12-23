@@ -83,7 +83,7 @@
     const frame=doc.getElementById(pane);
     if(frame.dataset.src){
       const url=new URL(frame.dataset.src,site).href,page=await inlinePage(url);
-      prepend(page,memory);
+      prepend(page,memory+(frame.dataset.src.startsWith('sprint7/')?'window.s7Screen='+literal(pane)+';':''));
       if(pane==='comms'){
         const shared=await inlinePage(new URL('shared-link.html',url).href),script=page.createElement('script');
         script.textContent=safeScript('('+openSharedLinks+')')+'('+literal(html(shared))+')';
@@ -99,7 +99,7 @@
     // The documents and their review comments stay on the site.
     const shell=[...doc.scripts].find(s=>s.textContent.includes('const sourceRequirements='));
     shell.textContent=shell.textContent.replace(/^const sourceRequirements=.*$/m,'const sourceRequirements={};').replace(/^\/\*s6\*\/Object\.assign\(sourceRequirements,.*$/m,'');
-    for(const s of doc.scripts)if(s.textContent.includes("const API = '/api/feedback'"))s.remove();
+    for(const s of doc.scripts)if(/^sourceRequirements\.(enrichment|charges|reports7|moderation)=/.test(s.textContent)||s.textContent.includes("const API = '/api/feedback'"))s.remove();
     doc.querySelector('#requirements-dialog').hidden=true;
     const css=doc.createElement('style');
     css.textContent='.sprint-switch,#requirements-button{display:none!important}';
@@ -109,6 +109,7 @@
     return html(doc);
   }
   const queries={
+    enrichment:'sprint=7&tab=enrichment',charges:'sprint=7&tab=charges',reports7:'sprint=7&tab=reports7',moderation:'sprint=7&tab=moderation',
     pickup:'sprint=6&tab=approvals',relationship:'sprint=6&tab=child&doc=pickup&view=relationship',
     academic:'school=academic',scales:'school=scales',checklists:'school=checklists',calendar:'school=calendar',progress:'school=progress'
   };

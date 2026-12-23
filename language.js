@@ -2,7 +2,123 @@
   const key = 's6-lang';
   let language = 'en';
   try { if (localStorage.getItem(key) === 'vi') language = 'vi'; } catch {}
-  const entries = `School schedules|Lịch học
+  const entries = `Enrichment billing|Tính phí ngoại khóa
+Learning · Enrichment|Học tập · Ngoại khóa
+Enrichment courses|Khóa ngoại khóa
+Courses|Khóa học
+Students|Học viên
+All courses|Tất cả khóa học
+Course name|Tên khóa học
+Course|Khóa học
+Price model|Cách tính phí
+Provider|Đơn vị cung cấp
+Per term|Theo học kỳ
+Per session|Theo buổi
+Per package|Theo gói
+All price models|Tất cả cách tính phí
+Create course|Tạo khóa học
+＋ Create course|＋ Tạo khóa học
+Edit course|Sửa khóa học
+Delete course|Xóa khóa học
+This course has classes or enrolments. Set it to Inactive instead.|Khóa học đã được sử dụng. Chuyển sang Ngừng hoạt động để ngừng dùng.
+Enter a course name and choose at least one level.|Nhập tên và chọn ít nhất một cấp lớp.
+This course name and provider already exist.|Khóa học của đơn vị này đã có trong danh mục.
+Enrichment students|Học viên ngoại khóa
+All enrolments|Tất cả đăng ký
+Home centre|Cơ sở chính
+Sessions per week|Số buổi mỗi tuần
+End enrolment|Kết thúc đăng ký
+Edit enrolment|Sửa đăng ký
+This child is already enrolled in this class.|Trẻ đã đăng ký lớp này.
+No active class for this course.|Khóa học này chưa có lớp đang hoạt động.
+Choose a child and a class.|Chọn trẻ và lớp học.
+Enrichment sessions|Buổi học ngoại khóa
+Next session|Buổi tiếp theo
+Session register|Điểm danh buổi học
+Attendance opens on the day of the session.|Chưa đến ngày điểm danh buổi học này.
+Mark all present|Đánh dấu tất cả có mặt
+Taken|Đã điểm danh
+Not taken|Chưa điểm danh
+Reason for change|Lý do chỉnh sửa
+＋ Add child|＋ Thêm trẻ
+Inprocess|Đang học
+Not start|Chưa bắt đầu
+Removed from the class|Đã rời lớp
+Left the school|Đã thôi học
+Send to invoicing|Chuyển sang lập hóa đơn
+Needs attention|Cần kiểm tra
+To review|Chờ kiểm tra
+Sent|Đã chuyển
+Sessions charged|Buổi tính phí
+Sessions attended|Buổi có mặt
+View enrolment ↗|Xem đăng ký ↗
+Charge details|Chi tiết khoản phí
+Charges|Khoản phí
+Charges are generated on the last day of the period.|Hệ thống tạo khoản phí vào ngày cuối kỳ.
+Simulate period end|Mô phỏng cuối kỳ
+Demo · Period end|Mô phỏng · Cuối kỳ
+Attendance is for reference only. Charges use scheduled sessions.|Phí tính theo buổi đã xếp lịch. Điểm danh chỉ dùng để đối chiếu.
+Partial term needs review|Chưa tham gia trọn học kỳ
+No effective price at the start of the period|Chưa có đơn giá hiệu lực vào đầu kỳ
+Package pricing needs review|Cần kiểm tra giá theo gói
+Sent to invoicing.|Đã chuyển sang lập hóa đơn.
+This charge has already been sent.|Khoản phí này đã được chuyển.
+Waiting for review|Chờ duyệt
+Open Teacher App ↗|Mở ứng dụng giáo viên ↗
+Photo removal history|Lịch sử gỡ ảnh
+Photo retention|Thời hạn lưu ảnh
+All updates|Tất cả bài đăng
+Review update|Duyệt bài
+Caption|Chú thích
+Posted by|Người đăng
+Posted|Đã đăng
+Sent back|Đã trả lại
+Audience|Người xem
+Whole class|Cả lớp
+Tagged children only|Chỉ trẻ được gắn thẻ
+Full screen|Toàn màn hình
+Send back|Trả lại
+Keep at least one photo or video, or send back the update.|Giữ ít nhất một ảnh hoặc video, hoặc trả lại bài.
+Enter feedback for the teacher.|Nhập nhận xét để giáo viên biết cần sửa gì.
+Original photos and tags remain available to authorised staff. Only the parent view changes.|Nhân viên có quyền vẫn xem được ảnh và thẻ gốc. Việc gỡ ảnh chỉ áp dụng cho phụ huynh.
+Simulate daily run|Mô phỏng gỡ ảnh
+Run date|Ngày xử lý
+Run at|Thời điểm chạy
+Retention (months)|Thời gian lưu (tháng)
+Removal date|Ngày gỡ
+Returned on|Ngày học lại
+Simulate failure|Mô phỏng lỗi
+Untagged|Đã gỡ thẻ
+Run|Chạy
+Reporting period|Kỳ báo cáo
+Release calendar ↗|Lịch phát hành ↗
+With the director|Chờ giám đốc duyệt
+Ready to send|Sẵn sàng gửi
+Part-way|Đang chấm
+Waiting for you|Chờ bạn duyệt
+Review report|Duyệt báo cáo
+Approve report|Phê duyệt báo cáo
+Mark report|Chấm báo cáo
+Submit report|Gửi báo cáo
+Past reports|Báo cáo kỳ trước
+No previous reports|Chưa có báo cáo kỳ trước
+Domain comment|Nhận xét theo lĩnh vực
+Summary (English)|Tổng kết tiếng Anh
+Summary (Chinese)|Tổng kết tiếng Trung
+Choose rating|Chọn mức điểm
+Taught, not yet achieved|Đã dạy, chưa đạt
+Skip|Bỏ qua
+Select a reason and add remarks for skipped objectives.|Chọn lý do và ghi chú cho mục tiêu bỏ qua.
+The report becomes read-only after submission.|Sau khi gửi, giáo viên chỉ được xem báo cáo.
+Approval publishes this report.|Báo cáo sẽ được công bố khi duyệt.
+Approval schedules this report until the period is released.|Báo cáo đã duyệt sẽ chờ đến khi mở kỳ để công bố.
+Children must have attended for at least 3 months at the start of the period.|Trẻ cần học tại cơ sở ít nhất 3 tháng tính đến ngày đầu kỳ.
+No published checklist or rating scale is available for this class.|Lớp chưa có bảng kiểm đã phát hành hoặc thang điểm.
+HQ Enrichment team|Nhóm ngoại khóa trụ sở
+Finance · Sent charges|Tài chính · Khoản phí đã chuyển
+Media|Ảnh và video
+No matching records|Không có kết quả phù hợp
+School schedules|Lịch học
 Centre schedules|Lịch học theo cơ sở
 Weekly school days and hours in each centre’s local time.|Các ngày học trong tuần và giờ học theo giờ địa phương của từng cơ sở.
 Default schedule|Lịch học mặc định

@@ -251,12 +251,14 @@ function enrolmentTab(c) {
 }
 
 function enrichmentTab(c) {
-  const list = c.enrichment.map(e => ({ ...e, status: classStatus({ ...e, last: e.end }, c.pauses, iso(TODAY)) }))
+  const synced=JSON.parse(localStorage.getItem("bba-s7-learning-v1"))?.childEnrichment?.[c.name]||[];
+  const enrolments=[...synced,...c.enrichment];
+  const list = enrolments.map(e => ({ ...e, status: classStatus({ ...e, last: e.end }, c.pauses, iso(TODAY)) }))
     .filter(e => (sub.enrichment === 'all' || isCurrentStatus(e.status) === (sub.enrichment === 'current')) && (!me().trainer || e.trainer === me().trainer)).sort((a, b) => (b.end||b.start).localeCompare(a.end||a.start));
 
   return '<section class="panel programmes"><div class="panel-head"><h2>Enrolment information</h2><div class="segmented" role="group" aria-label="Show">' +
     [['all','All'],['current', 'Current'], ['past', 'Past']].map(([k, l]) => '<button type="button" data-action="enr" data-id="' + k + '" aria-pressed="' + (sub.enrichment === k) + '">' + l + '</button>').join('') + '</div></div>' +
-    (!c.enrichment.length ? empty('No enrichment programme for this child.') : '<div class="scroll"><table><thead><tr><th>Class name</th><th>Programme</th><th>Schedule</th><th>Trainer</th><th>Start date</th><th>End date</th><th>Status</th></tr></thead><tbody>' +
+    (!enrolments.length ? empty('No enrichment programme for this child.') : '<div class="scroll"><table><thead><tr><th>Class name</th><th>Programme</th><th>Schedule</th><th>Trainer</th><th>Start date</th><th>End date</th><th>Status</th></tr></thead><tbody>' +
       (list.length ? list.map(e => '<tr><td><button type="button" class="linkish" data-action="go" data-id="Learning › Enrichment › ' + esc(e.cls) + '">' + esc(e.cls) + '</button>' + (e.how ? '<div class="muted">' + esc(e.how) + '</div>' : '') + '</td><td>' + esc(e.prog) + '</td><td>' + esc(e.sched) + '</td><td>' + esc(e.trainer) + '</td><td>' + fmtDate(e.start) + '</td><td>' + (e.end ? fmtDate(e.end) : '—') + '</td><td>' + classBadge(e.status) + '</td></tr>').join('') : '<tr><td colspan="7" class="empty">No ' + sub.enrichment + ' enrichment classes.</td></tr>') + '</tbody></table></div>') +
     '</section><p class="muted">Read only. Enrichment classes and students are managed in Learning › Enrichment.</p>';
 }

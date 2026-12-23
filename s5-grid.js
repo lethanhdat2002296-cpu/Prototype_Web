@@ -34,9 +34,13 @@ const s5Grid = (() => {
       const cells=table.dataset.searchAt==='all'?[...r.cells].slice(1,-1):[r.cells[Number(table.dataset.searchAt)+1]];
       return cells.some(c=>c.textContent.toLowerCase().includes(s.q.toLowerCase().trim()));
     });
-    const count=matches.length, last=Math.max(0,Math.ceil(count/s.size)-1);
+    const pinned=table.tHead.querySelector('[data-grid-pinned]');
+    if(pinned)pinned.hidden=!!s.q.trim();
+    const offset=pinned&&!pinned.hidden?1:0;
+    const count=matches.length+offset, last=Math.max(0,Math.ceil(count/s.size)-1);
     s.page=Math.max(0,Math.min(last,s.page));
-    const start=s.page*s.size, shown=matches.slice(start,start+s.size);
+    const start=s.page*s.size, shown=matches.slice(Math.max(0,start-offset),start+s.size-offset);
+    if(pinned)pinned.hidden=!offset||s.page!==0;
     rows.forEach(r=>r.hidden=!shown.includes(r));
     root.querySelector('.s5-empty').hidden=!!count;
     root.querySelector('.s5-total b').textContent=count;
@@ -51,8 +55,9 @@ const s5Grid = (() => {
       bar.querySelector('strong').textContent=vn?'Đã chọn '+selected.length:selected.length+' selected';
     }
     const label=root.dataset.label||{templates:'templates',scales:'rating scales',calendars:'release calendars',periods:'release periods',levels:'levels',assigned:'centres',changes:'changes'}[root.dataset.grid];
-    root.querySelector('footer span').textContent=vn?'Hiển thị '+(count?start+1:0)+' đến '+(start+shown.length)+' trong '+count+(selected.length?' · Đã chọn '+selected.length:''):
-      'Showing '+(count?start+1:0)+' to '+(start+shown.length)+' of '+count+' '+label+(selected.length?' · '+selected.length+' selected':'');
+    const end=Math.min(start+s.size,count);
+    root.querySelector('footer span').textContent=vn?'Hiển thị '+(count?start+1:0)+' đến '+end+' trong '+count+(selected.length?' · Đã chọn '+selected.length:''):
+      'Showing '+(count?start+1:0)+' to '+end+' of '+count+' '+label+(selected.length?' · '+selected.length+' selected':'');
     root.querySelectorAll('[data-grid-sort]').forEach(b=>b.parentElement.setAttribute('aria-sort',+b.dataset.gridSort===s.sort?s.dir===1?'ascending':'descending':'none'));
     root.querySelectorAll('footer button').forEach(b=>{
       const k=b.dataset.gridAction;

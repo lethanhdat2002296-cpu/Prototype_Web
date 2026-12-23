@@ -131,14 +131,16 @@ Try different keywords, or clear the filters.|Thử từ khóa khác hoặc xóa
 No settings found|Không tìm thấy cài đặt
 Apply To – level *|Cấp áp dụng *
 Apply To – items *|Đối tượng áp dụng *
-Choose a level and available items.|Chọn cấp áp dụng và đối tượng phù hợp.
 Choose where to apply|Chọn cấp áp dụng
-Choose a level first|Chọn cấp áp dụng trước
-All available|Tất cả mục có thể chọn
+Choose where to apply.|Vui lòng chọn cấp áp dụng.
+Choose at least one item.|Vui lòng chọn ít nhất một đối tượng.
+Choose where to apply first.|Hãy chọn cấp áp dụng trước.
 Select countries|Chọn quốc gia
-Has centre settings|Đã có cài đặt riêng tại cơ sở
-Only available items can be selected. Restore existing settings to default before replacing them.|Để thay cài đặt đã có, hãy khôi phục về mặc định rồi tạo lại.
-Restore existing settings to default before replacing them.|Hãy khôi phục về mặc định trước khi tạo lại cài đặt.
+items selected|đối tượng đã chọn
+No centres affected|Không có cơ sở nào bị ảnh hưởng
+centre affected|cơ sở bị ảnh hưởng
+Use the current default for the selected centres only?|Áp dụng giá trị mặc định hiện tại cho riêng các cơ sở đã chọn?
+Remove this centre setting and use the next applicable level?|Gỡ cài đặt riêng của cơ sở và áp dụng cài đặt quốc gia nếu có, nếu không thì dùng mặc định?
 See impact|Xem ảnh hưởng
 Hide impact|Ẩn ảnh hưởng
 centres affected|cơ sở bị ảnh hưởng

@@ -100,4 +100,6 @@ body .s5-list[data-grid^="comm-"]:not(:has(tbody input:enabled)) tr>:first-child
 .comm-links a{color:#b31e36;font-weight:500}
 .comm-impact{min-width:0;overflow:auto;max-height:300px}
 .comm-impact table{margin-top:10px}
+.comm-impact-count{margin-inline:auto;color:#525252;font-size:13px;text-align:center}
+.scope-panel>small{display:block;padding:12px;color:#666}
 .comm-dialog [data-action=comm-impact]{justify-self:start}

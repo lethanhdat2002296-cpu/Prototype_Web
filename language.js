@@ -140,7 +140,12 @@ items selected|đối tượng đã chọn
 No centres affected|Không có cơ sở nào bị ảnh hưởng
 centre affected|cơ sở bị ảnh hưởng
 Use the current default for the selected centres only?|Áp dụng giá trị mặc định hiện tại cho riêng các cơ sở đã chọn?
-Remove this centre setting and use the next applicable level?|Gỡ cài đặt riêng của cơ sở và áp dụng cài đặt quốc gia nếu có, nếu không thì dùng mặc định?
+Remove this centre setting and use the next applicable level?|Gỡ cài đặt riêng của cơ sở và áp dụng cấp kế tiếp đang có cài đặt?
+Select brands|Chọn thương hiệu
+Remove PNG|Gỡ PNG
+Follows the level above|Theo cấp trên kế tiếp
+Restored to default|Đã khôi phục mặc định
+Only centres without a country, brand or centre setting use this default.|Chỉ cơ sở chưa có cài đặt cấp quốc gia, thương hiệu hoặc cơ sở mới dùng giá trị này.
 See impact|Xem ảnh hưởng
 Hide impact|Ẩn ảnh hưởng
 centres affected|cơ sở bị ảnh hưởng

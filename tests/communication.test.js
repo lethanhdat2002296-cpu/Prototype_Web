@@ -207,7 +207,7 @@ test('A country change is one record with a history entry for each centre',()=>{
   assert.deepEqual(Object.keys(db.countryCommunication),['Singapore']);
   assert.deepEqual(db.history.map(h=>[h.centre,h.level,h.before,h.after]),[['North','country','Off','On'],['South','country','Off','On']]);
   policy.change(db,[sg],'reactions',null,null,null,'HQ',at,true);
-  assert.deepEqual(db.history.slice(0,2).map(h=>[h.action,h.centre,h.before,h.after]),[['Delete','North','On','Off'],['Delete','South','On','Off']]);
+  assert.deepEqual(db.history.slice(0,2).map(h=>[h.action,h.centre,h.before,h.after]),[['Update','North','On','Off'],['Update','South','On','Off']]);
 });
 test('A download link follows the current download rule without changing its expiry',()=>{
   const db={history:[]},set=(on,time)=>{
@@ -256,4 +256,47 @@ test('Multi-country saves can combine existing and new country settings',()=>{
   const before=JSON.stringify(db);
   assert.throws(()=>policy.change(db,[sg,centres[0]],'expiry',6,'days',null,'HQ',at));
   assert.equal(JSON.stringify(db),before);
+});
+
+const day=d=>'2026-12-'+d+'T04:00:00Z';
+for(const key of ['download','reactions'])test(key+' keeps the activation date of the centre across levels',()=>{
+  const start=()=>({history:[]}),set=(db,t,v,d)=>policy.change(db,[t],key,v,null,null,'HQ',day(d));
+  const on=(db,name='North')=>policy.record(db,name,key,'Singapore').enabledOn;
+  let db=start();set(db,sg,true,20);set(db,centres[0],true,25);
+  assert.equal(on(db),'2026-12-20');
+  policy.withdraw(db,[centres[0]],key,'HQ',day(26),false);
+  assert.equal(on(db),'2026-12-20');
+  db=start();set(db,sg,true,20);set(db,centres[0],false,21);policy.withdraw(db,[centres[0]],key,'HQ',day(25),false);
+  assert.equal(on(db),'2026-12-25');assert.equal(on(db,'South'),'2026-12-20');
+  assert.equal(policy.canUse(db,'North',key,'2026-12-22','Singapore'),false);
+  db=start();policy.setDefault(db,key,true,null,'HQ',day(20),centres);set(db,centres[0],false,21);policy.withdraw(db,[centres[0]],key,'HQ',day(25),true);
+  assert.equal(on(db),'2026-12-25');assert.equal(on(db,'Future'),'2026-12-20');
+  db=start();set(db,centres[0],true,20);set(db,centres[0],false,21);policy.setDefault(db,key,true,null,'HQ',day(22),centres);policy.withdraw(db,[centres[0]],key,'HQ',day(23),true);
+  assert.equal(on(db),'2026-12-23');assert.equal(on(db,'South'),'2026-12-22');
+});
+test('Watermarks resolve Centre, Brand, Country, then the default (AC-037 to AC-039)',()=>{
+  const db={history:[],centreBrands:{C1:'B1',C2:'B1',C3:'B2',M1:'B1'}},c1={name:'C1',country:'Singapore'};
+  const country={level:'country',country:'Singapore',centres:['C1','C2','C3']};
+  const brand={level:'brand',brand:'B1',centres:[c1,{name:'C2',country:'Singapore'},{name:'M1',country:'Malaysia'}]};
+  const set=(t,name,all=false)=>policy.change(db,[t],'watermark',!!name,null,null,'HQ',at,false,name&&{...logo,name},all);
+  const get=name=>{const r=policy.record(db,name,'watermark',name==='M1'?'Malaysia':'Singapore');return (r.image?.name||'Off')+' '+r.scope};
+  set(country,'bba.png');set(brand,'b1.png');set(c1,'c1.png');
+  assert.deepEqual(['C1','C2','C3','M1'].map(get),['c1.png Centre','b1.png Brand','bba.png Country','b1.png Brand']);
+  policy.withdraw(db,[c1],'watermark','HQ',at,false);
+  assert.equal(get('C1'),'b1.png Brand');
+  assert.deepEqual([db.history[0].action,db.history[0].note,db.history[0].afterLevel],['Update','Follows the level above','Brand']);
+  const count=db.history.length;set(country,'new.png');
+  assert.deepEqual(db.history.slice(0,db.history.length-count).map(h=>h.centre),['C3']);
+  policy.withdraw(db,[c1],'watermark','HQ',at,true);
+  assert.equal(get('C1'),'Off Default');assert.equal(db.history[0].note,'Restored to default');
+  set(country,'again.png');
+  assert.equal(get('C1'),'again.png Country');assert.equal(get('C2'),'b1.png Brand');
+  set(brand,'b1b.png');assert.equal(get('C1'),'b1b.png Brand');
+  assert.throws(()=>policy.change(db,[brand],'download',true,null,null,'HQ',at),/brand level/);
+});
+test('Selecting every country overwrites each one, while All keeps specific settings',()=>{
+  const db={history:[]},set=(targets,v,all)=>policy.change(db,targets,'download',v,null,null,'HQ',at,false,null,all);
+  const on=()=>policy.record(db,'North','download','Singapore').value;
+  set([sg],false);set([sg,my],true,true);assert.equal(on(),false);
+  set([sg,my],true,false);assert.equal(on(),true);
 });

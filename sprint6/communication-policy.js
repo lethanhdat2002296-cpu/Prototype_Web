@@ -10,11 +10,32 @@ const Communication = (()=>{
   const countryId=country=>'country:'+country;
   const isCountry=id=>typeof id==='string'&&id.startsWith('country:');
   const countryOf=id=>id.slice(8);
-  // BBA-87 BR-004/006. A specific item outranks All at the same level.
+  // Only watermarks have a brand level. The map is saved with the settings so that
+  // pages without the centre list (the shared link page) resolve the same value.
+  const brandOf=(db,centre)=>db?.centreBrands?.[centre];
+  const dated=['download','reactions'];
+  // BR-002. The activation date belongs to the centre, whichever level the value comes from.
   function record(db,centre,k,country){
+    const r=resolve(db,centre,k,country),days=db?.communicationEnabled?.[centre];
+    return r.value&&dated.includes(k)&&days&&Object.hasOwn(days,k)?{...r,enabledOn:days[k]}:r;
+  }
+  function stamp(db,rows,k,at){
+    if(!dated.includes(k))return;
+    for(const {name,country,before} of rows){
+      if(name===ALL)continue;
+      const days=((db.communicationEnabled??={})[name]??={});
+      if(resolve(db,name,k,country).value)days[k]=before.value?before.enabledOn:day(at);
+      else delete days[k];
+    }
+  }
+  // BR-001/005. A specific item outranks All at the same level.
+  function resolve(db,centre,k,country){
     const skip=db?.communicationExceptions?.[centre]?.[k];
     const local=db?.communication?.[centre]?.[k]||(!skip?.centre&&db?.allCommunication?.centre?.[k]);
     if(local)return {...activeRecord(k,local),scope:'Centre'};
+    const brand=k==='watermark'&&brandOf(db,centre);
+    const branded=brand&&!skip?.brand&&(db?.brandCommunication?.[brand]?.[k]||db?.allCommunication?.brand?.[k]);
+    if(branded)return {...activeRecord(k,branded),scope:'Brand'};
     const national=country&&!skip?.country&&(db?.countryCommunication?.[country]?.[k]||db?.allCommunication?.country?.[k]);
     if(national)return {...activeRecord(k,national),scope:'Country'};
     const base=defaults(k,db);
@@ -36,8 +57,10 @@ const Communication = (()=>{
     const after={value,...watermarkFields(k,value,mark),unit:k==='expiry'?unit:null,scope:'Default',by,at,
       enabledOn:k!=='expiry'&&k!=='watermark'&&value?(before.value?before.enabledOn:day(at)):null};
     if(before.value===value&&before.unit===after.unit&&sameMark(before,after))return false;
-    const affected=centres.filter(c=>record(db,c.name,k,c.country).scope==='Default').map(c=>c.name);
+    const rows=centres.map(c=>({name:c.name,country:c.country,before:record(db,c.name,k,c.country)})).filter(x=>x.before.scope==='Default');
+    const affected=rows.map(x=>x.name);
     (db.communicationDefaults??={})[k]=after;
+    stamp(db,rows,k,at);
     db.history.unshift({action:'Update',setting:titles[k],key:k,level:'default',scope:'Default',appliedTo:'Default',
       country:'',centre:'All other centres',affected,before:label(k,before),after:label(k,after),effectiveFrom:day(at),by,at});
     return true;
@@ -45,18 +68,19 @@ const Communication = (()=>{
   function sameValue(a,b){
     return a.value===b.value&&a.unit===b.unit&&a.enabledOn===b.enabledOn&&sameMark(a,b);
   }
-  function logChanges(db,rows,k,by,at,action,level){
+  function logChanges(db,rows,k,by,at,action,level,note=''){
+    stamp(db,rows,k,at);
     const entries=[];
     for(const {name,country,before} of rows){
       const after=record(db,name,k,country);
       if(before.scope===after.scope&&sameValue(before,after))continue;
-      entries.push({action,setting:titles[k],key:k,level,country,centre:name,
-        scope:level==='country'?'Country · '+country:'Centre · '+name,appliedTo:after.scope,
+      entries.push({action,note,setting:titles[k],key:k,level,country,centre:name,
+        scope:level==='country'?'Country · '+country:level==='brand'?'Brand · '+brandOf(db,name):'Centre · '+name,appliedTo:after.scope,
         beforeLevel:before.scope,afterLevel:after.scope,before:label(k,before),after:label(k,after),effectiveFrom:day(at),by,at});
     }
     db.history.unshift(...entries);
   }
-  // Remove skips this level. Restore skips both levels, for this centre only.
+  // Remove skips the centre level. Restore skips every level, for this centre only.
   function withdraw(db,targets,k,by,at,restore){
     const rows=targets.map(t=>({...t,before:record(db,t.name,k,t.country)}));
     for(const {name,country,before} of rows){
@@ -64,9 +88,9 @@ const Communication = (()=>{
       const local=db.communication?.[name];
       if(local){delete local[k];if(!Object.keys(local).length)delete db.communication[name]}
       const exceptions=(db.communicationExceptions??={});
-      (exceptions[name]??={})[k]={centre:true,country:restore,countryName:country};
+      (exceptions[name]??={})[k]={centre:true,brand:restore,country:restore,countryName:country};
     }
-    logChanges(db,rows,k,by,at,restore?'Restore to default':'Remove','centre');
+    logChanges(db,rows,k,by,at,'Update','centre',restore?'Restored to default':'Follows the level above');
   }
   function canUse(db,centre,k,published,country){
     const policy=record(db,centre,k,country);
@@ -74,41 +98,42 @@ const Communication = (()=>{
   }
   // All is stored once so future items inherit it. Explicit declarations are retained.
   function change(db,targets,k,value,unit,scope,by,at,remove=false,mark,all=false){
-    const national=targets[0]?.level==='country',level=national?'country':'centre';
-    if(!targets.length||targets.some(t=>(t.level==='country')!==national))throw Error('Choose one level');
+    const level=['country','brand'].includes(targets[0]?.level)?targets[0].level:'centre',shared=level!=='centre';
+    if(!targets.length||targets.some(t=>(['country','brand'].includes(t.level)?t.level:'centre')!==level))throw Error('Choose one level');
+    if(level==='brand'&&k!=='watermark')throw Error('Only watermarks have a brand level');
     if(!remove&&(!Object.hasOwn(titles,k)||(k==='expiry'?!expiry({value,unit},at):typeof value!=='boolean')))throw Error('Invalid setting');
     const fields=remove?{}:watermarkFields(k,value,mark);
+    const store=db[{country:'countryCommunication',brand:'brandCommunication',centre:'communication'}[level]]??={};
     db.communication??={};
-    db.countryCommunication??={};
-    const store=national?db.countryCommunication:db.communication;
-    const id=t=>national?t.country:t.name;
-    const rows=targets.flatMap(t=>(national&&t.centres?.length?t.centres:[t.name||ALL]).map(name=>
-      ({name,country:t.country,before:record(db,name,k,t.country)})));
+    const id=t=>shared?t[level]:t.name;
+    const rows=targets.flatMap(t=>(shared&&t.centres?.length?t.centres:[t.name||ALL])
+      .map(c=>typeof c==='string'?{name:c,country:t.country}:c)
+      .map(({name,country})=>({name,country,item:id(t),before:record(db,name,k,country)})));
     const put=(item,country)=>{
       const old=item[k];
-      const enabledOn=k!=='expiry'&&k!=='watermark'&&value?(old?.value?old.enabledOn:day(at)):null;
-      item[k]={country,value,...fields,unit:k==='expiry'?unit:null,scope:national?'Country':'Centre',by,at,enabledOn};
+      const enabledOn=dated.includes(k)&&value?(old?.value?old.enabledOn:day(at)):null;
+      item[k]={country,value,...fields,unit:k==='expiry'?unit:null,scope:{country:'Country',brand:'Brand',centre:'Centre'}[level],by,at,enabledOn};
     };
     if(all){
       const rules=(db.allCommunication??={});
       put(rules[level]??={},null);
     }else for(const t of targets){
       const key=id(t);
-      if(!remove)put(store[key]??={},t.country);
+      if(!remove)put(store[key]??={},t.country||null);
       else if(store[key]){
         delete store[key][k];
         if(!Object.keys(store[key]).length)delete store[key];
       }
     }
-    // Re-saving a parent restores inheritance without disturbing centre declarations.
-    if(!remove)for(const {name,country} of rows){
+    // BR-012. Saving a level again applies it to centres that skipped it, without disturbing other levels.
+    if(!remove)for(const {name,item} of rows){
       const skips=db.communicationExceptions?.[name];
-      if(!skips?.[k]||all&&store[national?country:name]?.[k])continue;
-      if(national)skips[k].country=false;
+      if(!skips?.[k]||all&&store[item]?.[k])continue;
+      if(shared)skips[k][level]=false;
       else delete skips[k];
       if(!Object.keys(skips).length)delete db.communicationExceptions[name];
     }
-    logChanges(db,rows,k,by,at,remove?'Delete':'Setting',level);
+    logChanges(db,rows,k,by,at,remove?'Update':'Setting',level,remove?'Follows the level above':'');
   }
   function expiry(policy,at){
     const amount=Number(policy.value);

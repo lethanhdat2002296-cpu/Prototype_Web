@@ -67,3 +67,36 @@ test('Pending decisions are class scoped and preserved',()=>run(`
  assert.ok(!waitingFor(t).some(x=>x.id===q.id));assert.equal(waitingFor(room('M2')).length,0);
  assert.equal(defaultQueue.length,2);
 `));
+test('Upcoming departure warns but allows enrolment until the child leaves',()=>run(`
+ const t=room('M1'),k=kid('Sophia Chen');
+ assert.match(departureWarning(k),/Sophia Chen is leaving the centre on 2027-01-31/);
+ assert.equal(departureWarning(kid('Oliver Ong')),'');
+ assert.equal(placeError(t,k,today),'');
+ assert.match(placeError(t,k,'2027-02-01'),/last day/);
+ assert.match(validateRows(t,[[k.code,t.name,'2027-02-01']])[0].error,/last day/);
+ assert.match(placeError(t,k,'2027-01-31'),/no sessions/);
+ assert.equal(stopInfo({child:k.name,room:t.id,start:today}).last,k.left);
+ assert.doesNotMatch(studentsTab(t),/Pending registrations/);
+`));
+test('Class overview has two summary tables and the per-child breakdown',()=>run(`
+ const html=overviewTab(room('M1'));
+ assert.equal(html.split('<table>').length-1,3);
+ assert.doesNotMatch(html,/Programme|Provider|Levels/);
+ assert.match(html,/<th>From<.th><th>To<.th>/);
+`));
+test('Attendance is session-specific and counts trials and make-ups without changing fees',()=>run(`
+ const t=room('M1'),fee=()=>charges(db,'2026-12').find(x=>x.ref==='en0').amount;
+ const initial=fee(),count=name=>attendanceTotals(t).get(name)||0;
+ const old=count('Emma Tan');
+ db.registers['M1:'+today]={marks:{en0:'Trial',en1:'Make-up',en10:'Absent',en11:'Present'}};
+ assert.equal(count('Emma Tan'),old+1);assert.equal(count('Ethan Tan'),1);
+ assert.equal(count('Grace Ho'),3);assert.equal(count('Ava Koh'),1);
+ assert.equal(attendanceTotals(room('M2')).size,0);
+ role='trainer';assert.match(sessionList(t),/Edit attendance/);
+ assert.doesNotMatch(sessionList(t),/Mei Ling Chua/);
+ filters.session='2026-12-21';assert.doesNotMatch(sessionList(t),/Make-up/);
+ filters.session='2026-12-28';assert.doesNotMatch(sessionList(t),/data-act="register"/);
+ filters.session=today;role='view';assert.doesNotMatch(sessionList(t),/data-act="register"/);
+ db.registers['M1:'+today].marks.en0='Absent';assert.equal(count('Emma Tan'),old);
+ assert.equal(fee(),initial);
+`));

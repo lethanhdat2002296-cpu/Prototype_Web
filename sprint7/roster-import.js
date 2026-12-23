@@ -77,7 +77,7 @@ function importForm(t){
  const e=f.elements,submit=f.querySelector('[type=submit]');
  function check(){
   const rows=validateRows(t,parseText(e.rows.value));
-  $('#roster-preview').innerHTML=grid(['Child ID','Child','Start date','Result'],rows.map(x=>[esc(x.code),own(x.k?.name),esc(x.start),x.error?'<span class="field-error">'+esc(x.error)+'</span>':pill('Ready')]));
+  $('#roster-preview').innerHTML=grid(['Child ID','Child','Start date','Result'],rows.map(x=>[esc(x.code),own(x.k?.name),esc(x.start),x.error?'<span class="field-error">'+esc(x.error)+'</span>':pill('Ready')+departureWarning(x.k)]));
   submit.disabled=!rows.length||rows.some(x=>x.error);return rows
  }
  e.rows.oninput=check;check();

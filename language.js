@@ -1277,6 +1277,17 @@ Read only. Replies, new messages and changes are made in Communication.|Chỉ xe
 Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
   const s7Page=!!window.s7Screen||/\/sprint7(\/|$)/.test(location.pathname);
   if(s7Page)entries.push(...`Filter weekdays|Tìm thứ trong tuần
+Add child|Thêm trẻ
+Session|Buổi học
+Sessions attended in class|Tổng số buổi đã học
+Take attendance|Điểm danh
+Edit attendance|Sửa điểm danh
+Mark all as|Điểm danh hàng loạt
+Absent|Vắng mặt
+Make-up|Học bù
+No sessions this month.|Không có buổi học trong tháng này.
+No students for this session.|Không có học sinh tham gia buổi này.
+Start date must be on or before the child’s last day at the centre.|Ngày bắt đầu phải trước hoặc trùng ngày cuối cùng trẻ học tại cơ sở.
 Students|Học sinh
 Class details|Chi tiết lớp học
 Schedule and fees|Lịch học và học phí
@@ -1485,7 +1496,9 @@ Album|Album ảnh`.split('\n').map(row=>row.split('|')));
       if(!/[^\x00-\x7F]/.test(text))return value;
       return value.replace(/[^·/＋←→›‹*:\n]+/g, part=>part.replace(part.trim(),en.get(part.trim())||part.trim()));
     }
-    const s7=s7Page&&[[/^Showing (\d+) to (\d+) of (\d+)$/,'Hiển thị $1 đến $2 trong $3'],[/^(\d+) children have no attendance yet\.$/,'Còn $1 trẻ chưa điểm danh.'],[/^(\d+) objectives not marked yet\.$/,'Còn $1 mục tiêu chưa chấm.'],
+    const s7=s7Page&&[
+      [/^(.+) is leaving the centre on (\d{4})-(\d{2})-(\d{2})\. Add them only if the family still wants the programme until then\.$/,'$1 sẽ rời cơ sở vào ngày $4/$3/$2. Chỉ thêm trẻ nếu gia đình vẫn muốn cho trẻ học đến ngày đó.'],
+      [/^Showing (\d+) to (\d+) of (\d+)$/,'Hiển thị $1 đến $2 trong $3'],[/^(\d+) children have no attendance yet\.$/,'Còn $1 trẻ chưa điểm danh.'],[/^(\d+) objectives not marked yet\.$/,'Còn $1 mục tiêu chưa chấm.'],
       [/^(.+) has no media consent\. Send the update back for the teacher to fix\.$/,'$1 không có media consent. Trả lại bài để giáo viên sửa.'],[/^(.+) no longer has media consent\. Remove this child to send\.$/,'$1 không còn media consent. Bỏ trẻ khỏi bài để gửi.'],
       [/^This child has been at the centre for less than (\d+) months\.$/,'Trẻ học ở centre chưa đủ $1 tháng.'],[/^([\d,]+) characters$/,'$1 ký tự'],[/^Waiting for you \((\d+)\)$/,'Chờ bạn duyệt ($1)'],[/^Waiting for review \((\d+)\)$/,'Chờ duyệt ($1)']].find(([r])=>r.test(text));
     if(s7)return value.replace(text,text.replace(...s7));

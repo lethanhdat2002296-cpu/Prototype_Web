@@ -98,3 +98,17 @@ main>header+nav{margin-top:4px;border-top:1px solid var(--line)}
 #weekday-options button.highlight,#weekday-options button:hover{background:#fff1f2}
 #weekday-options small:not([hidden]){padding:10px}
 #weekday-options [hidden]{display:none}
+
+.class-info table{table-layout:fixed;min-width:810px}
+.class-info th:last-child,.class-info td:last-child{width:28%;white-space:normal}
+.class-info td{overflow-wrap:anywhere}
+.class-schedule td{white-space:nowrap}
+.session-picker select{max-width:100%}
+.session-picker input{max-width:100%}
+.session-picker .field{flex:0 1 auto}
+.session-picker{align-items:flex-end}
+.session-picker .pill{margin-bottom:5px}
+.register-table select{min-width:145px}
+.register-table td:last-child{min-width:180px}
+.register-table td:last-child select{width:100%}
+.register-table{margin-block:16px}

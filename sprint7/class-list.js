@@ -74,14 +74,14 @@ function learningPage(){
   const subset=loc.filter(t=>match('term',termName(classTerm(t))));
   const head=tabs([['courses','Courses'],['history','History']])+title('Enrichment courses','Learning · Enrichment',canManage()&&tab==='courses'?primary('＋ Create course','create'):'');
   if(tab==='history'){main.innerHTML=head+historyList(subset,extra);return}
-  const rows=subset.filter(t=>search([t.name,programme(t),t.trainer,t.centre,brandOf(t)].join(' '))&&match('state',isShut(t)?'Closed':'Active')&&match('model',courseFor(t.course).model)&&(!filters.level||courseFor(t.course).levels.includes(filters.level))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
-   const open=!isShut(t),model=courseFor(t.course).model;
-   return [btn(t.name,'course',t.id,'link',RAW),own(programme(t)),own(t.centre)+'<small>'+esc(brandOf(t))+'</small>',esc(termName(classTerm(t))),weekdays(t),t.time,esc(t.trainer),model==='Per session'?displayFee(t):'—<small>'+esc(model)+'</small>',String(countStudents(t)),pill(open?'Active':'Closed'),actionMenu(t.name,t.id,[['View','course'],canManage()&&open&&['Edit','edit'],canManage()&&open&&['Close class','shut'],canManage()&&['Delete','delete']])]
+  const rows=subset.filter(t=>search([t.name,t.trainer,t.centre,brandOf(t)].join(' '))&&match('state',isShut(t)?'Closed':'Active')&&match('model',courseFor(t.course).model)&&(!filters.level||courseFor(t.course).levels.includes(filters.level))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
+   const open=!isShut(t),[from,to]=t.time.split('–');
+   return [btn(t.name,'course',t.id,'link',RAW),own(t.centre)+'<small>'+esc(brandOf(t))+'</small>',esc(termName(classTerm(t))),weekdays(t),from,to,own(t.trainer),String(countStudents(t)),pill(open?'Active':'Closed'),actionMenu(t.name,t.id,[['View','course'],canManage()&&open&&['Close class','shut'],canManage()&&['Delete','delete']])]
   });
-  main.innerHTML=head+list('All courses',['Class name','Programme','Centre','Term','Weekdays','Time','Trainer','Fee per session','Students','Status','Actions'],rows,extra+filter('state',['Active','Closed'],'All statuses')+filter('model',models,'All price models')+filter('level',levels,'All levels'));return
+  main.innerHTML=head+list('All courses',['Class name','Centre','Term','Weekdays','From','To','Trainer','Students','Status','Actions'],rows,extra+filter('state',['Active','Closed'],'All statuses')+filter('model',models,'All price models')+filter('level',levels,'All levels'));return
  }
  if(!tab)tab='overview';
- const bar=btn('‹ All courses','back','','link')+title(t.name,[programme(t),t.centre,termName(classTerm(t))].join(' · '),pill(isShut(t)?'Closed':'Active')+(canManage()&&!isShut(t)?btn('Edit','edit',t.id):''))+
+ const bar=btn('‹ All courses','back','','link')+title(t.name,[t.centre,termName(classTerm(t))].join(' · '),pill(isShut(t)?'Closed':'Active')+(tab==='overview'&&canManage()&&!isShut(t)?btn('Edit','edit',t.id):''))+
  tabs([['overview','Overview'],['students','Students'],['sessions','Attendance'],['history','History']]);
  main.innerHTML=bar+(tab==='students'?studentsTab(t):tab==='sessions'?sessionList(t):tab==='history'?historyList([t],''):overviewTab(t))
 }
@@ -94,27 +94,23 @@ function overviewTab(t){
  const c=courseFor(t.course),term=classTerm(t),next=nextSession(t),start=t.first||term?.from||today,end=t.term?.to||t.closed||[term?.to,today].filter(Boolean).sort().at(-1);
  const month=filters.month||(t.first>today?t.first:t.closed||today).slice(0,7);
  const rows=classCharges(t,month);
- const info=[['Class name',t.name],['Programme',programme(t)],['Course type','Enrichment'],['Brand',brandOf(t)],['Centre',t.centre],['Trainer',t.trainer],['Description',t.description??c.description],['Provider',c.provider],['Levels',c.levels.join(', ')]];
- const schedule=[['Term',termName(term)],['Term dates',term?date(term.from)+' – '+date(term.to):'—'],['Weekdays',weekdays(t)],['Time',t.time],['Sessions',String(sessions(t,start,end).length)],['Next session',next?date(next)+' · '+sessionTime(t,next):'—'],['Students',countStudents(t)+' / '+(t.capacity||12)],['Price model',c.model],[feeTitle(c.model),displayFee(t)]];
- return '<div class="two"><section class="panel"><h2>Class details</h2>'+facts(info)+'</section><section class="panel"><h2>Schedule and fees</h2>'+facts(schedule)+'</section></div>'+
+ const [from,to]=t.time.split('–');
+ const info=grid(['Class name','Course type','Brand','Centre','Trainer','Description'],[
+  [own(t.name),'Enrichment',own(brandOf(t)),own(t.centre),own(t.trainer),own(t.description??c.description)]
+ ]);
+ const schedule=grid(['Term','Term dates','Weekdays','From','To','Sessions','Next session','Students','Price model',feeTitle(c.model)],[
+  [esc(termName(term)),term?date(term.from)+' – '+date(term.to):'—',weekdays(t),from,to,sessions(t,start,end).length,next?date(next)+' · '+sessionTime(t,next):'—',countStudents(t)+' / '+(t.capacity||12),esc(c.model),displayFee(t)]
+ ]);
+ return '<section class="panel class-info"><h2>Class details</h2>'+info+'</section><section class="panel class-schedule"><h2>Schedule and fees</h2>'+schedule+'</section>'+
  '<section class="panel"><div class="bar"><h2 class="grow">Charges by child</h2>'+(c.model==='Per term'?pill(termName(term)):inp('month',month,'month','aria-label="Month" data-filter'))+'</div>'+
  grid(['Child','Start date','End date','Sessions charged','Calculation','Amount'],rows)+note('Attendance is for reference only. Charges use scheduled sessions.')+'</section>'
 }
 function studentsTab(t){
- const edit=canManage()&&!isShut(t),queue=waitingFor(t);
+ const edit=canManage()&&!isShut(t);
  const rows=members(t).filter(r=>match('status',status(r))&&search(r.child+' '+kid(r.child).code)).sort((a,b)=>a.child.localeCompare(b.child)).map(r=>{
  const k=kid(r.child),end=stopInfo(r),can=edit&&!ended(r);
  return [btn(r.child,'student',r.id,'link',RAW)+'<small>'+k.code+'</small>',own(k.home),dayCell(r.start),dayCell(end.last),r.weekly,esc(r.fee),pill(status(r))+(ended(r)?'<small>'+esc(end.reason)+'</small>':''),actionMenu(r.child,r.id,[['View','student'],can&&['Edit','enrol'],can&&['End enrolment','end']])]
  });
  return '<div class="bar"><h2 class="grow"><span>Students</span> ('+countStudents(t)+' / '+(t.capacity||12)+')</h2>'+(edit?btn('Import','import')+primary('＋ Add child','enrol'):'')+'</div>'+
- list('All enrolments',['Child name','Main class','Start date','End date','Sessions per week','Fee item','Status','Actions'],rows,filter('status',['Not start','Inprocess','Temporary withdrawal','Withdrawn','Finished'],'All statuses'))+
- (queue.length&&!trainerName()?'<section class="panel"><h2>Pending registrations</h2>'+grid(['Child','Main class','Requested by','When','Actions'],queue.map(q=>[own(q.child),own(kid(q.child).home),own(q.by),timeCell(q.at),edit?actionMenu(q.child,q.id,[['Confirm place','accept'],['Decline','decline']]):'']))+'</section>':'')
-}
-function sessionList(t){
- const m=filters.month||(t.first>today?t.first:t.closed||today).slice(0,7),next=nextSession(t);
- const rows=sessions(t,m+'-01',monthEnd(m)).map(d=>{
- const id=t.id+':'+d,r=db.registers[id],kids=roster(t.id,d),count=k=>r?kids.filter(x=>r.marks[x.id]===k).length:'—',complete=r&&kids.every(k=>r.marks[k.id]);
- return [btn(date(d),'register',id,'link'),sessionTime(t,d),t.trainer,kids.length,count('Present'),count('Absent'),pill(complete?'Taken':'Not taken'),actionMenu(t.name+' '+date(d),id,[['View','register'],r&&canMarkAttendance(t)&&d<=today&&['Edit','editRegister']])]
- });
- return '<section class="panel"><div class="filters">'+inp('month',m,'month','aria-label="Month" data-filter')+'<span class="grow"></span><strong>Next session</strong>'+pill(next?date(next)+' · '+sessionTime(t,next):'—')+'</div>'+grid(['Date','Time','Trainer','Students','Present','Absent','Status','Actions'],rows)+'</section>'
+ list('All enrolments',['Child name','Main class','Start date','End date','Sessions per week','Fee item','Status','Actions'],rows,filter('status',['Not start','Inprocess','Temporary withdrawal','Withdrawn','Finished'],'All statuses'))
 }

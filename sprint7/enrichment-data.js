@@ -14,7 +14,8 @@ const children=[
  ['Ava Koh','Nursery',centreSG,'',[['2026-12-01','2026-12-31']]],
  ['Oliver Ong','K1',centreSG],['Ella Lim','K1',centreSG],['Leah Chan','K2',centreSG],['Rafael Tan','K2',bukit],['Idris Ali','K1',centreMY],
  ['Emma Wong','K1','Agape Little Uni'],['Adam Lee','K2','Agape Little Uni'],['Ling Li','K1','Odyssey Orchard'],['Sara Lim','K1','Brighton Campus'],
- ['Grace Tan','K2','Small Wonder Mountbatten'],['Rose Chong','K1','Agape Clementi'],['Luke Teo','K1','Learning Vision Woodlands'],['Ari Lim','K1','Agape Little Uni'],['Kai Lin','K2',centreMY]
+ ['Grace Tan','K2','Small Wonder Mountbatten'],['Rose Chong','K1','Agape Clementi'],['Luke Teo','K1','Learning Vision Woodlands'],['Ari Lim','K1','Agape Little Uni'],['Kai Lin','K2',centreMY],
+ ['Sophia Chen','K1',centreSG,'2027-01-31']
 ].map(([name,level,centre,left='',pauses=[]],i)=>({name,level,centre,left,pauses,code:'s'+(i+1),home:level+' · '+({K1:'Sunflowers',K2:'Daisies',Nursery:'Tulips'}[level]||'Stars'),allergy:name==='Ethan Tan'?'Milk allergy':''}));
 const classes=[
  ['M1','Mandarin Explorers · A',1,centreSG,'Mei Ling Chua',[1,3],'09:00–10:00'],

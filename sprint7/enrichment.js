@@ -1,17 +1,57 @@
 'use strict';
-function register(id,editing=false){
- const [rid,d]=id.split(':'),t=room(rid),r=db.registers[id],kids=roster(rid,d),permitted=kids.length&&canMarkAttendance(t),edit=permitted&&(!r||editing);
- if(d>today)return openForm('Session register',note('Attendance opens on the day of the session.',true));
- if(!visibleClass(t)||!sessions(t,d,d).length)return;
- const form=openForm('Session register',facts([['Class',t.name],['Date',date(d)+' · '+sessionTime(t,d)],['Trainer',t.trainer]])+(edit?'<div class="bar">'+btn('Mark all present','markAll')+'</div>':'')+grid(['Child name','Main class','Present','Absent'],kids.map(c=>[own(c.child)+(kid(c.child).allergy?'<small class="field-error">'+esc(kid(c.child).allergy)+'</small>':''),own(kid(c.child).home),...['Present','Absent'].map(v=>inp(c.id,v,'radio','aria-label="'+esc(c.child)+' '+v+'" '+(r?.marks[c.id]===v?'checked ':'')+(edit?'':'disabled')))]))+(edit&&r?field('Reason for change *',area('reason','','required data-required="Enter a reason for the change."')):'')+historyBox(r||{}),edit?'Save':'',v=>{
- if(!edit)return;
- const missing=kids.filter(k=>!v[k.id]).length;if(missing)return fail(missing===1?'1 child has no attendance yet.':missing+' children have no attendance yet.');
- const changes=kids.filter(k=>r?.marks[k.id]!==v[k.id]).map(k=>change(k.child,r?.marks[k.id],v[k.id]));
- if(r&&!changes.length)return nothingChanged();
- const item=db.registers[id]??={marks:{}};for(const k of kids)item.marks[k.id]=v[k.id];
- audit(item,r?'Edited':'Taken',[...changes,...(v.reason?['Reason · '+v.reason.trim()]:[])].join(' / '));save()
- },false,!edit&&permitted?primary('Edit','editRegister',id):'');
- form.querySelector('[data-act=markAll]')?.addEventListener('click',()=>form.querySelectorAll('[value=Present]').forEach(n=>n.checked=true))
+const attendanceTypes=['Present','Absent','Trial','Make-up'];
+const attended=value=>attendanceTypes.includes(value)&&value!=='Absent';
+const sessionLabel=(t,d)=>date(d)+' · '+sessionTime(t,d);
+const attendanceChild=c=>own(c.child)+(kid(c.child).allergy?'<small class="field-error">'+esc(kid(c.child).allergy)+'</small>':'');
+function attendanceTotals(t){
+ const counts=new Map();
+ for(const [key,record] of Object.entries(db.registers)){
+  const [id,d]=key.split(':');
+  if(id!==t.id||d>today||!sessions(t,d,d).length)continue;
+  for(const child of roster(id,d))if(attended(record.marks[child.id]))counts.set(child.child,(counts.get(child.child)||0)+1)
+ }
+ return counts
+}
+function sessionList(t){
+ const base=t.first>today?t.first:[t.closed,t.term?.to,today].filter(Boolean).sort()[0];
+ const m=filters.month||base.slice(0,7),dates=sessions(t,m+'-01',monthEnd(m));
+ const d=dates.includes(filters.session)?filters.session:dates.filter(day=>day<=today).at(-1)||dates[0];
+ const picker=field('Month',inp('month',m,'month','data-filter'))+
+  field('Session',sel('session',dates.map(day=>[day,sessionLabel(t,day)]),d,dates.length?'data-filter':'disabled'));
+ const start='<section class="panel"><div class="bar session-picker">'+picker;
+ if(!d)return start+'</div>'+note('No sessions this month.')+'</section>';
+ const record=db.registers[t.id+':'+d],kids=roster(t.id,d),counts=attendanceTotals(t);
+ const complete=kids.length&&kids.every(k=>attendanceTypes.includes(record?.marks[k.id]));
+ const action=kids.length&&d<=today&&canMarkAttendance(t)?primary(complete?'Edit attendance':'Take attendance','register',d):'';
+ const rows=kids.map(c=>[attendanceChild(c),own(kid(c.child).home),counts.get(c.child)||0,pill(record?.marks[c.id]||'Not taken')]);
+ return start+'<span class="grow"></span>'+pill(complete?'Taken':'Not taken')+action+'</div>'+
+  (d>today?note('Attendance opens on the day of the session.'):'')+
+  (kids.length?grid(['Child name','Main class','Sessions attended in class','Attendance'],rows):note('No students for this session.'))+'</section>'
+}
+function register(t,d){
+ if(!visibleClass(t)||!canMarkAttendance(t)||!Academic.validDate(d)||d>today||!sessions(t,d,d).length)return;
+ const id=t.id+':'+d,r=db.registers[id],kids=roster(t.id,d);
+ if(!kids.length)return;
+ const choices=[['','Not taken'],...attendanceTypes];
+ const rows=kids.map(c=>[attendanceChild(c),own(kid(c.child).home),sel(c.id,choices,r?.marks[c.id],'aria-label="'+esc(c.child)+'" data-mark')]);
+ const form=openForm('Session register',facts([['Class',t.name],['Session',sessionLabel(t,d)]])+
+  '<div class="register-table"><div class="bar"><strong class="grow"><span>Students</span> ('+kids.length+')</strong>'+
+  sel('bulk',[['','Mark all as'],...attendanceTypes],'','aria-label="Mark all as"')+'</div>'+
+  grid(['Child name','Main class','Attendance'],rows)+'</div>'+
+  (r?field('Reason for change *',area('reason','','required data-required="Enter a reason for the change."')):''),'Save',v=>{
+   const missing=kids.filter(k=>!attendanceTypes.includes(v[k.id])).length;
+   if(missing)return fail(missing===1?'1 child has no attendance yet.':missing+' children have no attendance yet.');
+   const changes=kids.filter(k=>r?.marks[k.id]!==v[k.id]).map(k=>change(k.child,r?.marks[k.id],v[k.id]));
+   if(!changes.length)return nothingChanged();
+   const item=db.registers[id]??={marks:{}};
+   for(const k of kids)item.marks[k.id]=v[k.id];
+   audit(item,r?'Edited':'Taken',[...changes,...(v.reason?['Reason · '+v.reason.trim()]:[])].join(' / '));save()
+  });
+ form.elements.bulk.onchange=()=>{
+  const choice=form.elements.bulk.value;
+  if(attendanceTypes.includes(choice))form.querySelectorAll('[data-mark]').forEach(input=>input.value=choice);
+  form.elements.bulk.value=''
+ }
 }
 // ---- Billing ---------------------------------------------------------------
 // Terms come from Academic year & terms; months cover the same school year.
@@ -88,7 +128,7 @@ function billingPage(){
  const rows=pending?[]:charges(db,p).filter(x=>(role!=='finance'||x.status==='Sent')&&search(x.child)&&match('brand',x.brand||'Small Wonder')&&match('centre',x.centre)&&match('status',x.status));
  const body=[];
  rows.forEach((r,i)=>{
- body.push([editable&&r.status==='To review'?inp('pick',r.key,'checkbox','aria-label="'+esc(r.child+' '+r.course)+'"'):'',btn(r.child,'charge',r.key,'link'),r.centre,own(r.course),own(r.cls),r.model,r.days.length,r.marks.filter(x=>x==='Present').length,currency(r.unit,r.currency),currency(r.amount,r.currency),pill(r.status)+(r.reason?'<small>'+esc(r.reason)+'</small>':''),actionMenu(r.child+' '+r.cls,r.key,[['View','charge'],r.reason&&(r.reason===NO_PRICE&&fees[r.fee]?['View fee item','feeItem']:['View enrolment','enrolment'])])]);
+ body.push([editable&&r.status==='To review'?inp('pick',r.key,'checkbox','aria-label="'+esc(r.child+' '+r.course)+'"'):'',btn(r.child,'charge',r.key,'link'),r.centre,own(r.course),own(r.cls),r.model,r.days.length,r.marks.filter(attended).length,currency(r.unit,r.currency),currency(r.amount,r.currency),pill(r.status)+(r.reason?'<small>'+esc(r.reason)+'</small>':''),actionMenu(r.child+' '+r.cls,r.key,[['View','charge'],r.reason&&(r.reason===NO_PRICE&&fees[r.fee]?['View fee item','feeItem']:['View enrolment','enrolment'])])]);
  if(rows[i+1]?.child!==r.child)body.push('<tr class="total-row"><td></td><td colspan="8">'+esc(r.child)+' · <span>Total</span></td><td colspan="3">'+totals(rows.filter(x=>x.child===r.child))+'</td></tr>')
  });
  main.innerHTML=title('Enrichment billing','Learning · Enrichment',editable?primary('Send to invoicing','send','','hidden'):'')+

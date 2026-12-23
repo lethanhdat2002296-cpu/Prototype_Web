@@ -135,27 +135,19 @@ test('Old conflicting settings are archived once and never reappear after deleti
   policy.change(db,[{level:'country',country:'Singapore'}],'download',null,null,'Country','HQ',at,true);
   assert.equal(policy.record(db,'North','download','Singapore').scope,'Default');
 });
-test('A text watermark is optional, validated on enable, and independent of download access',()=>{
-  const db={history:[]};
-  const set=text=>policy.setDefault(db,'watermark',true,null,'HQ',at,centres,text);
-  const download=()=>decodeURIComponent(policy.downloadArtwork(db,'North','Singapore'));
+test('Watermarks require a PNG and ignore old text without deleting history or changing download rights',()=>{
+  const db={history:[{before:'Off',after:'On · School'}],communicationDefaults:{watermark:{value:true,text:'School'}}};
   assert.equal(policy.defaults('watermark',db).value,false);
-  assert.throws(()=>set('   '),/required/);
-  assert.throws(()=>policy.change(db,centres,'watermark',true,null,'Centre','HQ',at),/required/);
-  assert.equal(set('  A & <B>  '),true);
-  assert.match(download(),/A &amp; &lt;B&gt;/);
-  assert.equal(set('A & <B>'),false);
-  assert.equal(set('School'),true);
-  assert.equal(db.history[0].before,'On · A & <B>');
+  assert.equal(policy.downloadArtwork(db,'North','Singapore'),policy.artwork());
+  assert.throws(()=>policy.setDefault(db,'watermark',true,null,'HQ',at,centres,'School'),/Invalid PNG/);
+  assert.throws(()=>policy.change(db,centres,'watermark',true,null,'Centre','HQ',at,false,'School'),/Invalid PNG/);
+  assert.equal(db.history.length,1);
   assert.equal(db.history[0].after,'On · School');
   policy.change(db,[centres[0]],'watermark',false,null,'Centre','HQ',at);
-  policy.change(db,[centres[0]],'download',false,null,'Centre','HQ',at);
-  assert.equal(policy.downloadArtwork(db,'North','Singapore'),policy.artwork());
   assert.equal(policy.conflict(db,[{level:'country',country:'Singapore'}],'watermark','',centres),'centres');
+  policy.change(db,[centres[0]],'download',false,null,'Centre','HQ',at);
   policy.change(db,[centres[0]],'watermark',null,null,null,'HQ',at,true);
-  assert.match(download(),/School/);
   assert.equal(policy.canUse(db,'North','download','2026-12-22','Singapore'),false);
-  assert.doesNotMatch(decodeURIComponent(policy.artwork()),/<text/);
 });
 test('A PNG watermark is validated and rendered only on the downloaded copy',()=>{
   const db={history:[]},image={name:'logo.PNG',src:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='};
@@ -173,10 +165,10 @@ test('A PNG watermark is validated and rendered only on the downloaded copy',()=
   assert.ok(svg.includes(image.src));
   assert.match(svg,/width="97.5".*xMaxYMax meet.*opacity="0.3"/);
   assert.doesNotMatch(decodeURIComponent(policy.artwork()),/<image /);
-  policy.change(db,[centres[0]],'watermark',true,null,'Centre','HQ',at,false,'School');
-  assert.equal(copy(),policy.artwork('School'));
-  assert.equal(set('New default'),true);
-  assert.equal(copy(),policy.artwork('School'));
+  policy.change(db,[centres[0]],'watermark',true,null,'Centre','HQ',at,false,{...image,name:'centre.png'});
+  assert.equal(copy(),policy.artwork(image));
+  policy.setDefault(db,'watermark',false,null,'HQ',at,centres);
+  assert.equal(copy(),policy.artwork(image));
   policy.change(db,[centres[0]],'watermark',null,null,null,'HQ',at,true);
-  assert.equal(copy(),policy.artwork('New default'));
+  assert.equal(copy(),policy.artwork());
 });

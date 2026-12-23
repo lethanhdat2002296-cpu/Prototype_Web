@@ -18,7 +18,7 @@ const commManages=id=>isCountryId(id)?canCountry(countryOf(id)):me().centres.inc
 const commScope=id=>isCountryId(id)?{level:'country',country:countryOf(id),name:ALL}:centre(id);
 const commName=id=>id===DEFAULT_SCOPE?defaultName:isCountryId(id)?countryOf(id)+' · '+ALL:id;
 const hasCommSetting=(id,key=grid.key)=>isCountryId(id)?!!db.countryCommunication?.[countryOf(id)]?.[key]:!!db.communication?.[id]?.[key];
-const commRecord=(id,key=grid.key)=>id===DEFAULT_SCOPE?Communication.defaults(key,db):isCountryId(id)?db.countryCommunication?.[countryOf(id)]?.[key]||Communication.defaults(key,db):Communication.record(db,id,key,centre(id)?.country);
+const commRecord=(id,key=grid.key)=>id===DEFAULT_SCOPE?Communication.defaults(key,db):isCountryId(id)?Communication.record(db,ALL,key,countryOf(id)):Communication.record(db,id,key,centre(id)?.country);
 const commLabel=(r,k=grid.key)=>k==='expiry'?r.value+' '+(Number(r.value)===1?r.unit.slice(0,-1):r.unit):r.value?'On':'Off';
 const commTime=at=>at?'<span data-order="'+esc(at)+'">'+dateTime(at)+'</span>':'—';
 const commInfo={
@@ -126,7 +126,7 @@ document.addEventListener('input',e=>{
 const logFields=['Action','Old value','New value','Changed by','Changed at'];
 const markText=text=>'<span class="comm-mark-text" data-no-i18n>'+esc(text||'—')+'</span>';
 const markContent=r=>r.value&&Communication.isLogo(r.image)?
-  '<span class="comm-mark-file"><img src="'+r.image.src+'" alt="">'+markText(r.image.name)+'</span>':markText(r.value?r.text:'');
+  '<span class="comm-mark-file"><img src="'+r.image.src+'" alt="">'+markText(r.image.name)+'</span>':'—';
 const showLogValue=(k,value)=>k==='watermark'&&value.startsWith('On · ')?'<span>On</span> · '+markText(value.slice(5)):esc(value);
 const recordValue=(r,k)=>esc(commLabel(r,k))+(k==='watermark'&&r.value?' · '+markContent(r):'');
 const logCells=h=>[esc(h.action||'Update'),showLogValue(h.key,h.before),showLogValue(h.key,h.after),esc(h.by),commTime(h.at)];
@@ -192,12 +192,12 @@ const commTargetId=t=>t.level==='country'?countryId(t.country):t.name;
 function commProposal(d,targets){
   const copy=clone(db),at=now(),value=d.key==='expiry'?Number(d.value):d.value;
   if(d.isDefault){
-    const changed=Communication.setDefault(copy,d.key,value,d.unit,me().label,at,CENTRES,draftMark(d));
+    const changed=Communication.setDefault(copy,d.key,value,d.unit,me().label,at,CENTRES,d.image);
     return {copy,changed};
   }
   const removed=d.name&&!targets.some(t=>commTargetId(t)===d.name)?d.name:null;
   if(removed)Communication.change(copy,[commScope(removed)],d.key,null,null,null,me().label,at,true);
-  Communication.change(copy,targets,d.key,value,d.unit,d.all?'Country':'Centre',me().label,at,false,draftMark(d));
+  Communication.change(copy,targets,d.key,value,d.unit,d.all?'Country':'Centre',me().label,at,false,d.image);
   return {copy,removed};
 }
 const commConflictMessages={
@@ -277,19 +277,15 @@ function commOverlay(d){
     '<div class="field"><span>Apply to *</span>'+scopePicker(d,items)+problem+note+'</div>'+
     control+'<div class="note neutral">'+commInfo[k]+'</div></div>',btn('Close','close')+btn('Save','comm-review','','primary',full||d.loading?' disabled':''),'comm-dialog');
 }
-const draftMark=d=>d.markType==='image'?d.image:d.text;
 function watermarkControl(d){
-  const image=d.markType==='image',file=d.image;
-  const types='<fieldset class="comm-mark-type"><legend>Watermark type</legend>'+
-    [['text','Text'],['image','Image']].map(([id,label])=>'<label><input type="radio" name="mark-type" id="comm-type-'+id+'" value="'+id+'" '+(d.markType===id?'checked':'')+'><span>'+label+'</span></label>').join('')+'</fieldset>';
-  const field=image?'<div class="field"><span>Watermark image *</span><div class="comm-upload">'+
+  const file=d.image;
+  const field='<div class="field"><span>Watermark image *</span><div class="comm-upload">'+
     (file?markContent({value:true,image:file}):'')+
     '<label class="btn"><span>'+(d.loading?'Loading…':file?'Replace PNG':'Upload PNG')+'</span><input id="comm-logo" type="file" accept=".png,image/png" '+(d.loading?'disabled':'')+'></label>'+
     (file?btn('Remove','comm-clear-logo','','quiet'):'')+'</div>'+
-    '<small class="muted">PNG up to 2 MB. A transparent background and 500–1000 px width are recommended.</small>'+commError(d,'image')+'</div>':
-    '<label class="field"><span>Watermark text *</span><input id="comm-mark" type="text" required autocomplete="off" placeholder="e.g. Small Wonder Preschool" value="'+esc(d.text)+'">'+commError(d,'text')+'</label>';
-  return types+field+'<div class="comm-mark-preview"><span>Preview</span><img alt="" src="'+Communication.artwork(draftMark(d))+'">'+
-    (image?'<small class="muted">Bottom right · 15% of photo width · 30% opacity</small>':'')+'</div>';
+    '<small class="muted">PNG up to 2 MB. A transparent background and 500–1000 px width are recommended.</small>'+commError(d,'image')+'</div>';
+  return field+'<div class="comm-mark-preview"><span>Preview</span><img alt="" src="'+Communication.artwork(d.image)+'">'+
+    '<small class="muted">Bottom right · 15% of photo width · 30% opacity</small></div>';
 }
 async function readLogo(d,file){
   if(!file)return;
@@ -315,13 +311,6 @@ async function readLogo(d,file){
   }catch{d.error.image=invalid}
   finally{d.loading=false;if(dialog===d)render()}
 }
-document.addEventListener('input',e=>{
-  if(e.target.id!=='comm-mark'||dialog?.key!=='watermark')return;
-  dialog.text=e.target.value;
-  dialog.dirty=true;
-  if(dialog.text.trim())e.target.parentElement.querySelector('[role=alert]')?.remove();
-  $('.comm-mark-preview img').src=Communication.artwork(dialog.text);
-});
 function commChange(t){
   const field=t.id.replace(/^comm-/,'');
   if(field.endsWith('-filter')&&t.id.startsWith('comm-')){
@@ -332,8 +321,7 @@ function commChange(t){
   const d=dialog;
   if(d?.kind!=='comm-edit')return false;
   if(field==='logo'&&d.key==='watermark'){readLogo(d,t.files[0]);return true}
-  if(t.name==='mark-type'&&d.key==='watermark')d.markType=t.value;
-  else if(field==='unit')d.unit=t.value;
+  if(field==='unit')d.unit=t.value;
   else if(field==='v-bool')d.value=t.checked;
   else if(field==='country')Object.assign(d,{country:t.value,all:false,names:[]});
   else if(field==='all')Object.assign(d,{all:t.checked,names:[]});
@@ -348,7 +336,7 @@ function commSubmit(d,commit){
   const err=d.error={};
   if(d.isDefault){
     const current=Communication.defaults(d.key,db);
-    if(d.key==='expiry'?Number(d.value)===current.value&&d.unit===current.unit:d.value===current.value&&(d.key!=='watermark'||!d.value||Communication.sameMark(current,d.markType==='image'?{image:d.image}:{text:d.text.trim()})))err.unchanged='Choose a different value to update the default.';
+    if(d.key==='expiry'?Number(d.value)===current.value&&d.unit===current.unit:d.value===current.value&&(d.key!=='watermark'||!d.value||Communication.sameMark(current,d)))err.unchanged='Choose a different value to update the default.';
   }
   else if(!commCountries().includes(d.country))err.country='Select a country.';
   else if(!targets.length)err.scope='Select at least one centre or turn on All.';
@@ -357,11 +345,7 @@ function commSubmit(d,commit){
     const conflict=commConflict(d,targets);
     if(conflict)err.scope=commConflictMessages[conflict];
   }
-  if(d.key==='watermark'&&d.value){
-    if(d.markType==='image'){
-      if(!Communication.isLogo(d.image))err.image='Upload a PNG image.';
-    }else if(!d.text.trim())err.text='Enter the watermark text.';
-  }
+  if(d.key==='watermark'&&d.value&&!Communication.isLogo(d.image))err.image='Upload a PNG image.';
   if(d.key==='expiry'&&(!/^\d+$/.test(d.value)||!Communication.expiry(d,now())))err.value='Enter a number greater than 0.';
   if(Object.keys(err).length){d.review=false;d.expanded=false;render();return}
   if(!commit){d.review=true;d.expanded=false;render();return}
@@ -426,7 +410,7 @@ function commClick(a,id,el){
     if(!canSetDefault(grid.key))return;
     const r=Communication.defaults(grid.key,db);
     dialog={kind:'comm-edit',isDefault:true,key:grid.key,name:'',country:'',all:false,names:[],
-      value:r.value,unit:r.unit,text:r.text||'',markType:r.image?'image':'text',image:r.image||null,version:localStorage.getItem(KEY),dirty:false,review:false};
+      value:r.value,unit:r.unit,image:Communication.isLogo(r.image)?r.image:null,version:localStorage.getItem(KEY),dirty:false,review:false};
   }
   if(a==='comm-new'||a==='comm-edit'){
     if(!canEdit(setting(grid.key))||(id&&!commManages(id)))return;
@@ -435,7 +419,7 @@ function commClick(a,id,el){
     const r=id?commRecord(id):Communication.defaults(grid.key,db);
     const mine=commCountries(),country=id?commScope(id).country:filtered?.country||grid.country||(mine.length===1?mine[0]:'');
     dialog={kind:'comm-edit',key:grid.key,name:id,country,all:isCountryId(id),names:target&&!isCountryId(id)?[target]:[],
-      value:r.value,unit:r.unit,text:r.text||'',markType:r.image?'image':'text',image:r.image||null,version:localStorage.getItem(KEY),dirty:false,review:false};
+      value:r.value,unit:r.unit,image:Communication.isLogo(r.image)?r.image:null,version:localStorage.getItem(KEY),dirty:false,review:false};
   }
   render();
 }
@@ -457,7 +441,7 @@ function loadCommPolicy(){
   for(const c of CENTRES){
     const records=data.communication[c.name]={};
     for(const key of commKeys){
-      if(key==='watermark')continue; // Legacy logo flags have no text.
+      if(key==='watermark')continue; // Legacy flags have no uploaded PNG.
       const s=setting(key),r=effective(s,c,'centre',data.values[key]||{});
       if(r.at)records[key]={...Communication.defaults(key),value:r.value,by:r.by,at:r.at,enabledOn:key!=='expiry'&&r.value?Communication.day(r.at):null};
     }

@@ -388,10 +388,16 @@
       "history": []
     },
     "child": {
-      "status": "review",
-      "by": "Theo Plane",
-      "at": "2026-12-22T09:00:00.000Z",
-      "history": []
+      "status": "done",
+      "by": "Đạt",
+      "at": "2026-12-23T02:17:19.395Z",
+      "history": [
+        {
+          "status": "review",
+          "by": "Theo Plane",
+          "at": "2026-12-22T09:00:00.000Z"
+        }
+      ]
     },
     "pickup": {
       "status": "review",

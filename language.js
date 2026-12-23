@@ -597,7 +597,6 @@ Country policy|Chính sách quốc gia
 Edit settings|Chỉnh sửa cài đặt
 Photo downloads|Tải ảnh
 Watermark|Hình mờ
-Watermark type|Loại hình mờ
 Watermark content|Nội dung hình mờ
 Watermark image *|Ảnh làm hình mờ *
 Text|Văn bản
@@ -610,10 +609,6 @@ Bottom right · 15% of photo width · 30% opacity|Góc dưới bên phải · R�
 Choose a valid PNG image.|Vui lòng chọn ảnh PNG hợp lệ.
 The PNG must be 2 MB or smaller.|Dung lượng ảnh PNG không được vượt quá 2 MB.
 Upload a PNG image.|Vui lòng tải ảnh PNG lên.
-Watermark text|Nội dung hình mờ
-Watermark text *|Nội dung hình mờ *
-Enter the watermark text.|Vui lòng nhập nội dung hình mờ.
-e.g. Small Wonder Preschool|Ví dụ: Small Wonder Preschool
 A watermark appears only on downloaded copies. The original photo stays unchanged. Turning on watermarks does not enable photo downloads.|Hình mờ chỉ xuất hiện trên ảnh tải xuống. Ảnh gốc vẫn giữ nguyên. Bật hình mờ không tự động cấp quyền tải ảnh.
 Manage photo downloads, watermarks, link expiry and post likes.|Quản lý quyền tải ảnh, hình mờ, thời hạn liên kết và lượt thích bài đăng.
 Group link expiry|Hạn liên kết toàn hệ thống

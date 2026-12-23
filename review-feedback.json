@@ -373,12 +373,15 @@
       "text": "Bổ sung cho US-001 như sau:\n1. Filter: Cần bổ sung thêm Centre, brand\n2. Thông tin hiển thị bổ sung thêm nếu thiếu: Class name, programme, centre, weekdays, time, trainer, fee per session, number of students, status (Active / Closed) \n3. History tap",
       "proposal": "",
       "action": "comment",
-      "status": "pending",
+      "status": "confirmed",
       "at": "2026-12-23T13:51:13.878Z",
       "anchor": {
         "start": 3910,
         "quote": "Xem danh mục khóa Enrichment"
-      }
+      },
+      "confirmedBy": "Đạt",
+      "confirmedAt": "2026-12-23T14:07:37.866Z",
+      "version": 1
     },
     {
       "id": "22207e04-8cb3-43af-b73f-3c2db9761d20",

@@ -152,10 +152,9 @@ function commLogs(centres,countries=[],includeDefaults=false){
 }
 // A saved watermark has no effect while the centre does not allow photo downloads.
 const markIdle=(r,id)=>r.value&&!commRecord(id,'download').value;
-const idleChip=' <span class="comm-status">Not applied</span>';
-function commValues(r,k,id){
+function commValues(r,k){
   if(k==='expiry')return ['<span data-order="'+(r.value*(r.unit==='days'?24:1))+'">'+esc(commLabel(r,k))+'</span>'];
-  return ['<span class="comm-status '+(r.value?'on':'')+'">'+commLabel(r,k)+'</span>'+(k==='watermark'&&markIdle(r,id)?idleChip:''),
+  return ['<span class="comm-status '+(r.value?'on':'')+'">'+commLabel(r,k)+'</span>',
     k==='watermark'?markContent(r):r.enabledOn?'<span data-order="'+r.enabledOn+'">'+fmtDate(r.enabledOn)+'</span>':r.value?'All posts':'—'];
 }
 function commLevel(level){
@@ -164,7 +163,7 @@ function commLevel(level){
 function defaultRow(k){
   const r=Communication.defaults(k,db);
   const actions=(canSetDefault(k)?btn('Update','comm-default',DEFAULT_SCOPE):'')+btn('Change log','comm-history',DEFAULT_SCOPE);
-  const cells=['',defaultName,'',...(k==='watermark'?['']:[]),...commValues(r,k,DEFAULT_SCOPE),commLevel('Default'),esc(r.by),actions];
+  const cells=['',defaultName,'',...(k==='watermark'?['']:[]),...commValues(r,k),commLevel('Default'),esc(r.by),actions];
   return '<tr class="comm-default" data-grid-pinned>'+cells.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
 }
 function resetGrid(){grid={...commDefault(),key:grid.key};render()}
@@ -183,7 +182,7 @@ function commList(){
       editable&&level==='Centre'&&commManages(c.name)&&['Remove','comm-drop',c.name,true],
       restore&&['Restore to default','comm-delete',c.name,true],['Change log','comm-history',c.name]]);
     return {name:c.name,disabled:!restore,cells:[btn(c.name,'comm-view',c.name,'title-link'),esc(c.country),...(mark?[esc(c.brand)]:[]),
-      ...commValues(r,k,c.name),commLevel(level),esc(r.by)],actions};
+      ...commValues(r,k),commLevel(level),esc(r.by)],actions};
   });
   const table=s5Grid.build({
     id:'comm-'+k,label:'centres',title:'Communication settings',

@@ -1226,7 +1226,7 @@ Teachers see their class threads, group chats they are in and inquiries assigned
     for(const doc of documents){doc.documentElement.lang=language;scan(doc.body)}
     if(toggle)for(const button of toggle.children)button.setAttribute('aria-pressed',String(button.value===language));
   }
-  if(window===top){
+  if(window===top||window.prototypeExport){
     const style=document.createElement('style');
     style.textContent='.site-language{display:inline-flex;flex:none;padding:2px;border:1px solid #dedfe3;background:#f6f7f8;border-radius:7px;gap:2px;margin-left:auto}.site-language button{border:none;background:transparent;border-radius:5px;color:#525560;font:600 12px/24px system-ui;cursor:pointer;padding:0 9px;min-height:24px}.site-language button[aria-pressed=true]{color:white;background:#ad2034}.site-language-bar{display:flex;padding:8px 20px 0}@media(max-width:580px){.topline .search{display:none!important}.topline .crumb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}';
     document.head.append(style);
@@ -1243,9 +1243,9 @@ Teachers see their class threads, group chats they are in and inquiries assigned
       if(!e.target.value)return;
       try{localStorage.setItem(key,e.target.value)}catch{}
       apply(e.target.value);
-      for(const f of document.querySelectorAll('iframe:not([srcdoc])'))f.contentWindow?.postMessage({siteLang:language},location.origin);
+      for(const f of document.querySelectorAll('iframe[src]'))f.contentWindow?.postMessage({siteLang:language},location.origin);
     };
-    for(const frame of document.querySelectorAll('iframe[srcdoc]')){
+    for(const frame of document.querySelectorAll('iframe[srcdoc]:not([data-standalone])')){
       frame.addEventListener('load',()=>observe(frame.contentDocument));
       observe(frame.contentDocument);
     }

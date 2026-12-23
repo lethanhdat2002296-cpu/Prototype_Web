@@ -1,0 +1,48 @@
+/* Reviewer tools: confirm, pinned comments and download. */
+.proto-tools{flex:none;display:flex;gap:6px;padding:5px 12px 5px 8px;border-left:1px solid #e0e0e0}
+.proto-tools[hidden]{display:none}
+.proto-tools :is(button,summary){display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid #ddd;border-radius:6px;background:#fff;color:#404040;font:550 12.5px/1 InterM,Arial,sans-serif;cursor:pointer;white-space:nowrap;list-style:none}
+.proto-tools summary::-webkit-details-marker{display:none}
+.proto-tools em{font-style:normal}.proto-tools :is(button,summary):hover{background:#fef2f2}.proto-tools button:disabled,.proto-tools [aria-disabled]{opacity:.55;cursor:default}
+.proto-tools [aria-expanded=true]{border-color:#e6344a;color:#b31d3a;background:#fef2f2}
+.proto-tools b{min-width:18px;padding:2px 5px;border-radius:9px;background:#e6344a;color:#fff;font-size:11px;text-align:center}
+.proto-tools .is-done{background:#dcfce7;border-color:#86efac;color:#166534}
+.proto-tools .options{position:fixed;z-index:40;display:grid;min-width:180px;padding:4px;background:#fff;border:1px solid #ddd;border-radius:7px;box-shadow:0 6px 15px #0002}
+.proto-tools .options button{border:0;height:34px;justify-content:flex-start;font-weight:400;font-size:13px}
+.comments-open .pane{width:calc(100% - 320px)}
+.pin-panel{position:fixed;inset:90px 0 0 auto;width:320px;z-index:25;background:#fff;border-left:1px solid #ddd;display:flex;flex-direction:column;gap:12px;padding:14px;font:13px/1.45 InterM,Inter,Arial,sans-serif;color:#404040}
+.pin-panel[hidden],.pin-layer[hidden],.pin-card[hidden]{display:none}
+.pin-panel header{display:flex;justify-content:space-between;align-items:center}.pin-panel h2{font-size:16px;margin:0;font-weight:650}
+.pin-panel button,.pin-card button{cursor:pointer;font:inherit}
+.pin-panel header button,.pin-top button{border:0;background:none;font-size:18px;color:#737373}
+.pin-panel>.doc-primary{white-space:normal;height:auto;min-height:36px;font-weight:550}.pin-panel>.doc-primary[aria-pressed=true]{background:#fff;color:#b31d3a;box-shadow:inset 0 0 0 1.5px #e6344a}
+.pin-filter{display:flex;gap:3px;padding:3px;background:#f5f5f5;border-radius:6px}
+.pin-filter button{flex:1;border:0;background:none;padding:6px;border-radius:5px;color:#666}.pin-filter [aria-pressed=true]{background:#fff;color:#262626;font-weight:600;box-shadow:0 1px 2px #0002}
+.pin-list{overflow:auto;margin:0 -14px;flex:1;min-height:0}
+.pin-list>button{display:flex;gap:10px;width:100%;text-align:left;border:0;border-top:1px solid #eee;background:none;padding:12px 14px}
+.pin-list>button:hover,.pin-list [aria-current=true]{background:#fef2f2}
+.pin-list i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:12px 12px 12px 3px;background:#e6344a;color:#fff;font:600 11px/1 InterM,Arial,sans-serif}
+.pin-list>button>span{min-width:0;flex:1}.pin-list small,.pin-card small{display:block;color:#737373;font-size:12px}
+.pin-text{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;margin:3px 0}
+.pin-empty{padding:18px 14px;margin:0;color:#737373;text-align:center}
+.pin-layer{position:fixed;z-index:24;overflow:hidden;pointer-events:none}
+.pin-layer.placing{pointer-events:auto;cursor:crosshair;box-shadow:inset 0 0 0 2px #e6344a}
+.pin{position:absolute;left:0;top:-30px;width:30px;height:30px;padding:0;border:2px solid #fff;border-radius:15px 15px 15px 3px;background:#e6344a;color:#fff;font:650 12px/1 InterM,Arial,sans-serif;box-shadow:0 2px 7px #0005;pointer-events:auto;cursor:pointer}
+.pin.resolved{background:#737373}.pin.on{outline:3px solid #e6344a55;z-index:2}.placing .pin{pointer-events:none;opacity:.6}
+.pin-card{position:fixed;z-index:30;width:310px;max-width:calc(100vw - 16px);max-height:min(480px,calc(100dvh - 16px));display:flex;flex-direction:column;background:#fff;border:1px solid #ddd;border-radius:10px;box-shadow:0 12px 34px #0003;font:13px/1.45 InterM,Inter,Arial,sans-serif;color:#333}
+.pin-top{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid #eee}.pin-top strong{flex:1}
+.pin-top .pin-resolve{font-size:12.5px;border:1px solid #ddd;border-radius:6px;padding:4px 9px;color:#166534;background:#fff}.pin-top .pin-resolve:hover{background:#f0fdf4}
+.pin-missing{margin:0;padding:9px 12px;background:#fffbeb;color:#92400e;font-size:12px}
+.pin-thread{overflow:auto;min-height:0}
+.pin-card article{padding:11px 12px 4px}.pin-card article header{display:flex;gap:8px;align-items:center}.pin-card article header>div{flex:1;min-width:0}.pin-card article header strong{display:block;overflow:hidden;text-overflow:ellipsis}
+.pin-card article i{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#fde6e7;color:#b31d3a;font:600 12px/1 InterM,Arial,sans-serif}
+.pin-card article>p{margin:7px 0 6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.pin-card .menu{position:relative}.pin-card .menu>summary{list-style:none;width:26px;height:26px;display:grid;place-items:center;border-radius:5px;cursor:pointer;font-size:16px}.pin-card .menu>summary::-webkit-details-marker{display:none}.pin-card .menu>summary:hover{background:#eee}
+.pin-card .options{position:absolute;right:0;top:28px;z-index:2;background:#fff;border:1px solid #ddd;border-radius:7px;padding:4px;box-shadow:0 6px 15px #0002}.pin-card .options button{border:0;background:none;padding:7px 14px;white-space:nowrap;border-radius:5px}.pin-card .options button:hover{background:#fef2f2}
+.pin-card form{display:grid;gap:8px;padding:10px 12px 12px}.pin-thread+form{border-top:1px solid #eee}.pin-card article form{padding:8px 0}
+.pin-card :is(textarea,input){width:100%;border:1px solid #d4d4d4;border-radius:6px;padding:7px 9px;font:inherit;background:#fff;resize:vertical}
+.pin-card :is(textarea,input):focus{outline:2px solid #e6344a33;border-color:#e6344a}
+.pin-card [role=alert]{margin:0;color:#be233a;font-size:12px}
+.pin-actions{display:flex;justify-content:flex-end;gap:8px}.pin-actions button{height:32px;padding:0 12px;border:1px solid #dde0e2;border-radius:6px;background:#fff}.pin-actions .doc-primary{background:#e6344a;border:0;color:#fff}
+@media(max-width:1500px){.proto-tools em{display:none}.proto-tools .is-done em{display:none}}
+@media(max-width:900px){.comments-open .workspace{padding-bottom:42dvh}.comments-open .pane{width:100%}.pin-panel{inset:auto 0 0 0!important;width:auto;height:42dvh;border:0;border-top:1px solid #ddd}}

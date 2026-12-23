@@ -9,7 +9,7 @@
       {id:'scales',code:'BBA-115',name:'Rating scales'},
       {id:'checklists',code:'BBA-114',name:'Checklist templates'},
       {id:'calendar',code:'BBA-117',name:'Release calendar'},
-      {id:'progress',bare:true,name:'Progress reports',href:'progress-reports.html'}
+      {id:'progress',bare:true,name:'Progress reports'}
     ],
     6:[
       {id:'child',code:'BBA-67',name:'Children'},
@@ -27,7 +27,8 @@
     'Open screen':'Mở màn hình','Open document':'Mở tài liệu','Update status':'Cập nhật trạng thái','Screens without a document:':'Màn hình chưa có tài liệu:','Your name':'Tên của bạn','Cancel':'Hủy','Save':'Lưu','Close':'Đóng',
     'Enter your name.':'Vui lòng nhập tên của bạn.','Status updated.':'Đã cập nhật trạng thái.','The status has changed. Check the latest status and try again.':'Trạng thái đã thay đổi. Vui lòng xem trạng thái mới nhất và thử lại.',
     'Could not save the status. Please try again.':'Không lưu được trạng thái. Vui lòng thử lại.','Could not load document statuses.':'Không tải được trạng thái tài liệu.',
-    'Academic year & terms':'Năm học và học kỳ','Rating scales':'Thang đánh giá','Checklist templates':'Mẫu bảng kiểm','Release calendar':'Lịch phát hành','Children':'Hồ sơ trẻ','Pickup':'Đón trẻ','Calender':'Lịch','Event catalogue':'Danh mục sự kiện','Public Holidays':'Ngày nghỉ lễ','Communication settings':'Cài đặt liên lạc','School schedules':'Lịch học','Progress reports':'Báo cáo tiến bộ'};
+    'Academic year & terms':'Năm học và học kỳ','Rating scales':'Thang đánh giá','Checklist templates':'Mẫu bảng kiểm','Release calendar':'Lịch phát hành','Children':'Hồ sơ trẻ','Pickup':'Đón trẻ','Calender':'Lịch','Event catalogue':'Danh mục sự kiện','Public Holidays':'Ngày nghỉ lễ','Communication settings':'Cài đặt liên lạc','School schedules':'Lịch học','Progress reports':'Báo cáo tiến bộ',
+    'Document status':'Trạng thái tài liệu','Prototype':'Prototype','Confirmed':'Đã hoàn thành','Not confirmed':'Chưa xác nhận','Prototypes confirmed':'Prototype đã hoàn thành','open comments':'bình luận chưa xử lý','Relationship':'Quan hệ','My approvals':'Chờ tôi duyệt'};
   const t=text=>document.documentElement.lang==='vi'&&VI[text]||text;
   const STATUS={todo:'Not done',review:'In review',done:'Done'};
   const tracked=Object.values(DOCS).flat().filter(d=>!d.bare);
@@ -36,10 +37,13 @@
   nav.className='doc-tabs';
   page.className='doc-progress';page.hidden=true;
   dialog.className='doc-dialog';dialog.setAttribute('aria-labelledby','doc-dialog-title');
+  // A downloaded copy keeps the filtered sidebar only.
+  const standalone=window.prototypeExport;
+  const strip=document.createElement('div');strip.className='doc-strip';strip.append(nav);
   for(const part of [nav,page,dialog])part.dataset.noI18n='';
-  workspace.querySelector('.demo-role-strip').after(nav);workspace.append(page);document.body.append(dialog);
+  if(!standalone)workspace.querySelector('.demo-role-strip').after(strip);workspace.append(page);document.body.append(dialog);
   document.body.classList.add('has-doc-tabs');
-  let statuses={},loaded=false,notice='',open=false;
+  let statuses={},prototypes={},pins=[],loaded=false,notice='',open=false;
   const h=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
   const statusOf=id=>statuses[id]?.status||'todo';
   const screens=d=>Object.entries(d.panes||{[d.id]:d.name});
@@ -60,23 +64,26 @@
     }
     const pickup=openDoc()?.id==='pickup',link=document.querySelector('[data-relationship]');
     const side=document.querySelector('.side'),owns=id=>docOf(id)===openDoc();
+    const kept=id=>!standalone||standalone.panes.includes(id);
     const off=(node,on)=>{if(node.classList.contains('doc-off')!==on)node.classList.toggle('doc-off',on)};
-    for(const b of side.querySelectorAll('.utility'))off(b,!pickup);
-    off(link,!pickup);link.classList.toggle('active',now==='child');
+    for(const b of side.querySelectorAll('.utility'))off(b,!pickup||!kept('pickup'));
+    off(link,!pickup||!kept('child'));link.classList.toggle('active',now==='child');
     for(const a of side.querySelectorAll('.school-links a'))off(a,!owns(a.dataset.school));
-    for(const b of side.querySelectorAll('[data-s6nav]'))off(b,!owns(b.dataset.s6nav));
-    for(const b of side.querySelectorAll('a[data-s5sub]'))off(b,true);
-    for(const g of side.querySelectorAll('.group'))off(g,!(g.dataset.group||'').split(' ').includes(DOCS[5].some(d=>d.id===now)?'learning':pickup?'child':now));
+    for(const b of side.querySelectorAll('[data-s6nav]'))off(b,!owns(b.dataset.s6nav)||!kept(b.dataset.s6nav));
+    for(const b of side.querySelectorAll('[data-s5sub]'))off(b,now==='progress');
+    for(const g of side.querySelectorAll('.group'))off(g,pickup&&!kept('child')||!(g.dataset.group||'').split(' ').includes(DOCS[5].some(d=>d.id===now)?'learning':pickup?'child':now));
   }
   function drawTabs(){
     const list=DOCS[sprint],now=visible(),docs=list.filter(d=>!d.bare);
     drawSide(now);
+    if(standalone)return;
     nav.setAttribute('aria-label',t('Documents'));
     nav.innerHTML='<button type="button" class="doc-report" data-doc-report aria-pressed="'+open+'"><span>'+t('Progress')+'</span> <b>'+(loaded?doneIn(docs)+'/'+docs.length:'…')+'</b></button>'+
       list.map(d=>{
         const s=!d.bare&&loaded?statusOf(d.id):'';
-        return '<button type="button" data-doc-open="'+d.id+'"'+(d.bare?'':' title="'+h(screens(d).map(([id,name])=>t(name)+' · '+titleOf(id)).join('\n'))+'"')+' aria-current="'+(!open&&d===openDoc()?'page':'false')+'"><i class="doc-dot '+s+'" aria-hidden="true"></i><span>'+h(d.code||t(d.name))+'</span>'+(d.code?'<small class="doc-sr">'+h(nameOf(d))+'</small>':'')+(s?'<small class="doc-sr">'+t(STATUS[s])+'</small>':'')+'</button>';
+        return '<button type="button" data-doc-open="'+d.id+'"'+(d.bare?'':' title="'+h(screens(d).map(([id,name])=>t(name)+' · '+titleOf(id)).join('\n'))+'"')+' aria-current="'+(!open&&d===openDoc()?'page':'false')+'"><i class="doc-dot '+s+'" aria-hidden="true"></i><span>'+h(d.code||t(d.name))+'</span>'+(d.code?'<small class="doc-sr">'+h(nameOf(d))+'</small>':'')+(s?'<small class="doc-sr">'+t(STATUS[s])+'</small>':'')+(prototypes[d.id]?.done?'<b class="doc-check" title="'+t('Prototype')+': '+t('Confirmed')+'">✓</b>':'')+'</button>';
       }).join('');
+    document.dispatchEvent(new Event('prototype-screen'));
     if(innerWidth<900)nav.querySelector(open?'[aria-pressed=true]':'[aria-current=page]')?.scrollIntoView({block:'nearest',inline:'center'});
   }
   function menu(d){
@@ -85,17 +92,23 @@
       screens(d).map(([id,name],i,all)=>'<button type="button" data-doc-source="'+id+'">'+t('Open document')+(all.length>1?' · '+h(t(name)):'')+'</button>').join('')+
       (loaded?'<button type="button" data-doc-edit="'+d.id+'">'+t('Update status')+'</button>':'')+'</div></details>';
   }
+  const openPins=d=>pins.filter(p=>p.module===d.id&&p.status==='open').length;
+  function proto(d){
+    const p=prototypes[d.id],n=openPins(d);
+    return '<span class="doc-status '+(p?.done?'done':'')+'">'+t(p?.done?'Confirmed':'Not confirmed')+'</span>'+
+      (p?.done?'<small>'+day(p.at)+' · '+h(p.by)+'</small>':'')+(n?'<small>'+n+' '+t('open comments')+'</small>':'');
+  }
   function table(n){
     const docs=DOCS[n].filter(d=>!d.bare),bare=DOCS[n].filter(d=>d.bare);
     return '<section class="doc-card"><header><h2>Sprint '+n+'</h2><span><b>'+doneIn(docs)+'/'+docs.length+'</b> <span>'+t('completed')+'</span></span></header>'+
       '<div class="doc-bar" aria-hidden="true"><i style="width:'+(100*doneIn(docs)/docs.length)+'%"></i></div><div class="doc-scroll"><table><thead><tr>'+
-      ['Document','Screen','Status','Updated at'].map(x=>'<th>'+t(x)+'</th>').join('')+'<th aria-label="'+t('Actions')+'"></th></tr></thead><tbody>'+
+      ['Document','Screen','Document status','Prototype'].map(x=>'<th>'+t(x)+'</th>').join('')+'<th aria-label="'+t('Actions')+'"></th></tr></thead><tbody>'+
       docs.map(d=>{
         const r=statuses[d.id],s=statusOf(d.id);
         return '<tr data-doc="'+d.id+'"><td>'+screens(d).map(([id])=>'<div>'+h(titleOf(id))+'</div>').join('')+'</td><td>'+screens(d).map(([id,name])=>'<div><button type="button" class="doc-link" data-doc-open="'+id+'">'+h(t(name))+'</button></div>').join('')+(d.code?'<small>'+d.code+'</small>':'')+'</td>'+
-          '<td><span class="doc-status '+s+'">'+t(STATUS[s])+'</span></td><td>'+(r?day(r.at)+'<small>'+h(r.by)+'</small>':'—')+'</td><td>'+menu(d)+'</td></tr>';
+          '<td><span class="doc-status '+s+'">'+t(STATUS[s])+'</span>'+(r?'<small>'+day(r.at)+' · '+h(r.by)+'</small>':'')+'</td><td>'+proto(d)+'</td><td>'+menu(d)+'</td></tr>';
       }).join('')+'</tbody></table></div>'+
-      (bare.length?'<p class="doc-bare"><span>'+t('Screens without a document:')+'</span> '+bare.map(d=>'<button type="button" class="doc-link" data-doc-open="'+d.id+'">'+h(t(d.name))+'</button>').join(' · ')+'</p>':'')+'</section>';
+      (bare.length?'<p class="doc-bare"><span>'+t('Screens without a document:')+'</span> '+bare.map(d=>'<button type="button" class="doc-link" data-doc-open="'+d.id+'">'+h(t(d.name))+(prototypes[d.id]?.done?' ✓':'')+'</button>').join(' · ')+'</p>':'')+'</section>';
   }
   function drawPage(){
     if(!open)return;
@@ -115,15 +128,14 @@
     draw();
   }
   function go(id){
-    const d=docOf(id);
-    if(d.href){location.href=d.href;return}
     show(false);
-    pickupDocument=id==='pickup';
-    const n=DOCS[5].includes(d)?5:6;
+    pickupDocument=['pickup','relationship'].includes(id);
+    const n=DOCS[5].includes(docOf(id))?5:6;
     if(n===5||['schedules','comms'].includes(id)){setSprint(n,id)}
     else if(id==='pickup'){setSprint(6,'pickup');pickupNavigate('approvals')}
+    else if(id==='relationship')document.querySelector('[data-relationship]').click();
     else (document.querySelector('.side [data-s6nav="'+id+'"]')||document.querySelector('[data-pane="'+id+'"]')).click();
-    if(sprint!==n)setSprint(n,id);
+    if(sprint!==n&&id!=='relationship')setSprint(n,id);
   }
   // Prefer the live record; the published copy keeps the page readable if the service is down.
   async function load(){
@@ -131,7 +143,8 @@
       try{
         const r=await fetch(url,{cache:'no-store'});
         if(!r.ok)continue;
-        statuses=(await r.json()).statuses||{};loaded=true;break;
+        const data=await r.json();
+        statuses=data.statuses||{};prototypes=data.prototypes||{};pins=data.pins||[];loaded=true;break;
       }catch{}
     }
     if(!loaded)notice='Could not load document statuses.';
@@ -166,12 +179,14 @@
     };
     dialog.showModal();form.elements.status.focus();
   }
+  const label=d=>nameOf(d)+(d.code?' ('+d.code+')':'');
   async function copy(){
     const text=[t('Document progress')+' · '+new Date().toLocaleDateString('en-GB'),
       ...[5,6].flatMap(n=>{
         const docs=DOCS[n].filter(d=>!d.bare);
         return ['','Sprint '+n+': '+doneIn(docs)+'/'+docs.length+' '+t('completed'),
-          ...['done','review','todo'].flatMap(k=>{const l=docs.filter(d=>statusOf(d.id)===k);return l.length?['- '+t(STATUS[k])+': '+l.map(d=>nameOf(d)+(d.code?' ('+d.code+')':'')).join('; ')]:[]})];
+          ...['done','review','todo'].flatMap(k=>{const l=docs.filter(d=>statusOf(d.id)===k);return l.length?['- '+t(STATUS[k])+': '+l.map(label).join('; ')]:[]}),
+          '- '+t('Prototypes confirmed')+' '+docs.filter(d=>prototypes[d.id]?.done).length+'/'+docs.length+(docs.some(d=>prototypes[d.id]?.done)?': '+docs.filter(d=>prototypes[d.id]?.done).map(label).join('; '):'')];
       })].join('\n');
     try{await navigator.clipboard.writeText(text);notice='Report copied.'}catch{notice='Could not copy the report.'}
     drawPage();
@@ -203,6 +218,13 @@
   for(const pane of document.querySelectorAll('.pane'))watcher.observe(pane,{attributes:true,attributeFilter:['hidden']});
   new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
   drawTabs();
+  if(standalone)return;
+  // Shared with the prototype review and download tools.
+  window.prototypeDocs={
+    strip,t,h,day,go,load,draw,nameOf,screens,openPins,
+    current:()=>open?null:openDoc(),pane:visible,reportOpen:()=>open,
+    get pins(){return pins},get prototypes(){return prototypes},get loaded(){return loaded}
+  };
   if(new URL(location.href).searchParams.has('report'))show(true);
   load();
 })();

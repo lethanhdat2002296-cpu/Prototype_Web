@@ -20,7 +20,7 @@ const inScope=r=>{
   return c && (!profile||profile.id===c.id) && me().centres.includes(c.centre) && (!me().classes||me().classes.includes(c.klass));
 };
 const removalLabel=r=>r.removal?'<div><span class="badge pending pu-remove">Awaiting parent confirmation</span></div>':'';
-const linkToParent=(child,person)=>'<a class="btn" target="_blank" rel="noopener" href="../parents.html?pickup=1'+(child?'&amp;family='+encodeURIComponent(child):'')+(person?'&amp;person='+encodeURIComponent(person):'')+'">Parents App ↗</a>';
+const linkToParent=(child,person)=>window.parent.prototypeExport?'':'<a class="btn" target="_blank" rel="noopener" href="../parents.html?pickup=1'+(child?'&amp;family='+encodeURIComponent(child):'')+(person?'&amp;person='+encodeURIComponent(person):'')+'">Parents App ↗</a>';
 function actionsFor(r){
   const active=pickupActive(r), pending=r.status==='Pending';
   const decide=canDecide()&&pending;

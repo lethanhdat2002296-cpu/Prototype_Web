@@ -388,6 +388,12 @@ function financeTab(c) {
 }
 // Opened from the pickup document: only the Relationship tab belongs there.
 const relationshipOnly=()=>window!==window.top&&!!window.parent.pickupDocument;
+// Lets a prototype comment return to the exact child and tab it was left on.
+function reviewState(){return {child:listOpen?'':childId,tab:listOpen?'':tab}}
+function openReviewState(s){
+  if(!s.child)return openChildren();
+  if(childTabs().includes(s.tab))viewChild(s.child,s.tab);
+}
 function relationshipTab(){
   return '<div class="pickup-screen" id="relationship-pickup"></div>';
 }

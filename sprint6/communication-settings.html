@@ -289,6 +289,8 @@ function navigate(key) {
   resetWorkspace();grid=commDefault();
   view='list'; q=''; adminQuery=''; selected=null; message=''; render();
 }
+function reviewState(){return {page:tab==='settings'?pages[group]:tab,kind:tab==='categories'?kind:''}}
+function openReviewState(s){if(s.kind)kind=s.kind;if(pages.includes(s.page))navigate(s.page)}
 function restoreLocation(){
   const params=new URL(hostWindow.location.href).searchParams;
   const key=params.get('setup');
@@ -330,7 +332,7 @@ const destinations = [
 function adminView(){
   const term=adminQuery.trim().toLowerCase();
   const cards=destinations.map(([name,items])=>{
-    const matches=items.filter(([key,label,desc])=>(name+' '+label+' '+desc+' '+(key==='media'?SETTINGS.map(s=>s.name).join(' '):'')).toLowerCase().includes(term));
+    const matches=items.filter(([key,label,desc])=>(!hostWindow.prototypeExport||pages.includes(key))&&(name+' '+label+' '+desc+' '+(key==='media'?SETTINGS.map(s=>s.name).join(' '):'')).toLowerCase().includes(term));
     return matches.length?'<section class="panel"><div class="panel-head"><h2>'+name+' <span class="badge">'+matches.length+'</span></h2></div>'+
       matches.map(([key,label,desc,path])=>'<button class="destination" data-action="destination" data-id="'+key+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg><span><strong>'+label+'</strong><small>'+desc+'</small></span><span>›</span></button>').join('')+'</section>':'';
   }).join('');

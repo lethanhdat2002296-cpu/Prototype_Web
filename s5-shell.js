@@ -4,7 +4,7 @@
   const nav=document.createElement('div');
   nav.className='school-links';
   if(!setup)return; setup.after(nav);
-  const entries=[['academic','Academic year & terms'],['checklists','Checklist templates'],['scales','Rating scales'],['calendar','Release calendar']];
+  const entries=[['academic','Academic year & terms'],['checklists','Checklist templates'],['scales','Rating scales'],['calendar','Release calendar'],['progress','Progress reports']];
   for(const [id,label] of entries){
     const a=document.createElement('a');
     a.textContent=label;

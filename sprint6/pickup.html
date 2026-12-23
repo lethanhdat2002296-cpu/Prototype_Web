@@ -17,6 +17,8 @@ function initPickup(view){
 }
 if(window===window.top)document.querySelector('.top').style.display='block';
 $('#role').addEventListener('change',()=>initPickup(window.currentPickupView));
+function reviewState(){return {view:window.currentPickupView||'approvals'}}
+function openReviewState(s){window.openPickup(s.view)}
 const params = new URLSearchParams(location.search);
 if(window===window.top&&['kl','cdbt','cd'].includes(params.get('centre')))$('#role').value=params.get('centre');
 if(window===window.top&&params.get('view')==='classes'){

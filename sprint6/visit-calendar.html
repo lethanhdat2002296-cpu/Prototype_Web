@@ -204,6 +204,8 @@ function itemDialog() {
   if (i.kindOf === 'birthday') return shell(i.title, i.centre, kv([['Date', fmtD(i.date)], ['Centre', esc(i.centre)], ['Source', 'Child’s date of birth, shown automatically']]), btn('Close', 'close'), 'narrow');
   return eventDetails(db.events.find(e=>e.id===i.id));
 }
+function reviewState(){return {view,date:iso(cursor)}}
+function openReviewState(s){view=s.view;cursor=parse(s.date);dialog=null;render()}
 function render(){
   const openDdl=$('details.ddl[open]')?.id;
   const page='<div class="head"><div><h1>Calender</h1><div class="muted">'+esc(me().label)+' · '+esc(scopeCentres().join(', '))+'</div></div></div>'+calendar();

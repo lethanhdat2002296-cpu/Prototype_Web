@@ -7,7 +7,7 @@ main{background:white;border:1px solid #eee;border-radius:16px;padding:24px}img{
 strong,a{color:#bd1d39}small{display:block;color:#666}h1{font-size:24px}
 </style></head><body><main aria-live="polite"></main>
 <script src="communication-policy.js"></script><script>
-const id=new URL(location.href).searchParams.get('id'),main=document.querySelector('main');
+const id=window.sharedLinkId||new URL(location.href).searchParams.get('id'),main=document.querySelector('main');
 const vi=localStorage.getItem('s6-lang')==='vi';
 document.documentElement.lang=vi?'vi':'en';
 function add(tag,value){const el=document.createElement(tag);el.textContent=value;main.append(el);return el}

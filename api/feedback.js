@@ -7,6 +7,77 @@ const MOBILE_REPO = 'Prototype_Mobi';
 const MODULES = new Set(['checklists', 'scales', 'calendar', 'academic', 'portfolio', 'pickup', 'child', 'visits', 'events', 'visitapi', 'comms', 'finance', 'holidays']);
 const MOBILE_MODULES = new Set(['145', '146', '148', '149', '150', '151'].map(id => 'mobi-' + id));
 const DOCUMENTS = new Set(['checklists', 'scales', 'calendar', 'academic', 'child', 'pickup', 'visits', 'comms']);
+const PROTOTYPES = new Set([...DOCUMENTS, 'crm', 'schedules', 'progress']);
+const PANES = new Set([...PROTOTYPES, 'events', 'holidays']);
+const clean = (value, max) => {
+  const text = typeof value === 'string' ? value.trim() : '';
+  return text && text.length <= max ? text : '';
+};
+const refuse = (status, message) => { throw Object.assign(new Error(message), { reviewStatus: status }); };
+
+// Comments pinned to a prototype screen, and the reviewer's confirmation of the whole prototype.
+async function reviewPrototype(input, res) {
+  const { operation } = input, moduleName = String(input.module || ''), by = clean(input.reviewer, 80), at = new Date().toISOString();
+  if (!PROTOTYPES.has(moduleName) || !by) return res.status(400).json({ error: 'Invalid prototype review.' });
+  let change, status = 200;
+  if (operation === 'prototype') {
+    if (typeof input.done !== 'boolean') return res.status(400).json({ error: 'Invalid prototype status.' });
+    change = data => {
+      const all = data.prototypes ??= {}, prior = all[moduleName];
+      if ((prior?.at || '') !== String(input.since || '')) refuse(409, 'Status has changed. Reload before continuing.');
+      const history = prior ? [...(prior.history || []), { done: prior.done, by: prior.by, at: prior.at }] : [];
+      return all[moduleName] = { done: input.done, by, at, history };
+    };
+  } else if (operation === 'pinAdd') {
+    const a = input.anchor || {}, text = clean(input.text, 2000), path = clean(a.path, 1500);
+    const inside = n => typeof n === 'number' && n >= 0 && n <= 1;
+    const state = JSON.stringify(a.state ?? {});
+    if (!text || !path || !PANES.has(input.pane) || !inside(a.x) || !inside(a.y) || typeof (a.state ?? {}) !== 'object' || state.length > 3000) {
+      return res.status(400).json({ error: 'Enter your name and a comment, and choose a point on the screen.' });
+    }
+    status = 201;
+    change = data => {
+      const pins = data.pins ??= [];
+      const pin = {
+        id: crypto.randomUUID(), module: moduleName, pane: input.pane,
+        number: Math.max(0, ...pins.filter(p => p.module === moduleName).map(p => p.number)) + 1,
+        anchor: { path, x: a.x, y: a.y, state: JSON.parse(state), role: String(a.role || '').slice(0, 40), label: String(a.label || '').slice(0, 120) },
+        author: by, text, at, status: 'open', version: 0, replies: []
+      };
+      pins.push(pin);
+      return pin;
+    };
+  } else {
+    const text = clean(input.text, 2000);
+    if (typeof input.id !== 'string' || (operation !== 'pinStatus' && !text) ||
+        (operation === 'pinStatus' && !['open', 'resolved'].includes(input.status))) {
+      return res.status(400).json({ error: 'Invalid comment update.' });
+    }
+    change = data => {
+      const pin = (data.pins || []).find(p => p.id === input.id && p.module === moduleName);
+      if (!pin) refuse(404, 'Comment is not available.');
+      if (operation === 'pinReply') {
+        if (pin.replies.length >= 200) refuse(400, 'This comment has too many replies.');
+        pin.replies.push({ id: crypto.randomUUID(), author: by, text, at });
+        return pin;
+      }
+      if (input.version !== pin.version) refuse(409, 'Comment has changed. Reload before continuing.');
+      if (operation === 'pinStatus') {
+        if (pin.status === input.status) refuse(409, 'Comment has changed. Reload before continuing.');
+        Object.assign(pin, { status: input.status, statusBy: by, statusAt: at });
+      } else {
+        const target = input.reply ? pin.replies.find(r => r.id === input.reply) : pin;
+        if (!target) refuse(404, 'Comment is not available.');
+        (target.history ??= []).push({ text: target.text, by: target.editedBy || target.author, at: target.editedAt || target.at });
+        Object.assign(target, { text, editedBy: by, editedAt: at });
+      }
+      pin.version++;
+      return pin;
+    };
+  }
+  const output = await commit(REPO, change, `Prototype review: ${moduleName} ${operation}`);
+  return res.status(status).json(output.result);
+}
 const empty = () => ({ comments: [], overrides: {}, order: {} });
 
 function sameSecret(actual, supplied) {
@@ -80,6 +151,10 @@ module.exports = async (req, res) => {
         return all[moduleName] = { status: input.status, by, at: new Date().toISOString(), history };
       }, `Document status: ${moduleName} ${input.status}`);
       return res.status(200).json(output.result);
+    }
+    if (['prototype', 'pinAdd', 'pinReply', 'pinEdit', 'pinStatus'].includes(input.operation)) {
+      if (mobileFeed) return res.status(400).json({ error: 'Invalid prototype review.' });
+      return await reviewPrototype(input, res);
     }
     const story = String(input.story || '');
     const overview = (moduleName === 'comms' && ['related','roles','terms','types'].includes(story)) ||

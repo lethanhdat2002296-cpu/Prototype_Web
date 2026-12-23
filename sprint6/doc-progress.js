@@ -45,19 +45,28 @@
   const screens=d=>Object.entries(d.panes||{[d.id]:d.name});
   const nameOf=d=>screens(d).map(([,name])=>t(name)).join(', ');
   const titleOf=id=>sourceRequirements[id].title.replace(/\.docx$/,'');
+  const openDoc=()=>{const now=visible();return docOf(now==='child'&&pickupDocument?'pickup':now)};
   const docOf=pane=>Object.values(DOCS).flat().find(d=>screens(d).some(([id])=>id===pane));
   const doneIn=list=>list.filter(d=>statusOf(d.id)==='done').length;
   const day=at=>new Date(at).toLocaleDateString('en-GB');
   const visible=()=>[...document.querySelectorAll('.pane')].find(p=>!p.hidden)?.id;
 
   function drawSide(now){
-    const side=document.querySelector('.side'),owns=id=>docOf(id)===docOf(now);
+    if(now==='pickup')pickupDocument=true;else if(now!=='child')pickupDocument=false;
+    const url=new URL(location.href),keep=now==='child'&&pickupDocument;
+    if(keep!==(url.searchParams.get('doc')==='pickup')){
+      if(keep)url.searchParams.set('doc','pickup');else url.searchParams.delete('doc');
+      history.replaceState(null,'',url);
+    }
+    const pickup=openDoc()?.id==='pickup',link=document.querySelector('[data-relationship]');
+    const side=document.querySelector('.side'),owns=id=>docOf(id)===openDoc();
     const off=(node,on)=>{if(node.classList.contains('doc-off')!==on)node.classList.toggle('doc-off',on)};
-    for(const b of side.querySelectorAll('.utility'))off(b,now!=='pickup');
+    for(const b of side.querySelectorAll('.utility'))off(b,!pickup);
+    off(link,!pickup);link.classList.toggle('active',now==='child');
     for(const a of side.querySelectorAll('.school-links a'))off(a,!owns(a.dataset.school));
     for(const b of side.querySelectorAll('[data-s6nav]'))off(b,!owns(b.dataset.s6nav));
     for(const b of side.querySelectorAll('a[data-s5sub]'))off(b,true);
-    for(const g of side.querySelectorAll('.group'))off(g,now==='pickup'||!(g.dataset.group||'').split(' ').includes(DOCS[5].some(d=>d.id===now)?'learning':now));
+    for(const g of side.querySelectorAll('.group'))off(g,!(g.dataset.group||'').split(' ').includes(DOCS[5].some(d=>d.id===now)?'learning':pickup?'child':now));
   }
   function drawTabs(){
     const list=DOCS[sprint],now=visible(),docs=list.filter(d=>!d.bare);
@@ -66,7 +75,7 @@
     nav.innerHTML='<button type="button" class="doc-report" data-doc-report aria-pressed="'+open+'"><span>'+t('Progress')+'</span> <b>'+(loaded?doneIn(docs)+'/'+docs.length:'…')+'</b></button>'+
       list.map(d=>{
         const s=!d.bare&&loaded?statusOf(d.id):'';
-        return '<button type="button" data-doc-open="'+d.id+'"'+(d.bare?'':' title="'+h(screens(d).map(([id,name])=>t(name)+' · '+titleOf(id)).join('\n'))+'"')+' aria-current="'+(!open&&d===docOf(now)?'page':'false')+'"><i class="doc-dot '+s+'" aria-hidden="true"></i><span>'+h(d.code||t(d.name))+'</span>'+(d.code?'<small class="doc-sr">'+h(nameOf(d))+'</small>':'')+(s?'<small class="doc-sr">'+t(STATUS[s])+'</small>':'')+'</button>';
+        return '<button type="button" data-doc-open="'+d.id+'"'+(d.bare?'':' title="'+h(screens(d).map(([id,name])=>t(name)+' · '+titleOf(id)).join('\n'))+'"')+' aria-current="'+(!open&&d===openDoc()?'page':'false')+'"><i class="doc-dot '+s+'" aria-hidden="true"></i><span>'+h(d.code||t(d.name))+'</span>'+(d.code?'<small class="doc-sr">'+h(nameOf(d))+'</small>':'')+(s?'<small class="doc-sr">'+t(STATUS[s])+'</small>':'')+'</button>';
       }).join('');
     if(innerWidth<900)nav.querySelector(open?'[aria-pressed=true]':'[aria-current=page]')?.scrollIntoView({block:'nearest',inline:'center'});
   }
@@ -109,6 +118,7 @@
     const d=docOf(id);
     if(d.href){location.href=d.href;return}
     show(false);
+    pickupDocument=id==='pickup';
     const n=DOCS[5].includes(d)?5:6;
     if(n===5||['schedules','comms'].includes(id)){setSprint(n,id)}
     else if(id==='pickup'){setSprint(6,'pickup');pickupNavigate('approvals')}
@@ -177,7 +187,7 @@
     if('docCopy' in b.dataset){copy();return}
     if('docClose' in b.dataset){dialog.close();return}
     // Any other navigation leaves the report.
-    if(e.isTrusted&&(b.matches('[data-pane],[data-s6nav],[data-sprint]')||b.closest('.school-links')||b.matches('.side .utility')))show(false);
+    if(e.isTrusted&&(b.matches('[data-pane],[data-s6nav],[data-relationship],[data-sprint]')||b.closest('.school-links')||b.matches('.side .utility')))show(false);
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape')page.querySelectorAll('.menu[open]').forEach(m=>m.open=false)});
   page.addEventListener('toggle',e=>{

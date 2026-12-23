@@ -179,6 +179,7 @@ Earlier posts keep their settings.|Các bài đăng trước đó giữ nguyên 
 Downloads and likes use the settings in effect on the post date. Link expiry starts when a link is created.|Quyền tải và thích theo ngày đăng bài. Thời hạn liên kết tính từ lúc tạo liên kết.
 Select type|Chọn loại
 Relationship type|Loại quan hệ
+This role cannot view child relationships.|Vai trò này không được xem các mối quan hệ của trẻ.
 Relationship type *|Loại quan hệ *
 Parent/guardian|Phụ huynh/người giám hộ
 Billing contact|Liên hệ thanh toán

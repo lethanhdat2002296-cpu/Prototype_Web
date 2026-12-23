@@ -386,11 +386,13 @@ function financeTab(c) {
     (tasks.length ? alertBar('M12 9v4m0 4h.01M10.3 3.9 2.4 17.6A2 2 0 0 0 4.1 20.6h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z', 'Action needed', '<span>' + tasks.length + (tasks.length === 1 ? ' item' : ' items') + ' to resolve</span>', btn('View','tasks','','small',' aria-label="View what needs doing"')) : '') +
     subsidyAlert(c) + summary + billToSection(c) + list + details + '</div>';
 }
+// Opened from the pickup document: only the Relationship tab belongs there.
+const relationshipOnly=()=>window!==window.top&&!!window.parent.pickupDocument;
 function relationshipTab(){
   return '<div class="pickup-screen" id="relationship-pickup"></div>';
 }
 function openRelationships(){
-  if(!me().tabs.includes('pickup'))return;
+  if(!me().tabs.includes('pickup')&&!relationshipOnly())return;
   listOpen=false;payment=null;tab='pickup';render();
 }
 function updateRelationshipCounts(db){
@@ -421,6 +423,11 @@ function render() {
   updateRelationshipCounts(loadPickup());
   if (!kids.some(k => k.id === childId)) childId = kids[0].id;
   const c = child();
+  if(relationshipOnly()&&!me().tabs.includes('pickup')){
+    if(!window.frameElement.hidden)window.parent.childTrail?.('');
+    $('#app').innerHTML='<div class="head"><h1>Relationship</h1></div><section class="panel"><div class="empty" role="alert">This role cannot view child relationships.</div></section>';
+    return;
+  }
   const blocked = me().trainer && !trainerCanOpen(c);
   const tabsAllowed = childTabs();
   const embedded=window!==window.top;

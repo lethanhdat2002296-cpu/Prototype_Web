@@ -69,6 +69,7 @@ function chPhoto(c){
 }
 function chStatus(c){return '<span class="ch-status '+c.status+'">'+c.status+'</span>'}
 function childTabs(){
+  if(relationshipOnly())return ['pickup'];
   const keys=me().trainer?['enrichment']:['overview','enrolment','enrichment','pickup','attendance','finance'];
   return keys.filter(k=>me().tabs.includes(k)||k==='overview');
 }
@@ -158,14 +159,14 @@ function childList(kids){
   if(listSort)visible.sort((a,b)=>String(field(a)||'').localeCompare(String(field(b)||''))*sortDir*(listSort==='age'?-1:1));
   const rows=visible.map(c=>{
     const access=!me().trainer||trainerCanOpen(c);
-    const menu=access?rowMenu(c.name,[['View','view-child',c.id],canEditChild()&&['Edit','edit-child',c.id]]):'';
+    const menu=access?rowMenu(c.name,[['View','view-child',c.id],canEditChild()&&!relationshipOnly()&&['Edit','edit-child',c.id]]):'';
     return '<tr data-child="'+esc(c.id)+'"><td class="ch-code">'+esc(c.code)+'</td><td><button data-action="view-child" data-id="'+esc(c.id)+'" class="ch-name" data-no-i18n>'+chPhoto(c)+esc(c.name)+'</button></td><td>'+chStatus(c)+'</td>'+
       '<td>'+(access?chDate(c.dob):'—')+'</td><td>'+(access?chAge(c):'—')+'</td><td data-no-i18n>'+esc(parent(c))+'</td><td>'+esc(c.centre)+'</td><td>'+esc(c.klass.split(' · ').pop())+'</td><td>'+esc(c.level)+'</td><td>'+menu+'</td></tr>';
   }).join('');
   const statuses=['','Enrolled','New','Graduated'];
   const viewIndex=views.findIndex(v=>JSON.stringify(v.filters)===JSON.stringify(filters)&&v.sort===listSort&&v.direction===sortDir);
   return '<div class="head"><div><h1>Children</h1><div class="muted">Children converted from Enquiries. Registration and Enrolment Journey are retained.</div></div>'+
-    (canEditChild()?btn('＋ New child','new-child','','primary'):'')+'</div>'+
+    (canEditChild()&&!relationshipOnly()?btn('＋ New child','new-child','','primary'):'')+'</div>'+
     '<div class="ch-views">'+statuses.map((v,i)=>chButton(['list','overview','enrichment','book'][i],v||'All children','child-view',v,viewIndex<0&&filters.status===v?'active':'')).join('')+
     views.map((v,i)=>btn(v.name,'load-view',i,viewIndex===i?'active':'',' data-no-i18n')).join('')+'</div>'+
     '<section class="panel ch-list"><div class="ch-controls"><label>'+chIcon('search')+'<input id="child-search" type="search" placeholder="Search child name, ID or parent" aria-label="Search children" value="'+esc(filters.search)+'"></label>'+

@@ -89,3 +89,12 @@ body .s5-list[data-grid^="comm-"]:not(:has(tbody input:enabled)) tr>:first-child
 .comm-upload .comm-mark-text{max-width:205px}
 .comm-mark-preview .muted{font-weight:400}
 .comm-dialog .comm-fields:has(.comm-upload){gap:13px}
+
+.comm-affected{display:block;color:#737373;font-size:12px;font-weight:400;margin-top:2px}
+.comm-share{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;align-items:end}
+.comm-links{overflow-x:auto}
+.comm-links td{vertical-align:top}
+.comm-links .comm-status{white-space:nowrap}
+.comm-links-dialog p{color:#666}
+@media(max-width:640px){.comm-share{grid-template-columns:1fr}}
+.comm-links a{color:#b31e36;font-weight:500}

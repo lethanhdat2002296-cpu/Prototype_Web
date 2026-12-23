@@ -15,7 +15,8 @@ const ALL=Communication.ALL,isCountryId=Communication.isCountry,countryOf=Commun
 const canCountry=country=>me().levels.includes('country')&&commCountries().includes(country);
 const commSees=id=>id===DEFAULT_SCOPE|| (isCountryId(id)?commCountries().includes(countryOf(id)):me().centres.includes(id));
 const commManages=id=>isCountryId(id)?canCountry(countryOf(id)):me().centres.includes(id);
-const commScope=id=>isCountryId(id)?{level:'country',country:countryOf(id),name:ALL}:centre(id);
+const countryScope=country=>({level:'country',country,name:ALL,centres:CENTRES.filter(c=>c.country===country).map(c=>c.name)});
+const commScope=id=>isCountryId(id)?countryScope(countryOf(id)):centre(id);
 const commName=id=>id===DEFAULT_SCOPE?defaultName:isCountryId(id)?countryOf(id)+' · '+ALL:id;
 const hasCommSetting=(id,key=grid.key)=>isCountryId(id)?!!db.countryCommunication?.[countryOf(id)]?.[key]:!!db.communication?.[id]?.[key];
 const commRecord=(id,key=grid.key)=>id===DEFAULT_SCOPE?Communication.defaults(key,db):isCountryId(id)?Communication.record(db,ALL,key,countryOf(id)):Communication.record(db,id,key,centre(id)?.country);
@@ -123,21 +124,26 @@ document.addEventListener('input',e=>{
   box.firstElementChild.innerHTML=scopeText(d);
   box.closest('.field').querySelector('[role=alert]')?.remove();syncScope(box);
 });
-const logFields=['Action','Old value','New value','Changed by','Changed at'];
+const logFields=['Centre','Action','Old value','New value','Changed by','Changed at'];
 const markText=text=>'<span class="comm-mark-text" data-no-i18n>'+esc(text||'—')+'</span>';
 const markContent=r=>r.value&&Communication.isLogo(r.image)?
   '<span class="comm-mark-file"><img src="'+r.image.src+'" alt="">'+markText(r.image.name)+'</span>':'—';
 const showLogValue=(k,value)=>k==='watermark'&&value.startsWith('On · ')?'<span>On</span> · '+markText(value.slice(5)):esc(value);
 const recordValue=(r,k)=>esc(commLabel(r,k))+(k==='watermark'&&r.value?' · '+markContent(r):'');
-const logCells=h=>[esc(h.action||'Update'),showLogValue(h.key,h.before),showLogValue(h.key,h.after),esc(h.by),commTime(h.at)];
+const logCentre=h=>h.level==='default'?'<strong>'+(h.affected||[]).length+'</strong> <span>centres affected</span>'+(h.affected?.length?'<small class="comm-affected">'+h.affected.map(esc).join(', ')+'</small>':''):
+  '<span>'+esc(h.centre)+'</span>'+(h.country?'<small class="comm-affected">'+esc(h.country)+'</small>':'');
+const logCells=h=>[logCentre(h),esc(h.action||'Update'),showLogValue(h.key,h.before),showLogValue(h.key,h.after),esc(h.by),commTime(h.at)];
 function commLogs(centres,countries=[],includeDefaults=false){
   return db.history.filter(h=>commKeys.includes(h.key)&&(h.level==='default'?includeDefaults||centres.some(c=>h.affected?.includes(c.name)):
-    h.level==='country'?countries.includes(h.country):centres.some(c=>c.name===h.centre)))
+    h.level==='country'?countries.includes(h.country)&&(!centres.length||h.centre===ALL||centres.some(c=>c.name===h.centre)):centres.some(c=>c.name===h.centre)))
     .sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
 }
-function commValues(r,k){
+// A saved watermark has no effect while the centre does not allow photo downloads.
+const markIdle=(r,id)=>r.value&&!commRecord(id,'download').value;
+const idleChip=' <span class="comm-status">Not applied</span>';
+function commValues(r,k,id){
   if(k==='expiry')return ['<span data-order="'+(r.value*(r.unit==='days'?24:1))+'">'+esc(commLabel(r,k))+'</span>'];
-  return ['<span class="comm-status '+(r.value?'on':'')+'">'+commLabel(r,k)+'</span>',
+  return ['<span class="comm-status '+(r.value?'on':'')+'">'+commLabel(r,k)+'</span>'+(k==='watermark'&&markIdle(r,id)?idleChip:''),
     k==='watermark'?markContent(r):r.enabledOn?'<span data-order="'+r.enabledOn+'">'+fmtDate(r.enabledOn)+'</span>':r.value?'All posts':'—'];
 }
 function commLevel(level){
@@ -146,7 +152,7 @@ function commLevel(level){
 function defaultRow(k){
   const r=Communication.defaults(k,db);
   const actions=(canSetDefault(k)?btn('Update','comm-default',DEFAULT_SCOPE):'')+btn('Change log','comm-history',DEFAULT_SCOPE);
-  const cells=['',defaultName,'',...commValues(r,k),commLevel('Default'),esc(r.by),actions];
+  const cells=['',defaultName,'',...commValues(r,k,DEFAULT_SCOPE),commLevel('Default'),esc(r.by),actions];
   return '<tr class="comm-default">'+cells.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
 }
 function resetGrid(){grid={...commDefault(),key:grid.key};render()}
@@ -162,11 +168,12 @@ function commList(){
     const id=commSource(c,k),level=sourceLevel(id),r=commRecord(c.name),manage=editable&&commManages(id);
     // A country declaration is a single record. Never delete it through selection of one centre.
     const actions=manage?rowMenu(c.name,[['View','comm-view',c.name],
-      [isCountryId(id)?'Edit country setting':'Edit','comm-edit',id],['Change log','comm-history',c.name],
+      [isCountryId(id)?'Edit country setting':'Edit','comm-edit',id],expiry&&['Shared links','comm-share',c.name],['Change log','comm-history',c.name],
       [isCountryId(id)?'Restore country to default':'Restore to default','comm-delete',id,true]]):
+      expiry?rowMenu(c.name,[['View','comm-view',c.name],['Shared links','comm-share',c.name],['Change log','comm-history',c.name]]):
       btn('Change log','comm-history',c.name,'comm-log-link');
     return {name:c.name,disabled:!manage||isCountryId(id),cells:[btn(c.name,'comm-view',c.name,'title-link'),esc(c.country),
-      ...commValues(r,k),commLevel(level),esc(r.by)],actions};
+      ...commValues(r,k,c.name),commLevel(level),esc(r.by)],actions};
   });
   const table=s5Grid.build({
     id:'comm-'+k,label:'centres',title:'Communication settings',
@@ -182,7 +189,7 @@ function commList(){
   return nav+table.replace('</thead>',defaultRow(k)+'</thead>');
 }
 // "All" stores one record for the whole country. Otherwise each chosen centre gets its own.
-const commWide=d=>({level:'country',country:d.country,name:ALL});
+const commWide=d=>countryScope(d.country);
 function commTargets(d){
   return d.all?[commWide(d)]:CENTRES.filter(c=>c.country===d.country&&d.names.includes(c.name));
 }
@@ -237,8 +244,9 @@ function commOverlay(d){
     const r=commRecord(d.name),scope=commScope(d.name),all=isCountryId(d.name);
     const info=[['Country',scope.country],['Centre',scope.name],[title,commLabel(r)],['Set at',all?'Country':sourceLevel(commSource(scope,k))],...(k==='watermark'?[['Watermark content',r]]:!expiry?[['Enabled on',r.enabledOn?fmtDate(r.enabledOn):r.value?'All posts':'—']]:[]),['Set by',r.by],['Updated at',r.at?dateTime(r.at):'—']];
     return shell(title,commName(d.name),'<dl class="comm-info">'+info.map(([f,v])=>'<dt>'+f+'</dt><dd>'+(f==='Watermark content'?markContent(v):esc(v))+'</dd>').join('')+'</dl>'+
+      (k==='watermark'&&markIdle(r,d.name)?'<div class="note neutral">Not applied while photo downloads are off for this centre. The saved image is kept.</div>':'')+
       (all?'<p>'+esc('Applies to every centre in '+scope.country+'.')+'</p>':'')+'<p>'+commInfo[k]+'</p>',
-      btn('Close','close')+btn('View history','comm-history',d.name,'title-link')+(expiry&&!all?btn('Share link','comm-share',d.name):''), 'comm-dialog comm-drawer');
+      btn('Close','close')+btn('View history','comm-history',d.name,'title-link')+(expiry&&!all?btn('Shared links','comm-share',d.name):''), 'comm-dialog comm-drawer');
   }
   if(d.review){
     const targets=commTargets(d);
@@ -254,8 +262,10 @@ function commOverlay(d){
     }
     const notice=(label,names)=>'<div class="note neutral"><span>'+label+'</span> <strong>'+names.map(esc).join(', ')+'</strong></div>';
     const move=removed?notice('The previous setting will be removed from',[commName(removed)]):'';
-    const rows=copy.history.slice(0,targets.length+(removed?1:0)).reverse().map(h=>
-      '<tr><td>'+esc(h.country)+'</td><td>'+esc(h.centre)+'</td><td>'+showLogValue(k,h.before)+'</td><td>'+showLogValue(k,h.after)+'</td></tr>').join('');
+    // One line per affected centre, from its value now to its value after saving.
+    const touched=new Set(copy.history.slice(0,copy.history.length-db.history.length).map(h=>h.centre));
+    const rows=CENTRES.filter(c=>touched.has(c.name)).map(c=>
+      '<tr><td>'+esc(c.country)+'</td><td>'+esc(c.name)+'</td><td>'+recordValue(commRecord(c.name,k),k)+'</td><td>'+recordValue(Communication.record(copy,c.name,k,c.country),k)+'</td></tr>').join('');
     return shell('Confirm changes',title,
       move+'<table><thead><tr><th>Country</th><th>Centre</th><th>Old value</th><th>New value</th></tr></thead><tbody>'+rows+'</tbody></table>'+'<p>'+commInfo[k]+'</p>',
       cancel+btn('Back','revise')+btn('Confirm','comm-commit','','primary'),'comm-dialog');
@@ -401,8 +411,8 @@ function commClick(a,id,el){
     const d=dialog;
     if(d.kind!=='comm-share'||!me().centres.includes(d.name))return;
     db=loadCommPolicy();
-    const link=Communication.share(db,d.name,$('#comm-type').value,me().label,$('#comm-recipient').value,now(),centre(d.name).country);
-    const links=store('s6-school-links',[]);links.unshift(link);
+    const link=Communication.share(db,d.name,$('#comm-type').value,me().label,$('#comm-recipient').value,now(),centre(d.name).country,Communication.posts.find(p=>p.id===$('#comm-post').value));
+    const links=commLinks();links.unshift(link);
     try{localStorage.setItem('s6-school-links',JSON.stringify(links))}catch{toast('Unable to save changes.');return}
     d.shared=true;
   }
@@ -416,21 +426,30 @@ function commClick(a,id,el){
     if(!canEdit(setting(grid.key))||(id&&!commManages(id)))return;
     const filtered=grid.centre&&centre(grid.centre);
     const target=id||(filtered&&!hasCommSetting(filtered.name)&&!hasCommSetting(countryId(filtered.country))?filtered.name:'');
-    const r=id?commRecord(id):Communication.defaults(grid.key,db);
+    const r=id?commRecord(id):{value:grid.key==='expiry'?7:grid.key!=='watermark',unit:grid.key==='expiry'?'days':null};
     const mine=commCountries(),country=id?commScope(id).country:filtered?.country||grid.country||(mine.length===1?mine[0]:'');
     dialog={kind:'comm-edit',key:grid.key,name:id,country,all:isCountryId(id),names:target&&!isCountryId(id)?[target]:[],
       value:r.value,unit:r.unit,image:Communication.isLogo(r.image)?r.image:null,version:localStorage.getItem(KEY),dirty:false,review:false};
   }
   render();
 }
+const commLinks=()=>{
+  const saved=store('s6-school-links',[]),links=Communication.demoLinks(db,saved,CENTRES,now());
+  if(links!==saved)save('s6-school-links',links);
+  return links;
+};
 function commShareDialog(d){
-  const links=store('s6-school-links',[]).filter(l=>l.centre===d.name);
-  const rows=links.map(l=>'<tr><td><a target="_blank" rel="noopener" href="shared-link.html?id='+encodeURIComponent(l.id)+'">'+esc(l.type)+'</a></td><td>'+esc(l.recipient)+'</td><td>'+commTime(l.at)+'</td><td>'+(Communication.expired(l)?'Expired':commTime(l.expires))+'</td></tr>').join('');
-  return shell('Share link',d.name+' · '+commLabel(commRecord(d.name)),
-    '<h3>Our school garden</h3><div class="comm-duration"><label class="field">Link type'+commSelect('type',['Post','Download','Other'],'Post')+'</label>'+
-    '<label class="field">Recipient'+commSelect('recipient',['Parent','Teacher'],'Parent')+'</label></div><p>Preview links work in this browser only.</p>'+
-    (rows?'<table><thead><tr><th>Link</th><th>Recipient</th><th>Shared at</th><th>Expires at</th></tr></thead><tbody>'+rows+'</tbody></table>':''),
-    btn('Close','close')+btn('Create link','comm-make-link','','primary'),'comm-dialog');
+  const links=commLinks().filter(l=>l.centre===d.name).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+  const state=l=>Communication.expired(l)?'<span class="comm-status">Expired</span>':'<span class="comm-status on">Valid</span>'+
+    (l.type==='Download'&&!Communication.canDownload(db,l)?'<small class="comm-affected">Photo download unavailable</small>':'');
+  const rows=links.map(l=>'<tr><td><a target="_blank" rel="noopener" href="shared-link.html?id='+encodeURIComponent(l.id)+'">'+esc(l.title)+'</a><small class="comm-affected">'+esc(l.type)+'</small></td>'+
+    '<td>'+esc(l.by)+'</td><td>'+esc(l.recipient)+'</td><td>'+commTime(l.at)+'</td><td>'+commTime(l.expires)+'</td><td>'+state(l)+'</td></tr>').join('');
+  const posts=Communication.posts.map(p=>[p.id,p.title+' · '+fmtDate(Communication.published(p,now()))]);
+  return shell('Shared links',d.name+' · '+commLabel(commRecord(d.name,'expiry'),'expiry'),
+    '<div class="comm-share"><label class="field">Post'+commSelect('post',posts,'garden')+'</label><label class="field">Link type'+commSelect('type',['Post','Download','Other'],'Post')+'</label>'+
+    '<label class="field">Recipient'+commSelect('recipient',['Parent','Teacher'],'Parent')+'</label>'+btn('Create link','comm-make-link','','primary')+'</div><p>Preview links work in this browser only.</p>'+
+    (rows?'<div class="comm-links"><table><thead><tr>'+['Link','Shared by','Recipient','Shared at','Expires at','Status'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>':'<p>No links shared yet.</p>'),
+    btn('Close','close'),'wide comm-links-dialog');
 }
 // Read previous releases once, preserving existing centre overrides and audit entries.
 function loadCommPolicy(){
@@ -455,21 +474,32 @@ function loadCommPolicy(){
   return seedComm(data);
 }
 
+const DEMO_LOGO={name:'small-wonder-logo.png',src:'data:image/png;base64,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'};
 function seedComm(data){
   const archived=Communication.archiveCovered(data,CENTRES);
-  if(data.commDemoVersion){
+  if(data.commDemoVersion>=2){
     if(archived)save(KEY,data);
     return data;
   }
-  for(const [name,key,first,last,unit] of [
-    ['Small Wonder Tampines','download',true,false,null],
-    ['Agape Clementi','expiry',3,48,'hours']
-  ]){
-    if(data.countryCommunication?.[centre(name).country]?.[key]||data.communication[name]?.[key]||data.history.some(h=>h.key===key&&h.centre===name))continue;
-    Communication.change(data,[centre(name)],key,first,unit?'days':null,'Centre','HQ Admin','2026-12-20T02:00:00Z');
-    Communication.change(data,[centre(name)],key,last,unit,'Centre','HQ Admin','2026-12-21T03:30:00Z');
+  // Values are applied in order. Anything already configured or changed before is left as it is.
+  const seeds=[
+    ['Small Wonder Tampines','download',[[true],[false]]],
+    ['Agape Clementi','expiry',[[3,'days'],[48,'hours']]]
+  ];
+  const added=[
+    ['Small Wonder Bukit Timah','download',[[true]]],
+    ['Small Wonder Bukit Timah','watermark',[[true,null,DEMO_LOGO]]],
+    ['Small Wonder Tampines','watermark',[[true,null,DEMO_LOGO]]],
+    ['Agape Little Uni','reactions',[[true]]],
+    [countryId('Malaysia'),'download',[[true]]]
+  ];
+  for(const [id,key,values] of [...(data.commDemoVersion?[]:seeds),...added]){
+    const target=commScope(id),names=target.centres||[id];
+    if(Communication.conflict(data,[target],key,'',CENTRES)||data.history.some(h=>h.key===key&&names.includes(h.centre)))continue;
+    values.forEach(([value,unit=null,image],i)=>Communication.change(data,[target],key,value,unit,null,'HQ Admin',
+      i?'2026-12-21T03:30:00Z':'2026-12-20T02:00:00Z',false,image));
   }
-  data.commDemoVersion=1;
+  data.commDemoVersion=2;
   data.history.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
   save(KEY,data);
   return data;

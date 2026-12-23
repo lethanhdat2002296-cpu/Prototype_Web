@@ -44,14 +44,14 @@ No results|Không có kết quả
 All settings|Tất cả cài đặt
 All actions|Tất cả thao tác
 Delete settings|Xoá cài đặt
-You don't have permission to delete this centre's settings.|Bạn không có quyền xoá cài đặt của centre này.
+You don't have permission to delete this centre's settings.|Bạn không có quyền xóa cài đặt của centre này.
 View history|Xem lịch sử
 Changed by|Người thay đổi
 Changed at|Thời điểm thay đổi
 Update|Cập nhật
 Create|Tạo
 No changes found.|Không tìm thấy thay đổi.
-Settings changed elsewhere. Review the latest values and try again.|Dữ liệu đã thay đổi. Hãy kiểm tra lại trước khi lưu.
+Settings changed elsewhere. Review the latest values and try again.|Cài đặt vừa được thay đổi ở nơi khác. Xem lại giá trị mới nhất và thử lại.
 ＋ Add setting|＋ Thêm cài đặt
 Add setting|Thêm cài đặt
 Edit setting|Sửa cài đặt
@@ -87,6 +87,12 @@ Changes saved.|Đã lưu thay đổi.
 Enter a number greater than 0.|Nhập số lớn hơn 0.
 Share link|Chia sẻ liên kết
 Create link|Tạo liên kết
+Shared links|Liên kết đã chia sẻ
+Shared by|Người chia sẻ
+Valid|Còn hạn
+Photo download unavailable|Hiện không tải được ảnh
+No links shared yet.|Chưa có liên kết nào được chia sẻ.
+Not applied while photo downloads are off for this centre. The saved image is kept.|Không áp dụng khi cơ sở đang tắt tải ảnh. Ảnh hình mờ đã lưu vẫn được giữ.
 Link type|Loại liên kết
 Recipient|Người nhận
 Post|Bài đăng
@@ -116,7 +122,7 @@ Restore to default|Khôi phục mặc định
 Remove the selected settings and use the current default?|Xóa cài đặt đã chọn và áp dụng giá trị mặc định hiện tại?
 Only centres without a country or centre setting use this default.|Chỉ những cơ sở chưa có cài đặt riêng và chưa áp dụng cài đặt chung của quốc gia mới dùng giá trị này.
 Country and centre settings will stay unchanged.|Các cài đặt riêng theo quốc gia và cơ sở sẽ được giữ nguyên.
-Choose a different value to update the default.|Giá trị mặc định chưa thay đổi.
+Choose a different value to update the default.|Chọn giá trị khác để cập nhật mặc định.
 All levels|Tất cả cấp
 Setting level|Cấp thiết lập
 System|Hệ thống
@@ -130,7 +136,7 @@ See impact|Xem ảnh hưởng
 Hide impact|Ẩn ảnh hưởng
 centres affected|cơ sở bị ảnh hưởng
 Enter a number from 1 to 30.|Nhập số từ 1 đến 30.
-Settings changed elsewhere. Review the latest values and try again.|Cài đặt đã thay đổi. Vui lòng kiểm tra lại trước khi lưu.
+Settings changed elsewhere. Review the latest values and try again.|Cài đặt vừa được thay đổi ở nơi khác. Xem lại giá trị mới nhất và thử lại.
 Enrolment information|Thông tin ghi danh
 Attending|Đang học
 Not attending|Nghỉ học
@@ -606,9 +612,9 @@ Replace PNG|Thay ảnh PNG
 Loading…|Đang tải…
 PNG up to 2 MB. A transparent background and 500–1000 px width are recommended.|Ảnh PNG tối đa 2 MB. Nên dùng ảnh nền trong suốt, rộng 500–1000 px.
 Bottom right · 15% of photo width · 30% opacity|Góc dưới bên phải · Rộng 15% ảnh · Độ hiển thị 30%
-Choose a valid PNG image.|Vui lòng chọn ảnh PNG hợp lệ.
-The PNG must be 2 MB or smaller.|Dung lượng ảnh PNG không được vượt quá 2 MB.
-Upload a PNG image.|Vui lòng tải ảnh PNG lên.
+Choose a valid PNG image.|Chọn ảnh PNG hợp lệ.
+The PNG must be 2 MB or smaller.|Ảnh PNG phải từ 2 MB trở xuống.
+Upload a PNG image.|Tải lên ảnh PNG.
 A watermark appears only on downloaded copies. The original photo stays unchanged. Turning on watermarks does not enable photo downloads.|Hình mờ chỉ xuất hiện trên ảnh tải xuống. Ảnh gốc vẫn giữ nguyên. Bật hình mờ không tự động cấp quyền tải ảnh.
 Manage photo downloads, watermarks, link expiry and post likes.|Quản lý quyền tải ảnh, hình mờ, thời hạn liên kết và lượt thích bài đăng.
 Group link expiry|Hạn liên kết toàn hệ thống

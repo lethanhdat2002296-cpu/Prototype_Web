@@ -4,7 +4,7 @@
 <style>
 body{background:#f7f7f8;color:#2b2a33;font:16px/1.5 system-ui;margin:6vh auto;padding:16px;max-width:600px}
 main{background:white;border:1px solid #eee;border-radius:16px;padding:24px}img{width:100%;border-radius:12px}
-strong,a{color:#bd1d39}small{display:block;color:#666}h1{font-size:24px}
+strong,a{color:#bd1d39}.off{background:#f6f6f7;border-radius:8px;padding:10px 14px}small{display:block;color:#666}h1{font-size:24px}
 </style></head><body><main aria-live="polite"></main>
 <script src="communication-policy.js"></script><script>
 const id=window.sharedLinkId||new URL(location.href).searchParams.get('id'),main=document.querySelector('main');
@@ -18,10 +18,14 @@ function render(){
   main.replaceChildren();add('strong','BeeHive');
   if(!link||Communication.expired(link)){add('h1',vi?'Link đã hết hạn.':'Link expired.');return}
   add('h1',link.title);add('small',link.centre+' · '+link.by);
-  add('p',link.content);const img=add('img','');img.src=Communication.artwork();img.alt='Sunflowers';
+  add('p',link.content);const img=add('img','');img.src=Communication.artwork();img.alt='';
   if(link.type==='Download'){
-    const a=add('a',vi?'Tải xuống':'Download');a.download='garden.svg';a.href=Communication.downloadArtwork(JSON.parse(localStorage.getItem(Communication.key)||'{}'),link.centre,link.country);
-    a.onclick=e=>{if(Communication.expired(link)){e.preventDefault();render()}};
+    const db=()=>JSON.parse(localStorage.getItem(Communication.key)||'{}'),file=()=>Communication.downloadArtwork(db(),link.centre,link.country);
+    if(Communication.canDownload(db(),link)){
+      const a=add('a',vi?'Tải xuống':'Download');a.download='photo.svg';a.href=file();
+      // Use the rules in effect when the photo is downloaded, not when the page was opened.
+      a.onclick=e=>{if(Communication.expired(link)||!Communication.canDownload(db(),link)){e.preventDefault();render()}else a.href=file()};
+    }else add('p',vi?'Centre hiện không cho phép tải ảnh.':'This centre does not currently allow photo downloads.').className='off';
   }
   add('small',(vi?'Hết hạn lúc ':'Expires ')+new Date(link.expires).toLocaleString(vi?'vi-VN':'en-GB'));
   timer=setTimeout(render,Math.min(2147483647,Math.max(1,Date.parse(link.expires)-Date.now())));

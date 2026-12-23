@@ -1,5 +1,5 @@
 // BBA-180 declarations use the Rating Scales list and the same row menu.
-const commTitles={download:'Photo downloads',watermark:'Watermark',reactions:'Post likes',expiry:'Link expiry'};
+const commTitles={download:'Photo downloads',watermark:'Watermark',reactions:'Post likes',expiry:'Photo download period'};
 const commKeys=Object.keys(commTitles);
 const commDefault=()=>({key:'download',country:'',brand:'',centre:''});
 let grid=commDefault();
@@ -11,11 +11,11 @@ const canSetDefault=k=>role==='hq'&&canEdit(setting(k));
 const commSource=(c,k)=>Communication.record(db,c.name,k,c.country).scope;
 const ALL=Communication.ALL,isCountryId=Communication.isCountry,countryOf=Communication.countryOf,countryId=Communication.countryId;
 const canCountry=country=>me().levels.includes('country')&&commCountries().includes(country);
-// Only HQ sets a country or a brand. Watermarks are the only setting with a brand level.
+// Only HQ sets a country or a brand.
 const isBrandId=id=>typeof id==='string'&&id.startsWith('brand:');
 const brandScope=brand=>({level:'brand',brand,name:brand,centres:CENTRES.filter(c=>c.brand===brand).map(({name,country})=>({name,country}))});
 const commBrands=()=>[...new Set(commCentres().map(c=>c.brand))];
-const commLevels=k=>[...(commCountries().some(canCountry)?[['country','Country']]:[]),...(role==='hq'&&k==='watermark'?[['brand','Brand']]:[]),['centre','Centre']];
+const commLevels=k=>[...(commCountries().some(canCountry)?[['country','Country']]:[]),...(role==='hq'?[['brand','Brand']]:[]),['centre','Centre']];
 const commSees=id=>id===DEFAULT_SCOPE|| (isCountryId(id)?commCountries().includes(countryOf(id)):me().centres.includes(id));
 const commManages=id=>isBrandId(id)?role==='hq':isCountryId(id)?canCountry(countryOf(id)):me().centres.includes(id);
 const countryScope=country=>({level:'country',country,name:ALL,centres:CENTRES.filter(c=>c.country===country).map(c=>c.name)});
@@ -30,7 +30,7 @@ const commInfo={
   watermark:'A watermark appears only on downloaded copies. The original photo stays unchanged. Turning on watermarks does not enable photo downloads.',
   download:'When on, parents can download photos posted from the activation date. Turning it off disables downloads for all posts.',
   reactions:'When on, parents can like posts published from the activation date. Turning it off hides likes on all posts.',
-  expiry:'Applies to new download links, post links and other shared links. Existing links keep their expiry time.'
+  expiry:'The download period starts when a post is published. Changes apply only to new posts. Photos remain visible after downloads expire.'
 };
 function commSelect(id,items,value,hint,disabled=false){
   return '<select id="comm-'+id+'" aria-label="'+esc(hint||({'test-country':'Country','test-centre':'Centre','test-type':'Link type'})[id]||id)+'" '+(disabled?'disabled':'')+'>'+
@@ -47,7 +47,9 @@ function pick(field,v){
 document.addEventListener('scopepick',e=>{
   const d=dialog;
   if(d?.kind!=='comm-form')return;
-  d.names=e.detail;hideImpact(d);d.dirty=true;delete d.error?.scope;
+  d.names=e.detail;
+  d.all=role==='hq'&&e.selectedAll;
+  hideImpact(d);d.dirty=true;delete d.error?.scope;
 });
 const logFields=['When','Activity','From','To','Note','By'];
 const markText=text=>'<span class="comm-mark-text" data-no-i18n>'+esc(text||'—')+'</span>';
@@ -79,35 +81,36 @@ function commLevel(level){
 function defaultRow(k){
   const r=Communication.defaults(k,db);
   const actions=(canSetDefault(k)?btn('Update','comm-default',DEFAULT_SCOPE):'')+btn('Change log','comm-history',DEFAULT_SCOPE);
-  const cells=['',defaultName,'',...(k==='watermark'?['']:[]),...commValues(r,k),commLevel('Default'),esc(r.by),actions];
+  const cells=['',defaultName,'','',...commValues(r,k),commLevel('Default'),esc(r.by),actions];
   return '<tr class="comm-default" data-grid-pinned>'+cells.map(v=>'<td>'+v+'</td>').join('')+'</tr>';
 }
 function resetGrid(){grid={...commDefault(),key:grid.key};render()}
 function commList(){
-  const {key:k,country,brand,centre:name}=grid,editable=canEdit(setting(k)),expiry=k==='expiry';
-  const mark=k==='watermark',list=commCentres().filter(c=>(!country||country===c.country)&&(!brand||brand===c.brand));
+  const {key:k,country,brand,centre:name}=grid,editable=canEdit(setting(k))&&['hq','cdEdit'].includes(role),expiry=k==='expiry';
+  const list=commCentres().filter(c=>(!country||country===c.country)&&(!brand||brand===c.brand));
   const centres=list.filter(c=>!name||name===c.name);
   const nav='<nav class="rating-tabs">'+commKeys.map(key=>btn(commTitles[key],'comm-tab',key,key===k?'current':'')).join('')+'</nav>';
   const filters=lookup('country-filter',commCountries(),country,'All countries')+
-    (mark?lookup('brand-filter',commBrands(),brand,'All brands'):'')+
+    lookup('brand-filter',commBrands(),brand,'All brands')+
     lookup('centre-filter',list.map(c=>c.name),name,'All centres')+
-    commSelect('level-filter',['Default','Country',...(mark?['Brand']:[]),'Centre'],grid.level,'All levels');
+    commSelect('level-filter',['Default','Country','Brand','Centre'],grid.level,'All levels');
   const rows=centres.filter(c=>!grid.level||commSource(c,k)===grid.level).map(c=>{
     const r=commRecord(c.name),level=r.scope,restore=editable&&canRestore(c.name);
     const actions=rowMenu(c.name,[['View','comm-view',c.name],
+      role==='cdEdit'&&level==='Centre'&&['Set value','comm-reset-centre',c.name],
       editable&&level==='Centre'&&commManages(c.name)&&['Remove','comm-drop',c.name,true],
       restore&&['Restore to default','comm-delete',c.name,true],['Change log','comm-history',c.name]]);
-    return {name:c.name,disabled:!restore,cells:[btn(c.name,'comm-view',c.name,'title-link'),esc(c.country),...(mark?[esc(c.brand)]:[]),
+    return {name:c.name,disabled:!restore,cells:[btn(c.name,'comm-view',c.name,'title-link'),esc(c.country),esc(c.brand),
       ...commValues(r,k),commLevel(level),esc(r.by)],actions};
   });
   const table=s5Grid.build({
     id:'comm-'+k,label:'centres',title:'Communication settings',
     description:commInfo[k],
-    actions:'<div class="comm-page-actions">'+btn('Test settings','comm-test')+(editable?btn('＋ Add setting','comm-new','','primary'):'')+'</div>',
+    actions:'<div class="comm-page-actions">'+btn('Test settings','comm-test')+(editable&&role==='hq'?btn('＋ Add setting','comm-new','','primary'):'')+'</div>',
     view:commTitles[k],placeholder:'Search centre, value, level or set by...',filters,searchAt:'all',
-    columns:['Centre','Country',...(mark?['Brand']:[]),...(expiry?['Link expiry']:['Status',k==='watermark'?'Watermark content':'Enabled on']),'Set at','Set by'],
+    columns:['Centre','Country','Brand',...(expiry?['Photo download period']:['Status',k==='watermark'?'Watermark content':'Enabled on']),'Set at','Set by'],
     rows,empty:'No settings found.',
-    compactMenu:true,selectable:true,bulk:editable?btn('Restore to default','comm-delete','','danger'):'',
+    compactMenu:true,selectable:true,bulk:editable&&(role==='hq'||rows.some(r=>!r.disabled))?btn('Restore to default','comm-delete','','danger'):'',
     extra:btn('Export','comm-export')
   });
   // Keep the baseline outside the searchable, sortable and bulk-selectable centre rows.
@@ -186,25 +189,27 @@ function commOverlay(d){
   }
   if(d.kind==='comm-view'){
     const r=commRecord(d.name),scope=commScope(d.name),all=isCountryId(d.name);
-    const info=[['Country',scope.country],...(k==='watermark'&&!all?[['Brand',scope.brand]]:[]),['Centre',scope.name],[title,commLabel(r)],['Set at',all?'Country':commSource(scope,k)],...(k==='watermark'?[['Watermark content',r]]:!expiry?[['Enabled on',r.enabledOn?fmtDate(r.enabledOn):r.value?'All posts':'—']]:[]),['Set by',r.by],['Updated at',r.at?dateTime(r.at):'—']];
+    const info=[['Country',scope.country],...(!all?[['Brand',scope.brand]]:[]),['Centre',scope.name],[title,commLabel(r)],['Set at',all?'Country':commSource(scope,k)],...(k==='watermark'?[['Watermark content',r]]:!expiry?[['Enabled on',r.enabledOn?fmtDate(r.enabledOn):r.value?'All posts':'—']]:[]),['Set by',r.by],['Updated at',r.at?dateTime(r.at):'—']];
     return shell(title,commName(d.name),'<dl class="comm-info">'+info.map(([f,v])=>'<dt>'+f+'</dt><dd>'+(f==='Watermark content'?markContent(v):esc(v))+'</dd>').join('')+'</dl>'+
       (k==='watermark'&&markIdle(r,d.name)?'<div class="note neutral">Not applied while photo downloads are off for this centre. The saved image is kept.</div>':'')+
       (all?'<p>'+esc('Applies to every centre in '+scope.country+'.')+'</p>':'')+'<p>'+commInfo[k]+'</p>',
-      btn('Close','close')+btn('View history','comm-history',d.name,'title-link')+(expiry&&!all?btn('Shared links','comm-share',d.name):''), 'comm-dialog comm-drawer');
+      btn('Close','close')+btn('View history','comm-history',d.name,'title-link'), 'comm-dialog comm-drawer');
   }
-  const control=expiry?'<div class="comm-duration"><label class="field">Link expiry *<input type="number" required min="1" step="1" inputmode="numeric" id="v-num" value="'+esc(d.value)+'">'+commError(d,'value')+'</label><label class="field">Unit'+commSelect('unit',[['hours','Hours'],['days','Days']],d.unit)+'</label></div>':
+  const control=expiry?'<div class="comm-duration"><label class="field">Photo download period *<input type="number" required min="1" step="1" inputmode="numeric" id="v-num" value="'+esc(d.value)+'">'+commError(d,'value')+'</label><label class="field">Unit'+commSelect('unit',[['hours','Hours'],['days','Days']],d.unit)+'</label></div>':
     valueControl(setting(k),d.value)+(k==='watermark'&&d.value?watermarkControl(d):'')+commError(d,'value');
   if(d.isDefault)return shell('Update default',title,
-    '<div class="comm-fields"><div><strong>'+defaultName+'</strong><p>'+(k==='watermark'?'Only centres without a country, brand or centre setting use this default.':'Only centres without a country or centre setting use this default.')+'</p></div>'+
+    '<div class="comm-fields"><div><strong>'+defaultName+'</strong><p>'+'Only centres without a country, brand or centre setting use this default.'+'</p></div>'+
     control+'<div class="note neutral">'+commInfo[k]+'</div></div>',
+    cancel+btn('Save','comm-review','','primary',d.loading?' disabled':''),'comm-dialog');
+  if(d.fixedCentre)return shell('Set value',title,
+    '<div class="comm-fields"><strong>'+esc(d.fixedCentre)+'</strong>'+control+'</div>',
     cancel+btn('Save','comm-review','','primary',d.loading?' disabled':''),'comm-dialog');
   const items=commChoices(d);
   const levels=commLevels(k);
   const impact=d.expanded?commImpact(d,commTargets(d)):{table:'',count:''};
   return shell('Add setting',title,
     '<div class="comm-fields"><label class="field"><span>Apply To – level *</span>'+commSelect('level',levels,d.level,'Choose where to apply')+commError(d,'level')+'</label>'+
-    '<label class="scope-all"><span class="switch"><input type="checkbox" id="comm-all"'+(d.all?' checked':'')+(!items.length?' disabled':'')+'><span class="track"></span></span><span>All</span></label>'+
-    '<div class="field"><span>Apply To – items *</span>'+scopePicker(d,items)+commError(d,'scope')+'</div>'+
+    '<div class="field"><span>Apply To – items *</span>'+scopePicker({...d,all:false},items)+commError(d,'scope')+'</div>'+
     control+'<div class="note neutral">'+commInfo[k]+'</div>'+
     (['country','brand'].includes(d.level)?btn(d.expanded?'Hide impact':'See impact','comm-impact','','title-link',d.loading?' disabled':''):'')+impact.table+'</div>',
     cancel+impact.count+btn('Save','comm-review','','primary',d.loading?' disabled':''),'comm-dialog');
@@ -265,7 +270,6 @@ function commChange(t){
   if(field==='unit')d.unit=t.value;
   else if(field==='v-bool')d.value=t.checked;
   else if(field==='level')Object.assign(d,{level:t.value,all:false,names:[]});
-  else if(field==='all')Object.assign(d,{all:t.checked,names:[]});
   else return false;
   d.expanded=false;d.dirty=true;d.error={};render();document.getElementById(t.id)?.focus();return true;
 }
@@ -273,6 +277,8 @@ function commChange(t){
 function commSubmit(d,step='review'){
   const preview=step==='preview';
   if(d?.kind!=='comm-form'||!canEdit(setting(d.key))||d.loading||d.isDefault&&!canSetDefault(d.key))return;
+  if(role!=='hq'&&(role!=='cdEdit'||!d.fixedCentre||d.level!=='centre'||d.all||d.names.length!==1||
+    d.names[0]!==d.fixedCentre||!commManages(d.fixedCentre)||commRecord(d.fixedCentre,d.key).scope!=='Centre'))return;
   if(preview&&!['country','brand'].includes(d.level)||step==='commit'&&!d.review)return;
   if(preview&&d.expanded){d.expanded=false;render();return}
   const targets=commTargets(d);
@@ -352,7 +358,12 @@ function commClick(a,id,el){
     try{localStorage.setItem('s6-school-links',JSON.stringify(links))}catch{toast('Unable to save changes.');return}
     d.shared=true;
   }
-  if(a==='comm-default'||a==='comm-new'){
+  if(a==='comm-reset-centre'&&role==='cdEdit'&&commManages(id)&&commRecord(id).scope==='Centre'){
+    const r=commRecord(id);
+    dialog={kind:'comm-form',key:grid.key,level:'centre',all:false,names:[id],fixedCentre:id,
+      value:r.value,unit:r.unit,image:r.image,version:localStorage.getItem(KEY),dirty:false};
+  }
+  if((a==='comm-default'||a==='comm-new')&&role==='hq'){
     const k=grid.key,isDefault=a==='comm-default';
     if(id&&(!isDefault||id!==DEFAULT_SCOPE))return;
     if(isDefault?!canSetDefault(k):!canEdit(setting(k)))return;
@@ -370,15 +381,14 @@ const commLinks=()=>{
 };
 function commShareDialog(d){
   const links=commLinks().filter(l=>l.centre===d.name).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
-  const state=l=>Communication.expired(l)?'<span class="comm-status">Expired</span>':'<span class="comm-status on">Valid</span>'+
-    (l.type==='Download'&&!Communication.canDownload(db,l)?'<small class="comm-affected">Photo download unavailable</small>':'');
+  const state=l=>Communication.expired(l)?'Expired':Communication.canDownload(db,l)?'Download photo':'Photo download unavailable';
   const rows=links.map(l=>'<tr><td><a target="_blank" rel="noopener" href="shared-link.html?id='+encodeURIComponent(l.id)+'">'+esc(l.title)+'</a><small class="comm-affected">'+esc(l.type)+'</small></td>'+
-    '<td>'+esc(l.by)+'</td><td>'+esc(l.recipient)+'</td><td>'+commTime(l.at)+'</td><td>'+commTime(l.expires)+'</td><td>'+state(l)+'</td></tr>').join('');
+    '<td>'+esc(l.by)+'</td><td>'+esc(l.recipient)+'</td><td>'+commTime(l.at)+'</td><td>'+commTime(Communication.postAccess(db,l).downloadUntil)+'</td><td>'+state(l)+'</td></tr>').join('');
   const posts=Communication.posts.map(p=>[p.id,p.title+' · '+fmtDate(Communication.published(p,now()))]);
-  return shell('Shared links',d.name+' · '+commLabel(commRecord(d.name,'expiry'),'expiry'),
+  return shell('Shared links',d.name,
     '<div class="comm-share"><label class="field">Post'+commSelect('post',posts,'garden')+'</label><label class="field">Link type'+commSelect('type',['Post','Download','Other'],'Post')+'</label>'+
     '<label class="field">Recipient'+commSelect('recipient',['Parent','Teacher'],'Parent')+'</label>'+btn('Create link','comm-make-link','','primary')+'</div><p>Preview links work in this browser only.</p>'+
-    (rows?'<div class="comm-links"><table><thead><tr>'+['Link','Shared by','Recipient','Shared at','Expires at','Status'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>':'<p>No links shared yet.</p>'),
+    (rows?'<div class="comm-links"><table><thead><tr>'+['Link','Shared by','Recipient','Shared at','Download deadline','Status'].map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>':'<p>No links shared yet.</p>'),
     btn('Close','close'),'wide comm-links-dialog');
 }
 // Read previous releases once, preserving existing centre overrides and audit entries.

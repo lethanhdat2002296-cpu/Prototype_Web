@@ -37,15 +37,17 @@ function render(){
       render();
     };
   }
-  if(link.type==='Download'||link.type==='Post'&&link.preview){
+  if(link.type==='Download'||link.type==='Post'){
     const file=()=>Communication.downloadArtwork(db(),link.centre,link.country);
     if(current.downloads){
       const a=add('a',vi?'Tải ảnh':'Download photo');a.download='photo.svg';a.href=file();
       a.onclick=e=>{if(Communication.expired(link)||!access().downloads){e.preventDefault();render()}else a.href=file()};
     }else if(link.type==='Download')add('p',vi?'Bài đăng này không cho tải ảnh.':'Photo downloads are unavailable for this post.').className='off';
   }
-  add('small',(vi?'Hết hạn lúc ':'Expires ')+new Date(link.expires).toLocaleString(vi?'vi-VN':'en-GB'));
-  timer=setTimeout(render,Math.min(2147483647,Math.max(1,Date.parse(link.expires)-Date.now())));
+  const deadline=new Date(current.downloadUntil).toLocaleString(vi?'vi-VN':'en-GB',{timeZone:'Asia/Singapore'});
+  add('small',(vi?'Hạn tải ảnh · ':'Download deadline · ')+deadline+' (UTC+8)');
+  const next=Math.min(...[current.downloadUntil,link.expires].map(t=>Date.parse(t)).filter(t=>t>Date.now()));
+  if(Number.isFinite(next))timer=setTimeout(render,Math.min(2147483647,Math.max(1,next-Date.now())));
 }
 window.addEventListener('pageshow',render);
 document.addEventListener('visibilitychange',render);

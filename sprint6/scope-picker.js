@@ -86,7 +86,10 @@ document.addEventListener('input',e=>{
   }
   if(e.target.dataset.scope==='all')for(const x of scopeRows(box))x.checked=e.target.checked;
   const items=[...box.querySelectorAll('.scope-options input')],names=items.filter(x=>x.checked).map(x=>x.dataset.scope);
-  box.dispatchEvent(new CustomEvent('scopepick',{bubbles:true,detail:names}));
+  // Only a deliberate, unfiltered select-all includes future items at this level.
+  const pick=new CustomEvent('scopepick',{bubbles:true,detail:names});
+  pick.selectedAll=e.target.dataset.scope==='all'&&e.target.checked&&scopeRows(box).length===items.length;
+  box.dispatchEvent(pick);
   box.firstElementChild.innerHTML=scopeText({level:box.dataset.level,names},items.length);
   box.closest('.field').querySelector('[role=alert]')?.remove();syncScope(box);
 });

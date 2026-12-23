@@ -78,7 +78,15 @@ Select centres within your access.|Chọn cơ sở trong phạm vi được cấ
 Leave blank to apply to every centre in the country.|Để trống để áp dụng cho mọi cơ sở thuộc quốc gia đã chọn.
 All Centres|Tất cả cơ sở
 Applied to|Áp dụng theo
-Link expiry *|Thời hạn liên kết *
+Photo download period *|Thời gian tải ảnh *
+Photo download period|Thời gian tải ảnh
+The download period starts when a post is published. Changes apply only to new posts. Photos remain visible after downloads expire.|Thời gian tải ảnh tính từ lúc đăng bài. Thay đổi chỉ áp dụng cho bài đăng mới. Khi hết hạn tải, phụ huynh vẫn xem được ảnh.
+Published at (UTC+8)|Thời điểm đăng (UTC+8)
+Set value|Đặt giá trị
+At publication|Khi đăng bài
+Download expired|Đã hết hạn tải
+Download deadline|Hạn tải ảnh
+Manage photo downloads, watermarks, download periods and post likes.|Quản lý quyền tải ảnh, hình mờ, thời gian tải ảnh và lượt thích bài đăng.
 Country *|Quốc gia *
 Unit|Đơn vị
 Hours|Giờ

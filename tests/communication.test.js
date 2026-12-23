@@ -32,15 +32,15 @@ test('Default toggles retain activation dates and reject redundant changes',()=>
   assert.equal(policy.setDefault(db,'reactions',true,null,'HQ','2026-12-24T02:00:00Z',centres),false);
   assert.equal(db.history.length,1);
 });
-test('An updated link default affects only new links and validates the duration',()=>{
+test('An updated default affects only new posts and validates the duration',()=>{
   const db={history:[]};
   const link=()=>policy.share(db,'North','Post','HQ','Parent',at,'Singapore');
   const old=link();
   assert.throws(()=>policy.setDefault(db,'expiry',0,'days','HQ',at,centres));
   assert.equal(db.history.length,0);
   policy.setDefault(db,'expiry',3,'hours','HQ',at,centres);
-  assert.equal(link().expires,'2026-12-21T05:00:00.000Z');
-  assert.equal(old.expires,'2026-12-28T02:00:00.000Z');
+  assert.equal(link().downloadUntil,'2026-12-21T05:00:00.000Z');
+  assert.equal(old.downloadUntil,'2026-12-28T02:00:00.000Z');
 });
 
 for(const key of ['download','reactions'])test(key+' respects the latest activation for each centre',()=>{
@@ -68,18 +68,19 @@ for(const key of ['download','reactions'])test(key+' respects the latest activat
   assert.equal(db.history[0].after,'On');
   assert.equal(db.history[0].centre,'North');
 });
-test('every share locks its own deadline, including the exact expiry instant',()=>{
+test('only the download expires at the exact deadline',()=>{
   const db={history:[]};
   const share=type=>policy.share(db,'North',type,'HQ','Teacher',at);
   const post=share('Post');
   policy.change(db,centres,'expiry',48,'hours','Country','HQ',at);
   const file=share('Download'),other=share('Other');
   assert.notEqual(file.id,other.id);
-  assert.equal(post.expires,'2026-12-28T02:00:00.000Z');
-  assert.equal(file.expires,'2026-12-23T02:00:00.000Z');
-  assert.equal(policy.expired(file,Date.parse(file.expires)-1),false);
-  assert.equal(policy.expired(file,file.expires),true);
-  assert.equal(policy.expired(post,file.expires),false);
+  assert.equal(post.downloadUntil,'2026-12-28T02:00:00.000Z');
+  assert.equal(file.downloadUntil,'2026-12-23T02:00:00.000Z');
+  assert.equal(policy.expired(file,Date.parse(file.downloadUntil)-1),false);
+  assert.equal(policy.expired(file,file.downloadUntil),false);
+  assert.equal(policy.postAccess(db,file,file.downloadUntil).elapsed,true);
+  assert.equal(policy.expired(post,file.downloadUntil),false);
   for(const value of [0,-1,'',1.1,'x'])assert.equal(policy.expiry({value,unit:'days'},at),null);
 });
 test('a country without centres stores one record that covers every centre of that country',()=>{
@@ -99,8 +100,8 @@ test('a country without centres stores one record that covers every centre of th
   }
   for(const name of ['North','South'])assert.equal(policy.canUse(db,name,'download','2026-12-22','Singapore'),false);
   assert.equal(policy.canUse(db,'KL','download','2026-12-22','Malaysia'),false);
-  assert.equal(policy.share(db,'North','Post','HQ','Parent',at,'Singapore').expires,'2026-12-23T02:00:00.000Z');
-  assert.equal(policy.share(db,'KL','Post','HQ','Parent',at,'Malaysia').expires,'2026-12-28T02:00:00.000Z');
+  assert.equal(policy.share(db,'North','Post','HQ','Parent',at,'Singapore').downloadUntil,'2026-12-23T02:00:00.000Z');
+  assert.equal(policy.share(db,'KL','Post','HQ','Parent',at,'Malaysia').downloadUntil,'2026-12-28T02:00:00.000Z');
 });
 
 const sg={level:'country',country:'Singapore',centres:['North','South']};
@@ -216,18 +217,18 @@ test('A download link follows the current download rule without changing its exp
   };
   const share=(post,time)=>policy.share(db,'North','Download','HQ','Parent',time,'Singapore',post);
   set(true,'2026-12-20T02:00:00Z');
-  const link=share({title:'A',content:'',published:'2026-12-21'},at),old=share({title:'B',content:'',published:'2026-12-19'},at);
-  assert.equal(policy.canDownload(db,link),true);
-  assert.equal(policy.canDownload(db,old),false);
+  const link=share({title:'A',content:'',publishedAt:at},at),old=share({title:'B',content:'',published:'2026-12-19'},at);
+  assert.equal(policy.canDownload(db,link,at),true);
+  assert.equal(policy.canDownload(db,old,at),false);
   set(false,'2026-12-24T02:00:00Z');
-  assert.equal(policy.canDownload(db,link),false);
+  assert.equal(policy.canDownload(db,link,at),false);
   assert.equal(policy.expired(link,'2026-12-24T03:00:00Z'),false);
   set(true,'2026-12-26T02:00:00Z');
-  assert.equal(policy.canDownload(db,link),false);
-  assert.equal(policy.canDownload(db,share(undefined,'2026-12-26T04:00:00Z')),true);
-  assert.equal(link.expires,'2026-12-28T02:00:00.000Z');
+  assert.equal(policy.canDownload(db,link,at),false);
+  assert.equal(policy.canDownload(db,share(undefined,'2026-12-26T04:00:00Z'),'2026-12-26T04:00:00Z'),true);
+  assert.equal(link.downloadUntil,'2026-12-28T02:00:00.000Z');
 });
-test('Demo links always include valid and expired ones and keep links people created',()=>{
+test('Demo posts include active and elapsed deadlines and keep links people created',()=>{
   const db={history:[]},all=['Small Wonder Tampines','Small Wonder Bukit Timah','Agape Little Uni','Agape Clementi'].map(name=>({name,country:'Singapore'}))
     .concat(['Small Wonder Kuala Lumpur','Agape Petaling Jaya'].map(name=>({name,country:'Malaysia'})));
   policy.change(db,[all[3]],'expiry',48,'hours',null,'HQ',at);
@@ -239,7 +240,7 @@ test('Demo links always include valid and expired ones and keep links people cre
     assert.equal(new Set(links.map(l=>l.id)).size,links.length);
     for(const c of all){
       const demo=links.filter(l=>l.demo&&l.centre===c.name);
-      assert.deepEqual([...new Set(demo.map(l=>policy.expired(l,now)))].sort(),[false,true],c.name);
+      assert.deepEqual([...new Set(demo.map(l=>policy.postAccess(db,l,now).elapsed))].sort(),[false,true],c.name);
       assert.ok(demo.every(l=>l.at<=new Date(now).toISOString()));
       assert.ok(demo.every(l=>l.published<=policy.day(l.at)),c.name);
     }
@@ -292,7 +293,8 @@ test('Watermarks resolve Centre, Brand, Country, then the default (AC-037 to AC-
   set(country,'again.png');
   assert.equal(get('C1'),'again.png Country');assert.equal(get('C2'),'b1.png Brand');
   set(brand,'b1b.png');assert.equal(get('C1'),'b1b.png Brand');
-  assert.throws(()=>policy.change(db,[brand],'download',true,null,null,'HQ',at),/brand level/);
+  policy.change(db,[brand],'download',true,null,null,'HQ',at);
+  assert.equal(policy.record(db,'M1','download','Malaysia').scope,'Brand');
 });
 test('Selecting every country overwrites each one, while All keeps specific settings',()=>{
   const db={history:[]},set=(targets,v,all)=>policy.change(db,targets,'download',v,null,null,'HQ',at,false,null,all);
@@ -308,10 +310,10 @@ test('Web parent preview follows centre activation dates, inherited watermark an
   set(c,'reactions',true);
   set({level:'brand',brand:'Acorn',centres:[c]},'watermark',true);
   set(c,'expiry',2);
-  const post={...policy.posts[0],centre:c.name,country:c.country,published:'2026-12-21'};
+  const post={...policy.posts[0],centre:c.name,country:c.country,publishedAt:at};
   const link=policy.share(db,c.name,'Post','HQ','Parent',at,c.country,post);
-  const status=p=>policy.postAccess(db,p);
-  const old={...post,published:'2026-12-20'};
+  const status=p=>policy.postAccess(db,p,at);
+  const old={...post,publishedAt:'2026-12-20T01:00:00Z'};
   assert.equal(status(old).downloads,false);
   assert.equal(status(old).watermarked,false);
   assert.equal(status(old).likes,false);
@@ -319,12 +321,33 @@ test('Web parent preview follows centre activation dates, inherited watermark an
   assert.equal(status(post).watermarked,true);
   assert.equal(status(post).likeKey,status(link).likeKey);
   assert.notEqual(status(post).likeKey,status(old).likeKey);
-  assert.equal(status(link).downloads,policy.canDownload(db,link));
+  assert.equal(status(link).downloads,policy.canDownload(db,link,at));
   assert.equal(policy.downloadArtwork(db,c.name,c.country),policy.artwork(logo));
   set(c,'download',false);set(c,'expiry',1);
   assert.equal(status(link).downloads,false);
   assert.equal(status(link).watermarked,false);
   assert.equal(status(link).likes,true);
-  assert.equal(link.expires,'2026-12-21T04:00:00.000Z');
-  assert.equal(policy.share(db,c.name,'Post','HQ','Parent',at,c.country,post).expires,'2026-12-21T03:00:00.000Z');
+  assert.equal(link.downloadUntil,'2026-12-21T04:00:00.000Z');
+  assert.equal(policy.share(db,c.name,'Post','HQ','Parent',at,c.country,post).downloadUntil,'2026-12-21T03:00:00.000Z');
+});
+
+test('BBA-180: sharing, removing and restoring never extend an old photo deadline',()=>{
+  const c=centres[0],db={history:[],centreBrands:{North:'B'}};
+  const brand={level:'brand',brand:'B',centres:[c]};
+  const pub='2026-12-23T14:00:00+08:00',end='2026-12-24T06:00:00.000Z';
+  const post={centre:c.name,country:c.country,publishedAt:pub,title:'Test'};
+  for(const k of ['download','reactions'])policy.change(db,[brand],k,true,null,null,'HQ',at);
+  policy.change(db,[brand],'expiry',2,'hours',null,'HQ',at);
+  policy.change(db,[c],'expiry',1,'days',null,'HQ',at);
+  policy.withdraw(db,[c],'expiry','HQ','2026-12-23T07:00:00Z',false);
+  assert.equal(policy.record(db,c.name,'expiry',c.country).scope,'Brand');
+  policy.withdraw(db,[c],'expiry','HQ','2026-12-23T08:00:00Z',true);
+  policy.setDefault(db,'expiry',3,'days','HQ','2026-12-23T09:00:00Z',centres);
+  assert.equal(policy.postAccess(db,post,Date.parse(end)-1).downloads,true);
+  const shared=policy.share(db,c.name,'Post','HQ','Parent',end,c.country,post);
+  assert.equal(shared.downloadUntil,end);
+  assert.equal(policy.postAccess(db,shared,end).downloads,false);
+  assert.equal(policy.postAccess(db,shared,end).likes,true);
+  assert.equal(policy.expired(shared,end),false);
+  assert.equal(policy.share(db,c.name,'Post','HQ','Parent',end,c.country).downloadUntil,'2026-12-27T06:00:00.000Z');
 });

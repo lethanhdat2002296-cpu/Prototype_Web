@@ -148,7 +148,7 @@ const GROUPS = ['Routines', 'Fees', 'Messages', 'Announcements', 'Surveys & Cons
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const SETTINGS = [
   { key: 'download', section: 'Media sharing', name: 'Parents can download photos', type: 'bool', def: false, confirmed: true, used: 'Parents App › Gallery', note: 'Photo downloads follow the post date.' },
-  { key: 'expiry', section: 'Media sharing', name: 'Link expiry (days)', type: 'number', def: 7, confirmed: true, used: 'Parents App › Link sharing', note: 'Post, share and download links expire after 7 days by default. HQ can override the group expiry per centre. Changes apply only to new links.' },
+  { key: 'expiry', section: 'Media sharing', name: 'Photo download period', type: 'number', def: 7, confirmed: true, used: 'Parents App › Gallery', note: 'The download period starts when a post is published. Changes apply only to new posts. Photos remain visible after downloads expire.' },
   { key: 'watermark', section: 'Media sharing', name: 'Watermark on downloaded photos', type: 'bool', def: false, confirmed: true, used: 'Parents App › Gallery', note: 'Add a PNG watermark to downloaded copies. The photo in the gallery stays unchanged.' },
   { key: 'video_cu', section: 'File limits', name: 'Class update video length (minutes)', type: 'number', def: 2, confirmed: true, used: 'Learning › Class updates', note: 'Class updates carry photos and videos only, no audio.' },
   { key: 'att_mb', section: 'File limits', name: 'Message attachment size (MB)', type: 'number', def: 25, confirmed: true, used: 'Communication › Messages', note: 'Per file.' },
@@ -216,7 +216,7 @@ function selectPolicyDate(data,date){
 }
 let db;
 function datePicker(){
-  return '<div class="panel-head"><label class="field"><span>Post publication date</span><input type="date" id="policy-date" value="'+policyDate+'"></label><small>Downloads and likes use the settings in effect on the post date. Link expiry starts when a link is created.</small></div>';
+  return '<div class="panel-head"><label class="field"><span>Post publication date</span><input type="date" id="policy-date" value="'+policyDate+'"></label><small>The download period starts when a post is published.</small></div>';
 }
 let role = 'hq', tab = 'settings', view = 'list', selected = null, q = '', f = { country: '', brand: '', cluster: '', diff: false, unconfirmed: false }, dialog = null, message = '';
 const me = () => ROLES[role];
@@ -319,7 +319,7 @@ function syncLocation(){
 }
 const destinations = [
   ['System Configuration',[
-    ['media','Communication settings','Manage photo downloads, watermarks, link expiry and post likes.','M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-7 0v6'],
+    ['media','Communication settings','Manage photo downloads, watermarks, download periods and post likes.','M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6m-7 0v6'],
     ['categories','Reference Data','Manage announcement and inquiry categories and route incoming questions.','M8 6h12M8 12h12M8 18h12M3 6h1M3 12h1M3 18h1'],
     ['holidays','Public Holidays','Manage public holidays by country and copy them to next year.','M3 5h18v16H3zM7 3v4m10-4v4M3 10h18']
   ]],

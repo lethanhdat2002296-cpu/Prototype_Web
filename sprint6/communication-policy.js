@@ -1,4 +1,4 @@
-// BBA-180. The centre's current policy controls all posts. Links are snapshots.
+// BBA-180. Download deadlines belong to posts. Permissions are checked at access time.
 const Communication = (()=>{
   const key='s6-comms-settings-v1';
   const day=at=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Singapore'}).format(new Date(at));
@@ -10,7 +10,7 @@ const Communication = (()=>{
   const countryId=country=>'country:'+country;
   const isCountry=id=>typeof id==='string'&&id.startsWith('country:');
   const countryOf=id=>id.slice(8);
-  // Only watermarks have a brand level. The map is saved with the settings so that
+  // The brand map is saved with the settings so that
   // pages without the centre list (the shared link page) resolve the same value.
   const brandOf=(db,centre)=>db?.centreBrands?.[centre];
   const dated=['download','reactions'];
@@ -33,7 +33,7 @@ const Communication = (()=>{
     const skip=db?.communicationExceptions?.[centre]?.[k];
     const local=db?.communication?.[centre]?.[k]||(!skip?.centre&&db?.allCommunication?.centre?.[k]);
     if(local)return {...activeRecord(k,local),scope:'Centre'};
-    const brand=k==='watermark'&&brandOf(db,centre);
+    const brand=brandOf(db,centre);
     const branded=brand&&!skip?.brand&&(db?.brandCommunication?.[brand]?.[k]||db?.allCommunication?.brand?.[k]);
     if(branded)return {...activeRecord(k,branded),scope:'Brand'};
     const national=country&&!skip?.country&&(db?.countryCommunication?.[country]?.[k]||db?.allCommunication?.country?.[k]);
@@ -41,7 +41,7 @@ const Communication = (()=>{
     const base=defaults(k,db);
     return skip?.country?{...base,by:'System'}:base;
   }
-  const titles={watermark:'Watermark on downloaded photos',download:'Parents can download photos',reactions:'Parents can like posts',expiry:'Link expiry'};
+  const titles={watermark:'Watermark on downloaded photos',download:'Parents can download photos',reactions:'Parents can like posts',expiry:'Photo download period'};
   const label=(k,r)=>k==='expiry'?r.value+' '+r.unit:r.value?(k==='watermark'?'On · PNG · '+r.image.name:'On'):'Off';
   const isLogo=image=>typeof image?.name==='string'&&/\.png$/i.test(image.name)&&
     typeof image.src==='string'&&/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(image.src);
@@ -51,6 +51,8 @@ const Communication = (()=>{
     return {image:{name:image.name,src:image.src}};
   }
   const sameMark=(a,b)=>a.image?.name===b.image?.name&&a.image?.src===b.image?.src;
+  // Persist the old duration in the existing audit trail for backdated test posts.
+  const priorPeriod=(k,r)=>k==='expiry'?{previousPeriod:{value:r.value,unit:r.unit,scope:r.scope}}:{};
   function setDefault(db,k,value,unit,by,at,centres,mark){
     if(!Object.hasOwn(titles,k)||(k==='expiry'?!expiry({value,unit},at):typeof value!=='boolean'))throw Error('Invalid default');
     const before=defaults(k,db);
@@ -62,7 +64,7 @@ const Communication = (()=>{
     (db.communicationDefaults??={})[k]=after;
     stamp(db,rows,k,at);
     db.history.unshift({action:'Update',setting:titles[k],key:k,level:'default',scope:'Default',appliedTo:'Default',
-      country:'',centre:'All other centres',affected,before:label(k,before),after:label(k,after),effectiveFrom:day(at),by,at});
+      country:'',centre:'All other centres',affected,...priorPeriod(k,before),before:label(k,before),after:label(k,after),effectiveFrom:day(at),by,at});
     return true;
   }
   function sameValue(a,b){
@@ -76,7 +78,7 @@ const Communication = (()=>{
       if(before.scope===after.scope&&sameValue(before,after))continue;
       entries.push({action,note,setting:titles[k],key:k,level,country,centre:name,
         scope:level==='country'?'Country · '+country:level==='brand'?'Brand · '+brandOf(db,name):'Centre · '+name,appliedTo:after.scope,
-        beforeLevel:before.scope,afterLevel:after.scope,before:label(k,before),after:label(k,after),effectiveFrom:day(at),by,at});
+        ...priorPeriod(k,before),beforeLevel:before.scope,afterLevel:after.scope,before:label(k,before),after:label(k,after),effectiveFrom:day(at),by,at});
     }
     db.history.unshift(...entries);
   }
@@ -100,7 +102,6 @@ const Communication = (()=>{
   function change(db,targets,k,value,unit,scope,by,at,remove=false,mark,all=false){
     const level=['country','brand'].includes(targets[0]?.level)?targets[0].level:'centre',shared=level!=='centre';
     if(!targets.length||targets.some(t=>(['country','brand'].includes(t.level)?t.level:'centre')!==level))throw Error('Choose one level');
-    if(level==='brand'&&k!=='watermark')throw Error('Only watermarks have a brand level');
     if(!remove&&(!Object.hasOwn(titles,k)||(k==='expiry'?!expiry({value,unit},at):typeof value!=='boolean')))throw Error('Invalid setting');
     const fields=remove?{}:watermarkFields(k,value,mark);
     const store=db[{country:'countryCommunication',brand:'brandCommunication',centre:'communication'}[level]]??={};
@@ -148,23 +149,42 @@ const Communication = (()=>{
     {id:'planting',title:'Sunflower planting day',content:'Families helped the children plant the first row of sunflowers.',published:'2026-12-18'}
   ];
   const published=(post,at)=>post.published||day(at);
-  function share(db,centre,type,by,recipient,at,country,post=posts[0]){
-    const expires=expiry(record(db,centre,'expiry',country),at);
-    if(!expires)throw new Error('Invalid duration');
-    return {id:crypto.randomUUID(),centre,country,type,by,recipient,at,expires,title:post.title,content:post.content,published:published(post,at)};
+  // Reconstruct the effective duration for older posts, including pre-migration records.
+  function periodAt(db,centre,country,at){
+    let period=record(db,centre,'expiry',country);
+    const time=+new Date(at);
+    for(const h of db?.history||[]){
+      if(h.key!=='expiry'||!(Date.parse(h.at)>time)||!(h.centre===centre||h.affected?.includes(centre)))continue;
+      const old=/^(\d+) (hours|days)$/.exec(h.before);
+      if(h.previousPeriod)period=h.previousPeriod;
+      else if(old)period={value:Number(old[1]),unit:old[2],scope:h.beforeLevel||'Default'};
+    }
+    return period;
   }
-  // Checked on every download, so turning downloads off or on applies to links already shared.
-  const canDownload=(db,link)=>canUse(db,link.centre,'download',link.published||day(link.at),link.country);
-  // Both the settings preview and the parent's web page use the publication date.
-  function postAccess(db,post){
-    const {centre,country,published}=post;
-    const downloads=canUse(db,centre,'download',published,country);
+  function snapshot(db,post,at=Date.now()){
+    const publishedAt=post.publishedAt||(post.published?post.published+'T00:00:00+08:00':post.at||at);
+    const period=post.period||periodAt(db,post.centre,post.country,publishedAt);
+    const downloadUntil=post.downloadUntil||expiry(period,publishedAt);
+    if(!downloadUntil)throw Error('Invalid duration');
+    return {publishedAt:new Date(publishedAt).toISOString(),published:day(publishedAt),downloadUntil,
+      period:{value:period.value,unit:period.unit,scope:period.scope}};
+  }
+  function share(db,centre,type,by,recipient,at,country,post=posts[0]){
+    const dates=snapshot(db,{...post,centre,country},at);
+    return {id:crypto.randomUUID(),centre,country,type,by,recipient,at,...dates,title:post.title,content:post.content};
+  }
+  function postAccess(db,post,at=Date.now()){
+    const {centre,country}=post,dates=snapshot(db,post,at);
+    const {published,publishedAt,downloadUntil}=dates,time=+new Date(at);
+    const visible=time>=Date.parse(publishedAt),elapsed=time>=Date.parse(downloadUntil);
+    const downloads=visible&&!elapsed&&canUse(db,centre,'download',published,country);
     return {
-      downloads,likes:canUse(db,centre,'reactions',published,country),
+      ...dates,elapsed,downloads,likes:visible&&canUse(db,centre,'reactions',published,country),
       watermarked:downloads&&!!record(db,centre,'watermark',country).value,
-      likeKey:'s6-preview-liked:'+JSON.stringify([country,centre,published,post.title])
+      likeKey:'s6-preview-liked:'+JSON.stringify([country,centre,publishedAt,post.title])
     };
   }
+  const canDownload=(db,post,at)=>postAccess(db,post,at).downloads;
   // Demo links keep every state visible: dates move with the current day, ids stay the same.
   const DEMO=[
     ['Small Wonder Bukit Timah','Download','art','Parent','Priya Nair','valid'],
@@ -190,13 +210,13 @@ const Communication = (()=>{
       const hour=3600000,life=policy.value*(policy.unit==='days'?24:1)*hour,end=Date.parse(now);
       // School hours on a given day, a few minutes apart for each link.
       const onDay=time=>Date.parse(day(time)+'T09:05:00+08:00')+i*25*60000;
-      const time=state==='expired'?onDay(end-life-26*hour):state==='valid'&&life>39*hour?onDay(end-24*hour):end-life*(state==='ending'?0.98:0.2);
+      const time=state==='expired'?onDay(end-Math.max(life,7*24*hour)-26*hour):state==='valid'&&life>39*hour?onDay(end-24*hour):end-life*(state==='ending'?0.98:0.2);
       const at=new Date(Math.floor(time/300000)*300000).toISOString();
       return {...share(db,centre,type,by,recipient,at,country,posts.find(p=>p.id===id)),id:'demo-'+(i+1),demo:day(now)};
     });
     return [...links.filter(l=>!l.demo),...made];
   }
-  const expired=(link,at=Date.now())=>!(+new Date(at)<+new Date(link.expires));
+  const expired=(link,at=Date.now())=>!!link.expires&&!(+new Date(at)<+new Date(link.expires));
   function downloadArtwork(db,centre,country){
     const mark=record(db,centre,'watermark',country);
     return artwork(mark.value?mark.image:null);
@@ -210,5 +230,5 @@ const Communication = (()=>{
     }).join('');
     return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 650 360" width="650" height="360"><rect width="650" height="360" fill="#d9f2f7"/><path d="M0 260Q180 183 365 266T650 212V360H0Z" fill="#afd39c"/>'+flowers+'<path d="M0 304Q120 282 310 315T650 273V360H0Z" fill="#5fa87a"/>'+logo+'</svg>');
   }
-  return {key,withdraw,sameValue,ALL,countryId,isCountry,countryOf,day,defaults,setDefault,record,canUse,change,expiry,posts,published,share,canDownload,postAccess,demoLinks,expired,artwork,downloadArtwork,isLogo,sameMark};
+  return {key,withdraw,sameValue,ALL,countryId,isCountry,countryOf,day,defaults,setDefault,record,canUse,change,expiry,posts,published,snapshot,share,canDownload,postAccess,demoLinks,expired,artwork,downloadArtwork,isLogo,sameMark};
 })();

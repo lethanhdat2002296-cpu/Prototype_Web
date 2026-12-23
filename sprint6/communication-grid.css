@@ -7,7 +7,7 @@
 .comm-info{grid-template-columns:auto 1fr;gap:14px}
 .comm-info dt{color:#737373}
 .comm-info dd{font-weight:500;margin:0}
-.comm-status{padding:3px 10px;background:#f3f3f3;color:#595959;border-radius:12px;font-size:12px}
+.comm-status{display:inline-block;white-space:nowrap;padding:3px 10px;background:#f3f3f3;color:#595959;border-radius:12px;font-size:12px}
 .comm-status.on{background:#e1f7eb;color:#146341}
 .comm-dialog p{color:#666;line-height:1.5}
 .comm-dialog .switch-row{display:flex;align-items:center;justify-content:space-between}

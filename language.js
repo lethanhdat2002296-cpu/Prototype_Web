@@ -143,6 +143,7 @@ Use the current default for the selected centres only?|Áp dụng giá trị m�
 Remove this centre setting and use the next applicable level?|Gỡ cài đặt riêng của cơ sở và áp dụng cấp kế tiếp đang có cài đặt?
 Select brands|Chọn thương hiệu
 Remove PNG|Gỡ PNG
+Not applied|Không áp dụng
 Follows the level above|Theo cấp trên kế tiếp
 Restored to default|Đã khôi phục mặc định
 Only centres without a country, brand or centre setting use this default.|Chỉ cơ sở chưa có cài đặt cấp quốc gia, thương hiệu hoặc cơ sở mới dùng giá trị này.

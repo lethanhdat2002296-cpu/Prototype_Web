@@ -1,22 +1,23 @@
 'use strict';
 // One screen per requirement document, grouped by sprint, with a shared status for progress reports.
 (() => {
+  // Tabs carry the ticket of their document; a document without its own ticket keeps the screen name.
   const DOCS={
     5:[
-      {id:'academic',code:'Academic year',name:'Academic year & terms'},
+      {id:'academic',name:'Academic year & terms'},
       {id:'scales',code:'BBA-115',name:'Rating scales'},
       {id:'checklists',code:'BBA-114',name:'Checklist templates'},
       {id:'calendar',code:'BBA-117',name:'Release calendar'}
     ],
     6:[
-      {id:'child',code:'FRS-S6-12',name:'Children'},
-      {id:'pickup',code:'FRS-S6-05',name:'Pickup'},
-      {id:'visits',code:'FRS-S6-06',name:'Calender'},
-      {id:'events',code:'S6-FRS',name:'Event catalogue'},
-      {id:'holidays',code:'S6-FRS',name:'Public Holidays'},
-      {id:'comms',code:'FRS-S6-08',name:'Communication settings'},
-      {id:'crm',name:'Leads, Enquiries, Contacts'},
-      {id:'schedules',name:'School schedules'}
+      {id:'child',code:'BBA-67',name:'Children'},
+      {id:'pickup',code:'BBA-169/181/182',name:'Pickup'},
+      {id:'visits',code:'BBA-156/157',name:'Calender'},
+      {id:'events',name:'Event catalogue'},
+      {id:'holidays',name:'Public Holidays'},
+      {id:'comms',code:'BBA-180',name:'Communication settings'},
+      {id:'crm',bare:true,name:'Leads, Enquiries, Contacts'},
+      {id:'schedules',bare:true,name:'School schedules'}
     ]
   };
   // Kept here so that common words such as Done do not change translations on other screens.
@@ -29,7 +30,7 @@
     'Academic year & terms':'Năm học và học kỳ','Rating scales':'Thang đánh giá','Checklist templates':'Mẫu bảng kiểm','Release calendar':'Lịch phát hành','Children':'Hồ sơ trẻ','Pickup':'Đón trẻ','Calender':'Lịch','Event catalogue':'Danh mục sự kiện','Public Holidays':'Ngày nghỉ lễ','Communication settings':'Cài đặt liên lạc','School schedules':'Lịch học'};
   const t=text=>document.documentElement.lang==='vi'&&VI[text]||text;
   const STATUS={todo:'Not done',review:'In review',done:'Done'};
-  const tracked=Object.values(DOCS).flat().filter(d=>d.code);
+  const tracked=Object.values(DOCS).flat().filter(d=>!d.bare);
   const workspace=document.querySelector('.workspace');
   const nav=document.createElement('nav'),page=document.createElement('section'),dialog=document.createElement('dialog');
   nav.className='doc-tabs';
@@ -47,12 +48,12 @@
   const visible=()=>[...document.querySelectorAll('.pane')].find(p=>!p.hidden)?.id;
 
   function drawTabs(){
-    const list=DOCS[sprint],now=visible(),docs=list.filter(d=>d.code);
+    const list=DOCS[sprint],now=visible(),docs=list.filter(d=>!d.bare);
     nav.setAttribute('aria-label',t('Documents'));
     nav.innerHTML='<button type="button" class="doc-report" data-doc-report aria-pressed="'+open+'"><span>'+t('Progress')+'</span> <b>'+(loaded?doneIn(docs)+'/'+docs.length:'…')+'</b></button>'+
       list.map(d=>{
-        const s=d.code&&loaded?statusOf(d.id):'';
-        return '<button type="button" data-doc-open="'+d.id+'"'+(d.code?' title="'+h(sourceOf(d).title)+'"':'')+' aria-current="'+(!open&&d.id===now?'page':'false')+'"><i class="doc-dot '+s+'" aria-hidden="true"></i><span>'+h(t(d.name))+'</span>'+(s?'<small class="doc-sr">'+t(STATUS[s])+'</small>':'')+'</button>';
+        const s=!d.bare&&loaded?statusOf(d.id):'';
+        return '<button type="button" data-doc-open="'+d.id+'"'+(d.bare?'':' title="'+h(t(d.name)+' · '+sourceOf(d).title.replace(/\.docx$/,''))+'"')+' aria-current="'+(!open&&d.id===now?'page':'false')+'"><i class="doc-dot '+s+'" aria-hidden="true"></i><span>'+h(d.code||t(d.name))+'</span>'+(d.code?'<small class="doc-sr">'+h(t(d.name))+'</small>':'')+(s?'<small class="doc-sr">'+t(STATUS[s])+'</small>':'')+'</button>';
       }).join('');
     if(innerWidth<900)nav.querySelector(open?'[aria-pressed=true]':'[aria-current=page]')?.scrollIntoView({block:'nearest',inline:'center'});
   }
@@ -63,13 +64,13 @@
       (loaded?'<button type="button" data-doc-edit="'+d.id+'">'+t('Update status')+'</button>':'')+'</div></details>';
   }
   function table(n){
-    const docs=DOCS[n].filter(d=>d.code),bare=DOCS[n].filter(d=>!d.code);
+    const docs=DOCS[n].filter(d=>!d.bare),bare=DOCS[n].filter(d=>d.bare);
     return '<section class="doc-card"><header><h2>Sprint '+n+'</h2><span><b>'+doneIn(docs)+'/'+docs.length+'</b> <span>'+t('completed')+'</span></span></header>'+
       '<div class="doc-bar" aria-hidden="true"><i style="width:'+(100*doneIn(docs)/docs.length)+'%"></i></div><div class="doc-scroll"><table><thead><tr>'+
       ['Document','Screen','Status','Updated at'].map(x=>'<th>'+t(x)+'</th>').join('')+'<th aria-label="'+t('Actions')+'"></th></tr></thead><tbody>'+
       docs.map(d=>{
         const r=statuses[d.id],s=statusOf(d.id);
-        return '<tr data-doc="'+d.id+'"><td>'+h(sourceOf(d).title.replace(/\.docx$/,''))+'</td><td><button type="button" class="doc-link" data-doc-open="'+d.id+'">'+h(t(d.name))+'</button></td>'+
+        return '<tr data-doc="'+d.id+'"><td>'+h(sourceOf(d).title.replace(/\.docx$/,''))+'</td><td><button type="button" class="doc-link" data-doc-open="'+d.id+'">'+h(t(d.name))+'</button>'+(d.code?'<small>'+d.code+'</small>':'')+'</td>'+
           '<td><span class="doc-status '+s+'">'+t(STATUS[s])+'</span></td><td>'+(r?day(r.at)+'<small>'+h(r.by)+'</small>':'—')+'</td><td>'+menu(d)+'</td></tr>';
       }).join('')+'</tbody></table></div>'+
       (bare.length?'<p class="doc-bare"><span>'+t('Screens without a document:')+'</span> '+bare.map(d=>'<button type="button" class="doc-link" data-doc-open="'+d.id+'">'+h(t(d.name))+'</button>').join(' · ')+'</p>':'')+'</section>';
@@ -143,9 +144,9 @@
   async function copy(){
     const text=[t('Document progress')+' · '+new Date().toLocaleDateString('en-GB'),
       ...[5,6].flatMap(n=>{
-        const docs=DOCS[n].filter(d=>d.code);
+        const docs=DOCS[n].filter(d=>!d.bare);
         return ['','Sprint '+n+': '+doneIn(docs)+'/'+docs.length+' '+t('completed'),
-          ...['done','review','todo'].flatMap(k=>{const l=docs.filter(d=>statusOf(d.id)===k);return l.length?['- '+t(STATUS[k])+': '+l.map(d=>t(d.name)+(/\d/.test(d.code)?' ('+d.code+')':'')).join(', ')]:[]})];
+          ...['done','review','todo'].flatMap(k=>{const l=docs.filter(d=>statusOf(d.id)===k);return l.length?['- '+t(STATUS[k])+': '+l.map(d=>t(d.name)+(d.code?' ('+d.code+')':'')).join(', ')]:[]})];
       })].join('\n');
     try{await navigator.clipboard.writeText(text);notice='Report copied.'}catch{notice='Could not copy the report.'}
     drawPage();

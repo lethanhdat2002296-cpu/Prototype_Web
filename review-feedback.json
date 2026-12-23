@@ -479,9 +479,11 @@
       "author": "Đạt",
       "text": "Download ảnh trên bài post kể từ ngày đăng",
       "at": "2026-12-23T05:13:48.071Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Đạt",
+      "statusAt": "2026-12-23T08:34:00.283Z"
     }
   ]
 }

@@ -527,6 +527,30 @@
       "replies": [],
       "statusBy": "Đạt",
       "statusAt": "2026-12-23T08:34:00.283Z"
+    },
+    {
+      "id": "13620e3d-9b55-468b-b7da-a7d3be8b0709",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 1,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.997904066350077,
+        "y": 0.08198518428951448,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Tên lớp * Loại khóa * Lớp năng khiếu Thương hiệu * Cơ sở * Giáo viên ngoại khóa "
+      },
+      "author": "Đạt",
+      "text": "Danh mục",
+      "at": "2026-12-24T08:13:51.232Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

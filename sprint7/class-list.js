@@ -26,8 +26,18 @@ const canMarkAttendance=t=>role==='hq'||trainerName()===t.trainer;
 const members=t=>db.students.filter(r=>r.room===t.id);
 const presentSeats=(t,d)=>members(t).filter(r=>r.start<=d&&(!stopInfo(r).last||stopInfo(r).last>=d)).length;
 const countStudents=t=>members(t).filter(r=>!ended(r)).length;
-const roomFee=t=>t.price??fees[t.fee||({'1':'Mandarin tuition','2':'Drama term','3':'Robotics kit','4':'Creative arts'}[t.course])]?.[t.centre];
-const displayFee=t=>currency(roomFee(t),moneyCode(t));
+const defaultFee=t=>t.fee||({'1':'Mandarin tuition','2':'Drama term','3':'Robotics kit','4':'Creative arts'}[t.course]||'Class fee');
+const unitFor=model=>model==='Per term'?'Term':model==='Per package'?'Package':'Session';
+// Manual amounts belong only to unmigrated prototype records. Never override a linked fee.
+function quoteFor(t,key,asOf,model,student){
+ if(!t.fee&&Object.hasOwn(t,'price'))return {amount:t.price,scope:'Legacy fee',asOf};
+ return Enrichment7.resolvePrice(key,t.centre,asOf,student,unitFor(model))
+}
+function displayFee(t,month,model){
+ const asOf=model==='Per term'?classTerm(t)?.from:month+'-01';
+ const q=quoteFor(t,defaultFee(t),asOf,model);
+ return (q.reason||currency(q.amount,moneyCode(t)))+'<small>'+(q.scope?'<span>'+q.scope+'</span> · ':'')+date(asOf)+'</small>'
+}
 const feeTitle=model=>model==='Per session'?'Fee per session':model==='Per package'?'Package fee':'Term fee';
 const sessions=(t,start,end)=>{
  const from=t.first&&t.first>start?t.first:start,to=[end,t.closed,t.lastSession||t.term?.to].filter(Boolean).sort()[0],dates=[];
@@ -86,7 +96,7 @@ function learningPage(){
 const levels=['Infant Care','Playgroup','Pre-Nursery','Nursery','K1','K2'];
 function historyList(group,extra){
  const events=[...group.flatMap(historyRows),...(!openedRoom&&!trainerName()?(db.deletedClasses||[]).filter(x=>match('centre',x.centre)&&match('brand',x.brand)&&match('term',x.term)):[])];
- return list('History',['When','Centre','Class name','Record','Action','Details','By'],events.filter(x=>match('event',x.action)&&search([x.cls,x.what,x.by,x.info,x.action].join(' '))).sort((a,b)=>stamp(b.at).localeCompare(stamp(a.at))).map(x=>[timeCell(x.at),own(x.centre),own(x.cls),own(x.what),esc(x.action),'<div class="class-log">'+esc(x.info||'—')+'</div>',esc(x.by)]),extra+filter('event',distinct(events.map(x=>x.action)),'All actions'))
+ return list('History',['When','Centre','Class name','Record','Action','Details','By'],events.filter(x=>match('event',x.action)&&search([x.cls,x.what,x.by,x.info,x.action].join(' '))).sort((a,b)=>stamp(b.at).localeCompare(stamp(a.at))).map(x=>[timeCell(x.at),own(x.centre),own(x.cls),own(x.what),esc(x.action),'<div class="class-log">'+(x.info||'—').split(' / ').map(logLine).join(' / ')+'</div>',esc(x.by)]),extra+filter('event',distinct(events.map(x=>x.action)),'All actions'))
 }
 function overviewTab(t){
  const c=courseFor(t.course),term=classTerm(t),start=t.first||term?.from||today,end=t.lastSession||t.term?.to||t.closed||[term?.to,today].filter(Boolean).sort().at(-1);
@@ -96,12 +106,12 @@ function overviewTab(t){
  const info=grid(['Class name','Course type','Brand','Centre','Trainer','Description'],[
   [own(t.name),'Enrichment',own(brandOf(t)),own(t.centre),own(t.trainer),own(t.description??c.description)]
  ]);
- const schedule=grid(['Term','Start date','End date','Weekdays','From','To','Sessions','Students','Price model',feeTitle(c.model)],[
-  [esc(termName(term)),date(term?.from),date(term?.to),weekdays(t),from,to,sessions(t,start,end).length,countStudents(t)+' / '+(t.capacity||12),esc(c.model),displayFee(t)]
+ const schedule=grid(['Term','Start date','End date','Weekdays','From','To','Sessions','Students','Price model','Fee item',feeTitle(c.model)],[
+  [esc(termName(term)),date(term?.from),date(term?.to),weekdays(t),from,to,sessions(t,start,end).length,countStudents(t)+' / '+(t.capacity||12),esc(c.model),own(defaultFee(t)),displayFee(t,month,c.model)]
  ]);
  return '<section class="panel class-info"><h2>Class details</h2>'+info+'</section><section class="panel class-schedule"><h2>Schedule and fees</h2>'+schedule+'</section>'+
  '<section class="panel"><div class="bar"><h2 class="grow">Charges by child</h2>'+(c.model==='Per term'?pill(termName(term)):inp('month',month,'month','aria-label="Month" data-filter'))+'</div>'+
- grid(['Child','Start date','End date','Sessions charged','Calculation','Amount'],rows)+note('Attendance is for reference only. Charges use scheduled sessions.')+'</section>'
+ grid(['Child','Start date','End date','Sessions charged','Fee item','Calculation','Amount'],rows)+note('Attendance is for reference only. Charges use scheduled sessions.')+'</section>'
 }
 function studentsTab(t){
  const edit=canManage()&&!isShut(t),counts=attendanceTotals(t);

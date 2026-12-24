@@ -2,7 +2,6 @@
 const END_BEFORE='The end date cannot be before the start date.';
 const eligible=t=>children.filter(k=>k.centre===t.centre&&brandOf(k)===brandOf(t)&&(!k.left||k.left>=today)&&courseFor(t.course).levels.includes(k.level));
 const startFor=t=>t.first&&t.first>today?t.first:today;
-const defaultFee=t=>t.custom?'Class fee':({'1':'Mandarin tuition','2':'Drama term','3':'Robotics kit','4':'Creative arts'}[t.course]||'Class fee');
 function departureWarning(k){
  return k?.left&&k.left>=today?note(k.name+' is leaving the centre on '+k.left+'. Add them only if the family still wants the programme until then.',true):''
 }
@@ -33,13 +32,14 @@ function enrolForm(t,r){
   field('Child *',suggestions('child',kids.map(k=>k.name)),true);
  const dates=field('Start date *',inp('start',r?.start||startFor(t),'date','required'),!r);
  const details=r?field('End date',inp('end',r.end,'date'))+
-  field('Fee item *',sel('fee',t.custom?['Class fee']:Object.keys(fees).filter(k=>fees[k][t.centre]!=null||r.fee===k),r.fee,'required'))+
+  field('Fee item *',sel('fee',(!t.fee&&Object.hasOwn(t,'price')?[r.fee]:distinct([r.fee,...Enrichment7.feeChoices(t.centre,unitFor(courseFor(t.course).model))])).map(k=>[k,k,1]),r.fee,'required'))+
   field('Sessions per week *',inp('weekly',r.weekly,'number','min="1" step="1" required')):'';
  const f=openForm(r?'Edit enrolment':'Add child',facts([['Class name',t.name],['Centre',t.centre]])+
   '<div class="two">'+assignment+dates+details+'</div><div id="departure-warning" aria-live="polite"></div>','Save',(v,fd,form)=>{
   if(!canManage()||isShut(t))return;
   const k=kid(r?.child||v.child),errors=[];
   if(!r&&!kids.includes(k))errors.push(['child','Choose a child from the list.']);
+  if(r&&r.fee!==v.fee&&!Enrichment7.feeChoices(t.centre,unitFor(courseFor(t.course).model)).includes(v.fee))errors.push(['fee','Choose a valid fee item.']);
   if(r&&(!Number.isInteger(+v.weekly)||+v.weekly<1))errors.push(['weekly','Enter a whole number of 1 or more.']);
   if(!showErrors(form,errors))return;
   const problem=placeError(t,k,v.start,v.end,r);if(problem)return fieldError(form,problem===END_BEFORE?'end':'start',problem);

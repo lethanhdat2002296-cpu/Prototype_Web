@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const read=f=>fs.readFileSync(__dirname+'/../'+f,'utf8');
 function run(code){
- const ctx={window:{},structuredClone,localStorage:{getItem:()=>null},URLSearchParams,location:{search:''},document:{querySelector:()=>({addEventListener(){}}),addEventListener(){}},assert};
+ const ctx={window:{},crypto:require("node:crypto"),structuredClone,localStorage:{getItem:()=>null},URLSearchParams,location:{search:''},document:{querySelector:()=>({addEventListener(){}}),addEventListener(){}},assert};
  ctx.window=ctx;
  vm.runInNewContext(['sprint6/academic-data','sprint7/media','sprint7/setup','sprint7/enrichment-data','sprint7/learning','sprint7/class-list','sprint7/class-form','sprint7/roster-import','sprint7/class-students','sprint7/enrichment','sprint7/reports','sprint7/review'].map(f=>read(f+'.js')).join('\n')+'\ndb=createData();\n'+code,ctx)
 }
@@ -147,9 +147,53 @@ test('Manual limits work across month boundaries without changing the academic t
  t.lastSession='2027-01-06';
  assert.equal(sessions(t,t.first,'2027-01-31').length,11);
  assert.equal(byMonth('2027-01')[3],2);
- assert.equal(byMonth('2027-01')[5],'SGD 60.00');
+ assert.match(byMonth('2027-01')[4],/Mandarin tuition/);
+ assert.equal(byMonth('2027-01').at(-1),'SGD 60.00');
  assert.equal(roster(t.id,'2027-01-06').some(r=>r.child==='Emma Tan'),true);
  assert.equal(roster(t.id,'2027-01-11').length,0);
  filters.month='2027-01';assert.match(sessionList(t),/06.01.2027/);assert.doesNotMatch(sessionList(t),/11.01.2027/);
  assert.equal(t.term.to,'2026-12-31');assert.equal(db.registers['M1:2026-12-21'].marks.en0,'Present');
+`));
+
+test('BBA-84 lookup uses item scope, category, unit, price dates and centre priority',()=>run(`
+ const {feeChoices,resolvePrice}=Enrichment7,key='Mandarin tuition';
+ assert.equal(findItem(feeChoices(centreSG),'ENR-001'),key);
+ assert.equal(findItem(feeChoices(centreMY),'New tariff'),undefined);
+ assert.equal(findItem(feeChoices(centreSG),'Drama term'),undefined);
+ assert.equal(findItem(feeChoices(centreSG),'Robotics kit'),undefined);
+ assert.equal(resolvePrice(key,centreSG,'2027-01-31').amount,30);
+ assert.equal(resolvePrice(key,centreSG,'2027-02-01').amount,35);
+ assert.equal(resolvePrice(key,bukit,'2027-01-01').amount,35);
+ assert.equal(resolvePrice(key,centreMY,'2027-01-01').amount,65);
+ assert.equal(resolvePrice(key,'Small Wonder Mountbatten','2027-01-01').amount,32);
+ assert.equal(resolvePrice(key,'Agape Clementi','2027-01-01').amount,null);
+ assert.equal(resolvePrice('Music & movement',centreSG,'2027-01-01').reason,'Varies by child');
+ fees[key].active=false;assert.ok(!feeChoices(centreSG).includes(key));
+ fees[key].active=true;fees[key].group='Tuition';assert.ok(!feeChoices(centreSG).includes(key));
+`));
+test('BBA-207 add and import take the current default. BBA-209 freezes sent rows and reprices by month',()=>run(`
+ const t={...room('M1'),id:'demo',custom:true,course:'7',first:'2027-01-04',term:{from:'2027-01-04',to:'2027-03-12'},fee:'Mandarin tuition'};
+ db.rooms=[...rooms(),t];db.courses.push({id:'7',model:'Per session',levels:['K1','Nursery']});
+ const a=addPlace(t,kid('Emma Tan'),'2027-01-20','Enrolled');
+ const b=addPlace(t,kid('Ethan Tan'),'2027-01-04','Imported');
+ assert.equal(a.fee,'Mandarin tuition');assert.equal(a.fee,b.fee);
+ applyCourseFee(t,'Music & movement');
+ const c=addPlace(t,kid('Oliver Ong'),'2027-01-04','Enrolled');
+ assert.equal(c.fee,'Music & movement');
+ const get=(r,m='2027-01')=>charges(db,m,{from:m+'-01',to:monthEnd(m)}).find(x=>x.ref===r.id);
+ assert.equal(get(a).unit,30);assert.equal(get(a).amount,90);assert.equal(get(a,'2027-02').unit,35);
+ assert.equal(get(c).unit,24);
+ const original=get(b);db.sent[original.key]={...original,status:'Sent'};
+ b.fee=c.fee;assert.equal(get(b).unit,30);assert.equal(get(b,'2027-02').unit,22);
+ fees['Junior science'].prices[0].from='2027-01-10';
+ c.fee='Junior science';assert.equal(get(c).status,'Needs attention');assert.equal(get(c).amount,null);
+ assert.equal(get(c,'2027-02').unit,39);
+`));
+test('A legacy manual fee is replaced only after explicitly linking an item',()=>run(`
+ const t=ownRoom(room('M1'));t.price=18;
+ const a=members(t)[0];a.fee='Class fee';
+ const unit=()=>charges(db,'2026-11').find(x=>x.ref===a.id).unit;
+ assert.equal(unit(),18);applyCourseFee(t,'Mandarin tuition');
+ assert.equal(a.fee,'Mandarin tuition');assert.equal(unit(),30);assert.ok(!('price' in t));
+ assert.equal(members(t).find(r=>r.child==='Grace Ho').fee,'New tariff');
 `));

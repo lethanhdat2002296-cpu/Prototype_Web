@@ -1304,6 +1304,22 @@ Trainer|Giáo viên giảng dạy
 Sessions|Số buổi học
 Weekdays|Thứ trong tuần
 Fee per session|Học phí mỗi buổi
+Select a centre first|Chọn cơ sở trước
+Search by name or code|Tìm theo tên hoặc mã khoản phí
+Choose a valid fee item.|Chọn khoản phí hợp lệ trong danh sách.
+Varies by child|Theo từng trẻ
+Centre price|Giá theo cơ sở
+Brand price|Giá theo thương hiệu
+Price date|Ngày tra giá
+First billing month|Đầu tháng tính phí đầu tiên
+Saving replaces the manual fee for unsent charges.|Khi lưu, các khoản chưa chuyển sang lập hóa đơn sẽ dùng bảng giá thay cho đơn giá nhập tay.
+Price source|Nguồn đơn giá
+Excluding tax|Chưa gồm thuế
+Legacy fee|Đơn giá cũ
+Select a term and weekdays to preview the price.|Chọn học kỳ và thứ trong tuần để xem đơn giá.
+Check the price dates and applicable criteria in the price book.|Kiểm tra thời gian hiệu lực và điều kiện áp dụng trong bảng giá.
+Choose a fee item to replace the manual amount.|Chọn khoản phí để thay thế đơn giá nhập tay.
+Existing enrolments keep their fee item.|Các đăng ký hiện có vẫn giữ khoản phí đã chọn.
 Term fee|Học phí theo kỳ
 Package fee|Học phí theo gói
 Term dates|Thời gian học kỳ

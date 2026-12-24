@@ -67,6 +67,13 @@ button:focus-visible,select:focus,input:focus,textarea:focus{outline:2px solid #
 
 .course-editor output{display:block;min-width:0;padding:6px 12px;border:1px solid #d9d9d9;border-radius:6px}
 .course-editor output,.course-editor input[readonly]{background:#f6f7f8;color:#525f6d}
+.course-pricing{border-top:1px solid var(--line);padding-top:14px;display:grid;grid-template-columns:1fr 1.6fr 1.15fr;gap:6px 14px;align-items:start}
+.course-pricing output{font-variant-numeric:tabular-nums;line-height:20px}
+.course-pricing #fee-preview{color:#172d45;font-weight:600}
+#price-info{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 0;font-size:12px;color:#526478}
+#price-info>span+span:before{content:"·";padding-inline:7px}
+#price-info.missing,.course-pricing:has(.missing) #fee-preview{color:#935000}
+@media(max-width:740px){.course-pricing{grid-template-columns:1fr;gap:12px}}
 .class-log{min-width:240px;white-space:normal;overflow-wrap:anywhere;max-width:540px}
 #roster-preview{margin-top:14px}
 #roster-preview td:last-child{min-width:180px;white-space:normal}

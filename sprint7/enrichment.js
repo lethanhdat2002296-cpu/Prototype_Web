@@ -88,11 +88,12 @@ function charges(data,p,preview){
  if(term&&(t.term?(t.term.from!==first||t.term.to!==last):p!=='T4'))return [];
  if(data.sent[key]||term!==(c.model==='Per term')||r.start>last||end&&end<first)return [];
  const through=term&&t.lastSession>last?t.lastSession:last;
- const fee=fees[r.fee],unit=Object.hasOwn(t,"price")?t.price:fee?.from>first?null:fee?.[t.centre]??null,days=sessions(t,r.start>first?r.start:first,end&&end<through?end:through);
+ const quote=quoteFor(t,r.fee,first,c.model,kid(r.child)),unit=quote.amount;
+ const days=sessions(t,r.start>first?r.start:first,end&&end<through?end:through);
  if(t.lastSession&&!days.length)return [];
  const reason=c.model==='Per package'?PACKAGE:unit==null?NO_PRICE:term&&(r.start>first||end&&end<last)?PART_TERM:'';
  const marks=days.map(d=>pause(r,d)?'Temporary withdrawal':data.registers[t.id+':'+d]?.marks[r.id]||'Not taken');
- return [{key,child:r.child,ref:r.id,period:p,brand:brandOf(t),centre:t.centre,course:t.programme||c.name,cls:t.name,model:c.model,fee:r.fee,days,marks,unit,reason,currency:moneyCode(t),amount:reason?null:unit*(term?1:days.length),status:reason?'Needs attention':'To review'}]
+ return [{key,child:r.child,ref:r.id,period:p,brand:brandOf(t),centre:t.centre,course:t.programme||c.name,cls:t.name,model:c.model,fee:r.fee,days,marks,unit,quote,reason,currency:moneyCode(t),amount:reason?null:Math.round(unit*100)*(term?1:days.length)/100,status:reason?'Needs attention':'To review'}]
  });
  for(const x of rows){
  const old=data.chargeAudit?.[x.key];x.log=old?.log||[{at:date(last)+', 23:55:00',by:'System',action:'Created',info:currency(x.amount,x.currency)+(x.reason?' / '+x.reason:'')}];
@@ -106,7 +107,7 @@ function classCharges(t,month){
  const p=term?periods.find(p=>p.term&&p.from===q.from&&p.to===q.to)?.id||'term-'+q.id:month;
  return charges(db,p,{...q,term}).filter(x=>members(t).some(r=>r.id===x.ref)).map(x=>{
   const r=db.students.find(r=>r.id===x.ref);
-  return [own(x.child),date(r.start),date(stopInfo(r).last),x.days.length,x.reason?pill(x.reason):term?'1 × '+x.unit:x.days.length+' × '+x.unit,currency(x.amount,x.currency)]
+  return [own(x.child),date(r.start),date(stopInfo(r).last),x.days.length,own(x.fee),x.reason?pill(x.reason):term?'1 × '+x.unit:x.days.length+' × '+x.unit,currency(x.amount,x.currency)]
  })
 }
 function totals(rows){const sums={};for(const r of rows)if(r.amount!=null)sums[r.currency]=(sums[r.currency]||0)+r.amount;return Object.entries(sums).map(([k,n])=>currency(n,k)).join(' · ')||'—'}
@@ -147,8 +148,13 @@ function billingPage(){
   notify('charges',['hq','team'],'Enrichment charges created',label+' · '+countOf(charges(db,p)),p);return save('Period closed.')
  }
  if(a==='enrolment'&&r)return openEnrolment(r.ref);
- if(a==='feeItem'&&r&&fees[r.fee])return (modal.open?ask:openForm)('Fee item',facts([['Fee item',r.fee],['Group','Enrichment'],['Effective from',date(fees[r.fee].from)],...Object.keys(Enrichment7.country).filter(c=>fees[r.fee][c]).map(c=>[c,currency(fees[r.fee][c],c===centreMY?'MYR':'SGD')])])+note(label+' starts on '+date(periodOf(p).from)+', before this price takes effect.',true),'');
- if(a==='charge'&&r)return openForm('Charge details',facts([['Child',r.child],['Centre',r.centre],['Course',r.course],['Class',r.cls],['Fee item',r.fee],['Period',label],['Sessions charged',String(r.days.length)],['Amount',currency(r.amount,r.currency)],['Status',r.status]])+(r.reason?'<div class="note warn"><span>'+esc(r.reason)+'</span> '+(r.reason===NO_PRICE&&fees[r.fee]?btn('View fee item','feeItem',id,'link'):btn('View enrolment','enrolment',id,'link'))+'</div>':'')+note('Attendance is for reference only. Charges use scheduled sessions.')+grid(['Date','Attendance','Unit price','Amount'],r.days.map((d,j)=>[date(d)+(holidayOn(d,r.centre)?' '+pill('Public holiday'):''),pill(r.marks[j]),currency(r.unit,r.currency),r.model==='Per session'&&!r.reason?currency(r.unit,r.currency):'—']))+historyBox(r));
+ if(a==='feeItem'&&r&&fees[r.fee]){
+  const item=fees[r.fee],prices=item.prices.filter(x=>x.country===Enrichment7.country[r.centre]&&x.brand===r.brand&&(!x.centre||x.centre===r.centre));
+  return (modal.open?ask:openForm)('Fee item',facts([['Fee item',item.code+' · '+r.fee],['Centre',r.centre],['Price date',date(periodOf(p).from)]])+
+   grid(['Scope','Level','From','To','Unit price'],prices.map(x=>[own(x.centre||x.brand),x.level||'—',date(x.from),date(x.to),currency(x.amount,r.currency)]))+
+   note('Check the price dates and applicable criteria in the price book.',true),'')
+ }
+ if(a==='charge'&&r)return openForm('Charge details',facts([['Child',r.child],['Centre',r.centre],['Course',r.course],['Class',r.cls],['Fee item',r.fee],['Period',label],['Price date',date(r.quote?.asOf||periodOf(p).from)],['Unit price',currency(r.unit,r.currency)],['Price source',r.quote?.scope],['Sessions charged',String(r.days.length)],['Amount',currency(r.amount,r.currency)],['Status',r.status]])+(r.reason?'<div class="note warn"><span>'+esc(r.reason)+'</span> '+(r.reason===NO_PRICE&&fees[r.fee]?btn('View fee item','feeItem',id,'link'):btn('View enrolment','enrolment',id,'link'))+'</div>':'')+note('Attendance is for reference only. Charges use scheduled sessions.')+grid(['Date','Attendance','Unit price','Amount'],r.days.map((d,j)=>[date(d)+(holidayOn(d,r.centre)?' '+pill('Public holiday'):''),pill(r.marks[j]),currency(r.unit,r.currency),r.model==='Per session'&&!r.reason?currency(r.unit,r.currency):'—']))+historyBox(r));
  if(a==='send'&&editable&&!pending){
  const chosen=picks();if(!chosen.length)return;
  openForm('Send to invoicing',facts([['Children',String(new Set(chosen.map(r=>r.child)).size)],['Charges',String(chosen.length)],['Total',totals(chosen)]])+grid(['Child','Course','Amount'],chosen.map(r=>[esc(r.child),own(r.course),currency(r.amount,r.currency)])),'Confirm',()=>sendCharges(chosen,p,label))

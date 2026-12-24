@@ -25,8 +25,43 @@ const classes=[
  ['M3','Mandarin Explorers · KL',1,centreMY,'Amy Lim',[1,4],'10:30–11:30'],
  ['A1','Little Artists',4,centreSG,'Rachel Lee',[4],'11:00–12:00','2026-11-30']
 ].map(([id,name,course,centre,trainer,days,time,closed])=>({id,name,course,centre,trainer,days,time,closed,schedule:days.map(n=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][n]).join(' / ')+' · '+time}));
-// Unit price per centre. A price applies to a billing period only when it is already effective on the first day.
-const fees={'Mandarin tuition':{from:'2026-01-01',[centreSG]:30,[bukit]:35,[centreMY]:65},'Drama term':{from:'2026-01-01',[centreSG]:480},'Creative arts':{from:'2026-01-01',[centreSG]:36},'Robotics kit':{from:'2026-01-01',[centreSG]:220},'New tariff':{from:'2026-12-01',[centreSG]:42}};
+// BBA-84 demo price book. Existing registration keys stay stable across price versions.
+const price=(centre,amount,from='2026-01-01',to='',criteria={})=>({
+ country:country[centre],brand:centres.find(c=>c.name===centre).brand,centre,amount,from,to,...criteria
+});
+const item=(code,prices,other={})=>({code,group:'Enrichment',unit:'Session',active:true,prices,...other});
+const fees={
+ 'Mandarin tuition':item('ENR-001',[
+  price(centreSG,32,undefined,'',{centre:null}),
+  price(centreSG,30,undefined,'2027-01-31'),price(centreSG,35,'2027-02-01'),
+  price(bukit,35),price(centreMY,65)
+ ]),
+ 'Drama term':item('ENR-002',[price(centreSG,480)],{unit:'Term'}),
+ 'Creative arts':item('ENR-003',centres.filter((c,i)=>centres.findIndex(b=>b.brand===c.brand&&b.country===c.country)===i)
+   .map(c=>price(c.name,c.country==='Malaysia'?70:36,undefined,'',{centre:null}))),
+ 'Robotics kit':item('ENR-004',[price(centreSG,220)],{unit:'Package'}),
+ 'New tariff':item('ENR-005',[price(centreSG,42,'2026-12-01')],{owner:centreSG}),
+ 'Music & movement':item('ENR-006',['Nursery','K1','K2'].map((level,i)=>price(centreSG,22+i*2,undefined,'',{level})),{owner:centreSG}),
+ 'Junior science':item('ENR-007',[price(centreSG,39,'2027-02-01')],{owner:centreSG})
+};
+const feeChoices=(centre,unit='Session')=>Object.keys(fees).filter(key=>{
+ const f=fees[key];
+ return country[centre]&&f.active&&f.group==='Enrichment'&&f.unit===unit&&(!f.owner||f.owner===centre)
+});
+// A missing child dimension must not cause a silent fallback to a cheaper price.
+function resolvePrice(key,centre,asOf,student,unit='Session'){
+ const f=fees[key],site=centres.find(c=>c.name===centre),missing={amount:null,reason:'No effective price'};
+ if(!site||!asOf||!f||f.unit!==unit||f.group!=='Enrichment'||(f.owner&&f.owner!==centre))return missing;
+ const criteria=['level','programmeType','citizenship'];
+ const matches=f.prices.filter(p=>p.country===site.country&&p.brand===site.brand&&(!p.centre||p.centre===centre)
+  &&p.from<=asOf&&(!p.to||asOf<=p.to)&&criteria.every(k=>!p[k]||!student?.[k]||student[k]===p[k]));
+ const local=matches.filter(p=>p.centre);
+ const rows=local.length?local:matches;
+ if(rows.some(p=>criteria.some(k=>p[k]&&!student?.[k])))return student?missing:{amount:null,reason:'Varies by child'};
+ if(rows.length!==1||!Number.isFinite(rows[0].amount)||rows[0].amount<0)return missing;
+ const p=rows[0];
+ return {amount:p.amount,scope:p.centre?'Centre':'Brand',from:p.from,to:p.to,code:f.code,asOf}
+}
 const day=x=>x?x.split('-').reverse().join('/'):'—';
 const kid=name=>children.find(x=>x.name===name),room=id=>classes.find(x=>x.id===id);
 function createData(){
@@ -64,5 +99,5 @@ function forChild(name,older=[]){
  });
  return [...rows,...older.filter(e=>!rows.some(r=>r.prog===e.cls))]
 }
-return {key,centres,today,centreSG,centreMY,bukit,country,models,children,classes,fees,kid,room,createData,enrolmentEnd,stopInfo,pause,status,forChild}
+return {key,centres,today,centreSG,centreMY,bukit,country,models,children,classes,fees,feeChoices,resolvePrice,kid,room,createData,enrolmentEnd,stopInfo,pause,status,forChild}
 })();

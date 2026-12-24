@@ -77,7 +77,8 @@ const periodOf=id=>periods.find(p=>p.id===id);
 const isClosed=p=>periodOf(p).to<=today||!!db?.closedPeriods?.includes(p);
 const currency=(n,c)=>n==null?'—':c+' '+n.toFixed(2);
 // Public holidays come from the Public Holidays catalogue (Sprint 6). The fallback is that catalogue's starting data.
-const holidayOn=(d,centre)=>(read('s6-calendar-v7',null)?.holidays||[{from:'2026-11-08',to:'2026-11-09',countries:['Singapore']},{from:'2026-12-25',to:'2026-12-25',countries:['Singapore','Malaysia']}]).some(h=>h.from<=d&&d<=(h.to||h.from)&&(h.countries||[h.country]).includes(Enrichment7.country[centre]));
+const holidayList=()=>read('s6-calendar-v7',null)?.holidays||[{from:'2026-11-08',to:'2026-11-09',countries:['Singapore']},{from:'2026-12-25',to:'2026-12-25',countries:['Singapore','Malaysia']},{from:'2027-02-06',to:'2027-02-08',country:'Singapore'},{from:'2027-02-06',to:'2027-02-07',country:'Malaysia'},{from:'2027-03-26',country:'Singapore'}];
+const holidayOn=(d,centre,holidays=holidayList())=>holidays.some(h=>h.from<=d&&d<=(h.to||h.from)&&(h.countries||[h.country]).includes(Enrichment7.country[centre]));
 const NO_PRICE='No effective price',PACKAGE='Package pricing needs review',PART_TERM='The child does not attend the full term';
 function charges(data,p,preview){
  const scope=preview||periodOf(p);if(!scope)return [];

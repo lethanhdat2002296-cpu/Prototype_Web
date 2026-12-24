@@ -233,3 +233,10 @@ test('BBA-84 read-only role can inspect and check prices without editing them',(
  assert.doesNotMatch(main.innerHTML,/addPrice|editPrice|copyPrice|delete/);
  role='hq';FeeItems.render();assert.match(main.innerHTML,/addPrice/);
 `));
+
+test('Class dates and public holiday exclusions apply to scheduling and overflow',()=>run(`
+ const t={days:[1],first:'2027-02-01',lastSession:'2027-02-22',startDate:'2027-02-01',term:{to:'2027-03-12'},excludedDates:['2027-02-08']};
+ assert.equal(sessions(t,t.first,t.term.to).join(','),'2027-02-01,2027-02-15,2027-02-22');
+ assert.equal(Enrichment7.enrolmentEnd(t),'2027-02-22');
+ assert.equal(sessionProjection({to:t.first},[t.first],t.days,2,'',t.excludedDates).last,'2027-02-15')
+`));

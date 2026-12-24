@@ -16,7 +16,7 @@ window.FeeItems=(()=>{
  const names=()=>centres.map(c=>[c.name,c.name,1]);
  const codeName=k=>bookOf()[k].code+' · '+feeName(k);
  const options=(select,rows,val)=>{select.innerHTML=opts(rows,val)};
- const choices=(items,empty='Choose')=>[['',empty],...items];
+ const choices=(items,empty='Not selected')=>[['',empty],...items];
  const itemChoices=(activeOnly=false)=>keys().filter(k=>!activeOnly||nowItem(k)?.active).map(k=>[k,codeName(k),1]);
  const money=p=>currency(p.amount,p.country==='Malaysia'?'MYR':'SGD');
  const ascending=(a,b)=>a.from.localeCompare(b.from);
@@ -74,15 +74,15 @@ window.FeeItems=(()=>{
   const fixed=locked?'disabled':'';
   const pick=(label,n,arr,attr='')=>field(label,sel(n,choices(arr),v[n],attr));
   const check=(label,n)=>'<label>'+inp(n,'yes','checkbox',v[n]?'checked':'')+' <span>'+label+'</span></label>';
-  const body='<div class="two fee-form">'+field('Item code *',inp('code',old?.code,'text','required maxlength="40" '+(old?'readonly':'')))+
-   field('Owning centre',sel('owner',[['','Global'],...names()],v.owner))+
-   field('Name *',inp('name',v.name,'text','required maxlength="150"'),true)+
-   pick('Fee category','group',categories,fixed)+pick('Unit','unit',v.unit==='Package'?[...units,'Package']:units)+
+  const body='<div class="two fee-form">'+field('Item code *',inp('code',old?.code,'text','required placeholder="Enter item code" maxlength="40" '+(old?'readonly':'')))+
+   field('Name *',inp('name',v.name,'text','required placeholder="Enter name" maxlength="150"'))+
+   field('Owning Centre / Global',sel('owner',[['','Global'],...names()],v.owner))+   pick('Category','group',categories,fixed)+
    pick('Revenue recognition type *','type',types,'required '+fixed)+pick('Revenue recognition method *','method',methods,'required '+fixed)+
-   pick('Tax treatment','tax',taxes)+field('Status *',sel('status',['Active','Inactive'],old?status84(v):'Active','required'))+
-   field('Effective from *',inp('from',today,'date','required min="'+today+'"'))+
-   '<div class="fee-checks">'+check('Post to finance system','post')+check('Can be paid from CDA','cda')+'</div>'+
-   field('Remarks',area('remarks',v.remarks,'maxlength="500"'),true)+'</div>'+
+   pick('Unit','unit',v.unit==='Package'?[...units,'Package']:units)+   pick('Tax treatment','tax',taxes)+
+   field('Effective from *',inp('from',today,'date','required min="'+today+'"'))+field('Status *',sel('status',['Active','Inactive'],old?status84(v):'Active','required'))+
+   field('Remarks',inp('remarks',v.remarks,'text','maxlength="500" placeholder="Enter remarks"'),true)+
+   '<div class="fee-checks">'+check('Post to finance system','post')+check('Can be paid from CDA','cda')+'</div>'+'</div>'+
+
    (locked?note('Linked items keep their category and revenue recognition settings.'):'')+
    '<div class="fee-hint"></div>';
   const form=openForm(old?'New fee item version':'Create fee item',body,'Save',(values,fd,f)=>{
@@ -144,14 +144,14 @@ window.FeeItems=(()=>{
   const simple=(title,n,rows)=>field(title,sel(n,rows,p?.[n],'required'));
   const body='<div class="two fee-form">'+field('Fee item *',sel('fee',choices(itemChoices(true)),key,'required'))+
    simple('Country *','country',choices(Object.keys(nationalities)))+
-   field('Price scope *',sel('scope',['Brand','Centre'],p?p.centre?'Centre':'Brand':'Centre','required'))+
-   simple('Brand *','brand',[])+simple('Centre *','centre',[])+
+   simple('Brand *','brand',[])+   field('Price scope *',sel('scope',choices(['Brand','Centre']),p?p.centre?'Centre':'Brand':'','required'))+
+   simple('Centre *','centre',[])+
    field('Level',sel('level',choices(levels,'All levels'),p?.level))+
    field('Programme type',sel('programmeType',choices(programmes,'All programme types'),p?.programmeType))+
    field('Citizenship',sel('citizenship',[],''))+
-   field('Price excluding tax *',inp('amount',p?.amount,'number','required min="0" step="0.01"'))+
+   field('Price excluding tax *',inp('amount',p?.amount,'number','placeholder="Enter price excluding tax" required min="0" step="0.01"'))+
    field('Currency',inp('currency','','text','readonly'))+
-   field('From *',inp('from',edit?p.from:p?.suggestedDate||today,'date','required min="'+today+'"'))+
+   field('From *',inp('from',edit?p.from:p?.suggestedDate||today,'date','required min="'+today+'"'))+field('To',inp('until',p?.to||'—','text','readonly')+'<small>Set by the system when a new version of this configuration is saved.</small>')+
    '</div><div class="fee-hint" aria-live="polite"></div>';
   const f=openForm(edit?'Edit price':'Create price version',body,'Save',(v,fd,form)=>{
    const e=form.elements;
@@ -194,10 +194,11 @@ window.FeeItems=(()=>{
    e.currency.value=country?(country==='Malaysia'?'MYR':'SGD'):'';
    e.fee.disabled=!!(edit||p);
    for(const n of ['country','brand','scope','centre'])e[n].disabled=!!owner;
+   e.citizenship.disabled=!country;
    e.brand.disabled||=!country;e.centre.disabled||=!bySite||!e.brand.value;
    hint()
   }
-  if(!p)e.country.value=owner?.country||filters.country||'Singapore';
+  if(!p)e.country.value=owner?.country||filters.country||'';
   f.onchange=ev=>['fee','scope','brand','country'].includes(ev.target.name)?sync():hint();
   sync(true)
  }
@@ -256,24 +257,24 @@ window.FeeItems=(()=>{
  }
  function render(){
   syncBillingPeriods();
-  if(!tab)tab='items';
+  if(!tab)tab=window.frameElement&&new URLSearchParams(parent.location.search).get('book')==='1'?'book':'items';
   const prices=tab==='book',edit=canWrite();
-  const head=tabs([['items','Fee items'],['book','Price book']])+title(prices?'Price book':'Fee items',
-   prices?'Latest version for each configuration. Check the price for a specific date.':'Create an item, then set its prices by brand or centre.',
-   '<small class="fee-day"><span>Demo date</span> · '+date(today)+'</small>'+btn('Check price','check',filters.fee||'')+(edit?primary(prices?'＋ Create price version':'＋ Create fee item',prices?'addPrice':'addItem',filters.fee||''):''));
-  const index=new Map();
+  const head=title(prices?'Price book':'Fee items',
+   '',
+   btn('Check price','check',filters.fee||'')+(edit?primary(prices?'＋ Create price version':'＋ Create fee item',prices?'addPrice':'addItem',filters.fee||''):''));
+  const index=new Map(); const tick=id=>inp('row',id,'checkbox','aria-label="Select row"'),all=inp('allRows','yes','checkbox','aria-label="Select all"');
   if(!prices){
    const rows=[];
    for(const k of keys()){
     const f=nowItem(k),v=f||latest(k);
-    if(!search(item(k).code+' '+v.name)||!match('state',status84(f))||!match('category',v.group)||!match('owner',v.owner||'Global'))continue;
+    if(!search(item(k).code+' '+v.name)||!match('state',status84(f))||!match('category',v.group)||!match('owner',v.owner||'Global'))continue; const meta=item(k).versions.filter(x=>x.from<=today).at(-1)||v;
     const pending=latest(k).from>today;
-    rows.push([own(item(k).code),btn(v.name,'item',k,'link',RAW)+(pending?'<small><span>Scheduled</span> · '+date(latest(k).from)+'</small>':''),
-     esc(v.group||'—'),v.owner?own(v.owner):'Global',esc(v.unit||'—'),date(v.from),pill(status84(f)),btn('View prices','book',k,'link'),
-     actionMenu(v.name,k,[['View','item'],edit&&['New version','revise'],edit&&f?.active&&['Create price version','addPrice'],['See impact','impact'],['View history','versions']])])
+    rows.push([tick(k),own(item(k).code),btn(v.name,'item',k,'link',RAW)+(pending?'<small><span>Scheduled</span> · '+date(latest(k).from)+'</small>':''),
+     v.owner?own(v.owner):'Global',esc(v.group||'—'),esc(v.unit||'—'),esc(meta.tax||'—'),date(v.from),pill(status84(f)),pill(meta.post?'Yes':'No'),pill(meta.cda?'Yes':'No'),
+     actionMenu(v.name,k,[['View','item'],['View prices','book'],edit&&['New version','revise'],edit&&f?.active&&['Create price version','addPrice'],['See impact','impact'],['View history','versions']])])
    }
-   main.innerHTML=head+list('All fee items',['Item code','Name','Fee category','Owning centre','Unit','Effective from','Status','Price book','Actions'],rows,
-    filter('category',categories,'All categories')+filter('owner',['Global',...names()],'All owners')+filter('state',['Active','Inactive','Scheduled'],'All statuses'))
+   main.innerHTML=head+list('All fee items',[all,'Item code','Name','Owning Centre / Global','Category','Unit','Tax treatment','Effective from','Status','Post to finance system','Can be paid from CDA','Actions'],rows,
+    filter('state',['Active','Inactive','Scheduled'],'Status')+filter('category',categories,'Category'))
   }else{
    const rows=[];
    for(const k of keys()){
@@ -286,8 +287,8 @@ window.FeeItems=(()=>{
      index.set(p.id,[k,p]);
      const enabled=edit&&nowItem(k)?.active;
      const writable=edit&&!usedPrice(k,p);
-     rows.push([btn(record.code,'price',p.id,'link',RAW)+'<small>'+own(feeName(k))+'</small>',esc(p.country),own(p.brand),p.centre?own(p.centre):'All centres',criteria(p),
-      '<strong>'+money(p)+'</strong>',date(p.from),date(p.to),btn('V'+group.length,'priceHistory',p.id,'link'),own(p.by),
+     rows.push([tick(p.id),btn(record.code,'price',p.id,'link',RAW),esc(p.country),own(p.brand),p.centre?'Centre':'Brand',own(p.centre),
+      p.amount.toLocaleString('en-US',{minimumFractionDigits:2}),p.country==='Malaysia'?'MYR':'SGD',esc(p.level||'—'),esc(p.programmeType||'—'),esc(p.citizenship||'—'),btn(String(group.length),'priceHistory',p.id,'link'),date(p.from),date(p.to),own(p.note),
       actionMenu(record.code+' '+(p.centre||p.brand)+' '+date(p.from),p.id,[['View','price'],enabled&&['New version','copyPrice'],enabled&&writable&&['Edit','editPrice'],['View history','priceHistory'],writable&&['Delete','delete']])])
     }
    }
@@ -295,7 +296,22 @@ window.FeeItems=(()=>{
    const extra=filter('fee',itemChoices(),'All fee items')+filter('country',Object.keys(nationalities),'All countries')+
     filter('brand',distinct(sites.map(s=>s.brand)),'All brands')+filter('centre',sites.filter(c=>match('brand',c.brand)).map(c=>[c.name,c.name,1]),'All centres')+
     filter('level',levels,'All levels')+filter('programmeType',programmes,'All programme types')+filter('citizenship',distinct(Object.values(nationalities).flat()),'All citizenships');
-   main.innerHTML=head+list('All prices',['Fee item','Country','Brand','Centre','Criteria','Price excluding tax','From','To','Version','Set by','Actions'],rows,extra)
+   main.innerHTML=head+list('All prices',[all,'Fee item','Country','Brand','Price scope','Centre','Price','Currency','Level','Programme type','Citizenship','Version','From','To','Note','Actions'],rows,extra)
+  }
+  if(main.querySelector){
+   main.querySelector('[name=q]').placeholder=prices?'Search fee item':'Search fee items';
+   const check=main.querySelector('[name=allRows]'),rows=[...main.querySelectorAll('[name=row]')];
+   check.disabled=!rows.length;
+   main.onchange=ev=>{
+    if(ev.target===check)rows.forEach(r=>r.checked=check.checked);
+    check.checked=rows.every(r=>r.checked);check.indeterminate=!check.checked&&rows.some(r=>r.checked)
+   };
+   if(window.frameElement&&!window.frameElement.hidden&&parent.location.protocol.startsWith('http')){
+    const u=new URL(parent.location.href);
+    if(prices)u.searchParams.set('book','1');else u.searchParams.delete('book');
+    parent.history.replaceState(null,'',u)
+   }
+   if(window.frameElement)parent.document.querySelectorAll('[data-s6nav="feeitems"]').forEach(el=>el.classList.toggle('active',el.dataset.view===tab))
   }
   act=(a,id)=>{
    const [k,p]=index.get(id)||[];
@@ -317,3 +333,5 @@ window.FeeItems=(()=>{
  }
  return {render,openBook,updatePrices,rebuild,signature,usage,usedPrice,normalise}
 })();
+
+if(page==='feeitems')window.addEventListener('fee-view',e=>{closeAll();dispatch('tab',e.detail)});

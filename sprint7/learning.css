@@ -136,3 +136,25 @@ main>header+nav{margin-top:4px;border-top:1px solid var(--line)}
 #price-info .link{padding:0 8px;font-size:12px;text-decoration:underline;text-underline-offset:3px}
 #price-result strong{font-variant-numeric:tabular-nums}
 #price-result .note strong{font-size:18px;color:#096543}
+
+.ems-fees main{padding:0 25px}
+.ems-fees main>header{padding:24px 0 18px}
+.ems-fees header .bar{margin:0}
+.ems-fees header p:empty{display:none}
+.ems-fees .list-tab:after{content:'▾';border:1px solid var(--line);border-radius:6px;padding:0 4px;color:#777}
+.ems-fees .panel{padding:17px}
+.ems-fees .filters select{background:white;color:#667085}
+.ems-fees .scroll :is(th,td):last-child{position:sticky;right:0;background:white;z-index:1}
+.ems-fees .scroll :is(th,td){white-space:nowrap;padding-inline:11px}
+.ems-fees input[type=checkbox]{width:16px;height:16px;accent-color:var(--red);vertical-align:middle;margin:0}
+.ems-fees dialog:has(.fee-form){width:min(888px,95vw);border-radius:12px}
+.ems-fees dialog::backdrop{background:#0003}
+.ems-fees dialog :is(header,footer){border:0;padding:16px}
+.ems-fees dialog .content{padding:4px 16px}
+.ems-fees .fee-form{gap:18px 24px}
+.ems-fees .fee-form .field>span{font-weight:500;font-size:14px}
+.ems-fees .fee-checks{grid-column:1/-1;grid-template-columns:1fr 1fr;gap:24px}
+.ems-fees .pill{padding:1px 5px;font-size:11px}
+.ems-fees dialog footer [data-act=close]{border:none}
+
+.course-editor input[name=skip]{width:18px;height:18px;accent-color:var(--red);margin:6px 0}

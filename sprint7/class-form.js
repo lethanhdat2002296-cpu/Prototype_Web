@@ -79,15 +79,17 @@ function planFor(term,created,days){
 }
 // Keep recorded schedules intact. After the last planned date, repeat the
 // selected weekdays in order without building an array the size of the input.
-function sessionProjection(term,dates,days,count,frozenThrough=''){
+function sessionProjection(term,dates,days,count,frozenThrough='',excluded=[]){
  if(!Number.isSafeInteger(count)||count<1)return {error:'Enter a whole number of 1 or more.'};
  if(!term||!dates.length||!days.length)return {error:'No sessions remain. Choose another term or weekday.'};
  const within=dates.filter(d=>d<=term.to).length;
  const anchor=frozenThrough>dates.at(-1)?frozenThrough:dates.at(-1),week=sessions({days},Academic.addDays(anchor,1),Academic.addDays(anchor,7));
  function at(i){
   if(i<dates.length)return dates[i];
-  const extra=i-dates.length;
-  return Academic.addDays(week[extra%week.length],7*Math.floor(extra/week.length))
+  let extra=i-dates.length;
+  const next=()=>Academic.addDays(week[extra%week.length],7*Math.floor(extra/week.length));
+  for(const d of excluded)if(d>anchor&&d<=next()&&days.includes(new Date(d+'T00:00Z').getUTCDay()))extra++;
+  return next()
  }
  const last=at(count-1);
  if(!Academic.validDate(last))return {error:'The session count is too large.'};
@@ -168,18 +170,21 @@ function applyCourseFee(item,fee){
 }
 function classForm(t){
  const c=t&&courseFor(t.course),locked=!!t&&(members(t).length>0||waitingFor(t).length>0||Object.keys(db.registers).some(k=>k.startsWith(t.id+':'))),legacy=t&&!t.term;
- const selected=t&&classTerm(t),brand=t?brandOf(t):'',brands=distinct(Enrichment7.centres.map(x=>x.brand));
+ const selected=t&&classTerm(t);
  const fixed=locked||legacy?'readonly':'',model=c?.model||'Per session',created=t?.created||(legacy&&selected?Academic.addDays(selected.from,-1):today);
  const from=t?.time.split('–')[0],to=t?.time.split('–')[1];
  const body='<div class="two course-editor">'+
  field('Class name *',inp('name',t?.name,'text','required maxlength="150"'))+field('Course type *',sel('type',['Enrichment'],'Enrichment','required'))+
- field('Brand *',suggestions('brand',brands,brand,fixed))+field('Centre *',suggestions('centre',facilities(brand),t?.centre,fixed))+
- field('Trainer *',suggestions('trainer',trainers,t?.trainer),true)+
+ field('Centre *',suggestions('centre',Enrichment7.centres.map(c=>c.name),t?.centre,fixed))+
+ field('Trainer *',suggestions('trainer',trainers,t?.trainer))+
  field('Description',area('description',t?.description??c?.description),true)+
  field('Term *',sel('term',[],null,'required'))+field('Capacity',inp('capacity',t?.capacity||12,'number','min="1" step="1" required'))+
  weekdayLookup(t?.days)+
  field('Start time *',inp('from',from,'time','required'))+field('End time *',inp('to',to,'time','required'))+
- field('Creation date (demo)',inp('created',created,'date',t?'readonly':'required max="'+today+'"'))+
+ inp('created',created,'hidden')+
+ field('Start date *',inp('startDate','','date','required '+fixed))+
+ field('End date',inp('endDate','','date','readonly'))+
+ field('Exclude public holidays',inp('skip','yes','checkbox',t&&!t.excludedDates?'':'checked'))+
  field('Number of sessions *',inp('count','','number','min="1" step="1" required aria-label="Number of sessions *" aria-describedby="session-hint"')+'<small id="session-hint" aria-live="polite"></small>')+
  coursePricing()+'</div>';
  let terms=[],manual=t?.sessionCount!=null,initialCount;
@@ -187,7 +192,8 @@ function classForm(t){
   const name=v.name.trim(),days=dayPicks(form),term=terms.find(q=>q.id===v.term);
   const programName=!t||(t.custom&&programme(t)===t.name)?name:programme(t);
   const errors=[];
-  if(!brands.includes(v.brand))errors.push(['brand','Select a brand from the list.']);
+  v.brand=brandOf({centre:v.centre});
+  if(!legacy&&term&&(v.startDate<term.from||v.startDate>term.to||v.startDate<=created))errors.push(['startDate','Choose dates within the class period.']);
   if(!facilities(v.brand).includes(v.centre))errors.push(['centre','Choose a centre belonging to this brand.']);
   if(!trainers.includes(v.trainer))errors.push(['trainer','Select a trainer from the list.']);
   if(!term)errors.push(['term',REQUIRED]);
@@ -200,16 +206,18 @@ function classForm(t){
   if(rooms().some(x=>x!==t&&x.centre===v.centre&&classTerm(x)?.id===v.term&&x.name.toLowerCase()===name.toLowerCase()))errors.push(['name','This class already exists for this centre and term.']);
   if(!showErrors(form,errors))return;
   const dates=plan(),time=v.from+'–'+v.to;
-  const count=Number(v.count),projection=sessionProjection(term,dates,days,count,locked||legacy?today:'');
+  const count=Number(v.count),projection=sessionProjection(term,dates,days,count,locked||legacy?today:'',excluded());
   const error=projection.error||protectedDateError(projection.last);
   if(error){hint.innerHTML='';return fieldError(form,'count',error)}
   const customCount=manual&&(count!==dates.length||!!t?.sessionCount);
   if(locked&&members(t).some(r=>presentSeats(t,r.start)>+v.capacity))return fieldError(form,'capacity','Capacity cannot be lower than existing enrolment.');
   const next={name,programme:programName,description:v.description.trim(),brand:v.brand,centre:v.centre,trainer:v.trainer,time,days,capacity:+v.capacity,fee,schedule:weekdays({days})+' · '+time};
-  if(!legacy)Object.assign(next,{term,created:v.created,first:dates[0]});
+  next.excludedDates=e.skip.checked?excluded():undefined;
+  next.startDate=v.startDate;
+  if(!legacy)Object.assign(next,{term,created:v.created,first:dates[0],lastSession:projection.last,sessionCount:customCount?count:undefined});
   if(customCount)Object.assign(next,{sessionCount:count,lastSession:projection.last});
   const before=t?{...t,count:initialCount,programme:programme(t),brand:brandOf(t),fee:!t.fee&&Object.hasOwn(t,'price')?currency(t.price,moneyCode(t)):defaultFee(t),capacity:t.capacity||12,description:t.description??c.description,termLabel:termName(selected),model:c.model}:{};
-  const diff=differences({name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',description:'Description',trainer:'Trainer',schedule:'Schedule',count:'Number of sessions',termLabel:'Term',model:'Price model',fee:'Fee item',capacity:'Capacity'},before,{...next,count,termLabel:termName(term),model},(v,k)=>k==='fee'&&v?feeName(v):v);
+  const diff=differences({startDate:'Start date',lastSession:'End date',excludedDates:'Exclude public holidays',name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',description:'Description',trainer:'Trainer',schedule:'Schedule',count:'Number of sessions',termLabel:'Term',model:'Price model',fee:'Fee item',capacity:'Capacity'},before,{...next,count,termLabel:termName(term),model},(v,k)=>k==='fee'&&v?feeName(v):v);
   if(!diff)return nothingChanged();
   if(t&&(locked||legacy)&&(t.time!==time||String(t.days)!==String(days))){
    const effective=Academic.addDays(today,1);
@@ -233,14 +241,23 @@ function classForm(t){
   refresh()
  };
  bindWeekdayLookup(f,refresh);
+ function excluded(){
+  if(!e.skip.checked)return [];
+  const out=new Set(t?.excludedDates?.filter(d=>d<=today)||[]);
+  for(const h of holidayList())if((h.countries||[h.country]).includes(Enrichment7.country[e.centre.value])){
+   for(let d=h.from;d<=(h.to||h.from);d=Academic.addDays(d,1))if(!locked||d>today)out.add(d)
+  }
+  return [...out].sort()
+ }
  function plan(){
   const term=terms.find(q=>q.id===e.term.value),days=dayPicks(f);
   if(!term)return [];
   if(legacy||locked){
-   const start=t.first||term.from;
-   return [...sessions({...t,lastSession:null},start,today),...planFor(term,today,days)]
+   const start=t.first||term.from,skip=excluded();
+   return [...sessions({...t,lastSession:null},start,today),...planFor({...term,from:e.startDate.value},today,days).filter(d=>!skip.includes(d))]
   }
-  return planFor(term,e.created.value,days)
+  const skip=excluded();
+  return e.startDate.value>=term.from?planFor({...term,from:e.startDate.value},created,days).filter(d=>!skip.includes(d)):[]
  }
  function protectedDateError(last){
   if(!t)return '';
@@ -251,6 +268,7 @@ function classForm(t){
  const hint=f.querySelector('#session-hint');
  function refresh(){
   const dates=plan(),term=terms.find(q=>q.id===e.term.value),days=dayPicks(f);
+  e.endDate.value='';
   pricing.show(model==='Per session'?(legacy?today:dates[0]):term?.from);
   if(initialCount===undefined)initialCount=t?.sessionCount??dates.length;
   if(!manual)e.count.value=dates.length||'';
@@ -260,8 +278,9 @@ function classForm(t){
   if(!term||!days.length||!e.created.value)return;
   if(!dates.length){hint.textContent='No sessions remain. Choose another term or weekday.';return}
   if(!e.count.value)return;
-  const projection=sessionProjection(term,dates,days,Number(e.count.value),locked||legacy?today:'');
+  const projection=sessionProjection(term,dates,days,Number(e.count.value),locked||legacy?today:'',excluded());
   const error=projection.error||protectedDateError(projection.last);
+  e.endDate.value=projection.last||'';
   hint.innerHTML=error?'<span class="session-warning">'+esc(error)+'</span>':countHint(projection,term)
  }
  if(manual)e.count.value=t.sessionCount;
@@ -270,12 +289,15 @@ function classForm(t){
   terms=fixed&&selected?[selected]:selectableTerms(e.centre.value);
   const selectedId=t&&terms.some(q=>q.id===selected?.id)?selected.id:terms.find(q=>q.to>e.created.value)?.id;
   e.term.innerHTML=opts([['',terms.length?'Choose':'No terms available'],...terms.map(q=>[q.id,termName(q)+' · '+date(q.from)+' – '+date(q.to)])],selectedId);
-  pricing.updateChoices();refresh()
+  pricing.updateChoices();syncDates()
  }
- e.brand.oninput=()=>{if(fixed)return;e.centre.value='';e.centre.disabled=!brands.includes(e.brand.value);$('#options-centre').innerHTML=opts(facilities(e.brand.value));syncCentre()};
- e.centre.disabled=!brand;e.centre.oninput=syncCentre;
- e.created.oninput=()=>{if(!e.term.value)syncCentre()};
- f.addEventListener('input',ev=>{
-  if(['term','created'].includes(ev.target.name))refresh();
- });syncCentre()
+ function syncDates(){
+  const term=terms.find(q=>q.id===e.term.value);
+  e.startDate.value=term?(t&&term.id===selected?.id&&(t.startDate||t.first)||[term.from,Academic.addDays(created,1)].sort().at(-1)):'';
+  refresh()
+ }
+ e.centre.oninput=syncCentre;
+ e.term.oninput=syncDates;
+ e.startDate.oninput=e.skip.oninput=refresh;
+ syncCentre()
 }

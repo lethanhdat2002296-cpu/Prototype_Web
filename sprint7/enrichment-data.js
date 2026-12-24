@@ -92,7 +92,7 @@ function createData(){
  return {courses,students,registers,sent:{},reports:{},rev:0}
 }
 // An extra session may extend attendance without changing the academic term.
-const enrolmentEnd=t=>[t.term?.to,t.lastSession].filter(Boolean).sort().at(-1);
+const enrolmentEnd=t=>t.startDate&&t.lastSession?t.lastSession:[t.term?.to,t.lastSession].filter(Boolean).sort().at(-1);
 function stopInfo(r,t=room(r.room)){
  const end=[[r.end,'Removed from the class'],[kid(r.child).left,'Left the school'],[t.closed,'Class closed'],[enrolmentEnd(t),'Term ended']].filter(x=>x[0]).sort((a,b)=>a[0].localeCompare(b[0]))[0]||[];
  return {last:end[0]||'',reason:end[1]||''}

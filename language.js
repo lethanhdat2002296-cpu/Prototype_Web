@@ -344,6 +344,18 @@ Receipt|Biên nhận
 No transactions yet.|Chưa phát sinh giao dịch.
 Ad hoc payments have no invoices.|Payment phát sinh không gắn với hóa đơn.
 Fee items|Khoản phí
+Price book|Bảng giá
+Exclude public holidays|Loại trừ ngày nghỉ lễ
+Not selected|Chưa chọn
+Search fee item|Tìm khoản phí
+Search fee items|Tìm khoản phí
+Enter item code|Nhập mã khoản phí
+Enter name|Nhập tên
+Enter remarks|Nhập ghi chú
+Enter price excluding tax|Nhập đơn giá chưa thuế
+Owning Centre / Global|Cơ sở quản lý / Toàn hệ thống
+Set by the system when a new version of this configuration is saved.|Hệ thống tự điền khi lưu phiên bản giá mới cho cấu hình này.
+Price|Đơn giá
 View price book|Xem bảng giá
 Price book|Bảng giá
 Fee items and prices|Khoản phí và bảng giá

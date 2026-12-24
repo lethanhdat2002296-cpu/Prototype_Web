@@ -11,7 +11,7 @@ function placeError(t,k,start,end='',edit=null,planned=[]){
  if(!eligible(t).includes(k))return 'Check the child’s centre, brand and level.';
  if(!Academic.validDate(start)||end&&!Academic.validDate(end))return 'Use YYYY-MM-DD.';
  if(end&&end<start)return END_BEFORE;
- if(t.term&&(start<t.term.from||start<=t.created||start>Enrichment7.enrolmentEnd(t)||end&&end>Enrichment7.enrolmentEnd(t)))return 'Choose dates within the class period.';
+ if(t.term&&(start<(t.startDate||t.term.from)||start<=t.created||start>Enrichment7.enrolmentEnd(t)||end&&end>Enrichment7.enrolmentEnd(t)))return 'Choose dates within the class period.';
  if(k.left&&start>k.left)return 'Start date must be on or before the child’s last day at the centre.';
  const last=lastPossibleDay(t,k,end),others=[...members(t).filter(r=>r!==edit),...planned];
  const overlap=others.filter(r=>r.start<=last&&(!stopInfo(r).last||stopInfo(r).last>=start));

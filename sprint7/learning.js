@@ -35,7 +35,7 @@ const dayCell=x=>'<span data-order="'+esc(x||'')+'">'+date(x)+'</span>';
 const stamp=x=>{const m=String(x).match(/^(\d\d)\/(\d\d)\/(\d{4}),? ?(.*)$/);return m?m[3]+m[2]+m[1]+' '+(m[4]+':00').slice(0,8):String(x)};
 const timeCell=x=>'<span data-order="'+esc(stamp(x||''))+'">'+esc(x||'—')+'</span>';
 const NONE='No matching records';
-const grid=(cols,rows,sort=false)=>'<div class="scroll"><table><thead><tr>'+cols.map((c,i)=>sort&&c&&c!=='Actions'?'<th aria-sort="'+(sorted.i===i?sorted.dir>0?'ascending':'descending':'none')+'">'+btn(c,'sort',i,'sort')+'</th>':'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(r=>typeof r==='string'?r:'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join(''):'<tr><td class="empty" colspan="'+cols.length+'">'+NONE+'</td></tr>')+'</tbody></table></div>';
+const grid=(cols,rows,sort=false)=>'<div class="scroll"><table><thead><tr>'+cols.map((c,i)=>sort&&c&&!String(c).startsWith('<')&&c!=='Actions'?'<th aria-sort="'+(sorted.i===i?sorted.dir>0?'ascending':'descending':'none')+'">'+btn(c,'sort',i,'sort')+'</th>':'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+(rows.length?rows.map(r=>typeof r==='string'?r:'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join(''):'<tr><td class="empty" colspan="'+cols.length+'">'+NONE+'</td></tr>')+'</tbody></table></div>';
 const actionMenu=(name,id,actions)=>{const list=actions.filter(Boolean);return list.length?btn('⋯','menu',id,'dots','aria-label="Actions for '+esc(name)+'" aria-haspopup="menu" aria-expanded="false" data-items="'+esc(JSON.stringify(list))+'"'):''};
 const match=(k,v)=>!filters[k]||filters[k]===v;
 const search=t=>!filters.q||t.toLowerCase().includes(filters.q.toLowerCase().trim());
@@ -143,6 +143,7 @@ main.addEventListener('input',e=>{const t=e.target;if(!t.hasAttribute('data-filt
  if(t.name==='size')limit=+t.value;else filters[t.name]=t.value;pageNo=1;const cursor=t.selectionStart;render();const same=main.querySelector('[data-filter][name="'+t.name+'"]');same?.focus();if(t.type==='search')same.setSelectionRange(cursor,cursor)});
 function render(){closeMenu();if(page==='moderation')reviewPage();else if(page==='reports7')reportPage();else if(page==='charges')billingPage();else if(page==='feeitems')FeeItems.render();else learningPage()}
 function start(){
+ if(page==='feeitems'){document.body.classList.add('ems-fees');limit=10}
  db=read(storageKey,null)||createData();
  const roles=ROLES[page];
  roleBox.innerHTML=opts(roles,roles[0][0]);roleBox.hidden=window!==parent;

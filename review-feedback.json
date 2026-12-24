@@ -594,11 +594,20 @@
         "label": "Giờ bắt đầu *"
       },
       "author": "Đạt",
-      "text": "Loại trừ Public và Event",
+      "text": "Loại trừ Public",
       "at": "2026-12-24T08:16:05.378Z",
       "status": "open",
-      "version": 0,
-      "replies": []
+      "version": 1,
+      "replies": [],
+      "history": [
+        {
+          "text": "Loại trừ Public và Event",
+          "by": "Đạt",
+          "at": "2026-12-24T08:16:05.378Z"
+        }
+      ],
+      "editedBy": "Đạt",
+      "editedAt": "2026-12-24T08:16:16.236Z"
     }
   ]
 }

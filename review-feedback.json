@@ -575,6 +575,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "a27ff91d-3de7-4607-8ea4-9d9009a8fd66",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 3,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(9) > span:nth-of-type(1)",
+        "x": 0.8972538008437562,
+        "y": 0.5225459228324197,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Giờ bắt đầu *"
+      },
+      "author": "Đạt",
+      "text": "Loại trừ Public và Event",
+      "at": "2026-12-24T08:16:05.378Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

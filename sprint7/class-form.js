@@ -115,7 +115,7 @@ function classForm(t){
  field('Trainer *',suggestions('trainer',trainers,t?.trainer),true)+
  field('Description',area('description',t?.description??c?.description),true)+
  field('Price model *','<output>'+esc(model)+'</output>')+
- field(feeTitle(model),inp('price',price,'number','min="0.01" step="0.01" placeholder="Set the fee for this centre"'))+
+ field(feeTitle(model),inp('price',price,'number','min="0.01" step="0.01" placeholder="Set the fee for this centre"'+(model==='Per session'?' required':'')))+
  field('Term *',sel('term',[],null,'required'))+field('Capacity',inp('capacity',t?.capacity||12,'number','min="1" step="1" required'))+
  weekdayLookup(t?.days)+
  field('Start time *',inp('from',from,'time','required'))+field('End time *',inp('to',to,'time','required'))+
@@ -203,7 +203,7 @@ function classForm(t){
   terms=fixed&&selected?[selected]:selectableTerms(e.centre.value);
   const selectedId=t&&terms.some(q=>q.id===selected?.id)?selected.id:terms.find(q=>q.to>e.created.value)?.id;
   e.term.innerHTML=opts([['',terms.length?'Choose':'No terms available'],...terms.map(q=>[q.id,termName(q)+' · '+date(q.from)+' – '+date(q.to)])],selectedId);
-  e.price.previousElementSibling.textContent=feeTitle(model)+' ('+moneyCode({centre:e.centre.value})+')';refresh()
+  e.price.previousElementSibling.textContent=feeTitle(model)+' ('+moneyCode({centre:e.centre.value})+')'+(e.price.required?' *':'');refresh()
  }
  e.brand.oninput=()=>{if(fixed)return;e.centre.value='';e.centre.disabled=!brands.includes(e.brand.value);$('#options-centre').innerHTML=opts(facilities(e.brand.value));syncCentre()};
  e.centre.disabled=!brand;e.centre.oninput=syncCentre;

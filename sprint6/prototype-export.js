@@ -99,7 +99,7 @@
     // The documents and their review comments stay on the site.
     const shell=[...doc.scripts].find(s=>s.textContent.includes('const sourceRequirements='));
     shell.textContent=shell.textContent.replace(/^const sourceRequirements=.*$/m,'const sourceRequirements={};').replace(/^\/\*s6\*\/Object\.assign\(sourceRequirements,.*$/m,'');
-    for(const s of doc.scripts)if(/^sourceRequirements\.(enrichment|charges|reports7|moderation)=/.test(s.textContent)||s.textContent.includes("const API = '/api/feedback'"))s.remove();
+    for(const s of doc.scripts)if(/^sourceRequirements\.(enrichment|feeitems|charges|reports7|moderation)=/.test(s.textContent)||s.textContent.includes("const API = '/api/feedback'"))s.remove();
     doc.querySelector('#requirements-dialog').hidden=true;
     const css=doc.createElement('style');
     css.textContent='.sprint-switch,#requirements-button{display:none!important}';
@@ -109,7 +109,7 @@
     return html(doc);
   }
   const queries={
-    enrichment:'sprint=7&tab=enrichment',charges:'sprint=7&tab=charges',reports7:'sprint=7&tab=reports7',moderation:'sprint=7&tab=moderation',
+    enrichment:'sprint=7&tab=enrichment',feeitems:'sprint=7&tab=feeitems',charges:'sprint=7&tab=charges',reports7:'sprint=7&tab=reports7',moderation:'sprint=7&tab=moderation',
     pickup:'sprint=6&tab=approvals',relationship:'sprint=6&tab=child&doc=pickup&view=relationship',
     academic:'school=academic',scales:'school=scales',checklists:'school=checklists',calendar:'school=calendar',progress:'school=progress'
   };

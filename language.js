@@ -343,7 +343,10 @@ Transaction|Giao dịch
 Receipt|Biên nhận
 No transactions yet.|Chưa phát sinh giao dịch.
 Ad hoc payments have no invoices.|Payment phát sinh không gắn với hóa đơn.
-Fee items|Các khoản phí
+Fee items|Khoản phí
+View price book|Xem bảng giá
+Price book|Bảng giá
+Fee items and prices|Khoản phí và bảng giá
 Fee item|Khoản phí
 School uniform|Đồng phục
 Billing details|Chi tiết tài chính khác
@@ -1276,7 +1279,85 @@ A task leaves this list only when it is done, not when it is read.|Việc đã �
 Read only. Replies, new messages and changes are made in Communication.|Chỉ xem. Trả lời, gửi tin nhắn và chỉnh sửa tại mục Liên lạc.
 Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
   const s7Page=!!window.s7Screen||/\/sprint7(\/|$)/.test(location.pathname);
-  if(s7Page)entries.push(...`Filter weekdays|Tìm thứ trong tuần
+  if(s7Page)entries.push(...`All fee items|Tất cả khoản phí
+All prices|Tất cả đơn giá
+Item code|Mã khoản phí
+Owning centre|Cơ sở quản lý
+All owners|Tất cả đơn vị quản lý
+Global|Toàn hệ thống
+All categories|Tất cả nhóm phí
+Revenue recognition type|Loại ghi nhận doanh thu
+Revenue recognition method|Phương pháp ghi nhận doanh thu
+Over Time|Theo thời gian
+At a Point in Time|Tại một thời điểm
+Per School Day|Theo ngày học
+On Invoice Date|Vào ngày lập hóa đơn
+Tax treatment|Phân loại thuế
+Taxable|Chịu thuế
+Zero-rated|Thuế suất 0%
+Non-taxable|Không chịu thuế
+Post to finance system|Ghi nhận vào hệ thống tài chính
+Can be paid from CDA|Cho phép thanh toán từ tài khoản CDA
+New fee item version|Phiên bản khoản phí mới
+Create fee item|Tạo khoản phí
+Check price|Tra giá
+See impact|Xem ảnh hưởng
+Linked classes|Lớp sử dụng khoản phí
+Create price version|Tạo phiên bản giá
+View prices|Xem giá
+Price history|Lịch sử giá
+Price details|Chi tiết đơn giá
+Change price|Đổi đơn giá
+Previous price ends on|Giá trước áp dụng đến hết ngày
+Next price starts|Giá tiếp theo có hiệu lực từ
+Price scope|Cấp áp dụng giá
+Price excluding tax|Đơn giá chưa thuế
+Currency|Tiền tệ
+Edit price|Sửa đơn giá
+Delete price?|Xóa đơn giá?
+Version history|Lịch sử phiên bản
+Set item to inactive?|Ngừng áp dụng khoản phí?
+Criteria|Điều kiện áp dụng
+Programme type|Loại chương trình
+All programme types|Tất cả loại chương trình
+All citizenships|Tất cả quốc tịch
+Extended day|Cả ngày kéo dài
+Full day|Cả ngày
+Half day|Nửa ngày
+Latest version for each configuration. Check the price for a specific date.|Bảng hiển thị phiên bản mới nhất của từng cấu hình. Chọn Tra giá để xem đơn giá áp dụng vào một ngày cụ thể.
+Create an item, then set its prices by brand or centre.|Tạo khoản phí, sau đó thiết lập đơn giá theo thương hiệu hoặc cơ sở.
+Courses use the price on the first day of each billing month.|Lớp ngoại khóa dùng đơn giá có hiệu lực vào ngày đầu mỗi tháng tính phí.
+Inactive items cannot be used for new prices or charges. Sent charges stay unchanged.|Khi ngừng áp dụng, khoản phí sẽ không dùng được để tạo giá hoặc tính phí mới. Các khoản đã chuyển sang lập hóa đơn vẫn giữ nguyên.
+Linked items keep their category and revenue recognition settings.|Khoản phí đã được sử dụng nên không thể đổi nhóm phí và cách ghi nhận doanh thu.
+Choose Session to use this item for per-session courses.|Chọn đơn vị Buổi học để dùng khoản phí này cho lớp tính phí theo buổi.
+Choose an active fee item.|Chọn khoản phí đang hoạt động.
+Select today or a later date.|Chọn từ hôm nay trở đi.
+This item code is already in use.|Mã khoản phí đã tồn tại.
+This configuration already has a price on this date.|Cấu hình này đã có giá bắt đầu vào ngày đã chọn.
+Check the owning centre and price scope.|Kiểm tra cơ sở quản lý và cấp áp dụng giá.
+Enter a non-negative price with up to two decimals.|Nhập đơn giá từ 0 trở lên, tối đa hai chữ số thập phân.
+Linked prices require a new version.|Giá đã được sử dụng. Tạo phiên bản mới để thay đổi giá.
+The previous version will apply again if available.|Phiên bản trước sẽ được áp dụng lại nếu có.
+Fee item is not active on this date.|Khoản phí chưa có hiệu lực hoặc đã ngừng áp dụng vào ngày này.
+Select the applicable child criteria to see the price.|Chọn thêm thông tin của trẻ để xác định đơn giá.
+Remarks|Ghi chú
+Ad-hoc|Phát sinh
+Resource|Học liệu
+Late fee|Phí trễ hạn
+Insurance|Bảo hiểm
+Book|Sách
+Semester|Học kỳ
+Hour|Giờ
+Each|Từng đơn vị
+Trip|Chuyến
+Set|Bộ
+Select an active fee item on the course before adding students.|Chọn khoản phí đang hoạt động cho lớp trước khi thêm trẻ.
+Citizenship|Quốc tịch
+Singapore Citizen|Công dân Singapore
+Permanent Resident|Thường trú nhân
+Foreigner|Người nước ngoài
+Demo date|Ngày mô phỏng
+Filter weekdays|Tìm thứ trong tuần
 Add child|Thêm trẻ
 Session|Buổi học
 Sessions attended in class|Tổng số buổi đã học
@@ -1504,6 +1585,9 @@ Returned on|Ngày học lại
 Temporary withdrawal|Tạm nghỉ
 Withdrawn|Đã thôi học
 Album|Album ảnh`.split('\n').map(row=>row.split('|')));
+  if(window.s7Screen==='feeitems'||new URLSearchParams(location.search).get('screen')==='feeitems'){
+    entries.push(['Package','Gói'],['Term','Kỳ học'],['Item','Mục'],['Day','Ngày'],['Fee category','Nhóm phí'],['Scheduled','Sắp có hiệu lực']);
+  }
   const en = new Map(entries.map(([a,b])=>[b,a]));
   const vi = new Map(entries.map(([a,b])=>[a.toLowerCase(),b]));
   const phrases = [...vi.keys()].sort((a,b)=>b.length-a.length).map(s=>s.replace(/[.*+?^$()|[\]\\]/g,'\\$&'));

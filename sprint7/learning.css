@@ -124,3 +124,15 @@ main>header+nav{margin-top:4px;border-top:1px solid var(--line)}
 .course-editor .field:has([name=count]),.course-editor .field:has([name=created]){align-content:start}
 #session-hint{min-height:1.45em}
 #session-hint .session-warning{display:block;color:#965009;font-weight:500;overflow-wrap:anywhere}
+
+.fee-form .field{min-width:0}
+.fee-form .field[hidden]{display:none}
+.fee-form :is(input,select):is(:disabled,[readonly]){color:#555f6a;background:#f5f6f7;opacity:1}
+.fee-form textarea{min-height:54px}
+.fee-checks{display:grid;gap:7px;font-size:13px}
+.fee-checks label{display:flex;gap:7px;align-items:center}
+.fee-checks input{accent-color:var(--red);width:16px;height:16px;margin:0}
+#price-info{align-items:center}
+#price-info .link{padding:0 8px;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+#price-result strong{font-variant-numeric:tabular-nums}
+#price-result .note strong{font-size:18px;color:#096543}

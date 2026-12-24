@@ -19,11 +19,11 @@
       {id:'comms',code:'BBA-180',name:'Communication settings'},
       {id:'schedules',bare:true,name:'School schedules'}
     ],
-    7:[{"id":"enrichment","code":"BBA-210/207/208","name":"Enrichment"},{"id":"charges","code":"BBA-209","name":"Enrichment billing"},{"id":"moderation","code":"BBA-211/212","name":"Class updates"},{"id":"reports7","code":"BBA-213/214/215/216","name":"Progress reports"}]
+    7:[{"id":"enrichment","code":"BBA-210/207/208","name":"Enrichment","panes":{"enrichment":"Enrichment","feeitems":"Fee items"}},{"id":"charges","code":"BBA-209","name":"Enrichment billing"},{"id":"moderation","code":"BBA-211/212","name":"Class updates"},{"id":"reports7","code":"BBA-213/214/215/216","name":"Progress reports"}]
   };
   const reported=()=>Object.keys(DOCS).filter(n=>DOCS[n].length).map(Number);
   // Kept here so that common words such as Done do not change translations on other screens.
-  const VI={'Enrichment':'Ngoại khóa','Enrichment billing':'Tính phí ngoại khóa','Class updates':'Bài cập nhật lớp','Documents':'Tài liệu','Progress':'Tiến độ','Document progress':'Tiến độ tài liệu','Each document has one screen. Update its status here to report progress.':'Mỗi tài liệu có một màn hình. Cập nhật trạng thái tại đây để báo cáo tiến độ.',
+  const VI={'Fee items':'Khoản phí','Enrichment':'Ngoại khóa','Enrichment billing':'Tính phí ngoại khóa','Class updates':'Bài cập nhật lớp','Documents':'Tài liệu','Progress':'Tiến độ','Document progress':'Tiến độ tài liệu','Each document has one screen. Update its status here to report progress.':'Mỗi tài liệu có một màn hình. Cập nhật trạng thái tại đây để báo cáo tiến độ.',
     'Copy report':'Sao chép báo cáo','Report copied.':'Đã sao chép báo cáo.','Could not copy the report.':'Không sao chép được báo cáo.','Loading…':'Đang tải…',
     'Not done':'Chưa hoàn thành','In review':'Chờ duyệt','Done':'Hoàn thành','completed':'hoàn thành','Document':'Tài liệu','Screen':'Màn hình','Status':'Trạng thái','Updated at':'Ngày cập nhật','Actions':'Thao tác','Actions for':'Thao tác cho',
     'Open screen':'Mở màn hình','Open document':'Mở tài liệu','Update status':'Cập nhật trạng thái','Screens without a document:':'Màn hình chưa có tài liệu:','Your name':'Tên của bạn','Cancel':'Hủy','Save':'Lưu','Close':'Đóng',

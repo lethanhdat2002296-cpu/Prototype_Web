@@ -109,27 +109,28 @@ const coursePricing=()=>'<section class="wide course-pricing">'+
  field('Fee item *',suggestions('fee',[],'','placeholder="Search by name or code" aria-describedby="price-info"'))+
  field('Fee per session','<output id="fee-preview" aria-live="polite">—</output>')+
  '<div id="price-info" aria-live="polite"></div></section>';
-const findItem=(keys,query)=>keys.find(key=>[key,fees[key].code].some(s=>s.toLowerCase()===query.trim().toLowerCase()));
+const itemLabel=(key,keys)=>keys.some(k=>key!==k&&feeName(k).toLowerCase()===feeName(key).toLowerCase())?feeName(key)+' · '+bookOf()[key].code:feeName(key);
+const findItem=(keys,query)=>keys.find(key=>[itemLabel(key,keys),bookOf()[key].code].some(s=>s.toLowerCase()===query.trim().toLowerCase()));
 function bindPricing(form,t,model){
  const {centre,fee}=form.elements;
  const preview=form.querySelector('#fee-preview'),info=form.querySelector('#price-info');
  form.querySelector('#fee-model').textContent=model;
  preview.previousElementSibling.textContent=feeTitle(model);
- const keys=()=>Enrichment7.feeChoices(centre.value,unitFor(model));
+ const keys=()=>Enrichment7.feeChoices(centre.value,unitFor(model),bookOf());
  const selected=()=>findItem(keys(),fee.value);
  const manualPrice=t&&!t.fee&&Object.hasOwn(t,'price');
- if(t&&!manualPrice)fee.value=defaultFee(t);
+ if(t&&!manualPrice)fee.value=itemLabel(defaultFee(t),keys());
  function updateChoices(){
   fee.disabled=!Enrichment7.country[centre.value];
   fee.placeholder=fee.disabled?'Select a centre first':'Search by name or code';
   const options=keys();
-  form.querySelector('#options-fee').innerHTML=options.map(k=>'<option data-no-i18n value="'+esc(k)+'" label="'+esc(fees[k].code)+'"></option>').join('');
+  form.querySelector('#options-fee').innerHTML=options.map(k=>'<option data-no-i18n value="'+esc(itemLabel(k,options))+'" label="'+esc(bookOf()[k].code)+'"></option>').join('');
   if(!selected())fee.value=''
  }
  function show(first){
   const key=selected();
   const asOf=first&&(model==='Per session'?first.slice(0,7)+'-01':first);
-  const quote=key&&asOf&&Enrichment7.resolvePrice(key,centre.value,asOf,undefined,unitFor(model));
+  const quote=key&&asOf&&Enrichment7.resolvePrice(key,centre.value,asOf,undefined,unitFor(model),bookOf());
   preview.textContent=quote?(quote.reason||currency(quote.amount,moneyCode({centre:centre.value}))):'—';
   info.classList.toggle('missing',quote?.reason==='No effective price');
   const notes=[];
@@ -144,16 +145,22 @@ function bindPricing(form,t,model){
    if(manualPrice)notes.push('Saving replaces the manual fee for unsent charges.');
    else if(key!==defaultFee(t))notes.push('Existing enrolments keep their fee item.')
   }
-  info.innerHTML=notes.map(s=>'<span>'+s+'</span>').join('')
+  info.innerHTML=notes.map(s=>'<span>'+s+'</span>').join('');
+  if(key&&window.frameElement&&!window.s7Screen&&parent.openFeeBook){
+   const link=document.createElement('button');
+   link.type='button';link.className='link';link.textContent='View price book';
+   link.onclick=()=>parent.openFeeBook({key,centre:centre.value,asOf:asOf||today});
+   info.append(link)
+  }
  }
- fee.onblur=()=>{if(selected())fee.value=selected()};
+ fee.onblur=()=>{if(selected())fee.value=itemLabel(selected(),keys())};
  return {selected,updateChoices,show}
 }
 function applyCourseFee(item,fee){
  // Old custom classes used a placeholder, not an actual registration item.
  if(!item.fee&&Object.hasOwn(item,'price')){
   for(const r of members(item))if(r.fee==='Class fee'){
-   audit(r,'Edited',change('Fee item',r.fee,fee));r.fee=fee
+   audit(r,'Edited',change('Fee item',r.fee,feeName(fee)));r.fee=fee
   }
  }
  delete item.price;
@@ -202,7 +209,7 @@ function classForm(t){
   if(!legacy)Object.assign(next,{term,created:v.created,first:dates[0]});
   if(customCount)Object.assign(next,{sessionCount:count,lastSession:projection.last});
   const before=t?{...t,count:initialCount,programme:programme(t),brand:brandOf(t),fee:!t.fee&&Object.hasOwn(t,'price')?currency(t.price,moneyCode(t)):defaultFee(t),capacity:t.capacity||12,description:t.description??c.description,termLabel:termName(selected),model:c.model}:{};
-  const diff=differences({name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',description:'Description',trainer:'Trainer',schedule:'Schedule',count:'Number of sessions',termLabel:'Term',model:'Price model',fee:'Fee item',capacity:'Capacity'},before,{...next,count,termLabel:termName(term),model});
+  const diff=differences({name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',description:'Description',trainer:'Trainer',schedule:'Schedule',count:'Number of sessions',termLabel:'Term',model:'Price model',fee:'Fee item',capacity:'Capacity'},before,{...next,count,termLabel:termName(term),model},(v,k)=>k==='fee'&&v?feeName(v):v);
   if(!diff)return nothingChanged();
   if(t&&(locked||legacy)&&(t.time!==time||String(t.days)!==String(days))){
    const effective=Academic.addDays(today,1);
@@ -220,6 +227,7 @@ function classForm(t){
   save()
  },true);
  const e=f.elements,pricing=bindPricing(f,t,model);
+ f.refreshCatalogue=()=>{pricing.updateChoices();refresh()};
  e.fee.oninput=()=>{
   e.fee.removeAttribute('aria-invalid');e.fee.closest('.field').querySelector('.field-error')?.remove();
   refresh()

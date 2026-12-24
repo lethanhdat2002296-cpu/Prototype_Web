@@ -7,6 +7,7 @@ const RAW='data-no-i18n',own=x=>'<span '+RAW+'>'+esc(x||'—')+'</span>',OWN=/^(
 const uid=()=>crypto.randomUUID(),today=Enrichment7.today,date=x=>x?x.split('-').reverse().join('/'):'—',now=()=>new Date().toLocaleString('en-GB',{timeZone:'Asia/Singapore'}),read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const storageKey=Enrichment7.key,noticeKey='bba-s7-notices-v1';
 const ROLES={
+ feeitems:[['hq','HQ Admin'],['finance','Finance'],['view','Read only']],
  enrichment:[['hq','HQ Admin'],['team','HQ Enrichment team'],...[...new Set(Enrichment7.classes.map(t=>t.trainer))].map((name,i)=>[i?'trainer-'+i:'trainer','Enrichment Trainer · '+name]),['view','Read only']],
  charges:[['hq','HQ Admin'],['team','HQ Enrichment team'],['finance','Finance · Sent charges'],['view','Read only']],
  moderation:[['cd','Centre Director · Tampines'],['delegate','Photo reviewer · Tampines'],['priya','Teacher · Priya Nair'],['mei','Teacher · Mei Chen'],['expired','Delegate · Expired'],['view','HQ · Read only']],
@@ -136,10 +137,11 @@ document.addEventListener('keydown',e=>{
 // A scroll that was already running when the menu opened does not move its button, so it stays open.
 document.addEventListener('scroll',()=>{if(opener&&Math.abs(opener.getBoundingClientRect().top-openerTop)>2)closeMenu()},true);
 main.addEventListener('input',e=>{const t=e.target;if(!t.hasAttribute('data-filter'))return;
+ if(page==='feeitems'&&t.name==='country'){delete filters.brand;delete filters.centre;delete filters.citizenship}
  if(t.name==='centre')delete filters.room;
  if(t.name==='brand'){delete filters.centre;delete filters.term}if(t.name==='centre')delete filters.term;
  if(t.name==='size')limit=+t.value;else filters[t.name]=t.value;pageNo=1;const cursor=t.selectionStart;render();const same=main.querySelector('[data-filter][name="'+t.name+'"]');same?.focus();if(t.type==='search')same.setSelectionRange(cursor,cursor)});
-function render(){closeMenu();if(page==='moderation')reviewPage();else if(page==='reports7')reportPage();else if(page==='charges')billingPage();else learningPage()}
+function render(){closeMenu();if(page==='moderation')reviewPage();else if(page==='reports7')reportPage();else if(page==='charges')billingPage();else if(page==='feeitems')FeeItems.render();else learningPage()}
 function start(){
  db=read(storageKey,null)||createData();
  const roles=ROLES[page];
@@ -151,7 +153,24 @@ function start(){
   if(page==='enrichment'&&db.students.some(x=>x.id===student)){enterClass(db.students.find(r=>r.id===student).room,'students');learningAction('student',student)}
   if(page==='charges'&&periods.some(p=>p.id===query.get('target')))openTarget(query.get('target'))
  }
- const reload=()=>{if(modal.open||askBox.open)return;db=read(storageKey,null)||createData();render()};
+ const reload=()=>{
+  if(modal.open||askBox.open){
+   // A course draft can stay open while the user updates its price book.
+   const form=modal.querySelector('form');
+   if(form?.refreshCatalogue&&!askBox.open){
+    const latest=read(storageKey,null)||createData();
+    if(latest.rev!==db.rev&&latest.revision84!==db.revision84&&latest.revision84===latest.rev){
+     const sameClasses=JSON.stringify(latest.rooms)===JSON.stringify(db.rooms)&&JSON.stringify(latest.students)===JSON.stringify(db.students);
+     if(sameClasses&&JSON.stringify(db.courses)===JSON.stringify(latest.courses)&&JSON.stringify(db.registers)===JSON.stringify(latest.registers)){
+      // Keep the form's class references, but merge the new book and billing audit.
+      db={...latest,courses:db.courses,rooms:db.rooms,students:db.students};form.refreshCatalogue()
+     }
+    }
+   }
+   return
+  }
+  db=read(storageKey,null)||createData();render()
+ };
  window.addEventListener('storage',reload);
  if(window.frameElement)new MutationObserver(()=>{if(!window.frameElement.hidden)reload()}).observe(window.frameElement,{attributes:true,attributeFilter:['hidden']});
 }

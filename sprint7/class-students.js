@@ -7,6 +7,7 @@ function departureWarning(k){
 }
 const lastPossibleDay=(t,k,end)=>[end,t.lastSession||t.term?.to,k.left].filter(Boolean).sort()[0]||'9999-12-31';
 function placeError(t,k,start,end='',edit=null,planned=[]){
+ if(!edit&&!Object.hasOwn(t,'price')&&!Enrichment7.feeChoices(t.centre,unitFor(courseFor(t.course).model),bookOf()).includes(defaultFee(t)))return 'Select an active fee item on the course before adding students.';
  if(!eligible(t).includes(k))return 'Check the child’s centre, brand and level.';
  if(!Academic.validDate(start)||end&&!Academic.validDate(end))return 'Use YYYY-MM-DD.';
  if(end&&end<start)return END_BEFORE;
@@ -21,7 +22,7 @@ function placeError(t,k,start,end='',edit=null,planned=[]){
 }
 function addPlace(t,k,start,action,extra={}){
  const rec={id:uid(),room:t.id,child:k.name,fee:defaultFee(t),weekly:t.days.length,start,end:'',...extra};
- audit(rec,action,'Start date · '+date(start)+' / Fee item · '+rec.fee+' / Sessions per week · '+rec.weekly);
+ audit(rec,action,'Start date · '+date(start)+' / Fee item · '+feeName(rec.fee)+' / Sessions per week · '+rec.weekly);
  db.students.push(rec);
  const pending=waitingFor(t).find(q=>q.child===k.name);if(pending)decide(pending,'Accepted');
  return rec
@@ -32,20 +33,20 @@ function enrolForm(t,r){
   field('Child *',suggestions('child',kids.map(k=>k.name)),true);
  const dates=field('Start date *',inp('start',r?.start||startFor(t),'date','required'),!r);
  const details=r?field('End date',inp('end',r.end,'date'))+
-  field('Fee item *',sel('fee',(!t.fee&&Object.hasOwn(t,'price')?[r.fee]:distinct([r.fee,...Enrichment7.feeChoices(t.centre,unitFor(courseFor(t.course).model))])).map(k=>[k,k,1]),r.fee,'required'))+
+  field('Fee item *',sel('fee',(!t.fee&&Object.hasOwn(t,'price')?[r.fee]:distinct([r.fee,...Enrichment7.feeChoices(t.centre,unitFor(courseFor(t.course).model),bookOf())])).map(k=>[k,feeName(k),1]),r.fee,'required'))+
   field('Sessions per week *',inp('weekly',r.weekly,'number','min="1" step="1" required')):'';
  const f=openForm(r?'Edit enrolment':'Add child',facts([['Class name',t.name],['Centre',t.centre]])+
   '<div class="two">'+assignment+dates+details+'</div><div id="departure-warning" aria-live="polite"></div>','Save',(v,fd,form)=>{
   if(!canManage()||isShut(t))return;
   const k=kid(r?.child||v.child),errors=[];
   if(!r&&!kids.includes(k))errors.push(['child','Choose a child from the list.']);
-  if(r&&r.fee!==v.fee&&!Enrichment7.feeChoices(t.centre,unitFor(courseFor(t.course).model)).includes(v.fee))errors.push(['fee','Choose a valid fee item.']);
+  if(r&&r.fee!==v.fee&&!Enrichment7.feeChoices(t.centre,unitFor(courseFor(t.course).model),bookOf()).includes(v.fee))errors.push(['fee','Choose a valid fee item.']);
   if(r&&(!Number.isInteger(+v.weekly)||+v.weekly<1))errors.push(['weekly','Enter a whole number of 1 or more.']);
   if(!showErrors(form,errors))return;
   const problem=placeError(t,k,v.start,v.end,r);if(problem)return fieldError(form,problem===END_BEFORE?'end':'start',problem);
   if(r){
    const next={start:v.start,end:v.end,fee:v.fee,weekly:+v.weekly};
-   const diff=differences({start:'Start date',end:'End date',fee:'Fee item',weekly:'Sessions per week'},r,next,(value,key)=>['start','end'].includes(key)?date(value):value);
+   const diff=differences({start:'Start date',end:'End date',fee:'Fee item',weekly:'Sessions per week'},r,next,(value,key)=>['start','end'].includes(key)?date(value):key==='fee'?feeName(value):value);
    if(!diff)return nothingChanged();
    Object.assign(r,next);audit(r,'Edited',diff)
   }else addPlace(t,k,v.start,'Enrolled');
@@ -64,7 +65,7 @@ function learningAction(a,id){
  const r=members(t).find(x=>x.id===id);
  if(a==='student'&&r){
   const end=stopInfo(r);
-  return openForm(r.child,facts([['Child ID',kid(r.child).code],['Main class',kid(r.child).home],['Home centre',kid(r.child).centre],['Programme',programme(t)],['Class',t.name],['Schedule',t.schedule],['Start date',date(r.start)],['End date',date(end.last)],['Status',status(r)],...(ended(r)?[['Reason',end.reason]]:[]),['Fee item',r.fee],['Sessions per week',String(r.weekly)]])+historyBox(r),'',null,false,canManage()&&!isShut(t)&&!ended(r)?primary('Edit','enrol',id):'')
+  return openForm(r.child,facts([['Child ID',kid(r.child).code],['Main class',kid(r.child).home],['Home centre',kid(r.child).centre],['Programme',programme(t)],['Class',t.name],['Schedule',t.schedule],['Start date',date(r.start)],['End date',date(end.last)],['Status',status(r)],...(ended(r)?[['Reason',end.reason]]:[]),['Fee item',feeName(r.fee)],['Sessions per week',String(r.weekly)]])+historyBox(r),'',null,false,canManage()&&!isShut(t)&&!ended(r)?primary('Edit','enrol',id):'')
  }
  if(a==='register'&&tab==='sessions')return register(t,id);
  if(!canManage())return;

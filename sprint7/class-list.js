@@ -26,12 +26,14 @@ const canMarkAttendance=t=>role==='hq'||trainerName()===t.trainer;
 const members=t=>db.students.filter(r=>r.room===t.id);
 const presentSeats=(t,d)=>members(t).filter(r=>r.start<=d&&(!stopInfo(r).last||stopInfo(r).last>=d)).length;
 const countStudents=t=>members(t).filter(r=>!ended(r)).length;
+const bookOf=(data=db)=>data?.feeBook||fees;
+const feeName=(key,book=bookOf())=>Enrichment7.feeAt(key,today,book)?.name||book[key]?.versions?.at(-1)?.name||key;
 const defaultFee=t=>t.fee||({'1':'Mandarin tuition','2':'Drama term','3':'Robotics kit','4':'Creative arts'}[t.course]||'Class fee');
 const unitFor=model=>model==='Per term'?'Term':model==='Per package'?'Package':'Session';
 // Manual amounts belong only to unmigrated prototype records. Never override a linked fee.
-function quoteFor(t,key,asOf,model,student){
+function quoteFor(t,key,asOf,model,student,book=bookOf()){
  if(!t.fee&&Object.hasOwn(t,'price'))return {amount:t.price,scope:'Legacy fee',asOf};
- return Enrichment7.resolvePrice(key,t.centre,asOf,student,unitFor(model))
+ return Enrichment7.resolvePrice(key,t.centre,asOf,student,unitFor(model),book)
 }
 function displayFee(t,month,model){
  const asOf=model==='Per term'?classTerm(t)?.from:month+'-01';
@@ -107,7 +109,7 @@ function overviewTab(t){
   [own(t.name),'Enrichment',own(brandOf(t)),own(t.centre),own(t.trainer),own(t.description??c.description)]
  ]);
  const schedule=grid(['Term','Start date','End date','Weekdays','From','To','Sessions','Students','Price model','Fee item',feeTitle(c.model)],[
-  [esc(termName(term)),date(term?.from),date(term?.to),weekdays(t),from,to,sessions(t,start,end).length,countStudents(t)+' / '+(t.capacity||12),esc(c.model),own(defaultFee(t)),displayFee(t,month,c.model)]
+  [esc(termName(term)),date(term?.from),date(term?.to),weekdays(t),from,to,sessions(t,start,end).length,countStudents(t)+' / '+(t.capacity||12),esc(c.model),own(feeName(defaultFee(t))),displayFee(t,month,c.model)]
  ]);
  return '<section class="panel class-info"><h2>Class details</h2>'+info+'</section><section class="panel class-schedule"><h2>Schedule and fees</h2>'+schedule+'</section>'+
  '<section class="panel"><div class="bar"><h2 class="grow">Charges by child</h2>'+(c.model==='Per term'?pill(termName(term)):inp('month',month,'month','aria-label="Month" data-filter'))+'</div>'+

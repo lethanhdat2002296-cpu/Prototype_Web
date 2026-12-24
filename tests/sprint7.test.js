@@ -3,7 +3,7 @@ const read=f=>fs.readFileSync(__dirname+'/../'+f,'utf8');
 function run(code){
  const ctx={window:{},crypto:require("node:crypto"),structuredClone,localStorage:{getItem:()=>null},URLSearchParams,location:{search:''},document:{querySelector:()=>({addEventListener(){}}),addEventListener(){}},assert};
  ctx.window=ctx;
- vm.runInNewContext(['sprint6/academic-data','sprint7/media','sprint7/setup','sprint7/enrichment-data','sprint7/learning','sprint7/class-list','sprint7/class-form','sprint7/roster-import','sprint7/class-students','sprint7/enrichment','sprint7/reports','sprint7/review'].map(f=>read(f+'.js')).join('\n')+'\ndb=createData();\n'+code,ctx)
+ vm.runInNewContext(['sprint6/academic-data','sprint7/media','sprint7/setup','sprint7/enrichment-data','sprint7/learning','sprint7/class-list','sprint7/fee-items','sprint7/class-form','sprint7/roster-import','sprint7/class-students','sprint7/enrichment','sprint7/reports','sprint7/review'].map(f=>read(f+'.js')).join('\n')+'\ndb=createData();\n'+code,ctx)
 }
 test('Fees follow scheduled days, including pauses and holidays, independently of registers',()=>run(
 "const nov=()=>charges(db,'2026-11'),emma=()=>nov().find(x=>x.ref==='en0');assert.equal(emma().amount,270);assert.ok(emma().days.includes('2026-11-09'));db.registers['M1:2026-11-02'].marks.en0='Absent';assert.equal(emma().amount,270);assert.equal(nov().find(x=>x.child==='Noah Lee').amount,270);assert.equal(roster('M1','2026-11-23').some(x=>x.child==='Noah Lee'),false);assert.equal(nov().find(x=>x.child==='Adam Rahman').currency,'MYR')"));
@@ -196,4 +196,40 @@ test('A legacy manual fee is replaced only after explicitly linking an item',()=
  assert.equal(unit(),18);applyCourseFee(t,'Mandarin tuition');
  assert.equal(a.fee,'Mandarin tuition');assert.equal(unit(),30);assert.ok(!('price' in t));
  assert.equal(members(t).find(r=>r.child==='Grace Ho').fee,'New tariff');
+`));
+
+test('BBA-84 backfills January without replacing February, rejects duplicates and restores the timeline on deletion',()=>run(`
+ const item=FeeItems.normalise('Junior science',fees['Junior science']);
+ const jan={...item.prices[0],id:'jan',from:'2027-01-01',amount:27.75};
+ const rows=FeeItems.updatePrices(item.prices,jan);
+ assert.equal(rows.find(p=>p.id==='jan').to,'2027-01-31');
+ assert.equal(FeeItems.updatePrices(rows,{...jan,amount:100}),null);
+ const other=FeeItems.updatePrices(rows,{...jan,id:'different',level:'K2'});
+ assert.equal(other.length,3);
+ db.feeBook=structuredClone(fees);db.feeBook['Junior science']={...item,prices:rows};
+ assert.equal(quoteFor(room('M1'),'Junior science','2027-01-01','Per session').amount,27.75);
+ assert.equal(quoteFor(room('M1'),'Junior science','2027-02-01','Per session').amount,39);
+ const rollback=FeeItems.updatePrices(rows,null,item.prices[0].id);
+ assert.equal(rollback[0].to,'');assert.equal(item.prices.length,1)
+`));
+test('BBA-84 item versions keep an immutable reference across rename and scheduled deactivation',()=>run(`
+ const k='Mandarin tuition',old=FeeItems.normalise(k,fees[k]),v=old.versions[0];
+ db.feeBook=structuredClone(fees);db.feeBook[k]=old;
+ old.versions.push({...v,version:2,name:'Chinese club',from:today},{...v,from:'2027-02-01',active:false,version:3});
+ assert.equal(feeName(k),'Chinese club');assert.equal(findItem([k],'Chinese club'),k);
+ assert.equal(findItem([k],'ENR-001'),k);assert.equal(defaultFee(room('M1')),k);
+ assert.equal(quoteFor(room('M1'),k,'2027-02-01','Per session').amount,null);
+ assert.equal(charges(db,'2026-11').find(x=>x.ref==='en0').feeName,k);
+ assert.ok(FeeItems.usage(k).linked);assert.ok(FeeItems.usedPrice(k,old.prices.find(p=>p.centre===centreSG&&p.amount===30)));
+ assert.ok(!FeeItems.usedPrice(k,old.prices.find(p=>p.centre===centreSG&&p.amount===35)));
+ old.versions[1].active=false;
+ assert.ok(!Enrichment7.feeChoices(centreSG,'Session',db.feeBook).includes(k));
+ assert.match(placeError(room('M1'),kid('Oliver Ong'),today),/active fee item/);
+`));
+test('BBA-84 read-only role can inspect and check prices without editing them',()=>run(`
+ role='view';tab='items';FeeItems.render();assert.match(main.innerHTML,/Check price/);
+ assert.doesNotMatch(main.innerHTML,/addItem|revise|addPrice/);
+ tab='book';FeeItems.render();assert.match(main.innerHTML,/priceHistory/);
+ assert.doesNotMatch(main.innerHTML,/addPrice|editPrice|copyPrice|delete/);
+ role='hq';FeeItems.render();assert.match(main.innerHTML,/addPrice/);
 `));

@@ -41,8 +41,6 @@ const sessions=(t,start,end)=>{
 const sessionTime=(t,d)=>t.patterns?.filter(p=>p.from<=d).at(-1)?.time||t.time;
 const monthEnd=m=>new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).toISOString().slice(0,10);
 const roster=(id,d)=>db.students.filter(r=>r.room===id&&status(r,d)==='Inprocess').sort((a,b)=>a.child.localeCompare(b.child));
-const clock=()=>new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit'});
-const nextSession=t=>sessions(t,today,t.lastSession||t.term?.to||Academic.addDays(today,90)).find(d=>d>today||sessionTime(t,d).slice(0,5)>clock());
 const defaultQueue=[{id:'req1',room:'M1',child:'Oliver Ong',by:'Centre · Serene Koh',at:'21/12/2026, 09:20:00'},{id:'req2',room:'M1',child:'Ella Lim',by:'Parents App · Sarah Lim',at:'22/12/2026, 15:10:00'}];
 const waitingFor=t=>(db.requests||defaultQueue).filter(q=>q.room===t.id&&!q.result);
 function decide(q,result){db.requests??=structuredClone(defaultQueue);db.requests.find(x=>x.id===q.id).result=result}
@@ -91,15 +89,15 @@ function historyList(group,extra){
  return list('History',['When','Centre','Class name','Record','Action','Details','By'],events.filter(x=>match('event',x.action)&&search([x.cls,x.what,x.by,x.info,x.action].join(' '))).sort((a,b)=>stamp(b.at).localeCompare(stamp(a.at))).map(x=>[timeCell(x.at),own(x.centre),own(x.cls),own(x.what),esc(x.action),'<div class="class-log">'+esc(x.info||'—')+'</div>',esc(x.by)]),extra+filter('event',distinct(events.map(x=>x.action)),'All actions'))
 }
 function overviewTab(t){
- const c=courseFor(t.course),term=classTerm(t),next=nextSession(t),start=t.first||term?.from||today,end=t.lastSession||t.term?.to||t.closed||[term?.to,today].filter(Boolean).sort().at(-1);
+ const c=courseFor(t.course),term=classTerm(t),start=t.first||term?.from||today,end=t.lastSession||t.term?.to||t.closed||[term?.to,today].filter(Boolean).sort().at(-1);
  const month=filters.month||(t.first>today?t.first:t.closed||today).slice(0,7);
  const rows=classCharges(t,month);
  const [from,to]=t.time.split('–');
  const info=grid(['Class name','Course type','Brand','Centre','Trainer','Description'],[
   [own(t.name),'Enrichment',own(brandOf(t)),own(t.centre),own(t.trainer),own(t.description??c.description)]
  ]);
- const schedule=grid(['Term','Term dates','Weekdays','From','To','Sessions','Next session','Students','Price model',feeTitle(c.model)],[
-  [esc(termName(term)),term?date(term.from)+' – '+date(term.to):'—',weekdays(t),from,to,sessions(t,start,end).length,next?date(next)+' · '+sessionTime(t,next):'—',countStudents(t)+' / '+(t.capacity||12),esc(c.model),displayFee(t)]
+ const schedule=grid(['Term','Start date','End date','Weekdays','From','To','Sessions','Students','Price model',feeTitle(c.model)],[
+  [esc(termName(term)),date(term?.from),date(term?.to),weekdays(t),from,to,sessions(t,start,end).length,countStudents(t)+' / '+(t.capacity||12),esc(c.model),displayFee(t)]
  ]);
  return '<section class="panel class-info"><h2>Class details</h2>'+info+'</section><section class="panel class-schedule"><h2>Schedule and fees</h2>'+schedule+'</section>'+
  '<section class="panel"><div class="bar"><h2 class="grow">Charges by child</h2>'+(c.model==='Per term'?pill(termName(term)):inp('month',month,'month','aria-label="Month" data-filter'))+'</div>'+

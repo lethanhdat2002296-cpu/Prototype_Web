@@ -83,6 +83,10 @@ test('Class overview has two summary tables and the per-child breakdown',()=>run
  assert.equal(html.split('<table>').length-1,3);
  assert.doesNotMatch(html,/Programme|Provider|Levels/);
  assert.match(html,/<th>From<.th><th>To<.th>/);
+ assert.ok(html.includes('<th>Term</th><th>Start date</th><th>End date</th><th>Weekdays</th>'));
+ assert.doesNotMatch(html,/Next session|Term dates/);
+ const extended=overviewTab({...room('M1'),lastSession:'2026-12-28'});
+ assert.ok(extended.includes('<td>14/09/2026</td><td>18/12/2026</td>'));
 `));
 test('Attendance is session-specific and counts trials and make-ups without changing fees',()=>run(`
  const t=room('M1'),fee=()=>charges(db,'2026-12').find(x=>x.ref==='en0').amount;

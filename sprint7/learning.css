@@ -158,3 +158,5 @@ main>header+nav{margin-top:4px;border-top:1px solid var(--line)}
 .ems-fees dialog footer [data-act=close]{border:none}
 
 .course-editor input[name=skip]{width:18px;height:18px;accent-color:var(--red);margin:6px 0}
+
+#month-quotes{grid-column:1/-1;overflow:auto;font-size:13px}#month-quotes:empty{display:none}#month-quotes table{width:100%;margin-top:8px}#month-quotes :is(th,td):last-child{text-align:right}

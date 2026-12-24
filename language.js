@@ -1404,6 +1404,7 @@ Varies by child|Theo từng trẻ
 Centre price|Giá theo cơ sở
 Brand price|Giá theo thương hiệu
 Price date|Ngày tra giá
+Estimated fees per child for full enrolment (before tax)|Học phí dự kiến mỗi trẻ nếu đăng ký đủ các buổi (chưa thuế)
 First billing month|Đầu tháng tính phí đầu tiên
 Saving replaces the manual fee for unsent charges.|Khi lưu, các khoản chưa chuyển sang lập hóa đơn sẽ dùng bảng giá thay cho đơn giá nhập tay.
 Price source|Nguồn đơn giá

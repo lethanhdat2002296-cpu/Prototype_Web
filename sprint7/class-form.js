@@ -96,7 +96,7 @@ function sessionProjection(term,dates,days,count,frozenThrough='',excluded=[]){
  const overflow=Math.max(0,count-within);
  const examples=Array.from({length:Math.min(overflow,4)},(_,i)=>at(within+i));
  if(overflow>4)examples.splice(3,1,'…',last);
- return {within,last,overflow,examples}
+ return {within,last,overflow,examples,at}
 }
 function countHint(plan,term){
  const hint='<span>'+plan.within+(plan.within===1?' session fits':' sessions fit')+' in this term.</span>';
@@ -110,7 +110,7 @@ const coursePricing=()=>'<section class="wide course-pricing">'+
  field('Price model *','<output id="fee-model"></output>')+
  field('Fee item *',suggestions('fee',[],'','placeholder="Search by name or code" aria-describedby="price-info"'))+
  field('Fee per session','<output id="fee-preview" aria-live="polite">—</output>')+
- '<div id="price-info" aria-live="polite"></div></section>';
+ '<div id="price-info" aria-live="polite"></div><div id="month-quotes" class="wide"></div></section>';
 const itemLabel=(key,keys)=>keys.some(k=>key!==k&&feeName(k).toLowerCase()===feeName(key).toLowerCase())?feeName(key)+' · '+bookOf()[key].code:feeName(key);
 const findItem=(keys,query)=>keys.find(key=>[itemLabel(key,keys),bookOf()[key].code].some(s=>s.toLowerCase()===query.trim().toLowerCase()));
 function bindPricing(form,t,model){
@@ -156,7 +156,24 @@ function bindPricing(form,t,model){
   }
  }
  fee.onblur=()=>{if(selected())fee.value=itemLabel(selected(),keys())};
- return {selected,updateChoices,show}
+ function months(plan,count){
+  const panel=form.querySelector('#month-quotes'),key=selected();
+  panel.replaceChildren();
+  if(!key||!plan||model!=='Per session'||count>1000)return;
+  const totals=new Map();
+  for(let i=0;i<count;i++){
+   const month=plan.at(i).slice(0,7);
+   totals.set(month,(totals.get(month)||0)+1)
+  }
+  const money=n=>esc(currency(n,moneyCode({centre:centre.value})));
+  const rows=Array.from(totals,([month,n])=>{
+   const q=Enrichment7.resolvePrice(key,centre.value,month+'-01',undefined,'Session',bookOf());
+   const source=q.scope==='Centre'?'Centre price':q.scope==='Brand'?'Brand price':'—';
+   return '<tr><td>'+month.slice(5)+'/'+month.slice(0,4)+'</td><td>'+n+'</td><td>'+source+'</td><td>'+(q.reason||money(q.amount))+'</td><td>'+(q.reason?'—':money(q.amount*n))+'</td></tr>'
+  });
+  panel.innerHTML='<strong>Estimated fees per child for full enrolment (before tax)</strong><table><thead><tr><th>Month</th><th>Number of sessions</th><th>Price source</th><th>Fee per session</th><th>Amount</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>'
+ }
+ return {selected,updateChoices,show,months}
 }
 function applyCourseFee(item,fee){
  // Old custom classes used a placeholder, not an actual registration item.
@@ -269,6 +286,7 @@ function classForm(t){
  function refresh(){
   const dates=plan(),term=terms.find(q=>q.id===e.term.value),days=dayPicks(f);
   e.endDate.value='';
+  pricing.months();
   pricing.show(model==='Per session'?(legacy?today:dates[0]):term?.from);
   if(initialCount===undefined)initialCount=t?.sessionCount??dates.length;
   if(!manual)e.count.value=dates.length||'';
@@ -280,6 +298,7 @@ function classForm(t){
   if(!e.count.value)return;
   const projection=sessionProjection(term,dates,days,Number(e.count.value),locked||legacy?today:'',excluded());
   const error=projection.error||protectedDateError(projection.last);
+  if(!legacy&&!error)pricing.months(projection,Number(e.count.value));
   e.endDate.value=projection.last||'';
   hint.innerHTML=error?'<span class="session-warning">'+esc(error)+'</span>':countHint(projection,term)
  }

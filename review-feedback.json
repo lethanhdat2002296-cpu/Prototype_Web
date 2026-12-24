@@ -551,6 +551,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "e3d39822-0450-4fcb-ab8e-b8cafb41e1ae",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 2,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(3) > input[name=\"brand\"]",
+        "x": 0.558712129285294,
+        "y": 0.24191034391875554,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "Bỏ thương hiệu",
+      "at": "2026-12-24T08:14:27.964Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

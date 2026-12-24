@@ -608,6 +608,30 @@
       ],
       "editedBy": "Đạt",
       "editedAt": "2026-12-24T08:16:16.236Z"
+    },
+    {
+      "id": "c5faf883-8c0a-4d63-86e0-75421ce93103",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 4,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.19562180063805476,
+        "y": 0.8214970892406922,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Tên lớp * Loại khóa * Lớp năng khiếu Thương hiệu * Cơ sở * Giáo viên ngoại khóa "
+      },
+      "author": "Đạt",
+      "text": "Ngày bắt đầu và kết thúc",
+      "at": "2026-12-24T08:19:14.797Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

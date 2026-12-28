@@ -10,7 +10,7 @@ const centres=[
  [centreSG,'Small Wonder'],[bukit,'Small Wonder'],[centreMY,'Small Wonder','Malaysia'],['Small Wonder Mountbatten','Small Wonder'],
  ['Agape Little Uni','Agape'],['Agape Clementi','Agape'],['Odyssey Orchard','Odyssey'],['Brighton Campus','Brighton Montessori'],['Learning Vision Woodlands','Learning Vision']
 ].map(([name,brand,nation='Singapore'])=>{country[name]=nation;return {name,brand,country:nation,levels:offered[name]||allLevels}});
-// Price models of BBA-210 plus the monthly fee. Each one uses the fee items of one BBA-84 unit.
+// How a class is charged. It follows from the unit of its fee item (BBA-84).
 const models=['Per session','Per term','Per package','Per month'];
 const children=[
  ['Emma Tan','K1',centreSG],['Ethan Tan','Nursery',centreSG],['Sofia Ng','K1',centreSG,'2026-12-14'],['Noah Lee','K1',centreSG,'',[['2026-11-15','2026-12-27']]],['Hana Koh','K2',bukit],
@@ -57,10 +57,12 @@ function feeAt(key,asOf=today,book=fees){
  const current=f.versions.filter(v=>v.from<=asOf).at(-1);
  return current&&{...current,code:f.code,prices:f.prices}
 }
+// Without a unit: every fee item a class can use.
+const classUnits=['Session','Month','Term','Package'];
 const feeChoices=(centre,unit='Session',book=fees)=>Object.keys(book).filter(key=>{
  const f=feeAt(key,today,book);
  if(!f)return false;
- return country[centre]&&f.active&&f.group==='Enrichment'&&f.unit===unit&&(!f.owner||f.owner===centre)
+ return country[centre]&&f.active&&f.group==='Enrichment'&&(unit?f.unit===unit:classUnits.includes(f.unit))&&(!f.owner||f.owner===centre)
 });
 // A missing child dimension must not cause a silent fallback to a cheaper price.
 function resolvePrice(key,centre,asOf,student,unit='Session',book=fees){
@@ -94,7 +96,7 @@ function createData(){
   const marks={en0:'Present',en1:'Absent',en2:'Present',en3:'Present',en10:'Present',en11:'Present'};
   registers['M1:'+d]={marks,log:[{action:'Taken',at:day(d)+', 10:00:00',by:'Mei Ling Chua',info:''}]}
  }
- return {courses,students,registers,sent:{},reports:{},rev:0}
+ return {courses,students,registers,reports:{},rev:0}
 }
 // An extra session may extend attendance without changing the academic term.
 const enrolmentEnd=t=>t.startDate&&t.lastSession?t.lastSession:[t.term?.to,t.lastSession].filter(Boolean).sort().at(-1);

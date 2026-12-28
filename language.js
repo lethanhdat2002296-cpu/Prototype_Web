@@ -1291,7 +1291,32 @@ A task leaves this list only when it is done, not when it is read.|Việc đã �
 Read only. Replies, new messages and changes are made in Communication.|Chỉ xem. Trả lời, gửi tin nhắn và chỉnh sửa tại mục Liên lạc.
 Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
   const s7Page=!!window.s7Screen||/\/sprint7(\/|$)/.test(location.pathname);
-  if(s7Page)entries.push(...`Use|Dùng
+  if(s7Page)entries.push(...`Invoices|Hóa đơn
+Enrichment invoices|Hóa đơn ngoại khóa
+All invoices|Tất cả hóa đơn
+＋ Create enrichment fees|＋ Tạo học phí ngoại khóa
+Create enrichment fees|Tạo học phí ngoại khóa
+Inactive items cannot be used for new prices or charges. Created invoices stay unchanged.|Khi ngừng áp dụng, khoản phí sẽ không dùng được để tạo giá hoặc tính phí mới. Hóa đơn đã tạo vẫn giữ nguyên.
+Invoice ID|Mã hóa đơn
+Fee name|Tên khoản phí
+All fee names|Tất cả tên khoản phí
+Unconfirmed|Chưa xác nhận
+Invoice details|Chi tiết hóa đơn
+Fees|Khoản phí
+Class days|Ngày học
+Amount|Số tiền
+Delete invoice|Xóa hóa đơn
+Invoice deleted.|Đã xóa hóa đơn.
+Delete this invoice? These class days can then be invoiced again.|Xóa hóa đơn này? Các ngày học trong hóa đơn sẽ có thể tạo phí lại.
+Already invoiced|Đã có hóa đơn
+A part month is charged by class day. Days on temporary withdrawal are not charged.|Tháng học không trọn được tính theo ngày học. Ngày tạm nghỉ không tính phí.
+Attendance is for reference only. Fees use scheduled sessions.|Phí tính theo buổi đã xếp lịch. Điểm danh chỉ dùng để đối chiếu.
+Fill in the centre, period and type to see the children.|Chọn cơ sở, khoảng thời gian và loại để xem danh sách trẻ.
+No child is enrolled in a class with this type in the period.|Không có trẻ nào học lớp thuộc loại này trong khoảng thời gian đã chọn.
+No child can be invoiced for these details.|Không có trẻ nào tạo được hóa đơn với thông tin này.
+No fee item for this centre|Cơ sở này chưa có khoản phí
+Saving replaces the manual fee for new invoices.|Khi lưu, hóa đơn mới sẽ dùng bảng giá thay cho đơn giá nhập tay.
+Use|Dùng
 Any level|Mọi lựa chọn cấp độ
 Check the child’s centre, brand and level.|Kiểm tra centre, brand và level của trẻ.
 Courses use fee items with the unit Session, Month or Term.|Lớp chỉ dùng khoản phí có đơn vị Session, Month hoặc Term.
@@ -1305,23 +1330,14 @@ No valid rows to import.|Không có dòng hợp lệ để nhập.
 The session has ended. Contact HQ to correct attendance.|Đã hết giờ học. Liên hệ HQ để sửa điểm danh.
 Total amount|Tổng tiền
 Billing|Tính phí
-All billing periods|Tất cả kỳ phí
-Charges|Khoản phí
 Quantity|Số lượng
 Charged|Tính phí
-Billing period|Kỳ phí
-Chargeable period|Thời gian tính phí
-Class days charged|Ngày học tính phí
-Fee scheme applied|Chính sách phí áp dụng
 By school day|Theo ngày học
 Reduce fees for leave|Giảm phí khi tạm nghỉ
 Amounts exclude GST, discounts and subsidies.|Số tiền chưa gồm GST, giảm giá và trợ cấp.
 Estimate|Dự tính
-This is an estimate. Charges are created on the last day of the period.|Đây là số dự tính. Khoản phí được tạo vào ngày cuối của kỳ phí.
-No billing period for this class yet.|Lớp chưa có kỳ phí.
 Per month|Theo tháng
 Fee per month|Học phí mỗi tháng
-No fee item for this price model|Chưa có khoản phí cho cách tính này
 Classroom|Phòng học
 Type or select a classroom|Nhập hoặc chọn phòng học
 Public holidays skipped|Ngày lễ được bỏ qua
@@ -1376,7 +1392,6 @@ Half day|Nửa ngày
 Latest version for each configuration. Check the price for a specific date.|Bảng hiển thị phiên bản mới nhất của từng cấu hình. Chọn Tra giá để xem đơn giá áp dụng vào một ngày cụ thể.
 Create an item, then set its prices by brand or centre.|Tạo khoản phí, sau đó thiết lập đơn giá theo thương hiệu hoặc cơ sở.
 Courses use the price on the first day of each billing month.|Lớp ngoại khóa dùng đơn giá có hiệu lực vào ngày đầu mỗi tháng tính phí.
-Inactive items cannot be used for new prices or charges. Sent charges stay unchanged.|Khi ngừng áp dụng, khoản phí sẽ không dùng được để tạo giá hoặc tính phí mới. Các khoản đã chuyển sang lập hóa đơn vẫn giữ nguyên.
 Linked items keep their category and revenue recognition settings.|Khoản phí đã được sử dụng nên không thể đổi nhóm phí và cách ghi nhận doanh thu.
 Choose an active fee item.|Chọn khoản phí đang hoạt động.
 Select today or a later date.|Chọn từ hôm nay trở đi.
@@ -1440,7 +1455,6 @@ Varies by child|Theo từng trẻ
 Centre price|Giá theo cơ sở
 Brand price|Giá theo thương hiệu
 Price date|Ngày tra giá
-Saving replaces the manual fee for unsent charges.|Khi lưu, các khoản chưa chuyển sang lập hóa đơn sẽ dùng bảng giá thay cho đơn giá nhập tay.
 Price source|Nguồn đơn giá
 Excluding tax|Chưa gồm thuế
 Legacy fee|Đơn giá cũ
@@ -1459,8 +1473,6 @@ Close class|Đóng lớp
 Term ended|Kết thúc học kỳ
 Creation date (demo)|Ngày tạo lớp (mô phỏng)
 Number of sessions|Số buổi học
-Charges by child|Học phí theo trẻ
-Calculation|Cách tính
 Set the fee for this centre|Nhập mức phí tại cơ sở này
 Select a centre and term.|Chọn cơ sở và học kỳ.
 Select weekdays to see the schedule.|Chọn thứ trong tuần để xem lịch học.
@@ -1539,24 +1551,17 @@ Dismiss notification|Bỏ qua thông báo
 Demo controls|Công cụ demo
 List options|Tùy chọn danh sách
 Rows per page|Số dòng mỗi trang
-Enrichment charges created|Đã tạo khoản phí ngoại khóa
 No effective price|Chưa có đơn giá hiệu lực
-Package pricing needs review|Chưa có quy tắc tính phí theo gói
 View fee item|Xem khoản phí
 View enrolment|Xem đăng ký
 Fee item|Khoản phí
 Effective from|Hiệu lực từ
 Period closed.|Đã đóng kỳ phí.
-Charges not sent|Khoản phí chưa chuyển
 Previous amount|Số tiền cũ
 Latest amount|Số tiền mới
-This charge has just changed. Check the new amount.|Khoản phí vừa thay đổi. Kiểm tra lại số tiền mới.
-This charge has already been sent.|Khoản phí này đã được chuyển.
-Charges are generated on the last day of the period.|Khoản phí được tạo vào ngày cuối của kỳ phí.
 Recalculated|Tính lại
 Enrolled|Đã đăng ký
 System|Hệ thống
-Finance · Sent charges|Tài chính · Khoản phí đã chuyển
 Homeroom Teacher · Priya|Giáo viên phụ trách · Priya
 Co-teacher · Mei|Giáo viên cùng lớp · Mei
 Centre Director · Tampines|Giám đốc cơ sở · Tampines
@@ -1641,7 +1646,8 @@ Album|Album ảnh`.split('\n').map(row=>row.split('|')));
     const s7=s7Page&&[
       [/^This classroom is already used by (.+) on (\d{2}\/\d{2}\/\d{4}), (.+?)\. Choose another classroom or time, or start from (\d{2}\/\d{2}\/\d{4})\.$/,'Phòng này đã có lớp $1 vào $2, $3. Chọn phòng hoặc giờ khác, hoặc bắt đầu từ $4.'],
       [/^This classroom is already used by (.+) on (\d{2}\/\d{2}\/\d{4}), (.+?)\. Choose another classroom, date or time\.$/,'Phòng này đã có lớp $1 vào $2, $3. Chọn phòng, ngày hoặc giờ khác.'],
-      [/^(\d+) on leave, not charged$/,'$1 buổi tạm nghỉ, không tính phí'],[/^(\d+) of (\d+) class days$/,'$1 trên $2 ngày học'],
+      [/^(\d+) on leave, not charged$/,'$1 buổi tạm nghỉ, không tính phí'],[/^(\d+) already invoiced$/,'$1 buổi đã có hóa đơn'],[/^(\d+) (?:child|children) skipped\.$/,'Bỏ qua $1 trẻ.'],[/^(\d+) invoices? created\.$/,'Đã tạo $1 hóa đơn.'],[/^(\d+) invoices? created\. (\d+) (?:child|children) skipped\.$/,'Đã tạo $1 hóa đơn. Bỏ qua $2 trẻ.'],
+      [/^(January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})$/,(m,a,y)=>'Tháng '+(['January','February','March','April','May','June','July','August','September','October','November','December'].indexOf(a)+1)+'/'+y],[/^(\d+) of (\d+) class days$/,'$1 trên $2 ngày học'],
       [/^(\d+) sessions? after (\d{2}\/\d{2}\/\d{4})$/,'$1 buổi sau $2'],
       [/^(.+) is leaving the centre on (\d{4})-(\d{2})-(\d{2})\. Add them only if the family still wants the programme until then\.$/,'$1 sẽ rời centre ngày $4/$3/$2. Chỉ thêm trẻ nếu gia đình vẫn muốn cho trẻ học tới ngày đó.'],
       [/^Showing (\d+) to (\d+) of (\d+)$/,'Hiển thị $1 đến $2 trong $3'],[/^(\d+) children have no attendance yet\.$/,'Còn $1 trẻ chưa điểm danh.'],[/^(\d+) objectives not marked yet\.$/,'Còn $1 mục tiêu chưa chấm.'],

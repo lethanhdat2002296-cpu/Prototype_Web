@@ -8,7 +8,7 @@ function departureWarning(k){
 }
 const lastPossibleDay=(t,k,end)=>[end,t.lastSession||t.term?.to,k.left].filter(Boolean).sort()[0]||'9999-12-31';
 function placeError(t,k,start,end='',edit=null,planned=[]){
- if(!edit&&!Object.hasOwn(t,'price')&&!Enrichment7.feeChoices(t.centre,unitFor(courseFor(t.course).model),bookOf()).includes(defaultFee(t)))return NO_FEE;
+ if(!edit&&!Object.hasOwn(t,'price')&&!Enrichment7.feeChoices(t.centre,unitFor(modelOf(t)),bookOf()).includes(defaultFee(t)))return NO_FEE;
  if(!eligible(t).includes(k))return 'Check the child’s centre, brand and level.';
  if(!Academic.validDate(start)||end&&!Academic.validDate(end))return 'Use YYYY-MM-DD.';
  if(end&&end<start)return END_BEFORE;
@@ -58,7 +58,7 @@ function learningAction(a,id){
  if(a==='back')return enterClass('','courses');
  if(a==='create'&&canManage())return classForm();
  if(!visibleClass(t))return;
- if(a==='course')return enterClass(id,billingScreen()?'billing':'overview',filters.bill);
+ if(a==='course')return enterClass(id);
  const r=members(t).find(x=>x.id===id);
  if(a==='student'&&r){
   const end=stopInfo(r);

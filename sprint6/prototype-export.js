@@ -109,7 +109,7 @@
     return html(doc);
   }
   const queries={
-    enrichment:'sprint=7&tab=enrichment',feeitems:'sprint=7&tab=feeitems',charges:'sprint=7&tab=charges',reports7:'sprint=7&tab=reports7',moderation:'sprint=7&tab=moderation',
+    enrichment:'sprint=7&tab=enrichment',feeitems:'sprint=7&tab=feeitems',charges:'sprint=8&tab=charges',reports7:'sprint=7&tab=reports7',moderation:'sprint=7&tab=moderation',
     pickup:'sprint=6&tab=approvals',relationship:'sprint=6&tab=child&doc=pickup&view=relationship',
     academic:'school=academic',scales:'school=scales',checklists:'school=checklists',calendar:'school=calendar',progress:'school=progress'
   };

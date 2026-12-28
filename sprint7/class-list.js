@@ -1,5 +1,5 @@
 'use strict';
-const {centreSG,centreMY,bukit,models,children,classes:classes7,fees,kid,createData,pause}=Enrichment7;
+const {centreSG,centreMY,bukit,children,classes:classes7,fees,kid,createData,pause}=Enrichment7;
 const rooms=(data=db)=>data.rooms||classes7,room=(id,data=db)=>rooms(data).find(t=>t.id===id);
 const stopInfo=r=>Enrichment7.stopInfo(r,room(r.room)),status=(r,d=today)=>Enrichment7.status(r,d,room(r.room));
 const courseFor=id=>db.courses.find(x=>x.id==id),canManage=()=>['team','hq'].includes(role);
@@ -43,6 +43,8 @@ function displayFee(t,model){
  const key=defaultFee(t),q=!t.fee&&Object.hasOwn(t,'price')?quoteFor(t,key,today,model):levelQuote(key,t.centre,model,classLevel(t));
  return (q.reason||currency(q.amount,moneyCode(t)))+(q.scope?'<small>'+q.scope+'</small>':'')
 }
+const modelFor=key=>({Month:'Per month',Term:'Per term',Package:'Per package'})[Enrichment7.feeAt(key,today,bookOf())?.unit]||'Per session';
+const modelOf=(t,data=db)=>t.model||data.courses.find(x=>x.id==t.course)?.model;
 const feeTitle=model=>model==='Per session'?'Fee per session':model==='Per month'?'Fee per month':model==='Per package'?'Package fee':'Term fee';
 const sessions=(t,start,end)=>{
  const from=t.first&&t.first>start?t.first:start,to=[end,t.closed,t.lastSession||t.term?.to].filter(Boolean).sort()[0],dates=[];
@@ -69,6 +71,7 @@ function historyRows(t){
  return lines
 }
 let openedRoom='',previousList=null;
+const courseTabs=()=>tabs([['courses','Courses'],...(invoiceScreen()?[['invoices','Invoices']]:[]),['history','History']]);
 function enterClass(id,section='overview',period=''){
  if(id&&!visibleClass(room(id)))return;
  if(id&&!openedRoom)previousList={filters,pageNo,sorted,tab};
@@ -80,24 +83,24 @@ function learningPage(){
  act=learningAction;main.onchange=null;
  const all=rooms().filter(visibleClass),t=all.find(x=>x.id===openedRoom);
  if(!t){
-  openedRoom='';if(!['courses','history'].includes(tab))tab='courses';
+  openedRoom='';if(!['courses','history',...(invoiceScreen()?['invoices']:[])].includes(tab))tab=invoiceScreen()?'invoices':'courses';
+  if(tab==='invoices')return invoicePage();
   const brands=distinct(all.map(brandOf)),group=all.filter(t=>match('brand',brandOf(t)));
   const loc=group.filter(t=>match('centre',t.centre));
   const extra=filter('brand',brands,'All brands')+filter('centre',distinct(group.map(t=>t.centre)),'All centres')+filter('term',distinct(loc.map(t=>termName(classTerm(t)))),'All terms');
   const subset=loc.filter(t=>match('term',termName(classTerm(t))));
-  const head=tabs([['courses','Courses'],['history','History']])+title('Enrichment courses','Learning · Enrichment',canManage()&&tab==='courses'?primary('＋ Create course','create'):'');
+  const head=courseTabs()+title('Enrichment courses','Learning · Enrichment',canManage()&&tab==='courses'?primary('＋ Create course','create'):'');
   if(tab==='history'){main.innerHTML=head+historyList(subset,extra);return}
-  const rows=subset.filter(t=>(!billingScreen()||!filters.bill||hasCharges(t,filters.bill))&&search([t.name,t.trainer,t.centre,brandOf(t),t.classroom].join(' '))&&match('state',isShut(t)?'Closed':'Active')&&match('model',courseFor(t.course).model)&&match('level',classLevel(t))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
+  const rows=subset.filter(t=>search([t.name,t.trainer,t.centre,brandOf(t),t.classroom].join(' '))&&match('state',isShut(t)?'Closed':'Active')&&match('level',classLevel(t))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
    const open=!isShut(t),[from,to]=t.time.split('–');
    return [btn(t.name,'course',t.id,'link',RAW),own(t.centre)+'<small>'+esc(brandOf(t))+'</small>',own(t.classroom),esc(termName(classTerm(t))),weekdays(t),from,to,own(t.trainer),classSessions(t).length,String(countStudents(t)),pill(open?'Active':'Closed'),actionMenu(t.name,t.id,[['View','course'],canManage()&&open&&['Close class','shut'],canManage()&&['Delete','delete']])]
   });
-  main.innerHTML=head+'<div class="course-list">'+list('All courses',['Class name','Centre','Classroom','Term','Weekdays','From','To','Trainer','Sessions','Students','Status','Actions'],rows,extra+filter('state',['Active','Closed'],'All statuses')+filter('model',models,'All price models')+filter('level',[ALL,...levels].map(x=>[x,x,1]),'Any level')+(billingScreen()?billingFilter():''))+'</div>';return
+  main.innerHTML=head+'<div class="course-list">'+list('All courses',['Class name','Centre','Classroom','Term','Weekdays','From','To','Trainer','Sessions','Students','Status','Actions'],rows,extra+filter('state',['Active','Closed'],'All statuses')+filter('level',[ALL,...levels].map(x=>[x,x,1]),'Any level'))+'</div>';return
  }
  if(!tab)tab='overview';
  const bar=btn('‹ All courses','back','','link')+title(t.name,[t.centre,termName(classTerm(t))].join(' · '),pill(isShut(t)?'Closed':'Active')+(tab==='overview'&&canManage()&&!isShut(t)?btn('Edit','edit',t.id):''))+
- tabs([['overview','Overview'],['students','Students'],['sessions','Attendance'],...(billingScreen()?[['billing','Billing']]:[]),['history','History']]);
- main.innerHTML=bar+(tab==='students'?studentsTab(t):tab==='sessions'?sessionList(t):tab==='history'?historyList([t],''):tab==='billing'&&billingScreen()?billingTab(t):overviewTab(t));
- if(tab==='billing'&&billingScreen())bindBilling(t)
+ tabs([['overview','Overview'],['students','Students'],['sessions','Attendance'],['history','History']]);
+ main.innerHTML=bar+(tab==='students'?studentsTab(t):tab==='sessions'?sessionList(t):tab==='history'?historyList([t],''):overviewTab(t));
 }
 const {ALL,allLevels:levels}=Enrichment7;
 // Classes saved before a class had one level keep it only when a single level was picked.
@@ -107,13 +110,14 @@ const levelQuote=(key,centre,model,level,asOf=today)=>Enrichment7.resolvePrice(k
 // A class of one level is priced by that level. A class for all levels is priced by the level of each child.
 const pricedAs=(t,k)=>classLevel(t)===ALL?k:{...k,level:classLevel(t)};
 function historyList(group,extra){
- const events=[...group.flatMap(historyRows),...(!openedRoom&&!trainerName()?(db.deletedClasses||[]).filter(x=>match('centre',x.centre)&&match('brand',x.brand)&&match('term',x.term)):[])];
+ const events=[...group.flatMap(historyRows),...(!openedRoom&&!trainerName()?(db.deletedClasses||[]).filter(x=>match('centre',x.centre)&&match('brand',x.brand)&&match('term',x.term)):[]),...(!openedRoom&&invoiceScreen()&&!filters.term?invoiceHistory():[])];
  return list('History',['When','Centre','Class name','Record','Action','Details','By'],events.filter(x=>match('event',x.action)&&search([x.cls,x.what,x.by,x.info,x.action].join(' '))).sort((a,b)=>stamp(b.at).localeCompare(stamp(a.at))).map(x=>[timeCell(x.at),own(x.centre),own(x.cls),own(x.what),esc(x.action),'<div class="class-log">'+(x.info||'—').split(' / ').map(logLine).join(' / ')+'</div>',esc(x.by)]),extra+filter('event',distinct(events.map(x=>x.action)),'All actions'))
 }
+// Older sample classes have no term of their own: they run to the end of their last term, or to today.
+const classEnd=t=>t.lastSession||t.term?.to||t.closed||[classTerm(t)?.to,today].filter(Boolean).sort().at(-1);
 // Every class day from the first to the last session. The list and the overview show the same number.
 function classSessions(t){
- const term=classTerm(t);
- return sessions(t,t.first||term?.from||today,t.lastSession||t.term?.to||t.closed||[term?.to,today].filter(Boolean).sort().at(-1))
+ return sessions(t,t.first||classTerm(t)?.from||today,classEnd(t))
 }
 function overviewTab(t){
  const c=courseFor(t.course),term=classTerm(t);
@@ -121,8 +125,8 @@ function overviewTab(t){
  const info=grid(['Class name','Course type','Brand','Centre','Level','Classroom','Trainer','Description'],[
   [own(t.name),'Enrichment',own(brandOf(t)),own(t.centre),'<span '+RAW+'>'+classLevel(t)+'</span>',own(t.classroom),own(t.trainer),own(t.description??c.description)]
  ]);
- const schedule=grid(['Term','Start date','End date','Weekdays','From','To','Sessions','Students','Price model','Fee item',feeTitle(c.model)],[
-  [esc(termName(term)),date(t.startDate||term?.from),date(t.endDate||term?.to),weekdays(t),from,to,held.length+(held.at(-1)>(t.endDate||term?.to)?'<small><span>Last session</span> '+date(held.at(-1))+'</small>':''),countStudents(t)+' / '+(t.capacity||12),esc(c.model),own(feeName(defaultFee(t))),displayFee(t,c.model)]
+ const schedule=grid(['Term','Start date','End date','Weekdays','From','To','Sessions','Students','Fee item',feeTitle(modelOf(t))],[
+  [esc(termName(term)),date(t.startDate||term?.from),date(t.endDate||term?.to),weekdays(t),from,to,held.length+(held.at(-1)>(t.endDate||term?.to)?'<small><span>Last session</span> '+date(held.at(-1))+'</small>':''),countStudents(t)+' / '+(t.capacity||12),own(feeName(defaultFee(t))),displayFee(t,modelOf(t))]
  ]);
  return '<section class="panel class-info"><h2>Class details</h2>'+info+'</section><section class="panel class-schedule"><h2>Schedule and fees</h2>'+schedule+'</section>'
 }

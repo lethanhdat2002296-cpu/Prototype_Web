@@ -3,13 +3,13 @@ const page=window.s7Screen||new URLSearchParams(location.search).get('screen')||
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=x=>String(x??'').replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Names and text people typed: the VN switch must not translate them.
-const RAW='data-no-i18n',own=x=>'<span '+RAW+'>'+esc(x||'—')+'</span>',OWN=/^(Fee item|Classroom|Level|Course name|Provider|Course|Class|Description|Caption|Album|Child|Private line|Summary|Domain comment|Remarks)( |$)/;
+const RAW='data-no-i18n',own=x=>'<span '+RAW+'>'+esc(x||'—')+'</span>',OWN=/^(Fee item|Fee name|Classroom|Level|Course name|Provider|Course|Class|Description|Caption|Album|Child|Private line|Summary|Domain comment|Remarks)( |$)/;
 const uid=()=>crypto.randomUUID(),today=Enrichment7.today,date=x=>x?x.split('-').reverse().join('/'):'—',now=()=>new Date().toLocaleString('en-GB',{timeZone:'Asia/Singapore'}),read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const storageKey=Enrichment7.key,noticeKey='bba-s7-notices-v1';
 const ROLES={
  feeitems:[['hq','HQ Admin'],['finance','Finance'],['view','Read only']],
  enrichment:[['hq','HQ Admin'],['team','HQ Enrichment team'],...[...new Set(Enrichment7.classes.map(t=>t.trainer))].map((name,i)=>[i?'trainer-'+i:'trainer','Enrichment Trainer · '+name]),['view','Read only']],
- charges:[['hq','HQ Admin'],['team','HQ Enrichment team'],['finance','Finance · Sent charges'],['view','Read only']],
+ charges:[['hq','HQ Admin'],['team','HQ Enrichment team'],['finance','Finance'],['view','Read only']],
  moderation:[['cd','Centre Director · Tampines'],['delegate','Photo reviewer · Tampines'],['priya','Teacher · Priya Nair'],['mei','Teacher · Mei Chen'],['expired','Delegate · Expired'],['view','HQ · Read only']],
  reports7:[['lead','Homeroom Teacher · Priya'],['teacher','Co-teacher · Mei'],['cd','Centre Director · Tampines'],['hqadmin','HQ Admin'],['view','HQ Curriculum · Read only']]
 };
@@ -89,28 +89,19 @@ const fail=msg=>{const box=askBox.open?askBox:modal.open?modal:null;if(box)box.q
 function toast(msg){const o=$('#toast');o.hidden=false;o.textContent=msg;clearTimeout(timed);timed=setTimeout(()=>o.hidden=true,4200)}
 function audit(item,action,info=''){(item.log??=[]).unshift({at:now(),by:roleName(),action,info})}
 // 'Caption · old → new': the label is translated, the values are not. A comment is a value on its own.
-const logLine=t=>{if(t.startsWith('Fee item · '))return '<span>Fee item</span> · '+own(t.slice('Fee item · '.length));const m=t.match(/^(.+?) · (.* → .*)$/s);return m&&(OWN.test(m[1])||/ · Remarks/.test(t))?esc(m[1])+' · '+own(m[2]):esc(t)};
+const logLine=t=>{const named=t.match(/^(Fee item|Fee name) · (.*)$/s);if(named)return '<span>'+named[1]+'</span> · '+own(named[2]);const m=t.match(/^(.+?) · (.* → .*)$/s);return m&&(OWN.test(m[1])||/ · Remarks/.test(t))?esc(m[1])+' · '+own(m[2]):esc(t)};
 const historyBox=item=>'<details><summary>Change log</summary>'+grid(['When','Action','Details','By'],(item.log||[]).map(l=>[esc(l.at),esc(l.action),String(l.info||'').split(' / ').map(logLine).join('<br>'),esc(l.by)]))+'</details>';
 const change=(label,a,b)=>label+' · '+(a===''||a==null?'—':a)+' → '+(b===''||b==null?'—':b);
 function save(msg='Changes saved.'){
  const prior=read(storageKey,null);
  if((prior?.rev||0)!==(db.rev||0)){db=prior||createData();closeAll();render();return toast('This was changed in another window. Check the latest values and try again.')}
- recordCharges(prior||createData());
  db.rev=(db.rev||0)+1;localStorage.setItem(storageKey,JSON.stringify(db));closeAll();render();toast(msg)
 }
 // ---- In-app notifications -----------------------------------------------
-const notices=()=>read(noticeKey,null)||firstNotices();
-const countOf=rows=>['To review','Needs attention'].map(s=>s+': '+rows.filter(x=>x.status===s).length).join(' · ');
-function firstNotices(){
- const sum=p=>{const rows=charges(createData(),p);return countOf(rows)};
- return [
-  {id:'c2',page:'charges',to:['hq','team'],at:'18/12/2026, 23:55:00',title:'Enrichment charges created',text:'Term 4 · 2026 · '+sum('T4'),target:'T4'},
-  {id:'c1',page:'charges',to:['hq','team'],at:'30/11/2026, 23:55:00',title:'Enrichment charges created',text:'November 2026 · '+sum('2026-11'),target:'2026-11'}
- ]
-}
+const notices=()=>read(noticeKey,[]);
 function notify(where,to,heading,text,target){localStorage.setItem(noticeKey,JSON.stringify([{id:uid(),page:where,to,at:now(),title:heading,text,target},...notices()]))}
 function noticeBox(){
- const mine=notices().filter(n=>n.page===page&&(page!=='charges'||!openedRoom)&&n.to.includes(role)&&!n.read?.includes(role));
+ const mine=notices().filter(n=>n.page===page&&page!=='charges'&&n.to.includes(role)&&!n.read?.includes(role));
  return mine.length?'<section class="notices" aria-label="Notifications">'+mine.slice(0,3).map(n=>'<div><b>'+esc(n.title)+'</b><span>'+esc(n.text)+'</span><small>'+esc(n.at)+'</small>'+btn('View','notice',n.id,'link')+btn('×','dismiss',n.id,'link','aria-label="Dismiss notification"')+'</div>').join('')+'</section>':''
 }
 function readNotice(id){const all=notices(),n=all.find(x=>x.id===id);if(n)(n.read??=[]).push(role);localStorage.setItem(noticeKey,JSON.stringify(all));return n}
@@ -135,7 +126,6 @@ function dispatch(a,id,el){
 // Opens what a notification is about.
 function openTarget(target){
  if(!target)return;
- if(page==='charges'){enterClass('','courses');filters={bill:target};return render()}
  act?.(page==='moderation'?'show':'view',target)
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]'),repeat=el&&el===opener;closeMenu();if(el&&!repeat)dispatch(el.dataset.act,el.dataset.id,el)});
@@ -158,10 +148,6 @@ function start(){
  const roles=ROLES[page];
  roleBox.innerHTML=opts(roles,roles[0][0]);roleBox.hidden=window!==parent;
  roleBox.onchange=()=>{if(role===roleBox.value)return;role=roleBox.value;if(['enrichment','charges'].includes(page)){openedRoom='';previousList=null}tab='';filters={};pageNo=1;sorted={i:-1,dir:1};closeAll();render()};roleBox.onchange();
- let query=new URLSearchParams();try{if(!window.s7Screen)query=new URLSearchParams(parent.location.search)}catch{}
- if(query.get('tab')===page){
-  if(page==='charges'&&periods.some(p=>p.id===query.get('target')))openTarget(query.get('target'))
- }
  const reload=()=>{
   if(modal.open||askBox.open){
    // A course draft can stay open while the user updates its price book.

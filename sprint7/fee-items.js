@@ -41,23 +41,22 @@ window.FeeItems=(()=>{
  function usage(key){
   const classes=rooms().filter(t=>defaultFee(t)===key);
   const refs=classes.flatMap(members);
-  return {classes,refs,linked:!!(classes.length||refs.length||Object.values(db.sent).some(x=>x.fee===key))}
+  return {classes,refs,linked:!!(classes.length||refs.length||invoicedLines().some(x=>x.fee===key))}
  }
  function usedPrice(key,p){
   function matches(x){
    if(x.fee!==key)return false;
    const q=x.quote;
    if(q?.priceId)return q.priceId===p.id;
-   const d=q?.asOf||periodOf(x.period)?.from;
+   const d=q?.asOf;
    return !!d&&d>=p.from&&(!p.to||d<=p.to)&&p.amount===x.unit&&x.brand===p.brand&&Enrichment7.country[x.centre]===p.country&&(!p.centre||x.centre===p.centre)&&(!q?.scope||q.scope===(p.centre?'Centre':'Brand'))
   }
-  if(Object.values(db.sent).some(matches))return true;
-  return periods.some(q=>isClosed(q.id)&&charges(db,q.id).some(matches))
+  return invoicedLines().some(matches)
  }
  function impact(key){
   const {classes,refs}=usage(key);
   return '<h2>Linked classes</h2>'+grid(['Class','Centre','Students'],classes.map(t=>[own(t.name),own(t.centre),refs.filter(r=>r.room===t.id).length]))+
-   note('Inactive items cannot be used for new prices or charges. Sent charges stay unchanged.',true)
+   note('Inactive items cannot be used for new prices or charges. Created invoices stay unchanged.',true)
  }
  function summary(f){
   return facts([['Item code',f.code],['Fee item',f.name],['Owning centre',f.owner||'Global'],['Fee category',f.group],['Unit',f.unit],
@@ -256,7 +255,6 @@ window.FeeItems=(()=>{
   if(query.centre)checker(query.key,query)
  }
  function render(){
-  syncBillingPeriods();
   if(!tab)tab=window.frameElement&&new URLSearchParams(parent.location.search).get('book')==='1'?'book':'items';
   const prices=tab==='book',edit=canWrite();
   const head=title(prices?'Price book':'Fee items',

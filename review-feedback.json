@@ -548,9 +548,11 @@
       "author": "Đạt",
       "text": "Danh mục",
       "at": "2026-12-24T08:13:51.232Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Đạt",
+      "statusAt": "2026-12-28T01:22:06.466Z"
     },
     {
       "id": "e3d39822-0450-4fcb-ab8e-b8cafb41e1ae",

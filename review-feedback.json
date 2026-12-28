@@ -950,8 +950,8 @@
       "author": "Đạt",
       "text": "Do có thêm phòng học. Có gì mày cho nó hiển thị ra ngoài này luôn nha. Với số buổi học luôn nha",
       "at": "2026-12-28T03:35:41.118Z",
-      "status": "open",
-      "version": 1,
+      "status": "resolved",
+      "version": 2,
       "replies": [],
       "history": [
         {
@@ -961,7 +961,9 @@
         }
       ],
       "editedBy": "Đạt",
-      "editedAt": "2026-12-28T03:36:19.651Z"
+      "editedAt": "2026-12-28T03:36:19.651Z",
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T03:44:34.324Z"
     }
   ]
 }

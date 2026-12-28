@@ -1518,9 +1518,11 @@
       "author": "Đạt",
       "text": "Ẩn đi cái này tao nghĩa không cần",
       "at": "2026-12-28T10:20:57.977Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:31:38.185Z"
     },
     {
       "id": "48dd0117-42c2-4e07-a70c-a33b26fb200a",

@@ -1,6 +1,8 @@
 // Enrichment courses, classes and enrolments. Learning › Enrichment and the child record read the same records.
 window.Enrichment7=(()=>{
-const key='bba-s7-learning-v3',today='2026-12-23';
+const key='bba-s7-learning-v3',BASE='2026-12-23';
+// The sample records are always built for BASE. Enrichment courses can work on another day.
+let today=BASE;
 const centreSG='Small Wonder Tampines',centreMY='Small Wonder Kuala Lumpur',bukit='Small Wonder Bukit Timah';
 const country={[centreSG]:'Singapore',[bukit]:'Singapore',[centreMY]:'Malaysia'};
 // Levels are configured. A centre offers some of them, and a class takes one level or all of them.
@@ -38,6 +40,8 @@ function planned({count,places,...t}){
   log:[...(t.closed?[{at:day(t.closed)+', 17:30:00',by:'HQ Enrichment team',action:'Class closed',info:day(t.closed)}]:[]),{at:stamp+', 10:15:00',by:'HQ Enrichment team',action:'Edited',info:'Capacity · 6 → '+t.capacity},{at:stamp+', 09:40:00',by:'HQ Enrichment team',action:'Created',info:''}]}
 }
 const day=x=>x?x.split('-').reverse().join('/'):'—';
+// First and last session. Some of these classes go on for a few sessions after their term.
+const RUNS={M1:['2026-09-14','2026-12-30'],M2:['2026-09-15','2026-12-29'],S1:['2026-09-18','2027-01-08'],R1:['2026-09-15','2026-12-29'],M3:['2026-09-03','2026-12-31'],A1:['2026-09-17','2026-12-17']};
 const classes=[
  ['M1','Mandarin Explorers · A',1,centreSG,'Mei Ling Chua',[1,3],'09:00–10:00',,'Language room'],
  ['M2','Mandarin Explorers · B',1,bukit,'Mei Ling Chua',[2,5],'15:00–16:00'],
@@ -45,7 +49,9 @@ const classes=[
  ['R1','Robotics · Junior',3,centreSG,'Daniel Wong',[2],'15:30–16:30',,'','K1'],
  ['M3','Mandarin Explorers · KL',1,centreMY,'Amy Lim',[1,4],'10:30–11:30',,'','K1'],
  ['A1','Little Artists',4,centreSG,'Rachel Lee',[4],'11:00–12:00','2026-11-30','','Nursery']
-].map(([id,name,course,centre,trainer,days,time,closed,classroom='',level=ALL])=>({id,name,course,centre,trainer,days,time,closed,classroom,level,schedule:days.map(n=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][n]).join(' / ')+' · '+time}));
+].map(([id,name,course,centre,trainer,days,time,closed,classroom='',level=ALL])=>{
+ const term=EnrichmentSamples.terms[centre===centreMY?'sem':'t4'],[first,lastSession]=RUNS[id];
+ return {id,name,course,centre,trainer,days,time,closed,classroom,level,term,created:shift(first,-21),startDate:first,endDate:term.to,first,lastSession,schedule:days.map(n=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][n]).join(' / ')+' · '+time}});
 classes.push(...EnrichmentSamples.classes.map(planned));
 // BBA-84 demo price book. Existing registration keys stay stable across price versions.
 const price=(centre,amount,from='2026-01-01',to='',criteria={})=>({
@@ -106,7 +112,7 @@ function baseData(){
  const courses=['Mandarin Explorers','Speech & Drama','Robotics Lab','Art Studio','Creative Movement','Music & Me'].map((name,i)=>({name,id:String(i+1),provider:['Little Scholars','Stage Kids','Tech Lab','Art House','In-house','Music Lab'][i],description:['Language, songs and stories.','Expression and drama.','Build and explore.','Watercolour and collage.','',''][i],levels:i===3?['Nursery','K1']:i<2?['Nursery','K1','K2']:['K1','K2'],model:models[i<3?i:0],status:i===3?'Inactive':'Active',log:[made('02/06/2026, 09:'+(10+i)+':00')]}));
  courses[0].log.unshift({at:'15/06/2026, 14:20:00',by:team,action:'Edited',info:'Description · Language and songs. → Language, songs and stories.'});
  courses[3].log.unshift({at:'30/11/2026, 17:05:00',by:team,action:'Edited',info:'Status · Active → Inactive'});
- const students=[[0,'M1'],[1,'M1','2026-07-01'],[2,'M1'],[3,'M1'],[4,'M2'],[5,'M3'],[0,'S1'],[1,'S1','2026-11-12'],[7,'R1'],[6,'A1'],[9,'M1'],[10,'M1','2026-07-01']].map(([i,r,start='2026-09-01'],j)=>{
+ const students=[[0,'M1'],[1,'M1'],[2,'M1'],[3,'M1'],[4,'M2'],[5,'M3'],[0,'S1'],[1,'S1','2026-11-12'],[7,'R1'],[6,'A1'],[9,'M1'],[10,'M1']].map(([i,r,start=room(r).first],j)=>{
   const rec={id:'en'+j,child:children[i].name,room:r,start,end:''};
   rec.log=[{at:day(start)+', 08:30:00',by:team,action:'Enrolled',info:'Start date · '+day(start)}];
   const stop=stopInfo(rec);if(stop.last)rec.log.unshift({at:day(stop.last)+', 23:59:00',by:'System',action:['Class closed','Term ended'].includes(stop.reason)?'Finished':'Withdrawn',info:'End date · — → '+day(stop.last)+' / '+stop.reason});
@@ -123,26 +129,25 @@ function baseData(){
 // More classes, enrolments and attendance on top of the first records. The same input always gives the same data.
 function createData(){
  const data=baseData(),team='HQ Enrichment team',S=EnrichmentSamples,spread=x=>[...x].reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,7);
- // The first six classes have no dates of their own: their records start with the term.
- const opens=t=>t.first||(t.centre===centreMY?'2026-09-01':'2026-09-14'),minutes=t=>t.time.split('–');
- const busy=(child,t)=>data.students.some(r=>{const x=room(r.room),[a,b]=minutes(x),[c,d]=minutes(t);return r.child===child&&x!==t&&(x.lastSession||'9')>=opens(t)&&opens(x)<=(t.lastSession||'9')&&x.days.some(n=>t.days.includes(n))&&a<d&&c<b});
+ const minutes=t=>t.time.split('–');
+ const busy=(child,t)=>data.students.some(r=>{const x=room(r.room),[a,b]=minutes(x),[c,d]=minutes(t);return r.child===child&&x!==t&&x.lastSession>=t.first&&x.first<=t.lastSession&&x.days.some(n=>t.days.includes(n))&&a<d&&c<b});
  classes.forEach((t,n)=>{
-  const dates=classDates({...t,first:opens(t)},'2027-12-31'),fresh=children.filter(k=>S.kids[t.centre]?.[k.level]?.includes(k.name)&&k.centre===t.centre&&(t.level===ALL||k.level===t.level));
+  const dates=classDates(t,'2027-12-31'),fresh=children.filter(k=>S.kids[t.centre]?.[k.level]?.includes(k.name)&&k.centre===t.centre&&(t.level===ALL||k.level===t.level));
   if(t.custom)data.courses.push({id:t.course,name:t.name,levels:[],status:'Active',provider:'',description:t.description});
   const names=[...(S.extra[t.id]||[]),...fresh.map((k,i)=>fresh[(i+n)%fresh.length].name)].filter(x=>!busy(x,t)).slice(0,t.places||S.more[t.id]);
   names.forEach((child,i)=>{
    // Most children start with the class. Some join later, and some leave before the end.
-   const gone=kid(child).left,late=i%4===2&&dates.length>8,start=late?dates[3+n%3]:dates[0],quit=i===3&&dates[9]&&dates[9]<today&&!gone?dates[8]:'';
+   const gone=kid(child).left,late=i%4===2&&dates.length>8,start=late?dates[3+n%3]:dates[0],quit=i===3&&dates[9]&&dates[9]<BASE&&!gone?dates[8]:'';
    if(gone&&gone<start)return;
-   const rec={id:t.id+'-'+i,child,room:t.id,start,end:quit},on=day(start<today?start:shift(today,-1-i));
+   const rec={id:t.id+'-'+i,child,room:t.id,start,end:quit},on=day(start<BASE?start:shift(BASE,-1-i));
    rec.log=[...(quit?[{at:day(quit)+', 16:20:00',by:team,action:'End enrolment',info:'End date · — → '+day(quit)+' / Removed from the class'}]:[]),{at:on+', 08:45:00',by:team,action:i%3?'Enrolled':'Imported',info:'Start date · '+day(start)}];
    const stop=stopInfo(rec,t);
-   if(!quit&&stop.last&&stop.last<today)rec.log.unshift({at:day(stop.last)+', 23:59:00',by:'System',action:['Class closed','Term ended'].includes(stop.reason)?'Finished':'Withdrawn',info:'End date · — → '+day(stop.last)+' / '+stop.reason});
+   if(!quit&&stop.last&&stop.last<BASE)rec.log.unshift({at:day(stop.last)+', 23:59:00',by:'System',action:['Class closed','Term ended'].includes(stop.reason)?'Finished':'Withdrawn',info:'End date · — → '+day(stop.last)+' / '+stop.reason});
    data.students.push(rec)
   })
  });
  for(const t of classes){
-  const dates=classDates({...t,first:opens(t)},shift(today,-1)),trainer=t.trainer,end=t.time.split('–')[1];
+  const dates=classDates(t,shift(BASE,-1)),trainer=t.trainer,end=t.time.split('–')[1];
   dates.forEach((d,n)=>{
    const id=t.id+':'+d,kids=data.students.filter(r=>r.room===t.id&&['Inprocess','Temporary withdrawal'].includes(status(r,d,t)));
    // A few sessions wait for their attendance.
@@ -155,9 +160,29 @@ function createData(){
    data.registers[id]={marks,log}
   })
  }
+ data.samples=SAMPLES;
  const gone={cls:'Creative Movement',what:'Creative Movement',centre:centreSG,brand:'Small Wonder',term:'Term 4 · 2026',trainer:'Rachel Lee',by:team};
  data.deletedClasses=[{...gone,at:'10/09/2026, 11:05:00',action:'Deleted',info:'Thu · 10:00–10:45'},{...gone,at:'08/09/2026, 15:30:00',action:'Edited',info:'Trainer · Daniel Wong → Rachel Lee'},{...gone,at:'07/09/2026, 09:20:00',action:'Created',info:''}];
  return data
+}
+const SAMPLES=2;
+// Data saved in this browser with the earlier, larger samples: take those samples out and keep what the user added.
+const OLD_CLASSES=['T1','T2','T3','T5','T6','T8','B1','B2','B3','K1','N1','N2','G2','O1','O2','H1'];
+function trim(){
+ try{
+  const db=JSON.parse(localStorage.getItem(key));
+  if(!db||db.samples===SAMPLES)return;
+  const fresh=createData(),keep=new Set(fresh.students.map(r=>r.id)),mine=id=>!OLD_CLASSES.includes(id),sampled=new RegExp('^('+[...classes.map(t=>t.id),...OLD_CLASSES].join('|')+')-\\d+$');
+  if(db.rooms)db.rooms=db.rooms.filter(t=>mine(t.id)).map(t=>t.term?t:{...classes.find(x=>x.id===t.id),...t});
+  db.courses=db.courses.filter(c=>mine(String(c.id).replace(/^c-/,'')));
+  db.students=db.students.filter(r=>mine(r.room)&&(keep.has(r.id)||!sampled.test(r.id)));
+  const left=new Set(db.students.map(r=>r.id));
+  for(const [id,r] of Object.entries(db.registers)){
+   if(!mine(id.split(':')[0])){delete db.registers[id];continue}
+   for(const k in r.marks)if(!left.has(k))delete r.marks[k]
+  }
+  db.samples=SAMPLES;localStorage.setItem(key,JSON.stringify(db))
+ }catch{}
 }
 // Records kept in this browser before the new samples: keep them, add what is missing, and use the four attendance statuses.
 function upgrade(){
@@ -179,8 +204,9 @@ function stopInfo(r,t=room(r.room)){
  return {last:end[0]||'',reason:end[1]||''}
 }
 // A day with an approved leave request is On leave (BBA-77 BR-004, BBA-67 BR-014).
-const onLeave=(r,d)=>kid(r.child).leaves.some(([from,to])=>from<=d&&d<=to);
-const pause=(r,d)=>kid(r.child).pauses.some(([from,to])=>from<=d&&d<=to);
+// A sample class can add its own leave and temporary withdrawal, so both can be tried on any date.
+const onLeave=(r,d)=>[...kid(r.child).leaves,...(r.leaves||[])].some(([from,to])=>from<=d&&d<=to);
+const pause=(r,d)=>[...kid(r.child).pauses,...(r.pauses||[])].some(([from,to])=>from<=d&&d<=to);
 function status(r,d=today,t=room(r.room)){const {last,reason}=stopInfo(r,t);return d<r.start?'Not start':last&&d>last?['Class closed','Term ended'].includes(reason)?'Finished':'Withdrawn':pause(r,d)?'Temporary withdrawal':'Inprocess'}
 function load(){try{return JSON.parse(localStorage.getItem(key))||createData()}catch{return createData()}}
 // Rows for the Enrichment tab of the child record. An older entry for a course managed here is replaced, never repeated.
@@ -191,6 +217,6 @@ function forChild(name,older=[]){
  });
  return [...rows,...older.filter(e=>!rows.some(r=>r.prog===e.cls))]
 }
-upgrade();
-return {key,baseData,onLeave,ALL,allLevels,centres,today,centreSG,centreMY,bukit,country,models,children,classes,fees,feeAt,feeChoices,resolvePrice,kid,room,createData,enrolmentEnd,stopInfo,pause,status,forChild}
+upgrade();trim();
+return {key,baseData,onLeave,ALL,allLevels,centres,holidays,get today(){return today},setToday(d){today=d},centreSG,centreMY,bukit,country,models,children,classes,fees,feeAt,feeChoices,resolvePrice,kid,room,createData,enrolmentEnd,stopInfo,pause,status,forChild}
 })();

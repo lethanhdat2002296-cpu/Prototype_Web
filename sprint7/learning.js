@@ -4,7 +4,9 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=x=>String(x??'').replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Names and text people typed: the VN switch must not translate them.
 const RAW='data-no-i18n',own=x=>'<span '+RAW+'>'+esc(x||'—')+'</span>',OWN=/^(Fee item|Fee name|Teacher|Rating scale|Classroom|Level|Course name|Provider|Course|Class|Description|Caption|Album|Child|Private line|Summary|Domain comment|Remarks)( |$)/;
-const uid=()=>crypto.randomUUID(),today=Enrichment7.today,date=x=>x?x.split('-').reverse().join('/'):'—',now=()=>new Date().toLocaleString('en-GB',{timeZone:'Asia/Singapore'}),read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+const uid=()=>crypto.randomUUID(),date=x=>x?x.split('-').reverse().join('/'):'—',now=()=>page==='enrichment'?testNow():new Date().toLocaleString('en-GB',{timeZone:'Asia/Singapore'}),read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
+// The day the prototype works on. Only Enrichment courses can change it (test-tools.js).
+let today=Enrichment7.today;
 const storageKey=Enrichment7.key,noticeKey='bba-s7-notices-v1';
 const ROLES={
  feeitems:[['hq','HQ Admin'],['finance','Finance'],['view','Read only']],
@@ -147,6 +149,7 @@ main.addEventListener('input',e=>{const t=e.target;if(!t.hasAttribute('data-filt
 function render(){closeMenu();if(page==='moderation')reviewPage();else if(page==='reports7')reportPage();else if(page==='feeitems')FeeItems.render();else learningPage()}
 function start(){
  if(page==='feeitems'){document.body.classList.add('ems-fees');limit=10}
+ if(page==='enrichment')applyClock();
  db=read(storageKey,null)||createData();
  const roles=ROLES[page];
  roleBox.innerHTML=opts(roles,roles[0][0]);roleBox.hidden=window!==parent;
@@ -167,6 +170,7 @@ function start(){
    }
    return
   }
+  if(page==='enrichment')applyClock();
   db=read(storageKey,null)||createData();render()
  };
  window.addEventListener('storage',reload);

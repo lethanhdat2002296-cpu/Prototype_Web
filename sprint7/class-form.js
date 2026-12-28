@@ -150,8 +150,8 @@ function countHint(plan,end,skipped=[]){
  }
  return lines.map(x=>'<div>'+x+'</div>').join('')
 }
-// Backdating the demo creation date must not bring expired terms back into the picker.
-const selectableTerms=(centre,asOf=new Date().toLocaleDateString('sv-SE'))=>availableTerms(centre).filter(q=>q.to>=asOf);
+// A term that has ended cannot be chosen.
+const selectableTerms=(centre,asOf=today)=>availableTerms(centre).filter(q=>q.to>=asOf);
 const coursePricing=()=>'<section class="wide course-pricing">'+
  lookupField('Fee item *','fee',[],'','required placeholder="Search by name or code" aria-describedby="price-info"')+
  '<div class="field"><span id="fee-label"></span><output id="fee-preview" aria-live="polite" aria-labelledby="fee-label">—</output></div>'+

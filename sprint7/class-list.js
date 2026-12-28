@@ -24,7 +24,7 @@ const trainerName=()=>role==='trainer'?'Mei Ling Chua':role?.startsWith('trainer
 const visibleClass=t=>!!t&&(!trainerName()||t.trainer===trainerName());
 const canMarkAttendance=t=>['hq','team'].includes(role)||trainerName()===t.trainer;
 // A trainer corrects saved attendance only until the session ends. HQ can correct it at any time.
-const clock=()=>new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit'});
+const clock=()=>page==='enrichment'?testClock().time:new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit'});
 const canEditAttendance=(t,d)=>['hq','team'].includes(role)||trainerName()===t.trainer&&d===today&&clock()<=sessionTime(t,d).split('–')[1];
 const members=t=>db.students.filter(r=>r.room===t.id);
 const presentSeats=(t,d)=>members(t).filter(r=>r.start<=d&&(!stopInfo(r).last||stopInfo(r).last>=d)).length;
@@ -95,19 +95,19 @@ function learningPage(){
   const loc=group.filter(t=>match('centre',t.centre));
   const extra=filter('brand',brands,'All brands')+filter('centre',distinct(group.map(t=>t.centre)),'All centres')+filter('term',distinct(loc.map(t=>termName(classTerm(t)))),'All terms');
   const subset=loc.filter(t=>match('term',termName(classTerm(t))));
-  const head=courseTabs()+title('Enrichment courses','Learning · Enrichment',canManage()&&tab==='courses'?primary('＋ Create course','create'):'');
-  if(tab==='history'){main.innerHTML=head+historyList(subset,extra);return}
+  const head=courseTabs()+title('Enrichment courses','Learning · Enrichment',canManage()&&tab==='courses'?primary('＋ Create course','create'):'')+testBar();
+  if(tab==='history'){main.innerHTML=head+historyList(subset,extra);return bindTestBar()}
   const rows=subset.filter(t=>search([t.name,t.trainer,t.centre,brandOf(t),t.classroom].join(' '))&&match('state',isShut(t)?'Closed':'Active')&&match('level',classLevel(t))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
    const open=!isShut(t),[from,to]=t.time.split('–');
    return [btn(t.name,'course',t.id,'link',RAW),own(t.centre)+'<small>'+esc(brandOf(t))+'</small>',own(t.classroom),esc(termName(classTerm(t))),weekdays(t),from,to,own(t.trainer),classSessions(t).length,String(countStudents(t)),pill(open?'Active':'Closed'),createdCell(createdLog(t)),actionMenu(t.name,t.id,[['View','course'],canManage()&&open&&['Close class','shut'],canManage()&&['Delete','delete']])]
   });
-  main.innerHTML=head+'<div class="course-list">'+list('All courses',['Class name','Centre','Classroom','Term','Weekdays','From','To','Trainer','Sessions','Students','Status','Created by · date','Actions'],rows,extra+filter('state',['Active','Closed'],'All statuses')+filter('level',[ALL,...levels].map(x=>[x,x,1]),'Any level'))+'</div>';return
+  main.innerHTML=head+'<div class="course-list">'+list('All courses',['Class name','Centre','Classroom','Term','Weekdays','From','To','Trainer','Sessions','Students','Status','Created by · date','Actions'],rows,extra+filter('state',['Active','Closed'],'All statuses')+filter('level',[ALL,...levels].map(x=>[x,x,1]),'Any level'))+'</div>';return bindTestBar()
  }
  if(!tab)tab='overview';
- const bar=btn('‹ All courses','back','','link')+title(t.name,[t.centre,termName(classTerm(t))].join(' · '),pill(isShut(t)?'Closed':'Active')+(tab==='overview'&&canManage()&&!isShut(t)?btn('Edit','edit',t.id):''))+
- tabs([['overview','Overview'],['students','Students'],['sessions','Attendance'],['history','History']]);
+ const bar=btn('‹ All courses','back','','link')+title(t.name,[t.centre,termName(classTerm(t))].join(' · '),pill(isShut(t)?'Closed':'Active')+(tab==='overview'&&canManage()&&!isShut(t)?btn('Edit','edit',t.id):'')).replace('<h1>','<h1 '+RAW+'>')+
+ tabs([['overview','Overview'],['students','Students'],['sessions','Attendance'],['history','History']])+testBar(t);
  main.innerHTML=bar+(tab==='students'?studentsTab(t):tab==='sessions'?sessionList(t):tab==='history'?historyList([t],''):overviewTab(t));
- if(tab==='sessions')bindSession(t);
+ bindTestBar();if(tab==='sessions')bindSession(t);
 }
 const {ALL,allLevels:levels}=Enrichment7;
 // Classes saved before a class had one level keep it only when a single level was picked.

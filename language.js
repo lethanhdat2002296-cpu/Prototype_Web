@@ -1291,7 +1291,32 @@ A task leaves this list only when it is done, not when it is read.|Việc đã �
 Read only. Replies, new messages and changes are made in Communication.|Chỉ xem. Trả lời, gửi tin nhắn và chỉnh sửa tại mục Liên lạc.
 Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
   const s7Page=!!window.s7Screen||/\/sprint7(\/|$)/.test(location.pathname);
-  if(s7Page)entries.push(...`Created by · date|Người tạo · ngày tạo
+  if(s7Page)entries.push(...`Test date|Ngày thử nghiệm
+Test time|Giờ thử nghiệm
+During this session|Trong buổi này
+After this session|Sau buổi này
+Next session|Buổi kế tiếp
+Default date|Về ngày mặc định
+＋ Sample class|＋ Lớp mẫu
+Reset data|Làm mới dữ liệu
+Test date applied.|Đã áp dụng ngày thử nghiệm.
+Choose a date in 2026 or 2027.|Chọn ngày trong năm 2026 hoặc 2027.
+Enter a time.|Nhập giờ.
+Add sample class|Thêm lớp mẫu
+Status on the test date *|Trạng thái vào ngày thử nghiệm *
+Children *|Số trẻ *
+In progress|Đang học
+Ended|Đã kết thúc
+Create|Tạo
+Reset|Làm mới
+The class comes with children and past attendance. A class in progress has a session on the test date.|Lớp có sẵn trẻ và điểm danh các buổi trước. Lớp đang học có một buổi đúng vào ngày thử nghiệm.
+No term fits this status on the test date.|Không có học kỳ phù hợp với trạng thái này vào ngày thử nghiệm.
+Sample class created.|Đã tạo lớp mẫu.
+Classes you created|Lớp bạn đã tạo
+All classes, enrolments, attendance and history on this screen go back to the starting data.|Toàn bộ lớp, ghi danh, điểm danh và lịch sử trên màn hình này trở về dữ liệu ban đầu.
+Fee items, invoices and progress reports are kept.|Khoản phí, hóa đơn và báo cáo tiến bộ được giữ nguyên.
+Sample data restored.|Đã khôi phục dữ liệu mẫu.
+Created by · date|Người tạo · ngày tạo
 Attendance saved.|Đã lưu điểm danh.
 Reason for change *|Lý do sửa *
 All months|Tất cả các tháng
@@ -1719,7 +1744,7 @@ Album|Album ảnh`.split('\n').map(row=>row.split('|')));
     const s7=s7Page&&[
       [/^This classroom is already used by (.+) on (\d{2}\/\d{2}\/\d{4}), (.+?)\. Choose another classroom or time, or start from (\d{2}\/\d{2}\/\d{4})\.$/,'Phòng này đã có lớp $1 vào $2, $3. Chọn phòng hoặc giờ khác, hoặc bắt đầu từ $4.'],
       [/^This classroom is already used by (.+) on (\d{2}\/\d{2}\/\d{4}), (.+?)\. Choose another classroom, date or time\.$/,'Phòng này đã có lớp $1 vào $2, $3. Chọn phòng, ngày hoặc giờ khác.'],
-      [/^(\d+) on leave, not charged$/,'$1 buổi tạm nghỉ, không tính phí'],[/^(\d+) already invoiced$/,'$1 buổi đã có hóa đơn'],[/^(\d+) (?:child|children) skipped\.$/,'Bỏ qua $1 trẻ.'],[/^(\d+) invoices? created\.$/,'Đã tạo $1 hóa đơn.'],[/^(\d+) reports? saved\.$/,'Đã lưu $1 báo cáo.'],[/^Month (\d+) report$/,'Báo cáo tháng $1'],[/^Monthly · (\d+) reports? per child$/,'Hằng tháng · mỗi trẻ $1 báo cáo'],[/^(.* · )?Month (\d+) report · (\d{4})$/,(m,a,n,y)=>(a||'')+'Báo cáo tháng '+n+' · '+y],[/^(\d+) reports? submitted\.$/,'Đã nộp $1 báo cáo.'],[/^Mark selected \((\d+)\)$/,'Đánh giá $1 trẻ đã chọn'],[/^Submit selected \((\d+)\)$/,'Nộp $1 báo cáo đã chọn'],[/^Submit \((\d+)\)$/,'Nộp ($1)'],[/^(\d+) invoices? created\. (\d+) (?:child|children) skipped\.$/,'Đã tạo $1 hóa đơn. Bỏ qua $2 trẻ.'],
+      [/^(\d+) on leave, not charged$/,'$1 buổi tạm nghỉ, không tính phí'],[/^(\d+) already invoiced$/,'$1 buổi đã có hóa đơn'],[/^(\d+) (?:child|children) skipped\.$/,'Bỏ qua $1 trẻ.'],[/^(\d+) invoices? created\.$/,'Đã tạo $1 hóa đơn.'],[/^(\d+) reports? saved\.$/,'Đã lưu $1 báo cáo.'],[/^Enter a number from 1 to (\d+)\.$/,'Nhập số từ 1 đến $1.'],[/^Month (\d+) report$/,'Báo cáo tháng $1'],[/^Monthly · (\d+) reports? per child$/,'Hằng tháng · mỗi trẻ $1 báo cáo'],[/^(.* · )?Month (\d+) report · (\d{4})$/,(m,a,n,y)=>(a||'')+'Báo cáo tháng '+n+' · '+y],[/^(\d+) reports? submitted\.$/,'Đã nộp $1 báo cáo.'],[/^Mark selected \((\d+)\)$/,'Đánh giá $1 trẻ đã chọn'],[/^Submit selected \((\d+)\)$/,'Nộp $1 báo cáo đã chọn'],[/^Submit \((\d+)\)$/,'Nộp ($1)'],[/^(\d+) invoices? created\. (\d+) (?:child|children) skipped\.$/,'Đã tạo $1 hóa đơn. Bỏ qua $2 trẻ.'],
       [/^(January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})$/,(m,a,y)=>'Tháng '+(['January','February','March','April','May','June','July','August','September','October','November','December'].indexOf(a)+1)+'/'+y],[/^(\d+) of (\d+) class days$/,'$1 trên $2 ngày học'],
       [/^(\d+) sessions? after (\d{2}\/\d{2}\/\d{4})$/,'$1 buổi sau $2'],
       [/^(.+) is leaving the centre on (\d{4})-(\d{2})-(\d{2})\. Add them only if the family still wants the programme until then\.$/,'$1 sẽ rời centre ngày $4/$3/$2. Chỉ thêm trẻ nếu gia đình vẫn muốn cho trẻ học tới ngày đó.'],

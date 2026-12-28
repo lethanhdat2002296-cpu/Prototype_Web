@@ -55,6 +55,7 @@ function enrolForm(t,r){
  warn()
 }
 function learningAction(a,id){
+ if(page==='enrichment'&&testAction(a,id))return;
  const selected=room(openedRoom),t=['course','edit','shut','delete'].includes(a)?room(id):selected;
  if(a==='back')return enterClass('','courses');
  if(a==='create'&&canManage())return classForm();

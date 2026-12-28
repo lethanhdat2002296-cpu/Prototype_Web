@@ -19,34 +19,19 @@ const leaves={'Emma Tan':[['2026-10-12','2026-10-14']],'Ethan Tan':[['2026-12-16
 const allergy={'Clara Yeo':'Peanut allergy','Kayden Ang':'Egg allergy','Reuben Nair':'Seafood allergy','Xin Yi Lee':'Peanut allergy','Haziq Amir':'Seafood allergy','Owen Lim':'Egg allergy','Hope Lee':'Milk allergy','Kaira Singh':'Peanut allergy'};
 // The terms of these centres in Academic year & terms.
 const term=(id,name,year,from,to)=>({id,name,year,from,to});
-const t4=term('t19','Term 4','2026','2026-09-14','2026-12-18'),next=term('t26','Term 1','2027','2027-01-04','2027-03-12'),nextB={...next,id:'t31'},sem=term('t14','Semester 2','2026','2026-06-29','2026-12-31'),ag=term('t6','Term 4','2026','2026-10-01','2026-12-31'),od=term('t11','Term 4','2026','2026-09-02','2026-12-31'),br={...t4,id:'t24'};
+const t4=term('t19','Term 4','2026','2026-09-14','2026-12-18'),next=term('t26','Term 1','2027','2027-01-04','2027-03-12'),sem=term('t14','Semester 2','2026','2026-06-29','2026-12-31'),ag=term('t6','Term 4','2026','2026-10-01','2026-12-31');
 const c=(id,name,centre,level,trainer,classroom,days,time,fee,model,period,startDate,count,places,capacity,description,extra={})=>({id,name,centre,level,trainer,classroom,days,time,fee,model,term:period,startDate,count,places,capacity,description,...extra});
 const ALL='All levels';
+// Together with the six classes of enrichment-data.js: running, closed and not started, with every fee type.
 const classes=[
- c('T1','Swimming · Dolphins',T,'K1','Colin Tan','Partner pool',[2,4],'14:15–15:15','Swimming Enrichment','Per session',t4,'2026-09-15',30,7,8,'Water confidence and stroke basics at the partner pool.'),
- c('T2','Ballet · Beginners',T,'K2','Daphne Soh','Studio 1',[1],'15:30–16:15','Ballet monthly','Per month',t4,'2026-09-14',15,6,10,'Posture, rhythm and first positions.'),
- c('T3','Music & Movement · Nursery',T,'Nursery','Rachel Lee','Music room',[5],'09:30–10:15','Music & movement','Per session',t4,'2026-09-18',14,6,10,'Songs, instruments and dance.'),
- c('T4','Chess Club',T,'K2','Daniel Wong','Studio 2',[3],'16:00–17:00','Monthly club','Per month',t4,'2026-09-16',16,7,12,'Openings, puzzles and friendly games.'),
- c('T5','Phonics Fun',T,ALL,'Priya Menon','Language room',[1,3,5],'11:00–11:45','New tariff','Per session',t4,'2026-09-14',44,10,12,'Letter sounds and early reading in small groups.'),
- c('T6','Swimming · Starfish',T,'Nursery','Colin Tan','Partner pool',[1,3],'14:45–15:30','Swimming Enrichment','Per session',next,'2027-01-04',20,5,5,'First swimming class for young children.'),
- c('T7','Speech & Drama · Juniors',T,'K1','Mr Daniel Ho','Drama studio',[2],'14:00–15:00','Drama term','Per term',next,'2027-01-05',10,4,10,'Confidence, projection and storytelling.'),
- c('T8','Junior Science Lab',T,'K2','Daniel Wong','Science corner',[4],'15:30–16:30','Junior science','Per session',next,'2027-01-07',10,3,12,'Simple experiments with everyday materials.'),
- c('B1','Ballet · Twirls',B,'Nursery','Daphne Soh','Dance studio',[2],'10:00–10:45','Ballet monthly','Per month',t4,'2026-09-15',16,5,8,'Creative ballet for beginners.'),
- c('B2','Little Chefs',B,'K1','Rachel Lee','Kitchen',[4],'10:00–11:00','Creative arts','Per session',t4,'2026-09-17',14,5,8,'Simple recipes and kitchen safety.',{closed:'2026-11-26'}),
- c('B3','Mandarin Explorers · C',B,'K2','Mei Ling Chua','Language corner',[2,5],'16:15–17:15','Mandarin tuition','Per session',nextB,'2027-01-05',18,4,10,'Spoken Mandarin through songs and play.'),
- c('K1','Swimming · KL',K,ALL,'Amy Lim','Partner pool',[2],'14:30–15:30','Swimming Enrichment','Per session',sem,'2026-07-07',26,8,10,'Water safety and basic strokes.'),
- c('K2','Art Studio · KL',K,'K2','Nurul Huda','Art room',[3,5],'10:30–11:30','Monthly club','Per month',sem,'2026-07-01',52,6,6,'Batik, clay and collage.'),
- c('N1','Phonics Fun · Mountbatten',M,'Pre-Nursery','Priya Menon','Room 2',[2,4],'09:30–10:15','Phonics','Per session',t4,'2026-09-15',30,5,8,'Letter sounds through stories.'),
- c('N2','Coding Club',M,'K2','Daniel Wong','IT room',[5],'15:00–16:00','Monthly club','Per month',t4,'2026-09-18',14,5,10,'Block coding and simple robots.'),
- c('G1','Phonics Stars',A,'K1','Grace Lau','Room A',[1,3],'10:00–10:45','Phonics','Per session',ag,'2026-10-05',24,5,10,'Reading and spelling games.'),
- c('G2','Coding Explorers',A,'K2','Jason Goh','Media room',[5],'14:00–15:00','Coding club','Per month',ag,'2026-10-02',13,4,8,'Logic, patterns and first programs.'),
- c('O1','Gymnastics',O,ALL,'Jason Goh','Gym hall',[4],'15:00–16:00','Creative arts','Per session',od,'2026-09-03',17,8,10,'Balance, strength and coordination.'),
- c('O2','Phonics · Orchard',O,'K1','Grace Lau','Library',[2,3],'09:00–09:45','Phonics','Per session',od,'2026-09-08',32,4,8,'Letter sounds and rhymes.'),
- c('H1','Montessori Music',H,ALL,'Grace Lau','Music corner',[1],'11:00–11:45','Creative arts','Per session',br,'2026-09-14',15,6,10,'Rhythm, bells and singing.')
+ c('T4','Chess Club',T,'K2','Daniel Wong','Studio 2',[3],'16:00–17:00','Monthly club','Per month',t4,'2026-09-16',16,5,12,'Openings, puzzles and friendly games.'),
+ c('T7','Speech & Drama · Juniors',T,'K1','Mr Daniel Ho','Drama studio',[2],'14:00–15:00','Drama term','Per term',next,'2027-01-05',10,4,4,'Confidence, projection and storytelling.'),
+ c('K2','Art Studio · KL',K,'K2','Nurul Huda','Art room',[3,5],'10:30–11:30','Monthly club','Per month',sem,'2026-07-01',52,5,6,'Batik, clay and collage.'),
+ c('G1','Phonics Stars',A,'K1','Grace Lau','Room A',[1,3],'10:00–10:45','Phonics','Per session',ag,'2026-10-05',24,5,10,'Reading and spelling games.')
 ];
+// How many of the children above also join each of the first six classes.
+const more={M1:2,M2:4,S1:3,R1:4,M3:3,A1:3};
 // Children with an earlier record who also join another class.
-// How many of the children above join each of the first six classes.
-const more={M1:5,M2:6,S1:5,R1:6,M3:4,A1:5};
-const extra={T6:['Chloe Ng'],T7:['Emma Tan','Liam Ng','Grace Ho'],B3:['Ryan Ong','Rafael Tan']};
-return {kids,left,pauses,leaves,allergy,classes,extra,more}
+const extra={T7:['Emma Tan','Liam Ng','Grace Ho']};
+return {kids,left,pauses,leaves,allergy,classes,extra,more,terms:{t4,sem}}
 })();

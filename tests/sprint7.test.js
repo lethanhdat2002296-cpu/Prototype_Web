@@ -2,9 +2,9 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const read=f=>fs.readFileSync(__dirname+'/../'+f,'utf8');
 const run=code=>vmRun(code,'enrichment');
 function vmRun(code,screen){
- const ctx={window:{},crypto:require("node:crypto"),structuredClone,localStorage:{getItem:()=>null},URLSearchParams,location:{search:'?screen='+screen},document:{querySelector:()=>({addEventListener(){}}),addEventListener(){}},assert};
+ const ctx={window:{},crypto:require("node:crypto"),structuredClone,localStorage:{getItem:()=>null,setItem(){},removeItem(){}},URLSearchParams,location:{search:'?screen='+screen},document:{querySelector:()=>({addEventListener(){}}),addEventListener(){}},assert};
  ctx.window=ctx;
- vm.runInNewContext(['sprint6/academic-data','sprint7/media','sprint7/report-samples','sprint7/setup','sprint7/enrichment-samples','sprint7/enrichment-data','sprint7/learning','sprint7/class-list','sprint7/fee-items','sprint7/class-form','sprint7/roster-import','sprint7/class-students','sprint7/enrichment','sprint7/invoices','sprint7/reports','sprint7/review'].map(f=>read(f+'.js')).join('\n')+'\ndb=Enrichment7.baseData();\n'+code,ctx)
+ vm.runInNewContext(['sprint6/academic-data','sprint7/media','sprint7/report-samples','sprint7/setup','sprint7/enrichment-samples','sprint7/enrichment-data','sprint7/learning','sprint7/test-tools','sprint7/class-list','sprint7/fee-items','sprint7/class-form','sprint7/roster-import','sprint7/class-students','sprint7/enrichment','sprint7/invoices','sprint7/reports','sprint7/review'].map(f=>read(f+'.js')).join('\n')+'\ndb=Enrichment7.baseData();\n'+code,ctx)
 }
 test('Fees follow scheduled days and holidays, skip temporary withdrawal and ignore registers',()=>run(`
  const nov=(centre=centreSG)=>feeLines(db,{centre,from:'2026-11-01',to:'2026-11-30',type:'Per session'},[]),emma=()=>nov().find(x=>x.ref==='en0');
@@ -93,7 +93,7 @@ test('Pending decisions are class scoped and preserved',()=>run(`
  assert.equal(defaultQueue.length,2);
 `));
 test('Upcoming departure warns but allows enrolment until the child leaves',()=>run(`
- const t=room('M1'),k=kid('Sophia Chen');
+ const t=ownRoom(room('M1')),k=kid('Sophia Chen');t.lastSession='2027-02-26';
  assert.match(departureWarning(k),/Sophia Chen is leaving the centre on 2027-01-31/);
  assert.equal(departureWarning(kid('Oliver Ong')),'');
  assert.equal(placeError(t,k,today),'');
@@ -197,7 +197,7 @@ test('A class can use every active Enrichment fee item, and prices follow dates 
  fees[key].active=true;fees[key].group='Tuition';assert.ok(!feeChoices(centreSG).includes(key));
 `));
 test('The fee item belongs to the class and is repriced by month',()=>run(`
- const t={...room('M1'),id:'demo',custom:true,course:'7',first:'2027-01-04',term:{from:'2027-01-04',to:'2027-03-12'},fee:'Mandarin tuition'};
+ const t={...room('M1'),id:'demo',custom:true,course:'7',first:'2027-01-04',startDate:'2027-01-04',lastSession:'2027-03-10',term:{from:'2027-01-04',to:'2027-03-12'},fee:'Mandarin tuition'};
  db.rooms=[...rooms(),t];db.courses.push({id:'7',model:'Per session',levels:[]});
  const a=addPlace(t,kid('Emma Tan'),'2027-01-20','Enrolled'),b=addPlace(t,kid('Ethan Tan'),'2027-01-04','Imported');
  assert.ok(!('fee' in a));assert.doesNotMatch(a.log[0].info,/Fee item/);
@@ -374,8 +374,8 @@ test('Attendance has four statuses, and an approved leave request shows On leave
 `));
 test('The sample data is varied and follows the class rules',()=>run(`
  db=createData();const all=rooms(),seen=x=>new Set(x).size;
- assert.ok(all.length>=26&&children.length>=100&&seen(children.map(k=>k.name))===children.length);
- assert.ok(seen(all.map(t=>t.centre))>=7&&seen(all.map(t=>modelOf(t)))>=4&&all.some(isShut)&&all.some(t=>t.first>today));
+ assert.ok(all.length===10&&children.length>=100&&seen(children.map(k=>k.name))===children.length);
+ assert.ok(seen(all.map(t=>t.centre))===4&&seen(all.map(t=>modelOf(t)))>=4&&all.some(isShut)&&all.some(t=>t.first>today));
  assert.equal(seen(db.students.map(r=>status(r))),5);assert.ok(all.some(t=>countStudents(t)===t.capacity));
  for(const t of all){
   const days=classSessions(t);
@@ -394,7 +394,7 @@ test('Data kept in the browser before the new samples is upgraded, not lost',()=
  store['bba-s7-learning-v2']=JSON.stringify(old);
  vm.runInNewContext(read('sprint7/enrichment-samples.js')+read('sprint7/enrichment-data.js'),ctx);
  const now=JSON.parse(store['bba-s7-learning-v3']);
- assert.deepEqual(now.registers['M1:2026-12-21'].marks,{en0:'Present',en1:'Present',mine:'Absent'});assert.ok(now.students.some(r=>r.id==='mine')&&now.students.length>100);
+ assert.deepEqual(now.registers['M1:2026-12-21'].marks,{en0:'Present',en1:'Present',mine:'Absent'});assert.ok(now.students.some(r=>r.id==='mine')&&now.students.length>40);
  assert.deepEqual(now.feeBook,{x:1});assert.equal(now.rev,7);assert.equal(JSON.stringify(old),store['bba-s7-learning-v2']);
 });
 test('Every sample report class has a checklist, a scale and a teacher, and one report per period',()=>run(`
@@ -473,3 +473,55 @@ test('Lists show who created a class or a report',()=>run(`
  assert.match(createdCell([{action:'Edited',at:'02/01/2027, 09:00',by:'B'},{action:'Created',at:'01/01/2027, 09:00:00',by:'Ann'}]),/Ann.*01.01.2027/);assert.equal(createdCell([]),'—');
  db=createData();role='hq';tab='courses';learningPage();assert.match(main.innerHTML,/Created by · date/);for(const t of rooms())assert.ok(createdLog(t)?.some(l=>l.action==='Created'),t.name);
 `));
+test('The test date moves only Enrichment courses, and opens or closes attendance',()=>{
+ const code=`
+ const store={};localStorage.getItem=k=>store[k]??null;localStorage.setItem=(k,v)=>{store[k]=v};localStorage.removeItem=k=>delete store[k];
+ store['bba-s7-test-clock-v1']=JSON.stringify({date:'2027-01-05',time:'14:10'});if(page==='enrichment')applyClock();db=createData();role='hq';
+ const t=room('T7'),marks=s=>{filters={month:s.slice(0,7),session:s};return (sessionList(t).match(/data-mark/g)||[]).length};`;
+ run(code+`
+ assert.equal(today,'2027-01-05');assert.equal(Enrichment7.today,today);assert.equal(clock(),'14:10');assert.equal(now(),'05/01/2027, 14:10:00');assert.equal(now(),'05/01/2027, 14:10:01');
+ assert.ok(marks('2027-01-05')>0);assert.equal(marks('2027-01-12'),0);assert.ok(isShut(room('R1')));
+ role='trainer-'+trainers.indexOf(t.trainer);assert.ok(canEditAttendance(t,today));setClock(today,'15:05');assert.ok(!canEditAttendance(t,today));
+ setClock('2026-12-23','09:30');assert.equal(marks('2027-01-05'),0);assert.ok(!isShut(room('R1')));resetClock();assert.equal(today,'2026-12-23');
+ assert.deepEqual(JSON.stringify(createData()),JSON.stringify((setClock('2027-03-01','08:00'),createData())));
+ store['bba-s7-test-clock-v1']='{"date":"0027-01-05","time":"9"}';assert.equal(testClock().date,'2026-12-23');`);
+ vmRun(code+`assert.equal(today,'2026-12-23');assert.equal(testBar(),'')`,'charges')
+});
+test('A sample class follows the class rules on any test date, and shows every status',()=>run(`
+ role='hq';db=createData();let made=0;
+ for(const day of ['2026-02-10','2026-06-10','2026-09-14','2026-12-23','2026-12-25','2027-01-05','2027-03-01']){
+  today=day;Enrichment7.setToday(day);
+  for(const {name:centre} of Enrichment7.centres)for(const state of SAMPLE_STATES){
+   if(!sampleKids(centre).length)continue;
+   const x=makeSampleClass({centre,trainer:trainers[0],state,count:Math.min(6,sampleKids(centre).filter(k=>!k.left).length)});if(!x)continue;made++;
+   const {t,kids,registers}=x,label=[day,centre,state].join();
+   assert.equal(isShut(t),state==='Ended',label);assert.equal(t.first>today,state==='Not started',label);assert.ok(t.created<t.startDate&&t.startDate<=t.first&&t.first<=t.lastSession,label);
+   assert.equal(classSessions(t).length,t.sessionCount,label);assert.ok(t.startDate>=t.term.from&&t.endDate<=t.term.to,label);
+   if(state==='In progress'&&!t.excludedDates.includes(day))assert.ok(classSessions(t).includes(day),label);
+   for(const r of kids){assert.equal(kid(r.child).centre,centre);assert.ok(!r.end||r.end>=r.start,label)}
+   for(const k of Object.keys(registers))assert.ok(classSessions(t).includes(k.split(':')[1])&&k.split(':')[1]<today,label)
+  }
+ }
+ assert.ok(made>70,made);
+ today='2026-12-23';Enrichment7.setToday(today);
+ const {t,kids,registers}=makeSampleClass({centre:centreSG,trainer:trainers[0],state:'In progress',count:6});db.rooms=[...rooms(),t];db.students.push(...kids);Object.assign(db.registers,registers);
+ assert.equal([...new Set(kids.map(r=>status(r)))].sort().join(),'Inprocess,Not start,Temporary withdrawal,Withdrawn');filters={month:'2026-12',session:today};const html=sessionList(t);assert.match(html,/selected>On leave/);assert.match(html,/type="submit"/);
+ const last=classSessions(t).filter(d=>d<today).at(-1);assert.equal(db.registers[t.id+':'+last],undefined);
+`));
+test('Reset removes what was added on this screen and keeps fee items, invoices and reports',()=>run(`
+ role='hq';db=createData();const before_=JSON.stringify([db.students,db.registers,db.courses]);let confirm,shown_='';openForm=(t,body,save,fn)=>{shown_=body;confirm=fn;return {elements:{}}};save=()=>{};
+ db.rooms=[...structuredClone(classes7),{...room('M1'),id:'mine'}];db.students.pop();db.registers={};db.requests=[];Object.assign(db,{feeBook:{a:1},invoices:[1],reports:{r:1},rev:9});filters={q:'x'};
+ resetForm();assert.match(shown_,/Classes you created<.span><strong[^>]*>1</);confirm();
+ assert.equal(JSON.stringify([db.students,db.registers,db.courses]),before_);assert.equal(rooms(),classes7);assert.equal(db.requests,undefined);assert.equal(JSON.stringify([db.feeBook,db.invoices,db.reports,db.rev]),'[{"a":1},[1],{"r":1},9]');
+`));
+test('The earlier, larger samples leave the browser and the classes of the user stay',()=>{
+ const store={},ctx={window:{},Date,JSON,localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v}}};ctx.window=ctx;
+ const old={rooms:[{id:'M1',name:'Renamed',course:1,centre:'Small Wonder Tampines',days:[1,3],time:'09:00–10:00'},{id:'T1',name:'Swimming'},{id:'mine',name:'My class'}],courses:[{id:'1'},{id:'c-T1'},{id:'u1'}],
+  students:[{id:'en0',room:'M1',child:'Emma Tan'},{id:'M1-4',room:'M1',child:'Farah Nabila'},{id:'T1-0',room:'T1',child:'Irfan Hakim'},{id:'x1',room:'M1',child:'Leah Chan'},{id:'x2',room:'mine',child:'Liam Ng'}],
+  registers:{'M1:2026-12-21':{marks:{en0:'Present','M1-4':'Absent',x1:'Present'},log:[]},'T1:2026-12-17':{marks:{'T1-0':'Present'},log:[]},'mine:2026-12-21':{marks:{x2:'Absent'},log:[]}},invoices:[{no:1}],rev:4};
+ store['bba-s7-learning-v3']=JSON.stringify(old);const load=()=>vm.runInNewContext(read('sprint7/enrichment-samples.js')+read('sprint7/enrichment-data.js'),ctx);load();
+ const now=JSON.parse(store['bba-s7-learning-v3']);
+ assert.equal(now.rooms.map(t=>t.id).join(),'M1,mine');assert.equal(now.rooms[0].name,'Renamed');assert.equal(now.rooms[0].term.id,'t19');assert.equal(now.students.map(r=>r.id).join(),'en0,x1,x2');
+ assert.deepEqual(Object.keys(now.registers),['M1:2026-12-21','mine:2026-12-21']);assert.deepEqual(now.registers['M1:2026-12-21'].marks,{en0:'Present',x1:'Present'});assert.equal(now.rev,4);assert.equal(now.invoices.length,1);
+ now.rooms.push({id:'B1'});store['bba-s7-learning-v3']=JSON.stringify(now);load();assert.equal(JSON.parse(store['bba-s7-learning-v3']).rooms.length,3);
+});

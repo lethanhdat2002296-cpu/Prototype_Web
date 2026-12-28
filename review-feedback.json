@@ -877,6 +877,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "c19c2585-9b1e-4e5d-95a3-92edbbc019cf",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 13,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(5) > input[name=\"classroom\"]",
+        "x": 0.24141519250780438,
+        "y": 0.7150333016175071,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "Chỗ này chắc cho thành dạng lookup đi. Và thêm điều kiện ràng buộc là. Trong khoảng thời gian và Trong khoảng ngày bắt đầu đến kết thúc nếu đã có lớp ở phòng đó thì sẽ không cho tạo\nVí dụ cho dể hiểu:\nTừ ngày 01/01 đến 25/01. Học các buổi 3-5 từ 9h00-AM đến 10h00-AM ở phòng A. Tạo mới khóa học Từ ngày 01/01 đến 25/01. Học các buổi 3-5 từ 9h30-AM đến 10h30-AM ở phòng A sẽ báo chùng. còn Từ ngày 01/01 đến 25/01. Học các buổi 3-5 từ 10h30-AM đến 11h30-AM ở phòng A sẽ tạo bình thường hoặc đổi phòng A sang B vẫn cho lưu bình thường",
+      "at": "2026-12-28T03:12:33.228Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

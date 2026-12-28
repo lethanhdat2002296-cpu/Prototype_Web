@@ -901,6 +901,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "09ff8cc4-b8b2-426e-bfdf-d618e32ddf47",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 1,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > header:nth-of-type(1)",
+        "x": 0.3498602933842926,
+        "y": 0.5901891647749364,
+        "state": {
+          "steps": []
+        },
+        "role": "lead",
+        "label": "Báo cáo tiến bộ Small Wonder Tampines · N2 · Học kỳ 4 · 2026 Lịch phát hành ↗"
+      },
+      "author": "Đạt",
+      "text": "Báo cáo này bổ sung màn hình của tài liệu Sprint 5 qua đây. Là Rating Scales và Checlist template",
+      "at": "2026-12-28T03:20:31.428Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

@@ -988,6 +988,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "3d1ceb85-9753-4590-9140-bc93e8a4de30",
+      "module": "charges",
+      "pane": "charges",
+      "number": 2,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > header:nth-of-type(1)",
+        "x": 0.8280600176546833,
+        "y": 0.5442650277942199,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Khóa ngoại khóa Học tập · Ngoại khóa ＋ Tạo khóa học"
+      },
+      "author": "Đạt",
+      "text": "Tình hình cái chỗ màn hình 209 này sẽ phải sửa như sau:\n1. Giờ chỗ này không còn là màn hình tab tính phí nữa. Mà sẽ chuyển thành 1 cái tính năng  \"Tạo phí ngoại khóa\"",
+      "at": "2026-12-28T04:55:15.708Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

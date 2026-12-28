@@ -572,9 +572,11 @@
       "author": "Đạt",
       "text": "Bỏ thương hiệu",
       "at": "2026-12-24T08:14:27.964Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Đạt",
+      "statusAt": "2026-12-28T01:22:00.915Z"
     },
     {
       "id": "a27ff91d-3de7-4607-8ea4-9d9009a8fd66",

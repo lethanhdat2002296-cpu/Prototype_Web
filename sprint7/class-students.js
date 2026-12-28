@@ -61,7 +61,7 @@ function learningAction(a,id){
  if(a==='back')return enterClass('','courses');
  if(a==='create'&&canManage())return classForm();
  if(!visibleClass(t))return;
- if(a==='course')return enterClass(id);
+ if(a==='course')return enterClass(id,billingScreen()?'billing':'overview',filters.bill);
  const r=members(t).find(x=>x.id===id);
  if(a==='student'&&r){
   const end=stopInfo(r);

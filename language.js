@@ -1291,9 +1291,24 @@ A task leaves this list only when it is done, not when it is read.|Việc đã �
 Read only. Replies, new messages and changes are made in Communication.|Chỉ xem. Trả lời, gửi tin nhắn và chỉnh sửa tại mục Liên lạc.
 Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
   const s7Page=!!window.s7Screen||/\/sprint7(\/|$)/.test(location.pathname);
-  if(s7Page)entries.push(...`Per month|Theo tháng
+  if(s7Page)entries.push(...`Total amount|Tổng tiền
+Billing|Tính phí
+All billing periods|Tất cả kỳ phí
+Charges|Khoản phí
+Quantity|Số lượng
+Charged|Tính phí
+Billing period|Kỳ phí
+Chargeable period|Thời gian tính phí
+Class days charged|Ngày học tính phí
+Fee scheme applied|Chính sách phí áp dụng
+By school day|Theo ngày học
+Reduce fees for leave|Giảm phí khi tạm nghỉ
+Amounts exclude GST, discounts and subsidies.|Số tiền chưa gồm GST, giảm giá và trợ cấp.
+Estimate|Dự tính
+This is an estimate. Charges are created on the last day of the period.|Đây là số dự tính. Khoản phí được tạo vào ngày cuối của kỳ phí.
+No billing period for this class yet.|Lớp chưa có kỳ phí.
+Per month|Theo tháng
 Fee per month|Học phí mỗi tháng
-Part-month pricing needs review|Chưa có quy tắc tính phí tháng lẻ
 No fee item for this price model|Chưa có khoản phí cho cách tính này
 Classroom|Phòng học
 Type or select a classroom|Nhập hoặc chọn phòng học
@@ -1524,7 +1539,6 @@ Rows per page|Số dòng mỗi trang
 Enrichment charges created|Đã tạo khoản phí ngoại khóa
 No effective price|Chưa có đơn giá hiệu lực
 Package pricing needs review|Chưa có quy tắc tính phí theo gói
-The child does not attend the full term|Trẻ không tham gia trọn học kỳ
 View fee item|Xem khoản phí
 View enrolment|Xem đăng ký
 Fee item|Khoản phí
@@ -1622,6 +1636,7 @@ Album|Album ảnh`.split('\n').map(row=>row.split('|')));
       return value.replace(/[^·/＋←→›‹*:\n]+/g, part=>part.replace(part.trim(),en.get(part.trim())||part.trim()));
     }
     const s7=s7Page&&[
+      [/^(\d+) on leave, not charged$/,'$1 buổi tạm nghỉ, không tính phí'],[/^(\d+) of (\d+) class days$/,'$1 trên $2 ngày học'],
       [/^(\d+) sessions? after (\d{2}\/\d{2}\/\d{4})$/,'Có $1 buổi sau ngày $2'],
       [/^(.+) is leaving the centre on (\d{4})-(\d{2})-(\d{2})\. Add them only if the family still wants the programme until then\.$/,'$1 sẽ rời cơ sở vào ngày $4/$3/$2. Chỉ thêm trẻ nếu gia đình vẫn muốn cho trẻ học đến ngày đó.'],
       [/^Showing (\d+) to (\d+) of (\d+)$/,'Hiển thị $1 đến $2 trong $3'],[/^(\d+) children have no attendance yet\.$/,'Còn $1 trẻ chưa điểm danh.'],[/^(\d+) objectives not marked yet\.$/,'Còn $1 mục tiêu chưa chấm.'],

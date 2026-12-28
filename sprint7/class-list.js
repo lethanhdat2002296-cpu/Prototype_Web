@@ -66,15 +66,15 @@ function historyRows(t){
  return lines
 }
 let openedRoom='',previousList=null;
-function enterClass(id,section='overview'){
+function enterClass(id,section='overview',period=''){
  if(id&&!visibleClass(room(id)))return;
  if(id&&!openedRoom)previousList={filters,pageNo,sorted,tab};
- openedRoom=id;tab=section;filters={};pageNo=1;sorted={i:-1,dir:1};
+ openedRoom=id;tab=section;filters=period?{period}:{};pageNo=1;sorted={i:-1,dir:1};
  if(!id&&previousList){({filters,pageNo,sorted,tab}=previousList);previousList=null}
  render()
 }
 function learningPage(){
- act=learningAction;
+ act=learningAction;main.onchange=null;
  const all=rooms().filter(visibleClass),t=all.find(x=>x.id===openedRoom);
  if(!t){
   openedRoom='';if(!['courses','history'].includes(tab))tab='courses';
@@ -84,16 +84,17 @@ function learningPage(){
   const subset=loc.filter(t=>match('term',termName(classTerm(t))));
   const head=tabs([['courses','Courses'],['history','History']])+title('Enrichment courses','Learning · Enrichment',canManage()&&tab==='courses'?primary('＋ Create course','create'):'');
   if(tab==='history'){main.innerHTML=head+historyList(subset,extra);return}
-  const rows=subset.filter(t=>search([t.name,t.trainer,t.centre,brandOf(t),t.classroom].join(' '))&&match('state',isShut(t)?'Closed':'Active')&&match('model',courseFor(t.course).model)&&(!filters.level||courseFor(t.course).levels.includes(filters.level))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
+  const rows=subset.filter(t=>(!billingScreen()||!filters.bill||hasCharges(t,filters.bill))&&search([t.name,t.trainer,t.centre,brandOf(t),t.classroom].join(' '))&&match('state',isShut(t)?'Closed':'Active')&&match('model',courseFor(t.course).model)&&(!filters.level||courseFor(t.course).levels.includes(filters.level))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
    const open=!isShut(t),[from,to]=t.time.split('–');
    return [btn(t.name,'course',t.id,'link',RAW),own(t.centre)+'<small>'+esc(brandOf(t))+'</small>',esc(termName(classTerm(t))),weekdays(t),from,to,own(t.trainer),String(countStudents(t)),pill(open?'Active':'Closed'),actionMenu(t.name,t.id,[['View','course'],canManage()&&open&&['Close class','shut'],canManage()&&['Delete','delete']])]
   });
-  main.innerHTML=head+list('All courses',['Class name','Centre','Term','Weekdays','From','To','Trainer','Students','Status','Actions'],rows,extra+filter('state',['Active','Closed'],'All statuses')+filter('model',models,'All price models')+filter('level',levels,'All levels'));return
+  main.innerHTML=head+list('All courses',['Class name','Centre','Term','Weekdays','From','To','Trainer','Students','Status','Actions'],rows,extra+filter('state',['Active','Closed'],'All statuses')+filter('model',models,'All price models')+filter('level',levels,'All levels')+(billingScreen()?billingFilter():''));return
  }
  if(!tab)tab='overview';
  const bar=btn('‹ All courses','back','','link')+title(t.name,[t.centre,termName(classTerm(t))].join(' · '),pill(isShut(t)?'Closed':'Active')+(tab==='overview'&&canManage()&&!isShut(t)?btn('Edit','edit',t.id):''))+
- tabs([['overview','Overview'],['students','Students'],['sessions','Attendance'],['history','History']]);
- main.innerHTML=bar+(tab==='students'?studentsTab(t):tab==='sessions'?sessionList(t):tab==='history'?historyList([t],''):overviewTab(t))
+ tabs([['overview','Overview'],['students','Students'],['sessions','Attendance'],...(billingScreen()?[['billing','Billing']]:[]),['history','History']]);
+ main.innerHTML=bar+(tab==='students'?studentsTab(t):tab==='sessions'?sessionList(t):tab==='history'?historyList([t],''):tab==='billing'&&billingScreen()?billingTab(t):overviewTab(t));
+ if(tab==='billing'&&billingScreen())bindBilling(t)
 }
 const levels=['Infant Care','Playgroup','Pre-Nursery','Nursery','K1','K2'];
 function historyList(group,extra){
@@ -103,7 +104,6 @@ function historyList(group,extra){
 function overviewTab(t){
  const c=courseFor(t.course),term=classTerm(t),start=t.first||term?.from||today,end=t.lastSession||t.term?.to||t.closed||[term?.to,today].filter(Boolean).sort().at(-1);
  const month=filters.month||(t.first>today?t.first:t.closed||today).slice(0,7);
- const rows=classCharges(t,month);
  const [from,to]=t.time.split('–'),held=sessions(t,start,end);
  const info=grid(['Class name','Course type','Brand','Centre','Classroom','Trainer','Description'],[
   [own(t.name),'Enrichment',own(brandOf(t)),own(t.centre),own(t.classroom),own(t.trainer),own(t.description??c.description)]
@@ -111,9 +111,7 @@ function overviewTab(t){
  const schedule=grid(['Term','Start date','End date','Weekdays','From','To','Sessions','Students','Price model','Fee item',feeTitle(c.model)],[
   [esc(termName(term)),date(t.startDate||term?.from),date(t.endDate||term?.to),weekdays(t),from,to,held.length+(held.at(-1)>(t.endDate||term?.to)?'<small><span>Last session</span> '+date(held.at(-1))+'</small>':''),countStudents(t)+' / '+(t.capacity||12),esc(c.model),own(feeName(defaultFee(t))),displayFee(t,month,c.model)]
  ]);
- return '<section class="panel class-info"><h2>Class details</h2>'+info+'</section><section class="panel class-schedule"><h2>Schedule and fees</h2>'+schedule+'</section>'+
- '<section class="panel"><div class="bar"><h2 class="grow">Charges by child</h2>'+(c.model==='Per term'?pill(termName(term)):inp('month',month,'month','aria-label="Month" data-filter'))+'</div>'+
- grid(['Child','Start date','End date','Sessions charged','Fee item','Calculation','Amount'],rows)+note('Attendance is for reference only. Charges use scheduled sessions.')+'</section>'
+ return '<section class="panel class-info"><h2>Class details</h2>'+info+'</section><section class="panel class-schedule"><h2>Schedule and fees</h2>'+schedule+'</section>'
 }
 function studentsTab(t){
  const edit=canManage()&&!isShut(t),counts=attendanceTotals(t);

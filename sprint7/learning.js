@@ -26,7 +26,7 @@ const opts=(list,v)=>list.map(x=>{const [id,t,raw]=Array.isArray(x)?x:[x,x];retu
 const sel=(name,list,val,attr='')=>'<select name="'+name+'" '+attr+'>'+opts(list,val)+'</select>';
 const filter=(k,choices,placeholder='All')=>sel(k,[['',placeholder],...choices],filters[k],'aria-label="'+esc(placeholder)+'" data-filter');
 const tabs=(list)=>'<nav>'+list.map(([k,n])=>btn(n,'tab',k,tab===k?'active':'',tab===k?'aria-current="page"':'')).join('')+'</nav>';
-const pill=t=>'<span class="pill '+(/^(Posted|Published|Present|Active|Taken|Inprocess|Sent|Completed|Ready to send|Visible to parents)$/.test(t)?'ok':/^(Sent back|Absent|Needs attention|Withdrawn|Graduated|Failed|Hidden from parents)$/.test(t)?'back':/^(To review|Temporary withdrawal|Part-way|Waiting for review|Not taken|Tag removed for parents)$/.test(t)?'wait':/^(Scheduled|With the director)$/.test(t)?'blue':'')+'">'+esc(t)+'</span>';
+const pill=t=>'<span class="pill '+(/^(Posted|Published|Present|Active|Taken|Inprocess|Sent|Completed|Ready to send|Visible to parents)$/.test(t)?'ok':/^(Sent back|Absent|Needs attention|Withdrawn|Graduated|Failed|Hidden from parents)$/.test(t)?'back':/^(To review|Temporary withdrawal|Part-way|Waiting for review|Not taken|Tag removed for parents)$/.test(t)?'wait':/^(Scheduled|With the director|Estimate)$/.test(t)?'blue':'')+'">'+esc(t)+'</span>';
 const note=(t,warn=false)=>'<div class="note'+(warn?' warn':'')+'">'+esc(t)+'</div>';
 const demo=html=>'<div class="demo"><small>Demo controls</small><div class="bar">'+html+'</div></div>';
 const facts=rows=>rows.map(([k,v])=>'<div class="kv"><span>'+esc(k)+'</span><strong '+(OWN.test(k)?RAW:'')+'>'+esc(v||'—')+'</strong></div>').join('');
@@ -100,7 +100,7 @@ function firstNotices(){
 }
 function notify(where,to,heading,text,target){localStorage.setItem(noticeKey,JSON.stringify([{id:uid(),page:where,to,at:now(),title:heading,text,target},...notices()]))}
 function noticeBox(){
- const mine=notices().filter(n=>(n.page===page||page==='enrichment'&&!window.s7Screen&&n.page==='charges')&&n.to.includes(role)&&!n.read?.includes(role));
+ const mine=notices().filter(n=>n.page===page&&(page!=='charges'||!openedRoom)&&n.to.includes(role)&&!n.read?.includes(role));
  return mine.length?'<section class="notices" aria-label="Notifications">'+mine.slice(0,3).map(n=>'<div><b>'+esc(n.title)+'</b><span>'+esc(n.text)+'</span><small>'+esc(n.at)+'</small>'+btn('View','notice',n.id,'link')+btn('×','dismiss',n.id,'link','aria-label="Dismiss notification"')+'</div>').join('')+'</section>':''
 }
 function readNotice(id){const all=notices(),n=all.find(x=>x.id===id);if(n)(n.read??=[]).push(role);localStorage.setItem(noticeKey,JSON.stringify(all));return n}
@@ -125,7 +125,7 @@ function dispatch(a,id,el){
 // Opens what a notification is about.
 function openTarget(target){
  if(!target)return;
- if(page==='charges'){filters={period:target};pageNo=1;return render()}
+ if(page==='charges'){enterClass('','courses');filters={bill:target};return render()}
  act?.(page==='moderation'?'show':'view',target)
 }
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]'),repeat=el&&el===opener;closeMenu();if(el&&!repeat)dispatch(el.dataset.act,el.dataset.id,el)});
@@ -141,17 +141,15 @@ main.addEventListener('input',e=>{const t=e.target;if(!t.hasAttribute('data-filt
  if(t.name==='centre')delete filters.room;
  if(t.name==='brand'){delete filters.centre;delete filters.term}if(t.name==='centre')delete filters.term;
  if(t.name==='size')limit=+t.value;else filters[t.name]=t.value;pageNo=1;const cursor=t.selectionStart;render();const same=main.querySelector('[data-filter][name="'+t.name+'"]');same?.focus();if(t.type==='search')same.setSelectionRange(cursor,cursor)});
-function render(){closeMenu();if(page==='moderation')reviewPage();else if(page==='reports7')reportPage();else if(page==='charges')billingPage();else if(page==='feeitems')FeeItems.render();else learningPage()}
+function render(){closeMenu();if(page==='moderation')reviewPage();else if(page==='reports7')reportPage();else if(page==='feeitems')FeeItems.render();else learningPage()}
 function start(){
  if(page==='feeitems'){document.body.classList.add('ems-fees');limit=10}
  db=read(storageKey,null)||createData();
  const roles=ROLES[page];
  roleBox.innerHTML=opts(roles,roles[0][0]);roleBox.hidden=window!==parent;
- roleBox.onchange=()=>{if(role===roleBox.value)return;role=roleBox.value;if(page==='enrichment'){openedRoom='';previousList=null}tab='';filters={};pageNo=1;sorted={i:-1,dir:1};closeAll();render()};roleBox.onchange();
+ roleBox.onchange=()=>{if(role===roleBox.value)return;role=roleBox.value;if(['enrichment','charges'].includes(page)){openedRoom='';previousList=null}tab='';filters={};pageNo=1;sorted={i:-1,dir:1};closeAll();render()};roleBox.onchange();
  let query=new URLSearchParams();try{if(!window.s7Screen)query=new URLSearchParams(parent.location.search)}catch{}
  if(query.get('tab')===page){
-  const student=query.get('student');
-  if(page==='enrichment'&&db.students.some(x=>x.id===student)){enterClass(db.students.find(r=>r.id===student).room,'students');learningAction('student',student)}
   if(page==='charges'&&periods.some(p=>p.id===query.get('target')))openTarget(query.get('target'))
  }
  const reload=()=>{

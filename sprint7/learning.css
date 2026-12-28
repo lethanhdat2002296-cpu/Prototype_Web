@@ -49,7 +49,7 @@ tr.total-row td{background:#f7f7f7;font-weight:600;height:40px}
 .field{display:grid;gap:5px;font-size:13px;font-weight:600}.field>*{width:100%;font-weight:400}.field>span{font-weight:600}.wide{grid-column:1/-1}
 .field-error{color:#b51135!important;font-weight:400}[aria-invalid=true]{border-color:#d92b45!important}.group .field-error,.target .field-error{grid-column:1/-1;margin-top:4px}
 .checks{display:flex;gap:8px 16px;flex-wrap:wrap}.checks small{display:inline}
-.kv{display:grid;grid-template-columns:minmax(115px,32%) 1fr;gap:8px;padding:9px 0;border-bottom:1px solid #eee;overflow-wrap:anywhere}.kv span:first-child{color:#6b6b6b}.kv strong{font-weight:550}
+.kv{display:grid;grid-template-columns:minmax(115px,32%) 1fr;gap:8px;padding:9px 0;border-bottom:1px solid #eee;overflow-wrap:anywhere}.kv>span:first-child{color:#6b6b6b}.kv strong{font-weight:550}
 summary{font-weight:600}details{padding:12px;margin-top:12px}
 dialog{padding:0;max-height:92vh;width:min(660px,94vw);border:none;border-radius:10px;color:inherit;box-shadow:0 14px 60px #10203533}dialog.large{width:min(1020px,95vw)}#ask{width:min(560px,92vw)}dialog::backdrop{background:#11182770}
 dialog header,footer{position:sticky;z-index:2;background:white;padding:14px 20px}dialog header{top:0;border-bottom:1px solid var(--line)}footer{bottom:0;justify-content:flex-end;border-top:1px solid var(--line)}.content{padding:20px}
@@ -160,3 +160,4 @@ main>header+nav{margin-top:4px;border-top:1px solid var(--line)}
 .ems-fees dialog footer [data-act=close]{border:none}
 
 .course-editor input[name=skip]{width:18px;height:18px;accent-color:var(--red);margin:6px 0}
+.bill-total{font-size:14px}.bill-total strong{font-size:16px;color:#262626;margin-left:4px}

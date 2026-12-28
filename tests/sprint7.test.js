@@ -3,12 +3,12 @@ const read=f=>fs.readFileSync(__dirname+'/../'+f,'utf8');
 function run(code){
  const ctx={window:{},crypto:require("node:crypto"),structuredClone,localStorage:{getItem:()=>null},URLSearchParams,location:{search:''},document:{querySelector:()=>({addEventListener(){}}),addEventListener(){}},assert};
  ctx.window=ctx;
- vm.runInNewContext(['sprint6/academic-data','sprint7/media','sprint7/setup','sprint7/enrichment-data','sprint7/learning','sprint7/class-list','sprint7/fee-items','sprint7/class-form','sprint7/roster-import','sprint7/class-students','sprint7/enrichment','sprint7/reports','sprint7/review'].map(f=>read(f+'.js')).join('\n')+'\ndb=createData();\n'+code,ctx)
+ vm.runInNewContext(['sprint6/academic-data','sprint7/media','sprint7/setup','sprint7/enrichment-data','sprint7/learning','sprint7/class-list','sprint7/fee-items','sprint7/class-form','sprint7/roster-import','sprint7/class-students','sprint7/enrichment','sprint7/class-billing','sprint7/reports','sprint7/review'].map(f=>read(f+'.js')).join('\n')+'\ndb=createData();\n'+code,ctx)
 }
-test('Fees follow scheduled days, including pauses and holidays, independently of registers',()=>run(
-"const nov=()=>charges(db,'2026-11'),emma=()=>nov().find(x=>x.ref==='en0');assert.equal(emma().amount,270);assert.ok(emma().days.includes('2026-11-09'));db.registers['M1:2026-11-02'].marks.en0='Absent';assert.equal(emma().amount,270);assert.equal(nov().find(x=>x.child==='Noah Lee').amount,270);assert.equal(roster('M1','2026-11-23').some(x=>x.child==='Noah Lee'),false);assert.equal(nov().find(x=>x.child==='Adam Rahman').currency,'MYR')"));
-test('Sent snapshots are immutable and package, partial term and missing price need attention',()=>run(
-"const nov=()=>charges(db,'2026-11'),row=nov().find(x=>x.ref==='en0');db.sent[row.key]={...row,status:'Sent'};db.students[0].fee='New tariff';assert.equal(nov().filter(x=>x.key===row.key).length,1);assert.equal(nov().find(x=>x.key===row.key).amount,270);assert.ok(nov().filter(x=>x.status==='Needs attention').length>=2);assert.equal(charges(db,'T4').find(x=>x.child==='Ethan Tan').amount,null);assert.equal(charges(db,'T4').find(x=>x.child==='Emma Tan').amount,480)"));
+test('Fees follow scheduled days and holidays, skip temporary withdrawal and ignore registers',()=>run(
+"const nov=()=>charges(db,'2026-11'),emma=()=>nov().find(x=>x.ref==='en0');assert.equal(emma().amount,270);assert.ok(emma().days.includes('2026-11-09'));db.registers['M1:2026-11-02'].marks.en0='Absent';assert.equal(emma().amount,270);const noah=nov().find(x=>x.child==='Noah Lee');assert.equal(noah.dates.length,9);assert.equal(noah.days.join(),'2026-11-02,2026-11-04,2026-11-09,2026-11-11');assert.equal(noah.amount,120);assert.equal(roster('M1','2026-11-23').some(x=>x.child==='Noah Lee'),false);assert.equal(nov().find(x=>x.child==='Adam Rahman').currency,'MYR')"));
+test('Sent snapshots are immutable, a part term is prorated and package or missing price need attention',()=>run(
+"const nov=()=>charges(db,'2026-11'),row=nov().find(x=>x.ref==='en0');db.sent[row.key]={...row,status:'Sent'};db.students[0].fee='New tariff';assert.equal(nov().filter(x=>x.key===row.key).length,1);assert.equal(nov().find(x=>x.key===row.key).amount,270);assert.ok(nov().filter(x=>x.status==='Needs attention').length>=2);const part=charges(db,'T4').find(x=>x.child==='Ethan Tan');assert.equal(part.days.length+'/'+part.scheduled,'6/14');assert.equal(part.amount,205.71);assert.equal(charges(db,'T4').find(x=>x.child==='Emma Tan').amount,480)"));
 test('Only posted assets reach their audience, and expiry keeps originals',()=>run(
 "const p=ClassPosts,d=p.seed(),x=d.posts[2];assert.equal(p.visible(d,d.posts[0],'Emma Tan').length,0);assert.equal(p.visible(d,x,'Emma Tan').length,2);d.removed.push('Mia Wong');assert.equal(p.visible(d,x,'Emma Tan').length,1);assert.equal(p.live(x).length,2);x.audience='Tagged children only';assert.equal(p.visible(d,x,'Noah Lee').length,0);assert.equal(p.removalDate('2026-01-31',1),'2026-03-01');assert.equal(p.removalDate('2026-12-31',0),'2027-01-01')"));
 test('Release periods match the centre release calendar and published checklists',()=>run(
@@ -78,9 +78,9 @@ test('Upcoming departure warns but allows enrolment until the child leaves',()=>
  assert.equal(stopInfo({child:k.name,room:t.id,start:today}).last,k.left);
  assert.doesNotMatch(studentsTab(t),/Pending registrations/);
 `));
-test('Class overview has two summary tables and the per-child breakdown',()=>run(`
+test('Class overview has two summary tables and leaves charges to the billing screen',()=>run(`
  const html=overviewTab(room('M1'));
- assert.equal(html.split('<table>').length-1,3);
+ assert.equal(html.split('<table>').length-1,2);assert.doesNotMatch(html,/Charges by child/);
  assert.doesNotMatch(html,/Programme|Provider|Levels/);
  assert.match(html,/<th>From<.th><th>To<.th>/);
  assert.ok(html.includes('<th>Term</th><th>Start date</th><th>End date</th><th>Weekdays</th>'));
@@ -140,15 +140,15 @@ test('Editing the number of sessions shows the exact dates beyond the term',()=>
 test('Manual limits work across month boundaries without changing the academic term or past attendance',()=>run(`
  const t=ownRoom(room('M1'));
  t.term={from:'2026-12-01',to:'2026-12-31'};t.first='2026-12-02';t.created='2026-12-01';t.lastSession='2026-12-23';
- const byMonth=m=>classCharges(t,m).find(x=>x[0].includes('Emma Tan'));
- assert.equal(byMonth('2026-12')[3],7);
+ syncBillingPeriods();const byMonth=m=>classCharges(t,m).find(x=>x.child==='Emma Tan');
+ assert.equal(byMonth('2026-12').days.length,7);
  assert.equal(sessions(t,'2026-12-24','2027-01-31').length,0);
  assert.ok(placeError(t,kid('Oliver Ong'),'2026-12-24'));
- t.lastSession='2027-01-06';
+ t.lastSession='2027-01-06';syncBillingPeriods();
  assert.equal(sessions(t,t.first,'2027-01-31').length,11);
- assert.equal(byMonth('2027-01')[3],2);
- assert.match(byMonth('2027-01')[4],/Mandarin tuition/);
- assert.equal(byMonth('2027-01').at(-1),'SGD 60.00');
+ assert.equal(byMonth('2027-01').days.length,2);
+ assert.equal(byMonth('2027-01').feeName,'Mandarin tuition');
+ assert.equal(byMonth('2027-01').amount,60);
  assert.equal(roster(t.id,'2027-01-06').some(r=>r.child==='Emma Tan'),true);
  assert.equal(roster(t.id,'2027-01-11').length,0);
  filters.month='2027-01';assert.match(sessionList(t),/06.01.2027/);assert.doesNotMatch(sessionList(t),/11.01.2027/);
@@ -180,7 +180,7 @@ test('BBA-207 add and import take the current default. BBA-209 freezes sent rows
  applyCourseFee(t,'Music & movement');
  const c=addPlace(t,kid('Oliver Ong'),'2027-01-04','Enrolled');
  assert.equal(c.fee,'Music & movement');
- const get=(r,m='2027-01')=>charges(db,m,{from:m+'-01',to:monthEnd(m)}).find(x=>x.ref===r.id);
+ const get=(r,m='2027-01')=>(syncBillingPeriods(),charges(db,m)).find(x=>x.ref===r.id);
  assert.equal(get(a).unit,30);assert.equal(get(a).amount,90);assert.equal(get(a,'2027-02').unit,35);
  assert.equal(get(c).unit,24);
  const original=get(b);db.sent[original.key]={...original,status:'Sent'};
@@ -251,21 +251,35 @@ test('A session on a public holiday moves to the next class day, even past the e
  assert.doesNotMatch(hint,/session-warning/);
  assert.match(countHint(sessionProjection(range,dates,days,7,'',holidays),range.to,holidays),/session-warning/);
 `));
-test('Monthly fees use Month items, charge a complete month once and flag a part month',()=>run(`
+test('Monthly fees use Month items, charge a complete month once and prorate a part month',()=>run(`
  const t={id:'mo',name:'Chess',custom:true,course:'9',centre:centreSG,brand:'Small Wonder',trainer:'Mei Ling Chua',days:[1,3],time:'15:00–16:00',fee:'Monthly club',
   first:'2027-01-04',startDate:'2027-01-04',endDate:'2027-03-12',lastSession:'2027-03-10',term:{id:'x',name:'Term 1',year:2027,from:'2027-01-04',to:'2027-03-12'}};
  db.rooms=[...rooms(),t];db.courses.push({id:'9',name:'Chess',model:'Per month',levels:['K1','K2']});
  assert.equal(unitFor('Per month'),'Month');
  assert.equal(Enrichment7.feeChoices(centreSG,'Month').join(),'Monthly club');assert.ok(!Enrichment7.feeChoices(centreSG).includes('Monthly club'));
  const a=addPlace(t,kid('Emma Tan'),'2027-01-04','Enrolled'),b=addPlace(t,kid('Oliver Ong'),'2027-02-10','Enrolled');
- const get=(r,m)=>charges(db,m,{from:m+'-01',to:monthEnd(m)}).find(x=>x.ref===r.id);
+ const get=(r,m)=>(syncBillingPeriods(),charges(db,m)).find(x=>x.ref===r.id);
  assert.equal(get(a,'2027-01').amount,120);assert.equal(get(a,'2027-02').amount,120);
- assert.equal(get(a,'2027-03').reason,PART_MONTH);assert.equal(get(a,'2027-03').amount,null);
- assert.equal(get(b,'2027-02').reason,PART_MONTH);
+ assert.equal(get(a,'2027-03').amount,120);
+ const feb=get(b,'2027-02');assert.equal(feb.days.length+'/'+feb.scheduled,'5/8');assert.equal(feb.amount,75);
+ t.lastSession='2027-04-05';syncBillingPeriods();assert.equal(get(a,'2027-04'),undefined);
 `));
 test('The class form offers every price model and hides the price details',()=>run(`
  const html=coursePricing('Per month');for(const m of ['Per session','Per month','Per term','Per package'])assert.ok(html.includes('>'+m+'<'));
  assert.doesNotMatch(html+bindPricing,/month-quotes|First billing month|Price source/);
  assert.match(coursePricing('Per session',true),/<select name="model" disabled/);
  assert.match(overviewTab(room('M1')),/<th>Classroom<.th>/);assert.match(overviewTab(room('M1')),/Language room/);
+`));
+test('BBA-209 has the course screens plus a billing tab, BBA-210 has none',()=>run(`
+ const texts=()=>{learningPage();return main.innerHTML};
+ role='hq';openedRoom='M1';tab='overview';
+ assert.equal(billingScreen(),false);assert.doesNotMatch(texts(),/data-id="billing"/);
+ const t=room('M1'),html=billingTab(t);
+ assert.match(html,/November 2026/);assert.match(html,/Emma Tan/);assert.match(html,/5 on leave, not charged/);assert.match(html,/data-act="send"/);
+ assert.doesNotMatch(html,/Hana Koh|Adam Rahman/);
+ filters={period:'2026-12'};assert.match(billingTab(t),/This is an estimate/);assert.doesNotMatch(billingTab(t),/data-act="send"/);
+ filters={};role='view';assert.doesNotMatch(billingTab(t),/data-act="send"|name="pick"/);
+ role='finance';assert.doesNotMatch(billingTab(t),/Emma Tan/);
+ assert.match(calculation({model:'Per term',days:[1,2],scheduled:4,quantity:.5,unit:10,currency:'SGD'}),/2 ÷ 4 × SGD 10.00/);
+ assert.equal(roundMoney(1000*8/22),363.64);assert.equal(roundMoney(1000*12/31),387.1);assert.equal(roundMoney(1.005),1.01);
 `));

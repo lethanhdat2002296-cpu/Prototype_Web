@@ -14,21 +14,23 @@ function reportingPeriods(cls,calendar){
  }
  return result
 }
-const MIN_MONTHS=3,DIRECTOR='Ms Wong',LEAD='Priya Raman',ASSISTANT='Mei Lin';
-const JOINED={'Ryan Lim':'2026-10-01','Sofia Lee':'2026-03-01','Noah Tan':'2026-02-02'};
+const MIN_MONTHS=3,LEAD='Priya Raman',ASSISTANT='Mei Lin';
+const DIRECTORS={'Small Wonder Tampines':'Ms Wong','Small Wonder Mountbatten':'Mr Edmund Goh','Small Wonder Bukit Timah':'Ms Felicia Tan','Agape Little Uni':'Mdm Ruth Lim','Odyssey Orchard':'Ms Karen Ong'},directorOf=cls=>DIRECTORS[centreOf(cls)];
+const JOINED={'Ryan Lim':'2026-10-01','Toby Seah':'2026-11-02','Ruby Foo':'2026-10-12','Finn Lee':'2026-10-05','Sofia Lee':'2026-03-01','Noah Tan':'2026-02-02'};
 const reportUser=()=>({lead:LEAD,teacher:ASSISTANT,hqadmin:'HQ Admin',cd:'Centre Director'})[role]||'';
 // One class in one reporting period: its goals, rating scale, release state and one record per child.
 function reportBook(cls,periodId){
- const calendar=read('bba117-release-calendar-v1',null);
- const cal=calendar?.calendars?.find(c=>c.brand===cls.brandId&&c.centre===cls.centre&&+c.year===2026);
- const terms=(calendar&&!cal?[]:reportingPeriods(cls,cal)).filter(t=>t.from<=today),term=terms.find(t=>t.id===periodId)||terms.at(-1);
+ // A centre without a release calendar reports by term.
+ const cal=(read('bba117-release-calendar-v1',null)?.calendars||ReportSamples.calendars).find(c=>c.brand===cls.brandId&&c.centre===cls.centre&&+c.year===2026);
+ const terms=reportingPeriods(cls,cal).filter(t=>t.from<=today),term=terms.find(t=>t.id===periodId)||terms.at(-1);
  if(!term)return null;
  const released=!!Academic.savedFor(cal?.periods||{},term.id,term.label.split(' · ')[0],terms.map(t=>t.id))?.released;
- const goals=templatesFor(cls,term).filter(t=>t.status!=='Draft').flatMap(t=>t.goals.map(([domain,section,text],i)=>({key:t.id+'_'+i,domain,section,text,lang:t.language})));
- return {cls,terms,term,released,goals,scale:scaleFor(cls)?.levels||[],group:cls.id==='sunbeams'}
+ const templates=templatesFor(cls,term).filter(t=>t.status!=='Draft'),scale=scaleFor(cls);
+ const goals=templates.flatMap(t=>t.goals.map(([domain,section,text],i)=>({key:t.id+'_'+i,domain,section,text,lang:t.language})));
+ return {cls,terms,term,released,goals,templates,scale:scale?.levels||[],scaleName:scale?.scale.name||'',group:!!cls.co}
 }
-const reportKey=(book,name)=>[book.cls.id,book.term.year,book.term.id,name].join('|');
-const ownerOf=(book,g)=>book.group&&(g.lang==='Chinese'||g.domain==='Numeracy')?ASSISTANT:LEAD;
+const bookKey=book=>[book.cls.id,book.term.year,book.term.id].join('|'),reportKey=(book,name)=>bookKey(book)+'|'+name;
+const ownerOf=(book,g)=>book.group&&(g.lang==='Chinese'||g.domain==='Numeracy')?book.cls.co:book.cls.leads[0];
 const marked=(r,g)=>r.scores[g.key]&&(r.scores[g.key]!=='skip'||(r.reasons[g.key]&&r.notes[g.key]?.trim()));
 const markedCount=r=>r.goals.filter(g=>marked(r,g)).length;
 const reportReady=r=>r.goals.length&&markedCount(r)===r.goals.length&&r.en.trim()&&r.zh.trim();
@@ -43,21 +45,43 @@ function reportRecord(book,name){
  const joined=JOINED[name]||'2025-06-01',opens=Academic.addDays(ClassPosts.removalDate(joined,MIN_MONTHS),-1);
  const r={name,goals,scale,notes:{},reasons:{},scores:{},comments:{},en:'',zh:'',log:[],by:'',from:term.from,label:term.label};
  if(opens>term.from)return {...r,locked:true,joined};
- const past=term.to<today&&term!==book.terms.at(-1);
- if(goals.length&&scale.length&&(past||cls.id==='sunbeams'&&name!=='Noah Tan')){
-  const author=past?'Siti Rahim':LEAD,at=x=>date(x)+', 16:30:00';
-  for(const g of goals)r.scores[g.key]=scale[Math.min(past?0:1,scale.length-1)].id;
-  r.en=past?'Is settling in and enjoys small group activities.':'Shows curiosity and shares ideas with friends.';r.zh=past?'逐渐适应环境，喜欢参加小组活动。':'喜欢探索，也乐于与同伴分享自己的想法。';r.by=author;
-  r.log=[{by:author,action:'Draft saved',info:'',at:at(past?term.to:'2026-12-14')}];
-  if(past){r.state='Scheduled';r.by='Centre Director';r.log.unshift({by:'Centre Director',action:'Approved',info:'Scheduled',at:at(term.to)});publishIfReleased(book,r)}
-  if(name==='Mia Wong'&&!past){Object.assign(r,{state:'With the director',sentBy:LEAD,sentRole:'lead',sentAt:'16/12/2026, 10:15:00'});r.log.unshift({by:LEAD,action:'Submitted',info:'Centre Director · '+DIRECTOR,at:r.sentAt})}
-  if(name==='Chloe Tan'&&!past){Object.assign(r,{state:'Sent back',feedback:'Please include a recent example of group work.',feedbackBy:'Centre Director · '+DIRECTOR,feedbackAt:'17/12/2026, 14:40:00'});r.log.unshift({by:'Centre Director',action:'Sent back',info:r.feedback,at:r.feedbackAt},{by:LEAD,action:'Submitted',info:'Centre Director · '+DIRECTOR,at:'16/12/2026, 10:05:00'})}
- }
+ const past=term.to<today&&term!==book.terms.at(-1),step=past?'approved':(STAGES[cls.stage]||[])[cls.children.indexOf(name)];
+ return goals.length&&scale.length&&step&&step!=='none'?sampleReport(book,r,step,past):r
+}
+// How far each child of a sample class is in the current period.
+const STAGES={
+ mixed:['ready','none','back','sent','part','ready','part','sent'],started:['part','none','none','part','none','ready','part'],ready:Array(8).fill('ready'),
+ sent:['sent','approved','sent','approved','sent','sent','sent','sent']
+};
+const WORDS={en:['Shows curiosity and shares ideas with friends.','Joins group activities with confidence and helps others tidy up.','Is settling in and enjoys small group activities.','Listens carefully and tries new tasks before asking for help.'],
+ zh:['喜欢探索，也乐于与同伴分享自己的想法。','能自信地参与小组活动，并主动帮助同伴。','逐渐适应环境，喜欢参加小组活动。','专心聆听，遇到新任务会先自己尝试。'],
+ note:['Seen during morning circle.','Needs a reminder now and then.','Did this with a friend.']};
+function sampleReport(book,r,step,past){
+ const {cls,term,goals,scale}=book,lead=cls.leads[0],director='Centre Director · '+directorOf(cls),seed=[...r.name].reduce((n,c)=>(n*31+c.charCodeAt(0))%9973,7);
+ const levels=Math.min(3,scale.length),at=(d,time)=>date(d)+', '+time,base=past?term.to:'2026-12-14',day=n=>past?Academic.addDays(base,-n):Academic.addDays(base,n);
+ const count=step==='part'?Math.max(2,Math.round(goals.length*(4+seed%4)/10)):goals.length;
+ goals.slice(0,count).forEach((g,i)=>{
+  const x=seed+i*7;
+  if(!past&&x%23===0){r.scores[g.key]='skip';r.reasons[g.key]='Not taught yet';r.notes[g.key]='Planned for next term.';return}
+  r.scores[g.key]=scale[Math.min(levels-1,x%5===0?0:x%3===0?levels-1:1)].id;if(x%6===0)r.notes[g.key]=WORDS.note[x%3]
+ });
+ if(step!=='part'||seed%2)r.en=WORDS.en[seed%4];
+ if(step!=='part')r.zh=WORDS.zh[seed%4];
+ r.by=lead;r.log=[{by:lead,action:'Draft saved',info:'',at:at(day(0),'16:30:00')}];
+ if(cls.co){r.log.unshift({by:cls.co,action:'Draft saved',info:'',at:at(day(0),'17:05:00')});r.by=cls.co}
+ if(['part','ready'].includes(step))return r;
+ const sentAt=at(past?day(0):'2026-12-16','10:'+String(5+seed%50).padStart(2,'0')+':00');
+ r.log.unshift({by:lead,action:'Submitted',info:director,at:sentAt});r.by=lead;
+ if(step==='sent')return Object.assign(r,{state:'With the director',sentBy:lead,sentRole:'lead',sentAt});
+ r.by='Centre Director';
+ if(step==='back'){Object.assign(r,{state:'Sent back',feedback:'Please include a recent example of group work.',feedbackBy:director,feedbackAt:'17/12/2026, 14:40:00'});r.by=lead;r.log.unshift({by:'Centre Director',action:'Sent back',info:r.feedback,at:r.feedbackAt});return r}
+ r.state='Scheduled';r.log.unshift({by:'Centre Director',action:'Approved',info:'Scheduled',at:at(past?term.to:'2026-12-18','18:10:00')});publishIfReleased(book,r);
  return r
 }
 const canEditReport=r=>!r.locked&&r.goals.length&&r.scale.length&&(role==='cd'?reportState(r)==='With the director':['lead','teacher','hqadmin'].includes(role)&&!['With the director','Scheduled','Published'].includes(reportState(r)));
 const canSubmit=()=>['lead','hqadmin'].includes(role);
 const mayMark=(book,g)=>['cd','hqadmin'].includes(role)||ownerOf(book,g)===reportUser();
+const canBulk=()=>['lead','teacher','hqadmin'].includes(role);
 const maySummarise=(book,k)=>['cd','hqadmin','lead'].includes(role)||!book.group||k==='zh';
 const LOCKED='This child has been at the centre for less than '+MIN_MONTHS+' months.';
 const SUMMARY={en:'Summary (English)',zh:'Summary (Chinese)'};
@@ -79,34 +103,202 @@ function applyReport(r,v,opened){
  for(const k of ['en','zh'])text(SUMMARY[k],r,k,v[k],opened[k]);
  return {bad,changes}
 }
+// ---- Class reports --------------------------------------------------------------
+// One report is one class in one reporting period. Its children are marked inside it.
+const myClasses=()=>classes.filter(c=>role==='lead'?c.leads.includes(LEAD):role==='teacher'?c.co===ASSISTANT:role==='cd'?centreOf(c)==='Small Wonder Tampines':true);
+const canCreateReport=()=>['lead','hqadmin'].includes(role);
+function classReports(){
+ return db.classReports||ReportSamples.books.flatMap(([id,back,on])=>{
+  const cls=classes.find(c=>c.id===id),book=reportBook(cls),term=book?.terms.at(-1-back);
+  return term?[{id:[id,term.year,term.id].join('|'),cls:id,period:term.id,teacher:cls.leads[0],log:[{at:date(on)+', 09:15:00',by:cls.leads[0],action:'Created',info:''}]}]:[]
+ })
+}
+// Reports of the classes this user works with, each with its children.
+const openReports=()=>classReports().flatMap(entry=>{
+ const cls=myClasses().find(c=>c.id===entry.cls),book=cls&&reportBook(cls,entry.period);
+ return book?.term.id===entry.period?[{entry,book,records:cls.children.map(n=>reportRecord(book,n))}]:[]
+});
+const SENT=['With the director','Scheduled','Published'],REPORT_STATES=['Not started','Part-way','Ready to send','Sent back',...SENT];
+function progressOf(records){
+ const states=records.filter(r=>!r.locked).map(reportState),n=s=>states.filter(x=>s.includes(x)).length,all=states.length;
+ const status=!all||n(['Not started'])===all?'Not started':n(['Published'])===all?'Published':n(['Scheduled','Published'])===all?'Scheduled':n(SENT)===all?'With the director':n(['Sent back'])?'Sent back':n(['Ready to send',...SENT])===all?'Ready to send':'Part-way';
+ return {all,done:n(['Ready to send',...SENT]),sent:n(SENT),waiting:n(['With the director']),back:n(['Sent back']),status}
+}
+const ratio=(n,all)=>'<span data-order="'+n+'">'+n+' / '+all+'</span><progress max="'+(all||1)+'" value="'+n+'"></progress>';
+const teacherCell=(cls,name)=>own(name)+(cls.co?'<small>'+own(cls.co)+'</small>':'');
+const setupLinks='<a target="_top" href="../index.html?school=calendar">Release calendar ↗</a><span class="setup-links"><a target="_top" href="../index.html?school=checklists&doc=reports">Checklist templates</a><a target="_top" href="../index.html?school=scales&doc=reports">Rating scales</a></span>';
+let openedBook='',listBefore=null,picked=new Set();
+function enterReport(id){
+ if(id&&!openedBook)listBefore={filters,pageNo,sorted,tab};
+ openedBook=id;picked=new Set();tab='children';filters={};pageNo=1;sorted={i:-1,dir:1};
+ if(!id&&listBefore){({filters,pageNo,sorted,tab}=listBefore);listBefore=null}
+ render()
+}
 function reportPage(){
- data=setup();
- const visible=classes.filter(c=>c.centre==='Tampines'&&(role!=='teacher'||c.id==='sunbeams')),cls=visible.find(c=>c.id===filters.cls)||visible[0];
- const book=reportBook(cls,filters.period),info='Small Wonder Tampines';
- if(!book){act=()=>{};main.innerHTML=title('Progress reports',info)+note('No reporting period for this centre.',true);return}
- const {terms,term,released,goals,scale,group}=book,reports=cls.children.slice().sort().map(n=>reportRecord(book,n));
- const waiting=role==='cd'?visible.flatMap(c=>(reportBook(c)?.terms||[]).flatMap(t=>{const b=reportBook(c,t.id);return c.children.map(n=>({b,r:reportRecord(b,n)}))})).filter(x=>reportState(x.r)==='With the director').sort((a,b)=>stamp(a.r.sentAt).localeCompare(stamp(b.r.sentAt))):[];
- if(role==='cd')tab||='waiting';else tab='all';
- const link='<a target="_top" href="../index.html?school=calendar">Release calendar ↗</a><span class="setup-links"><a target="_top" href="../index.html?school=checklists&doc=reports">Checklist templates</a><a target="_top" href="../index.html?school=scales&doc=reports">Rating scales</a></span>';
- const top=role==='cd'?tabs([['waiting','Waiting for you ('+waiting.length+')'],['all','Progress reports']]):'';
- const buttons=r=>[['View','view'],canEditReport(r)&&[role==='cd'?'Review report':'Mark report','mark'],canSubmit()&&canEditReport(r)&&reportReady(r)&&['Submit report','submit']];
- if(tab==='waiting')main.innerHTML=top+title('Waiting for you',info,link)+list('Waiting for you',['Child','Class','Level','Period','Sent by','Sent at','Actions'],waiting.filter(x=>search(x.r.name)).map(({b,r})=>{const id=reportKey(b,r.name);return [btn(r.name,'mark',id,'link'),esc(b.cls.name),esc(b.cls.level),esc(b.term.label),esc(r.sentBy),timeCell(r.sentAt),actionMenu(r.name,id,buttons(r))]}));
- else{
-  const current=reports.filter(r=>search(r.name)&&match('status',reportState(r))&&(!filters.teacher||r.goals.some(g=>ownerOf(book,g)===filters.teacher)));
-  main.innerHTML=top+title('Progress reports',info+' · '+cls.level+' · '+term.label,link)+
-  '<div class="grid">'+[['Reporting period',released?'Released':'Held'],['Children',reports.length],['With the director',reports.filter(r=>reportState(r)==='With the director').length],['Published',reports.filter(r=>reportState(r)==='Published').length]].map(([t,v])=>'<div class="tile"><small>'+t+'</small><div class="stat">'+esc(v)+'</div></div>').join('')+'</div>'+
-  (!goals.length||!scale.length?note('No published checklist or rating scale is available for this class.',true):'')+
-  list('All reports',['Child','Class','Period','Teacher','Objectives','Summary','Status','Last edited by','Actions'],current.map(r=>{const id=reportKey(book,r.name),head=[btn(r.name,'view',id,'link'),esc(cls.name),esc(term.label),LEAD+(group?'<small>'+ASSISTANT+'</small>':'')];
-   return r.locked?[...head,'—','—','<small>'+LOCKED+'</small>','—',actionMenu(r.name,id,buttons(r))]:
-   [...head,'<span data-order="'+markedCount(r)+'">'+markedCount(r)+' / '+r.goals.length+'</span><progress max="'+(r.goals.length||1)+'" value="'+markedCount(r)+'"></progress>',(r.en.trim()?'EN ✓':'EN —')+' · '+(r.zh.trim()?'中文 ✓':'中文 —'),pill(reportState(r)),esc(r.by||'—'),actionMenu(r.name,id,buttons(r))]}),
-  sel('cls',visible.map(x=>[x.id,x.name]),cls.id,'data-filter aria-label="Class"')+sel('period',terms.map(t=>[t.id,t.label]),term.id,'data-filter aria-label="Period"')+filter('teacher',group?[LEAD,ASSISTANT]:[LEAD],'All teachers')+filter('status',['Not started','Part-way','Ready to send','With the director','Sent back','Scheduled','Published'],'All statuses'))
+ data=setup();main.onchange=null;
+ const all=openReports(),opened=all.find(x=>x.entry.id===openedBook);
+ act=(a,id)=>reportAction(all,a,id);
+ if(opened)return classReportPage(opened);
+ openedBook='';
+ const waiting=role==='cd'?all.flatMap(x=>x.records.filter(r=>reportState(r)==='With the director').map(r=>({...x,r}))).sort((a,b)=>stamp(a.r.sentAt).localeCompare(stamp(b.r.sentAt))):[];
+ if(role==='cd')tab=['waiting','all'].includes(tab)?tab:'waiting';else tab='all';
+ const top=role==='cd'?tabs([['waiting','Waiting for you ('+waiting.length+')'],['all','Progress reports']]):'',info='Learning · Progress reports';
+ if(tab==='waiting'){
+  main.innerHTML=top+title('Waiting for you',info,setupLinks)+list('Waiting for you',['Child','Class','Level','Period','Sent by','Sent at','Actions'],waiting.filter(x=>search([x.r.name,x.book.cls.name].join(' '))&&match('cls',x.book.cls.name)).map(({book,r})=>{const id=reportKey(book,r.name);return [btn(r.name,'open',id,'link',RAW),own(book.cls.name),esc(book.cls.level),esc(book.term.label),own(r.sentBy),timeCell(r.sentAt),actionMenu(r.name,id,childActions(r))]}),filter('cls',distinct(waiting.map(x=>x.book.cls.name)).map(n=>[n,n,1]),'All classes'));return
  }
- act=(a,id)=>{
-  const [c,,t,name]=id.split('|'),owner=visible.find(x=>x.id===c);if(!owner)return;
-  const b=reportBook(owner,t),r=reportRecord(b,name);
-  if(a==='submit')return submitReport(b,structuredClone(r),{});
-  if(['view','mark'].includes(a))openReport(b,structuredClone(r),a==='mark'&&canEditReport(r))
+ const raw=x=>distinct(x).map(n=>[n,n,1]),brand=all.filter(x=>match('brand',x.book.cls.brand)),centre=brand.filter(x=>match('centre',centreOf(x.book.cls)));
+ const rows=centre.map(x=>({...x,p:progressOf(x.records)})).filter(({entry,book,p})=>match('cls',book.cls.name)&&match('teacher',entry.teacher)&&match('period',book.term.label)&&match('status',p.status)&&search([book.cls.brand,centreOf(book.cls),book.cls.name,entry.teacher,book.cls.co].join(' ')))
+  .sort((a,b)=>stamp(b.entry.log.at(-1).at).localeCompare(stamp(a.entry.log.at(-1).at)));
+ main.innerHTML=top+title('Progress reports',info,setupLinks+(canCreateReport()?primary('＋ Create report','create'):''))+'<div class="course-list">'+
+ list('All reports',['Brand','Centre','Class','Teacher','Period','Children','Completed','Submitted','Status','Actions'],rows.map(({entry,book:{cls,term},p})=>[
+  own(cls.brand),own(centreOf(cls)),btn(cls.name,'report',entry.id,'link',RAW)+'<small>'+esc(cls.level)+'</small>',teacherCell(cls,entry.teacher),'<span data-order="'+term.to+'">'+esc(term.label)+'</span>',String(cls.children.length),ratio(p.done,p.all),ratio(p.sent,p.all),pill(p.status),
+  actionMenu(cls.name+' '+term.label,entry.id,[['View','report'],canCreateReport()&&p.status==='Not started'&&['Delete','delete']])]),
+  filter('brand',raw(all.map(x=>x.book.cls.brand)),'All brands')+filter('centre',raw(brand.map(x=>centreOf(x.book.cls))),'All centres')+filter('cls',raw(centre.map(x=>x.book.cls.name)),'All classes')+filter('teacher',raw(centre.map(x=>x.entry.teacher)),'All teachers')+filter('period',distinct(centre.map(x=>x.book.term.label)),'All periods')+filter('status',REPORT_STATES,'All statuses'))+'</div>'
+}
+const childActions=r=>[['View','view'],canEditReport(r)&&[role==='cd'?'Review report':'Mark report','mark'],canSubmit()&&canEditReport(r)&&reportReady(r)&&['Submit report','submit']];
+function classReportPage({entry,book,records}){
+ const {cls,term,released,goals,scale}=book,p=progressOf(records),open=records.filter(canEditReport),bulk=canBulk()&&open.length>0;
+ if(!['children','history'].includes(tab))tab='children';
+ picked=new Set([...picked].filter(n=>open.some(r=>r.name===n)));
+ const top=btn('‹ All reports','back','','link')+title(cls.name+' · '+term.label,centreOf(cls)+' · '+cls.level,tab==='children'?(bulk?btn('Mark whole class','bulkMark'):'')+(bulk&&canSubmit()?primary('Submit whole class','bulkSubmit'):''):'')+tabs([['children','Children'],['history','History']]);
+ if(tab==='history'){
+  const events=[...entry.log.map(l=>({...l,child:''})),...records.flatMap(r=>r.log.map(l=>({...l,child:r.name})))].filter(l=>match('event',l.action)&&search([l.child,l.action,l.by,l.info].join(' '))).sort((a,b)=>stamp(b.at).localeCompare(stamp(a.at)));
+  main.innerHTML=top+list('History',['When','Child','Action','Details','By'],events.map(l=>[timeCell(l.at),own(l.child),esc(l.action),'<div class="class-log">'+(l.info||'—').split(' / ').map(logLine).join(' / ')+'</div>',own(l.by)]),filter('event',distinct([...entry.log,...records.flatMap(r=>r.log)].map(l=>l.action)),'All actions'));return
  }
+ const rows=records.slice().sort((a,b)=>a.name.localeCompare(b.name)).filter(r=>search(r.name)&&match('status',reportState(r)));
+ main.innerHTML=top+'<section class="panel report-info"><h2>Report details</h2>'+grid(['Brand','Centre','Class','Teacher','Period','Checklist templates','Rating scale','Reporting period'],[[own(cls.brand),own(centreOf(cls)),own(cls.name),teacherCell(cls,entry.teacher),esc(term.label),book.templates.map(t=>own(t.name+' v'+t.version)).join('<br>')||'—',own(book.scaleName),pill(released?'Released':'Held')]])+'</section>'+
+ '<div class="grid">'+[['Children',records.length],['Completed',p.done+' / '+p.all],['With the director',p.waiting],['Sent back',p.back]].map(([t,v])=>'<div class="tile"><small>'+t+'</small><div class="stat">'+esc(v)+'</div></div>').join('')+'</div>'+
+ (!goals.length||!scale.length?note('No published checklist or rating scale is available for this class.',true):'')+
+ list('Children',[...(bulk?[inp('pickAll','1','checkbox','aria-label="Select all"')]:[]),'Child','Objectives','Summary','Status','Last edited by','Actions'],rows.map(r=>{
+  const id=reportKey(book,r.name),box=bulk?[canEditReport(r)?inp('pick',r.name,'checkbox',(picked.has(r.name)?'checked ':'')+'aria-label="'+esc(r.name)+'"'):'']:[];
+  return r.locked?[...box,btn(r.name,'open',id,'link',RAW),'—','—','<small>'+LOCKED+'</small>','—',actionMenu(r.name,id,[['View','view']])]:
+  [...box,btn(r.name,'open',id,'link',RAW),ratio(markedCount(r),r.goals.length),(r.en.trim()?'EN ✓':'EN —')+' · '+(r.zh.trim()?'中文 ✓':'中文 —'),pill(reportState(r)),own(r.by),actionMenu(r.name,id,childActions(r))]
+ }),filter('status',REPORT_STATES,'All statuses'));
+ const sync=()=>{
+  const boxes=$$('[name=pick]'),n=boxes.filter(b=>b.checked).length,all=$('[name=pickAll]'),mark=$('[data-act=bulkMark]'),send=$('[data-act=bulkSubmit]');
+  if(all){all.checked=!!n&&n===boxes.length;all.indeterminate=n>0&&n<boxes.length;all.disabled=!boxes.length}
+  if(mark)mark.textContent=picked.size?'Mark selected ('+picked.size+')':'Mark whole class';
+  if(send)send.textContent=picked.size?'Submit selected ('+picked.size+')':'Submit whole class'
+ };
+ main.onchange=e=>{
+  if(e.target.name==='pickAll')for(const b of $$('[name=pick]')){b.checked=e.target.checked;b.checked?picked.add(b.value):picked.delete(b.value)}
+  else if(e.target.name==='pick')e.target.checked?picked.add(e.target.value):picked.delete(e.target.value);
+  else return;
+  sync()
+ };
+ sync()
+}
+function reportAction(all,a,id){
+ if(a==='back')return enterReport('');
+ if(a==='create'&&canCreateReport())return createReportForm();
+ const [c,y,t,name]=id.split('|'),key=[c,y,t].join('|'),x=all.find(x=>x.entry.id===(openedBook||key));
+ if(!x)return;
+ if(a==='report'||a==='view'&&!name)return enterReport(key);
+ if(a==='delete'&&canCreateReport()&&progressOf(x.records).status==='Not started')return openForm('Delete report',facts([['Class',x.book.cls.name],['Centre',centreOf(x.book.cls)],['Period',x.book.term.label]])+note('Delete this report?',true),'Delete',()=>{
+  db.classReports=classReports().filter(e=>e.id!==id);save('Report deleted.')
+ });
+ const open=x.records.filter(canEditReport),chosen=()=>picked.size?open.filter(r=>picked.has(r.name)):open;
+ if(a==='bulkMark'&&canBulk()&&open.length)return bulkMark(x.book,chosen().map(r=>structuredClone(r)));
+ if(a==='bulkSubmit'&&canSubmit()&&open.length)return bulkSubmit(x.book,chosen());
+ const r=x.records.find(r=>r.name===name);if(!r)return;
+ if(a==='submit'&&canSubmit()&&canEditReport(r))return submitReport(x.book,structuredClone(r),{});
+ if(['open','view','mark'].includes(a))openReport(x.book,structuredClone(r),a!=='view'&&canEditReport(r))
+}
+// Brand, centre, class and the teacher in charge. Each choice narrows the next one.
+function createReportForm(){
+ const mine=myClasses(),taken=new Set(classReports().map(e=>e.id));
+ const f=openForm('Create report','<div class="two">'+field('Brand *',sel('brand',[],'','required'))+field('Centre *',sel('centre',[],'','required'))+field('Class *',sel('cls',[],'','required'))+field('Teacher in charge *',sel('teacher',[],'','required'))+field('Period *',sel('period',[],'','required'))+'</div><div id="report-preview" aria-live="polite"></div>','Save',v=>{
+  const cls=mine.find(c=>c.id===v.cls),book=reportBook(cls,v.period),id=bookKey(book);
+  if(!book.goals.length||!book.scale.length)return fieldError(f,'cls','No published checklist or rating scale is available for this class.');
+  if(classReports().some(e=>e.id===id))return fieldError(f,'period','This class already has a report for this period.');
+  const entry={id,cls:cls.id,period:v.period,teacher:v.teacher};audit(entry,'Created');entry.log[0].by=reportUser();
+  db.classReports=[...classReports(),entry];filters={};pageNo=1;sorted={i:-1,dir:1};tab='all';save('Report created.')
+ });
+ const e=f.elements,preview=f.querySelector('#report-preview'),fill=(name,rows,empty)=>{const keep=e[name].value,ids=rows.map(x=>Array.isArray(x)?x[0]:x);e[name].innerHTML=opts([['',rows.length?'Choose':empty||'—'],...rows],ids.includes(keep)?keep:rows.length===1?ids[0]:'')};
+ function refresh(){
+  const raw=x=>distinct(x).map(n=>[n,n,1]);
+  fill('brand',raw(mine.map(c=>c.brand)));
+  const inBrand=mine.filter(c=>c.brand===e.brand.value);fill('centre',raw(inBrand.map(centreOf)));
+  fill('cls',inBrand.filter(c=>centreOf(c)===e.centre.value).map(c=>[c.id,c.name+' · '+c.level,1]));
+  const cls=mine.find(c=>c.id===e.cls.value),book=cls&&reportBook(cls);
+  fill('teacher',cls?raw(cls.leads):[]);if(cls&&!e.teacher.value)e.teacher.value=cls.leads[0];
+  const free=(book?.terms||[]).filter(t=>!taken.has([cls.id,t.year,t.id].join('|'))).reverse();
+  fill('period',free.map(t=>[t.id,t.label]),cls?'Every period already has a report':'—');if(free.length&&!e.period.value)e.period.value=free[0].id;
+  const b=cls&&e.period.value&&reportBook(cls,e.period.value);
+  preview.innerHTML=!b?'':b.goals.length&&b.scale.length?facts([['Children',cls.children.length]])+'<div class="kv"><span>Checklist templates</span><strong>'+b.templates.map(t=>own(t.name+' v'+t.version)).join('<br>')+'</strong></div><div class="kv"><span>Rating scale</span><strong>'+own(b.scaleName)+'</strong></div>':note('No published checklist or rating scale is available for this class.',true)
+ }
+ const names=['brand','centre','cls','teacher','period'];
+ // A field filled by an earlier choice no longer needs its message.
+ for(const n of names)e[n].oninput=()=>{refresh();for(const k of names)if(e[k].value){e[k].removeAttribute('aria-invalid');e[k].closest('.field').querySelector('.field-error')?.remove()}};
+ refresh()
+}
+// Children down the side, the objectives of one domain across the top. A column can be set for everyone at once.
+function bulkMark(book,records){
+ const goals=[...new Map(records.flatMap(r=>r.goals).map(g=>[g.key,g])).values()],many=distinct(goals.map(g=>g.lang)).length>1;
+ const areas=distinct(goals.map(g=>g.lang+'|'+g.domain)),mine=areas.filter(d=>goals.some(g=>g.lang+'|'+g.domain===d&&mayMark(book,g)));
+ const label=d=>{const [lang,domain]=d.split('|');return many&&!domain.startsWith(lang)?domain+' · '+lang:domain};
+ const scaleOf=r=>r.scale.map(l=>[l.id,l.name,1]);
+ const table=d=>{const cols=goals.filter(g=>g.lang+'|'+g.domain===d);
+  return '<div class="scroll mark-grid"><table style="min-width:'+(150+cols.length*170)+'px"><thead><tr><th>Child</th>'+cols.map(g=>'<th data-goal="'+esc(g.key)+'">'+own(g.text)+'<small></small>'+(mayMark(book,g)?sel('',[['','Set whole column'],...scaleOf(records[0])],'','data-column="'+esc(g.key)+'" aria-label="Set whole column"'):'')+'</th>').join('')+'</tr></thead><tbody>'+
+   records.map((r,i)=>'<tr><td>'+own(r.name)+'</td>'+cols.map(g=>{
+    if(!r.goals.some(x=>x.key===g.key))return '<td>—</td>';
+    const v=r.scores[g.key]||'';
+    return '<td>'+sel('m'+i+'_'+g.key,[['','Not rated'],...scaleOf(r),...(v==='skip'?[['skip','Skip']]:[])],v,(mayMark(book,g)?'':'disabled ')+'data-cell="'+esc(g.key)+'" aria-label="'+esc(r.name+' · '+g.text)+'"')+'</td>'}).join('')+'</tr>').join('')+'</tbody></table></div>'};
+ const f=openForm('Mark children','<p>'+own(book.cls.name)+' · <span>'+esc(book.term.label)+'</span> · '+own(book.scaleName)+'</p>'+
+  '<div class="bar mark-tools">'+field('Domain',sel('domain',areas.map(d=>[d,label(d)]),mine[0]||areas[0]))+'<label class="mark-blank">'+inp('blank','1','checkbox','checked')+'<span>Only fill children without a rating</span></label></div>'+
+  areas.map(d=>'<div data-area="'+esc(d)+'">'+table(d)+'</div>').join('')+note('To skip an objective or write a summary, open the report of the child.'),'Save draft',()=>{
+  const value=(i,k)=>f.elements['m'+i+'_'+k]?.value,edits=new Map();
+  records.forEach((r,i)=>{
+   const v={};
+   for(const g of r.goals)if(mayMark(book,g)&&value(i,g.key)!==(r.scores[g.key]||''))Object.assign(v,{['s'+g.key]:value(i,g.key),['r'+g.key]:'',['n'+g.key]:r.notes[g.key]||''});
+   if(Object.keys(v).length)edits.set(r.name,v)
+  });
+  if(!edits.size)return nothingChanged();
+  const n=commitReports(book,records.filter(r=>edits.has(r.name)),(r,opened)=>{applyReport(r,edits.get(r.name),opened);reportAudit(r,'Marked with the class')});
+  closeAll();render();toast(countText(n,'report','reports')+' saved.')
+ },true);
+ f.closest('dialog').classList.add('wide');
+ const count=()=>{for(const th of f.querySelectorAll('[data-goal]')){const cells=[...f.querySelectorAll('[data-cell]')].filter(x=>x.dataset.cell===th.dataset.goal);th.querySelector('small').textContent=cells.filter(x=>x.value).length+' / '+cells.length}};
+ const show=()=>{for(const a of f.querySelectorAll('[data-area]'))a.hidden=a.dataset.area!==f.elements.domain.value};
+ f.elements.domain.oninput=show;
+ f.addEventListener('change',e=>{
+  const k=e.target.dataset.column;
+  if(k&&e.target.value)for(const x of f.querySelectorAll('[data-cell]'))if(x.dataset.cell===k&&(!x.value||!f.elements.blank.checked))x.value=e.target.value;
+  if(k)e.target.value='';
+  count()
+ });
+ show();count()
+}
+const gapsOf=r=>{const left=r.goals.length-markedCount(r);return [left&&(left===1?'1 objective not marked yet.':left+' objectives not marked yet.'),!r.en.trim()&&'The English summary is missing.',!r.zh.trim()&&'The Chinese summary is missing.'].filter(Boolean)};
+// Finished reports are sent together. The others stay as they are, with what is missing.
+function bulkSubmit(book,records){
+ const ready=records.filter(reportReady),{cls,term}=book;
+ openForm('Submit reports',facts([['Class',cls.name],['Period',term.label],['Centre Director',directorOf(cls)]])+
+  grid(['Child','Status','Result'],records.map(r=>[own(r.name),pill(reportState(r)),reportReady(r)?pill('Ready to send'):gapsOf(r).map(t=>'<small>'+t+'</small>').join('')]))+
+  note(ready.length?'Reports that are not finished stay with the teacher. Submitted reports become read-only.':'No report is ready to send.',!ready.length),ready.length?'Submit ('+ready.length+')':'',()=>{
+  const n=commitReports(book,ready.map(r=>structuredClone(r)),markSubmitted);
+  if(n)tellDirector(book,'Reports waiting for you',cls.name+' · '+term.label+' · '+n,bookKey(book));
+  picked=new Set();closeAll();render();toast(countText(n,'report','reports')+' submitted.')
+ },true)
+}
+function markSubmitted(r,opened,book){
+ const again=r.state==='Sent back';
+ Object.assign(r,{state:'With the director',feedback:'',feedbackBy:'',feedbackAt:'',sentBy:reportUser(),sentRole:role,sentAt:now()});
+ reportAudit(r,again?'Resubmitted':'Submitted','Centre Director · '+directorOf(book.cls))
+}
+// The demo Centre Director works at Small Wonder Tampines.
+const tellDirector=(book,heading,text,target)=>{if(centreOf(book.cls)==='Small Wonder Tampines')notify('reports7',['cd'],heading,text,target)};
+// Saves several reports in one go. A report that was sent or approved meanwhile is left out.
+function commitReports(book,opened,edit){
+ db=read(storageKey,null)||createData();
+ let n=0;
+ for(const o of opened){
+  const r=structuredClone(reportRecord(book,o.name));
+  if(!canEditReport(r))continue;
+  edit(r,o,book);r.by=reportUser();db.reports[reportKey(book,r.name)]=r;n++
+ }
+ if(n){db.rev=(db.rev||0)+1;localStorage.setItem(storageKey,JSON.stringify(db))}
+ return n
 }
 // Always works on the latest saved record, so two windows cannot overwrite each other.
 function commitReport(book,opened,allowed,edit){
@@ -119,9 +311,9 @@ function commitReport(book,opened,allowed,edit){
 }
 const reportAudit=(r,action,info='')=>r.log.unshift({at:now(),by:reportUser(),action,info});
 function submitReport(book,opened,typed){
- ask('Submit report',facts([['Child',opened.name],['Period',book.term.label],['Centre Director',DIRECTOR]])+note('The report becomes read-only after submission.'),'Submit',()=>{
-  const done=commitReport(book,opened,canEditReport,r=>{applyReport(r,typed,opened);const again=r.state==='Sent back';Object.assign(r,{state:'With the director',feedback:'',feedbackBy:'',feedbackAt:'',sentBy:reportUser(),sentRole:role,sentAt:now()});reportAudit(r,again?'Resubmitted':'Submitted','Centre Director · '+DIRECTOR)});
-  if(!done)return;notify('reports7',['cd'],'Report waiting for you',opened.name+' · '+book.term.label+' · '+reportUser(),reportKey(book,opened.name));closeAll();render();toast('Submitted')
+ ask('Submit report',facts([['Child',opened.name],['Period',book.term.label],['Centre Director',directorOf(book.cls)]])+note('The report becomes read-only after submission.'),'Submit',()=>{
+  const done=commitReport(book,opened,canEditReport,r=>{applyReport(r,typed,opened);markSubmitted(r,opened,book)});
+  if(!done)return;tellDirector(book,'Report waiting for you',opened.name+' · '+book.term.label+' · '+reportUser(),reportKey(book,opened.name));closeAll();render();toast('Submitted')
  })
 }
 function openReport(book,r,edit){
@@ -133,12 +325,13 @@ function openReport(book,r,edit){
  const members=r.goals.filter(g=>g.domain===domain),can=edit&&members.some(g=>mayMark(book,g));
  return '<details open><summary>'+esc(domain)+' · '+members.length+'</summary>'+members.map(g=>{
  const disabled=edit&&mayMark(book,g)?'':'disabled',k=g.key;
- return '<div class="target"><div><small>'+esc(g.lang+(g.section?' · '+g.section:'')+' · '+ownerOf(book,g))+'</small>'+own(g.text)+'</div><div>'+sel('s'+k,[['','Choose rating'],...r.scale.map(l=>[l.id,l.name]),['skip','Skip']],r.scores[k],disabled+' aria-label="Rating"')+
+ return '<div class="target"><div><small>'+esc(g.lang+(g.section?' · '+g.section:'')+' · '+ownerOf(book,g))+'</small>'+own(g.text)+'</div><div>'+sel('s'+k,[['','Choose rating'],...r.scale.map(l=>[l.id,l.name,1]),['skip','Skip']],r.scores[k],disabled+' aria-label="Rating"')+
  sel('r'+k,[['','Reason'], 'Not taught yet','Taught, not yet achieved'],r.reasons[k],disabled+' aria-label="Reason" '+(r.scores[k]==='skip'?'':'hidden'))+'</div>'+inp('n'+k,r.notes[k],'text',disabled+' placeholder="Remarks" aria-label="Remarks"')+'</div>'
  }).join('')+field('Domain comment',area('comment'+j,r.comments[domain],can?'':'disabled'))+'</details>'
  }).join('');
  const summary=k=>field(SUMMARY[k],area(k,r[k],edit&&maySummarise(book,k)?'':'disabled')+'<small class="counter"></small>');
  const form=openForm(r.name+' · '+term.label,pill(reportState(r))+(r.feedback?'<div class="note warn"><b>'+own(r.feedback)+'</b><small>'+esc((r.feedbackBy||'Centre Director')+(r.feedbackAt?' · '+r.feedbackAt:''))+'</small></div>':'')+
+ facts([['Class',book.cls.name],['Teacher',[...book.cls.leads,book.cls.co].filter(Boolean).join(', ')],['Rating scale',book.scaleName]])+'<div class="kv"><span>Checklist templates</span><strong>'+(book.templates.map(t=>own(t.name+' v'+t.version)).join('<br>')||'—')+'</strong></div>'+
  (role==='cd'?facts([['Sent by',r.sentBy?r.sentBy+' · '+r.sentAt:''],['Last edited by',r.by],['Reporting period',released?'Released':'Held']]):'')+
  (director?note(released?'Approval publishes this report.':'Approval schedules this report until the period is released.'):'')+card+
  '<div class="two">'+summary('en')+summary('zh')+'</div><details><summary>Past reports</summary>'+past.map(x=>'<details><summary>'+esc(x.label)+'</summary><p>'+pill(reportState(x))+' <span>'+esc(x.log.at(-1)?.by||x.by)+'</span></p>'+grid(['Objective','Rating','Remarks'],x.goals.map(g=>[own(g.text),esc(x.scores[g.key]==='skip'?'Skip · '+x.reasons[g.key]:x.scale.find(l=>l.id===x.scores[g.key])?.name||'—'),own(x.notes[g.key])]))+facts([[SUMMARY.en,x.en],[SUMMARY.zh,x.zh]])+'</details>').join('')+(past.length?'':note('No previous reports'))+'</details>'+historyBox(r),
@@ -174,7 +367,7 @@ function openReport(book,r,edit){
   const v=Object.fromEntries(new FormData(form)),{changes}=applyReport(structuredClone(r),v,r);
   ask('Send back',(changes.length?note('Your edits to this report are saved with the comment.'):'')+field('Comment *',area('comment','','required data-required="Enter a comment so the teacher knows what to change."')),'Send back',({comment})=>{
    let to='lead';
-   const done=commitReport(book,r,canEditReport,x=>{const {changes}=applyReport(x,v,r);if(changes.length)reportAudit(x,'Edited',changes.join(' / '));to=x.sentRole||'lead';Object.assign(x,{state:'Sent back',feedback:comment.trim(),feedbackBy:'Centre Director · '+DIRECTOR,feedbackAt:now()});reportAudit(x,'Sent back',comment.trim())});
+   const done=commitReport(book,r,canEditReport,x=>{const {changes}=applyReport(x,v,r);if(changes.length)reportAudit(x,'Edited',changes.join(' / '));to=x.sentRole||'lead';Object.assign(x,{state:'Sent back',feedback:comment.trim(),feedbackBy:'Centre Director · '+directorOf(book.cls),feedbackAt:now()});reportAudit(x,'Sent back',comment.trim())});
    if(!done)return;notify('reports7',[to],'Report sent back',r.name+' · '+term.label,id);closeAll();render();toast('Sent back')
   })})
 }

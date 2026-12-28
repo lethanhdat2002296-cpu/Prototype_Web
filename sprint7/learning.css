@@ -182,3 +182,8 @@ main>header+nav{margin-top:4px;border-top:1px solid var(--line)}
 .setup-links{display:none}@media(max-width:870px){.setup-links{display:contents}}
 #fee-children{margin-top:14px;border-top:1px solid var(--line);padding-top:14px}#fee-children h2{margin:0}
 dialog .content>h2{margin-top:18px}dialog .scroll+p{margin-top:10px}
+/* Marking a whole class: children down the side, objectives across the top. */
+dialog.wide{width:min(1280px,96vw)}[data-area][hidden]{display:none}.mark-tools{align-items:flex-end;margin:14px 0}.mark-tools .field{min-width:230px}.mark-blank{display:flex;gap:8px;align-items:center;padding-bottom:9px}
+.mark-grid{max-height:52vh;overflow:auto}.mark-grid th{white-space:normal;vertical-align:top;min-width:168px;position:sticky;top:0;background:#fff;z-index:1}.mark-grid th small{display:block;margin:3px 0 6px}.mark-grid select{width:100%;min-width:140px}
+.mark-grid :is(th,td):first-child{position:sticky;left:0;background:#fff;min-width:130px;z-index:1}.mark-grid th:first-child{z-index:2}
+.mark-grid table{table-layout:fixed}.mark-grid th:first-child{width:150px}.report-info td{vertical-align:top}

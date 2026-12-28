@@ -3,7 +3,7 @@ const page=window.s7Screen||new URLSearchParams(location.search).get('screen')||
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=x=>String(x??'').replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Names and text people typed: the VN switch must not translate them.
-const RAW='data-no-i18n',own=x=>'<span '+RAW+'>'+esc(x||'—')+'</span>',OWN=/^(Fee item|Fee name|Classroom|Level|Course name|Provider|Course|Class|Description|Caption|Album|Child|Private line|Summary|Domain comment|Remarks)( |$)/;
+const RAW='data-no-i18n',own=x=>'<span '+RAW+'>'+esc(x||'—')+'</span>',OWN=/^(Fee item|Fee name|Teacher|Rating scale|Classroom|Level|Course name|Provider|Course|Class|Description|Caption|Album|Child|Private line|Summary|Domain comment|Remarks)( |$)/;
 const uid=()=>crypto.randomUUID(),today=Enrichment7.today,date=x=>x?x.split('-').reverse().join('/'):'—',now=()=>new Date().toLocaleString('en-GB',{timeZone:'Asia/Singapore'}),read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const storageKey=Enrichment7.key,noticeKey='bba-s7-notices-v1';
 const ROLES={
@@ -139,6 +139,7 @@ document.addEventListener('scroll',()=>{if(opener&&Math.abs(opener.getBoundingCl
 main.addEventListener('input',e=>{const t=e.target;if(!t.hasAttribute('data-filter'))return;
  if(page==='feeitems'&&t.name==='country'){delete filters.brand;delete filters.centre;delete filters.citizenship}
  if(t.name==='centre')delete filters.room;
+ if(page==='reports7'&&['brand','centre'].includes(t.name)){delete filters.cls;delete filters.teacher}
  if(t.name==='brand'){delete filters.centre;delete filters.term}if(t.name==='centre')delete filters.term;
  if(t.name==='size')limit=+t.value;else filters[t.name]=t.value;pageNo=1;const cursor=t.selectionStart;render();const same=main.querySelector('[data-filter][name="'+t.name+'"]');same?.focus();if(t.type==='search')same.setSelectionRange(cursor,cursor)});
 function render(){closeMenu();if(page==='moderation')reviewPage();else if(page==='reports7')reportPage();else if(page==='feeitems')FeeItems.render();else learningPage()}
@@ -147,7 +148,7 @@ function start(){
  db=read(storageKey,null)||createData();
  const roles=ROLES[page];
  roleBox.innerHTML=opts(roles,roles[0][0]);roleBox.hidden=window!==parent;
- roleBox.onchange=()=>{if(role===roleBox.value)return;role=roleBox.value;if(['enrichment','charges'].includes(page)){openedRoom='';previousList=null}tab='';filters={};pageNo=1;sorted={i:-1,dir:1};closeAll();render()};roleBox.onchange();
+ roleBox.onchange=()=>{if(role===roleBox.value)return;role=roleBox.value;if(['enrichment','charges'].includes(page)){openedRoom='';previousList=null}if(page==='reports7'){openedBook='';listBefore=null}tab='';filters={};pageNo=1;sorted={i:-1,dir:1};closeAll();render()};roleBox.onchange();
  const reload=()=>{
   if(modal.open||askBox.open){
    // A course draft can stay open while the user updates its price book.

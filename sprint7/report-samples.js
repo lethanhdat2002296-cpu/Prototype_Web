@@ -1,0 +1,50 @@
+// Sample classes, checklist templates and rating scales for Progress reports.
+// The Checklist templates and Rating scales screens show the same templates and scales.
+window.ReportSamples=(()=>{
+const g=(domain,section,...texts)=>texts.map(t=>[domain,section,t]);
+const early=[...g('Literacy','Listening','Follows a one-step instruction','Responds to own name in a group'),...g('Literacy','Speaking','Uses two-word phrases','Names familiar objects'),...g('Numeracy','Counting','Counts up to five objects'),...g('Numeracy','Sorting','Matches objects by shape'),...g('Motor Skills','Gross motor','Climbs steps with support'),...g('Motor Skills','Fine motor','Stacks six blocks'),...g('Social-Emotional','','Plays beside other children','Says goodbye calmly')];
+const k1=[...g('Literacy','Speaking','Speaks in full sentences','Shares news with the class'),...g('Literacy','Reading','Identifies the first sound of a word','Recognises all upper-case letters'),...g('Literacy','Writing','Writes own first name'),...g('Numeracy','Counting','Counts and writes numbers to 20'),...g('Numeracy','Patterns','Creates an ABB pattern'),...g('Numeracy','Measurement','Compares length and height'),...g('Motor Skills','Gross motor','Hops five times on one foot'),...g('Motor Skills','Fine motor','Cuts along a curved line'),...g('Social-Emotional','','Solves a small conflict with words','Looks after own belongings')];
+const k2=[...g('Literacy','Reading','Reads a short decodable story','Predicts what happens next in a story'),...g('Literacy','Writing','Writes a simple sentence','Uses a capital letter and full stop'),...g('Numeracy','Operations','Adds and subtracts within 10','Solves a one-step word problem'),...g('Numeracy','Shapes','Describes 2D and 3D shapes'),...g('Discovery of the World','','Asks questions about living things','Records an observation'),...g('Motor Skills','Fine motor','Ties shoelaces'),...g('Social-Emotional','','Works in a team to finish a task','Explains own feelings')];
+const zh=g('Chinese','','Greets others in Chinese','Recognises ten common characters','Sings a Chinese song from memory');
+const total=x=>x.length;
+const make=(id,name,brand,level,language,goals)=>({id,family:id,name,brand,level,language,year:2026,version:1,status:'Published',goals,publication:{n:1,effective:'2026-01-06',total:total(goals),actor:'Priya Nair'},centreScope:{all:true,selected:[]}});
+const templates=[
+ make(101,'N1 Development Checklist','Small Wonder','N1','English',early),
+ make(102,'K1 Development Checklist','Small Wonder','K1','English',k1),
+ make(103,'K1 Chinese Language Checklist','Small Wonder','K1','Chinese',zh),
+ make(104,'K2 Development Checklist','Small Wonder','K2','English',k2),
+ make(105,'Agape N2 Checklist','Agape','N2','English',early),
+ make(106,'Agape K1 Checklist','Agape','K1','English',k1),
+ make(107,'Odyssey K1 Checklist','Odyssey','K1','English',k1),
+ make(108,'Odyssey K2 Checklist','Odyssey','K2','English',k2)
+];
+const level=(id,name,symbol='',repeat='1')=>({id,name,display:'',symbol,repeat,show:true});
+const scales=[
+ {id:'sw-all',brand:'small-wonder',centre:'',name:'Small Wonder standard scale',levels:[level('sa-emerging','Emerging'),level('sa-developing','Developing'),level('sa-achieved','Achieved'),level('sa-exceeding','Exceeding')]},
+ {id:'odyssey-all',brand:'odyssey',centre:'',name:'Odyssey star scale',levels:[level('od-exploring','Exploring','★','1'),level('od-growing','Growing','★','2'),level('od-confident','Confident','★','3')]}
+];
+// Added once. A sample the user deletes later does not come back.
+const once=(db,key,rows)=>{if(!db.reportSamples){db[key].push(...structuredClone(rows).filter(x=>!db[key].some(y=>y.id===x.id)));db.reportSamples=1}return db};
+// The calendars the Release calendar screen starts with.
+const calendars=[{brand:'small-wonder',centre:'Tampines',year:'2026',type:'Termly',periods:{}},{brand:'odyssey',centre:'Orchard',year:'2026',type:'Monthly',periods:{}}];
+const SW='Small Wonder',c=(id,name,level,brand,centre,leads,co,stage,children)=>({id,name,level,brand,brandId:brand.toLowerCase().replace(/ /g,'-'),centre,leads,co,stage,children});
+// stage: how far the current period is, so the list shows every status.
+const classes=[
+ c('sunbeams','Sunbeams','N2',SW,'Tampines',['Priya Raman'],'Mei Lin','mixed',['Ethan Lim','Noah Tan','Chloe Tan','Mia Wong','Isla Ng','Lucas Koh','Zara Ahmad','Owen Teo']),
+ c('daisies','Daisies','N2',SW,'Tampines',['Priya Raman'],'','started',['Aiden Koh','Sofia Lee','Ryan Lim','Hazel Chua','Kai Rahman','Nina Pillai','Toby Seah']),
+ c('honeycombs','Honeycombs','K1',SW,'Tampines',['Chloe Ng','Daniel Koh'],'Mei Lin','mixed',['Sophia Chen','Rayyan Idris','Jayden Wee','Alya Hassan','Elijah Sim','Maya Nair','Ruby Foo','Aaron Yip']),
+ c('blossoms','Blossoms','K2',SW,'Tampines',['Serene Ho'],'','sent',['Caleb Ho','Tricia Lam','Imran Yusof','Joy Neo','Dominic Tay','Farhan Malik','Gwen Lau']),
+ c('acorns','Acorns','N1',SW,'Tampines',['Marissa Tay'],'','none',['Leo Fong','Ivy Chan','Adam Zain','Poppy Goh','Miles Ong']),
+ c('willows','Willows','N2',SW,'Mountbatten',['Kelvin Toh'],'','started',['Emma Tan','Lucas Ng','Jasper Lee','Nur Aisyah','Holly Tan','Vihaan Rao']),
+ c('maples','Maples','K1',SW,'Mountbatten',['Rachel Sim'],'Zhang Li','ready',['Amelia Chia','Bryce Lim','Dina Farid','Evan Poh','Freya Kaur','Gavin Soh']),
+ c('frangipani','Frangipani','K1',SW,'Bukit Timah',['Elaine Foo'],'Zhang Li','mixed',['Hugo Tan','Irene Quek','Jonah Mah','Keisha Raj','Liam Wong','Megan Chew','Nathan Lau']),
+ c('orchids','Orchids','K2',SW,'Bukit Timah',['Wei Ting Lau'],'','none',['Olivia Heng','Peter Yeo','Quinn Aziz','Rosie Tan','Sean Lim']),
+ c('stars','Stars','N2','Agape','Agape Little Uni',['Grace Lau'],'','mixed',['Abigail Yong','Benedict Ang','Carissa Moh','Darren Chong','Esme Tan','Finn Lee']),
+ c('rainbows','Rainbows','K1','Agape','Agape Little Uni',['Hannah Goh'],'','fresh',['Gemma Loh','Harris Omar','Inez Kwan','Joel Tham','Kira Menon','Lance Bay']),
+ c('explorers','Explorers','K1','Odyssey','Orchard',['Jason Goh'],'','sent',['Mabel Low','Nico Santos','Orla Keane','Pierre Tan','Rhea Kapoor','Silas Koh']),
+ c('voyagers','Voyagers','K2','Odyssey','Orchard',['Tara Menon'],'','none',['Tessa Yeo','Uri Lim','Vivian Cho','Wesley Ng','Yara Said'])
+];
+// Which class reports already exist, as [class, periods before the current one, created on].
+const books=[['sunbeams',0,'2026-12-07'],['sunbeams',1,'2026-08-24'],['sunbeams',2,'2026-05-18'],['daisies',0,'2026-12-07'],['daisies',1,'2026-08-24'],['honeycombs',0,'2026-12-08'],['honeycombs',1,'2026-08-25'],['blossoms',0,'2026-12-04'],['blossoms',1,'2026-08-25'],['willows',0,'2026-12-09'],['maples',0,'2026-12-09'],['maples',1,'2026-08-26'],['frangipani',0,'2026-12-10'],['stars',0,'2026-12-08'],['stars',1,'2026-09-14'],['rainbows',0,'2026-12-14'],['explorers',0,'2026-12-10'],['explorers',1,'2026-11-18'],['explorers',2,'2026-10-20']];
+return {templates,scales,calendars,classes,books,addTemplates:db=>once(db,'templates',templates),addScales:db=>once(db,'scales',scales)}
+})();

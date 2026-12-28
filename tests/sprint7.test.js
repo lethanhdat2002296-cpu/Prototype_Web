@@ -4,7 +4,7 @@ const run=code=>vmRun(code,'enrichment');
 function vmRun(code,screen){
  const ctx={window:{},crypto:require("node:crypto"),structuredClone,localStorage:{getItem:()=>null},URLSearchParams,location:{search:'?screen='+screen},document:{querySelector:()=>({addEventListener(){}}),addEventListener(){}},assert};
  ctx.window=ctx;
- vm.runInNewContext(['sprint6/academic-data','sprint7/media','sprint7/setup','sprint7/enrichment-samples','sprint7/enrichment-data','sprint7/learning','sprint7/class-list','sprint7/fee-items','sprint7/class-form','sprint7/roster-import','sprint7/class-students','sprint7/enrichment','sprint7/invoices','sprint7/reports','sprint7/review'].map(f=>read(f+'.js')).join('\n')+'\ndb=Enrichment7.baseData();\n'+code,ctx)
+ vm.runInNewContext(['sprint6/academic-data','sprint7/media','sprint7/report-samples','sprint7/setup','sprint7/enrichment-samples','sprint7/enrichment-data','sprint7/learning','sprint7/class-list','sprint7/fee-items','sprint7/class-form','sprint7/roster-import','sprint7/class-students','sprint7/enrichment','sprint7/invoices','sprint7/reports','sprint7/review'].map(f=>read(f+'.js')).join('\n')+'\ndb=Enrichment7.baseData();\n'+code,ctx)
 }
 test('Fees follow scheduled days and holidays, skip temporary withdrawal and ignore registers',()=>run(`
  const nov=(centre=centreSG)=>feeLines(db,{centre,from:'2026-11-01',to:'2026-11-30',type:'Per session'},[]),emma=()=>nov().find(x=>x.ref==='en0');
@@ -397,3 +397,31 @@ test('Data kept in the browser before the new samples is upgraded, not lost',()=
  assert.deepEqual(now.registers['M1:2026-12-21'].marks,{en0:'Present',en1:'Present',mine:'Absent'});assert.ok(now.students.some(r=>r.id==='mine')&&now.students.length>100);
  assert.deepEqual(now.feeBook,{x:1});assert.equal(now.rev,7);assert.equal(JSON.stringify(old),store['bba-s7-learning-v2']);
 });
+test('Every sample report class has a checklist, a scale and a teacher, and one report per period',()=>run(`
+ data=setup();role='hqadmin';const all=openReports();assert.ok(all.length>=15);assert.equal(new Set(all.map(x=>x.entry.id)).size,all.length);
+ for(const c of classes){const b=reportBook(c);assert.ok(b.goals.length&&b.scale.length&&c.leads.length,c.name)}
+ assert.ok(new Set(all.map(x=>x.book.cls.brand)).size>=3);assert.ok(new Set(all.map(x=>progressOf(x.records).status)).size>=5);
+ assert.ok(reportBook(classes.find(c=>c.id==='explorers')).term.label.startsWith('Month 12'));
+ const names=classes.flatMap(c=>c.children);assert.equal(new Set(names).size,names.length);
+`));
+test('Each role sees its own classes, and only a homeroom teacher or HQ Admin creates and submits',()=>run(`
+ data=setup();const seen=r=>{role=r;return [...new Set(openReports().map(x=>x.book.cls.name))].sort().join()};
+ assert.equal(seen('lead'),'Daisies,Sunbeams');assert.equal(seen('teacher'),'Honeycombs,Sunbeams');assert.equal(seen('cd'),'Blossoms,Daisies,Honeycombs,Sunbeams');assert.ok(seen('view').includes('Explorers'));
+ const can=r=>{role=r;return [canCreateReport(),canSubmit(),canBulk()].map(Number).join('')};
+ assert.equal(['lead','teacher','cd','hqadmin','view'].map(can).join(),'111,001,000,111,000');
+`));
+test('Marking and submitting a class changes only the reports that may change',()=>run(`
+ const store={};localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;
+ data=setup();role='lead';const x=()=>openReports().find(x=>x.book.cls.id==='daisies'&&x.book.term.id===x.book.terms.at(-1).id),b=x().book,g=b.goals[0];
+ const open=x().records.filter(canEditReport);assert.equal(open.length,5);
+ const n=commitReports(b,open.map(r=>structuredClone(r)),(r,o)=>applyReport(r,{['s'+g.key]:r.scale[2].id,['r'+g.key]:'',['n'+g.key]:r.notes[g.key]||''},o));
+ assert.equal(n,5);assert.ok(x().records.filter(r=>!r.locked).every(r=>r.scores[g.key]===b.scale[2].id));
+ const ready=x().records.filter(r=>canEditReport(r)&&reportReady(r));assert.equal(ready.length,1);assert.equal(commitReports(b,ready.map(r=>structuredClone(r)),markSubmitted),1);
+ const sent=x().records.find(r=>r.name===ready[0].name);assert.equal(reportState(sent),'With the director');assert.equal(sent.sentBy,'Priya Raman');
+ assert.equal(commitReports(b,[structuredClone(sent)],markSubmitted),0);
+ assert.deepEqual(gapsOf({goals:[{key:'a'}],scores:{},reasons:{},notes:{},en:'',zh:'x'}).join(),'1 objective not marked yet.,The English summary is missing.');
+`));
+test('The checklist and scale samples are added once and not brought back after a deletion',()=>run(`
+ const db1=ReportSamples.addTemplates({templates:[]}),n=db1.templates.length;assert.ok(n>=8);db1.templates.pop();assert.equal(ReportSamples.addTemplates(db1).templates.length,n-1);
+ assert.equal(ReportSamples.addScales({scales:[{id:'sw-all'}]}).scales.length,2);
+`));

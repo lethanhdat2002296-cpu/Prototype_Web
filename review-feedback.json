@@ -1341,6 +1341,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "96ad1b18-a145-433e-94c2-5ae86aa8207d",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 17,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(10)",
+        "x": 0.9207738462220395,
+        "y": 0.6168974661491983,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Học sinh"
+      },
+      "author": "Đạt",
+      "text": "Thêm người tạo - ngày tạo",
+      "at": "2026-12-28T10:18:33.520Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

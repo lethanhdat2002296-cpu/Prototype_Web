@@ -1214,9 +1214,11 @@
       "author": "Đạt",
       "text": "Tách riêng ngôn ngữ ra riêng nha. không hộp chung như vậy sẽ là sai so với tài liệu Checklist template rồi",
       "at": "2026-12-28T09:42:37.939Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:04:52.346Z"
     },
     {
       "id": "4a70d38f-be6c-49c7-86ce-9b7b88c69c70",

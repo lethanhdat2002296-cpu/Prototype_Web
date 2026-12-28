@@ -946,11 +946,20 @@
         "label": "⋯"
       },
       "author": "Đạt",
-      "text": "Do có thêm phòng học. Có gì mày cho nó hiển thị ra ngoài này luôn nha.",
+      "text": "Do có thêm phòng học. Có gì mày cho nó hiển thị ra ngoài này luôn nha. Với số buổi học luôn nha",
       "at": "2026-12-28T03:35:41.118Z",
       "status": "open",
-      "version": 0,
-      "replies": []
+      "version": 1,
+      "replies": [],
+      "history": [
+        {
+          "text": "Do có thêm phòng học. Có gì mày cho nó hiển thị ra ngoài này luôn nha.",
+          "by": "Đạt",
+          "at": "2026-12-28T03:35:41.118Z"
+        }
+      ],
+      "editedBy": "Đạt",
+      "editedAt": "2026-12-28T03:36:19.651Z"
     }
   ]
 }

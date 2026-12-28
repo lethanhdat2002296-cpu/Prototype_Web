@@ -1416,9 +1416,11 @@
       "author": "Đạt",
       "text": "bỏ cái mark này",
       "at": "2026-12-28T10:19:11.628Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:31:32.434Z"
     },
     {
       "id": "c5694131-0fd9-491f-8cb0-dd9cdeb7630d",

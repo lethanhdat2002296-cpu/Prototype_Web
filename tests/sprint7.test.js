@@ -180,12 +180,12 @@ test('Manual limits work across month boundaries without changing the academic t
  assert.equal(t.term.to,'2026-12-31');assert.equal(db.registers['M1:2026-12-21'].marks.en0,'Present');
 `));
 
-test('BBA-84 lookup uses item scope, category, unit, price dates and centre priority',()=>run(`
+test('A class can use every active Enrichment fee item, and prices follow dates and centre priority',()=>run(`
  const {feeChoices,resolvePrice}=Enrichment7,key='Mandarin tuition';
  assert.equal(findItem(feeChoices(centreSG),'ENR-001'),key);
  assert.equal(findItem(feeChoices(centreMY),'New tariff'),undefined);
- assert.equal(findItem(feeChoices(centreSG),'Drama term'),undefined);
- assert.equal(findItem(feeChoices(centreSG),'Robotics kit'),undefined);
+ assert.equal(findItem(feeChoices(centreSG),'Drama term'),'Drama term');
+ assert.equal(findItem(feeChoices(centreSG),'Robotics kit'),'Robotics kit');
  assert.equal(resolvePrice(key,centreSG,'2027-01-31').amount,30);
  assert.equal(resolvePrice(key,centreSG,'2027-02-01').amount,35);
  assert.equal(resolvePrice(key,bukit,'2027-01-01').amount,35);
@@ -239,8 +239,8 @@ test('BBA-84 item versions keep an immutable reference across rename and schedul
  assert.ok(FeeItems.usage(k).linked);assert.ok(FeeItems.usedPrice(k,old.prices.find(p=>p.centre===centreSG&&p.amount===30)));
  assert.ok(!FeeItems.usedPrice(k,old.prices.find(p=>p.centre===centreSG&&p.amount===35)));
  old.versions[1].active=false;
- assert.ok(!Enrichment7.feeChoices(centreSG,'Session',db.feeBook).includes(k));
- assert.match(placeError(room('M1'),kid('Oliver Ong'),today),/active fee item/);
+ assert.ok(!Enrichment7.feeChoices(centreSG,db.feeBook).includes(k));
+ assert.match(placeError(room('M1'),kid('Oliver Ong'),today),/no longer available/);
 `));
 test('BBA-84 read-only role can inspect and check prices without editing them',()=>run(`
  role='view';tab='items';FeeItems.render();assert.match(main.innerHTML,/Check price/);
@@ -272,7 +272,7 @@ test('Monthly fees use Month items, charge a complete month once and prorate a p
   first:'2027-01-04',startDate:'2027-01-04',endDate:'2027-03-12',lastSession:'2027-03-10',term:{id:'x',name:'Term 1',year:2027,from:'2027-01-04',to:'2027-03-12'}};
  db.rooms=[...rooms(),t];db.courses.push({id:'9',name:'Chess',model:'Per month',levels:['K1','K2']});
  assert.equal(unitFor('Per month'),'Month');
- assert.equal(Enrichment7.feeChoices(centreSG,'Month').join(),'Monthly club');assert.ok(!Enrichment7.feeChoices(centreSG).includes('Monthly club'));
+ assert.ok(Enrichment7.feeChoices(centreSG).includes('Monthly club'));
  const a=addPlace(t,kid('Emma Tan'),'2027-01-04','Enrolled'),b=addPlace(t,kid('Oliver Ong'),'2027-02-10','Enrolled');
  const get=(r,m)=>feeLines(db,{centre:centreSG,from:m+'-01',to:monthEnd(m),type:'Per month'},[]).find(x=>x.ref===r.id);
  assert.equal(get(a,'2027-01').amount,120);assert.equal(get(a,'2027-02').amount,120);
@@ -285,8 +285,9 @@ test('The class form has no price model: the unit of the fee item decides how a 
  const html=coursePricing();assert.doesNotMatch(html,/name="model"|Price model/);assert.match(html,/name="fee"/);
  assert.doesNotMatch(html+bindPricing,/month-quotes|First billing month|Price source/);
  assert.equal(['Mandarin tuition','Monthly club','Drama term','Robotics kit'].map(modelFor).join(),'Per session,Per month,Per term,Per package');
- const all=Enrichment7.feeChoices(centreSG,null);assert.ok(all.includes('Monthly club')&&all.includes('Mandarin tuition')&&all.includes('Drama term'));
- assert.equal(modelOf(room('S1')),'Per term');assert.equal(modelOf({...room('S1'),model:'Per month'}),'Per month');
+ const all=Enrichment7.feeChoices(centreSG);assert.ok(all.includes('Monthly club')&&all.includes('Mandarin tuition')&&all.includes('Drama term'));
+ fees['Monthly club'].unit='Week';assert.ok(Enrichment7.feeChoices(centreSG).includes('Monthly club'));assert.equal(modelFor('Monthly club'),'Per week');assert.equal(unitFor('Per week'),'Week');assert.equal(feeTitle('Per week'),'Fee per week');
+ assert.equal(levelQuote('Monthly club',centreSG,'Per week','K1').amount,120);assert.equal(modelOf(room('S1')),'Per term');assert.equal(modelOf({...room('S1'),model:'Per month'}),'Per month');
  const view=overviewTab(room('M1'));assert.doesNotMatch(view,/Price model/);assert.match(view,/Fee per session/);assert.match(view,/<th>Classroom<.th>/);assert.match(view,/Language room/);
 `));
 test('BBA-209 has an Invoices tab, BBA-210 has none, and only some roles can create fees',()=>{
@@ -338,4 +339,22 @@ test('A classroom is free again after the last session, a closure or a deletion'
  assert.equal(clash(['2027-01-05','2027-01-07']).date,'2027-01-05');assert.equal(clash(['2027-01-12','2027-01-14']),null);
  a.lastSession='2027-01-14';assert.equal(clash(['2027-01-12']).date,'2027-01-12');a.closed='2027-01-07';assert.equal(clash(['2027-01-12']),null);
  db.rooms=db.rooms.filter(x=>x!==a);assert.equal(clash(['2027-01-05']),null);
+`));
+test('A class whose fee item was stopped keeps it, and takes no new child',()=>run(`
+ const t=room('M1'),empty={...t,id:'none',fee:'Mandarin tuition'};db.rooms=[...rooms(),empty];
+ assert.equal(placeError(t,kid('Oliver Ong'),'2026-12-23'),'');fees['Mandarin tuition'].active=false;
+ assert.equal(placeError(t,kid('Oliver Ong'),'2026-12-23'),FEE_STOPPED);assert.equal(placeError(empty,kid('Oliver Ong'),'2026-12-23'),NO_FEE);
+ assert.ok(inUse(t)&&!inUse(empty));
+`));
+test('The general history keeps every line of a deleted class, for HQ and for its trainer',()=>run(`
+ const line=action=>({at:'22/12/2026, 09:00:00',by:'HQ',action,info:''}),old={cls:'Gone',centre:centreSG,brand:'Small Wonder',term:'x',trainer:'Mei Ling Chua',what:'Gone'};
+ db.deletedClasses=['Deleted','Edited','Created'].map(a=>({...line(a),...old}));tab='history';openedRoom='';
+ const rows=()=>{learningPage();return (main.innerHTML.match(/>Gone</g)||[]).length};
+ role='hq';assert.equal(rows(),6);role='trainer';assert.equal(rows(),6);role='trainer-1';assert.equal(rows(),0);
+`));
+test('In a closed class a trainer takes missing attendance once, and HQ corrects it',()=>run(`
+ const t=room('A1');assert.ok(isShut(t));role='trainer-'+trainers.indexOf(t.trainer);assert.equal(trainerName(),'Rachel Lee');
+ const d='2026-11-26';openedRoom='A1';tab='sessions';filters={month:'2026-11',session:d};assert.match(sessionList(t),/Take attendance/);
+ const r=roster('A1',d);db.registers['A1:'+d]={marks:Object.fromEntries(r.map(x=>[x.id,'Present'])),log:[]};
+ assert.doesNotMatch(sessionList(t),/data-act="register"/);role='hq';assert.match(sessionList(t),/Edit attendance/);
 `));

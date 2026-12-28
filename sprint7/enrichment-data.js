@@ -57,12 +57,11 @@ function feeAt(key,asOf=today,book=fees){
  const current=f.versions.filter(v=>v.from<=asOf).at(-1);
  return current&&{...current,code:f.code,prices:f.prices}
 }
-// Without a unit: every fee item a class can use.
-const classUnits=['Session','Month','Term','Package'];
-const feeChoices=(centre,unit='Session',book=fees)=>Object.keys(book).filter(key=>{
+// A class can use every active fee item in the Enrichment category, whatever its unit.
+const feeChoices=(centre,book=fees)=>Object.keys(book).filter(key=>{
  const f=feeAt(key,today,book);
  if(!f)return false;
- return country[centre]&&f.active&&f.group==='Enrichment'&&(unit?f.unit===unit:classUnits.includes(f.unit))&&(!f.owner||f.owner===centre)
+ return country[centre]&&f.active&&f.group==='Enrichment'&&(!f.owner||f.owner===centre)
 });
 // A missing child dimension must not cause a silent fallback to a cheaper price.
 function resolvePrice(key,centre,asOf,student,unit='Session',book=fees){

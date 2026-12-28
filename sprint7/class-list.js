@@ -32,7 +32,8 @@ const countStudents=t=>members(t).filter(r=>!ended(r)).length;
 const bookOf=(data=db)=>data?.feeBook?{...fees,...data.feeBook}:fees;
 const feeName=(key,book=bookOf())=>Enrichment7.feeAt(key,today,book)?.name||book[key]?.versions?.at(-1)?.name||key;
 const defaultFee=t=>t.fee||({'1':'Mandarin tuition','2':'Drama term','3':'Robotics kit','4':'Creative arts'}[t.course]||'Class fee');
-const unitFor=model=>({'Per month':'Month','Per term':'Term','Per package':'Package'})[model]||'Session';
+// 'Per month' and the unit Month say the same thing. A fee item without a unit has neither.
+const unitFor=model=>model==null?'Session':model&&model[4].toUpperCase()+model.slice(5);
 // Manual amounts belong only to unmigrated prototype records. Never override a linked fee.
 function quoteFor(t,key,asOf,model,student,book=bookOf()){
  if(!t.fee&&Object.hasOwn(t,'price'))return {amount:t.price,scope:'Legacy fee',asOf};
@@ -43,9 +44,9 @@ function displayFee(t,model){
  const key=defaultFee(t),q=!t.fee&&Object.hasOwn(t,'price')?quoteFor(t,key,today,model):levelQuote(key,t.centre,model,classLevel(t));
  return (q.reason||currency(q.amount,moneyCode(t)))+(q.scope?'<small>'+q.scope+'</small>':'')
 }
-const modelFor=key=>({Month:'Per month',Term:'Per term',Package:'Per package'})[Enrichment7.feeAt(key,today,bookOf())?.unit]||'Per session';
-const modelOf=(t,data=db)=>t.model||data.courses.find(x=>x.id==t.course)?.model;
-const feeTitle=model=>model==='Per session'?'Fee per session':model==='Per month'?'Fee per month':model==='Per package'?'Package fee':'Term fee';
+const modelFor=key=>{const unit=Enrichment7.feeAt(key,today,bookOf())?.unit;return unit?'Per '+unit.toLowerCase():''};
+const modelOf=(t,data=db)=>t.model??data.courses.find(x=>x.id==t.course)?.model;
+const feeTitle=model=>model?'Fee p'+model.slice(1):'Fee';
 const sessions=(t,start,end)=>{
  const from=t.first&&t.first>start?t.first:start,to=[end,t.closed,t.lastSession||t.term?.to].filter(Boolean).sort()[0],dates=[];
  if(!from||!to||from>to)return dates;
@@ -61,6 +62,8 @@ const roster=(id,d)=>db.students.filter(r=>r.room===id&&status(r,d)==='Inprocess
 const defaultQueue=[{id:'req1',room:'M1',child:'Oliver Ong',by:'Centre · Serene Koh',at:'21/12/2026, 09:20:00'},{id:'req2',room:'M1',child:'Ella Lim',by:'Parents App · Sarah Lim',at:'22/12/2026, 15:10:00'}];
 const waitingFor=t=>(db.requests||defaultQueue).filter(q=>q.room===t.id&&!q.result);
 function decide(q,result){db.requests??=structuredClone(defaultQueue);db.requests.find(x=>x.id===q.id).result=result}
+// A class in use has an enrolment or attendance.
+const inUse=t=>members(t).length>0||waitingFor(t).length>0||Object.keys(db.registers).some(k=>k.startsWith(t.id+':'));
 const ownRoom=t=>{db.rooms??=structuredClone(classes7);return room(t.id)};
 function historyRows(t){
  const lines=[];
@@ -110,7 +113,7 @@ const levelQuote=(key,centre,model,level,asOf=today)=>Enrichment7.resolvePrice(k
 // A class of one level is priced by that level. A class for all levels is priced by the level of each child.
 const pricedAs=(t,k)=>classLevel(t)===ALL?k:{...k,level:classLevel(t)};
 function historyList(group,extra){
- const events=[...group.flatMap(historyRows),...(!openedRoom&&!trainerName()?(db.deletedClasses||[]).filter(x=>match('centre',x.centre)&&match('brand',x.brand)&&match('term',x.term)):[]),...(!openedRoom&&invoiceScreen()&&!filters.term?invoiceHistory():[])];
+ const events=[...group.flatMap(historyRows),...(!openedRoom?(db.deletedClasses||[]).filter(x=>(!trainerName()||x.trainer===trainerName())&&match('centre',x.centre)&&match('brand',x.brand)&&match('term',x.term)):[]),...(!openedRoom&&invoiceScreen()&&!filters.term?invoiceHistory():[])];
  return list('History',['When','Centre','Class name','Record','Action','Details','By'],events.filter(x=>match('event',x.action)&&search([x.cls,x.what,x.by,x.info,x.action].join(' '))).sort((a,b)=>stamp(b.at).localeCompare(stamp(a.at))).map(x=>[timeCell(x.at),own(x.centre),own(x.cls),own(x.what),esc(x.action),'<div class="class-log">'+(x.info||'—').split(' / ').map(logLine).join(' / ')+'</div>',esc(x.by)]),extra+filter('event',distinct(events.map(x=>x.action)),'All actions'))
 }
 // Older sample classes have no term of their own: they run to the end of their last term, or to today.

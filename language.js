@@ -1291,7 +1291,19 @@ A task leaves this list only when it is done, not when it is read.|Việc đã �
 Read only. Replies, new messages and changes are made in Communication.|Chỉ xem. Trả lời, gửi tin nhắn và chỉnh sửa tại mục Liên lạc.
 Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
   const s7Page=!!window.s7Screen||/\/sprint7(\/|$)/.test(location.pathname);
-  if(s7Page)entries.push(...`Invoices|Hóa đơn
+  if(s7Page)entries.push(...`The fee item of this class is no longer available, so no child can be added.|Khoản phí của lớp đã ngừng áp dụng nên không thêm được trẻ.
+Fee per term|Học phí mỗi học kỳ
+Fee per package|Học phí mỗi gói
+Fee per semester|Học phí mỗi học kỳ
+Fee per week|Học phí mỗi tuần
+Fee per day|Học phí mỗi ngày
+Fee per hour|Học phí mỗi giờ
+Fee per course|Học phí mỗi khóa
+Fee per item|Học phí mỗi mục
+Fee per set|Học phí mỗi bộ
+Fee per trip|Học phí mỗi chuyến
+Fee per each|Học phí từng đơn vị
+Invoices|Hóa đơn
 Enrichment invoices|Hóa đơn ngoại khóa
 All invoices|Tất cả hóa đơn
 ＋ Create enrichment fees|＋ Tạo học phí ngoại khóa
@@ -1315,11 +1327,9 @@ Fill in the centre, period and type to see the children.|Chọn cơ sở, khoả
 No child is enrolled in a class with this type in the period.|Không có trẻ nào học lớp thuộc loại này trong khoảng thời gian đã chọn.
 No child can be invoiced for these details.|Không có trẻ nào tạo được hóa đơn với thông tin này.
 No fee item for this centre|Cơ sở này chưa có khoản phí
-Saving replaces the manual fee for new invoices.|Khi lưu, hóa đơn mới sẽ dùng bảng giá thay cho đơn giá nhập tay.
 Use|Dùng
 Any level|Mọi lựa chọn cấp độ
 Check the child’s centre, brand and level.|Kiểm tra centre, brand và level của trẻ.
-Courses use fee items with the unit Session, Month or Term.|Lớp chỉ dùng khoản phí có đơn vị Session, Month hoặc Term.
 Choose a value from the list.|Chọn một giá trị trong danh sách.
 Delete this class?|Xóa lớp này?
 Child ID not found.|Không tìm thấy mã trẻ.
@@ -1628,6 +1638,7 @@ Returned on|Ngày học lại
 Temporary withdrawal|Tạm nghỉ
 Withdrawn|Đã thôi học
 Album|Album ảnh`.split('\n').map(row=>row.split('|')));
+  if(['enrichment','charges'].includes(window.s7Screen||new URLSearchParams(location.search).get('screen')))entries.push(['Package','Gói'],['Day','Ngày'],['Item','Mục']);
   if(window.s7Screen==='feeitems'||new URLSearchParams(location.search).get('screen')==='feeitems'){
     entries.push(['Package','Gói'],['Term','Kỳ học'],['Item','Mục'],['Day','Ngày'],['Fee category','Nhóm phí'],['Scheduled','Sắp có hiệu lực']);
   }

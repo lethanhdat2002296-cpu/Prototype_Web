@@ -158,33 +158,31 @@ const coursePricing=()=>'<section class="wide course-pricing">'+
  '<div id="price-info" aria-live="polite"></div></section>';
 const itemLabel=(key,keys)=>keys.some(k=>key!==k&&feeName(k).toLowerCase()===feeName(key).toLowerCase())?feeName(key)+' · '+bookOf()[key].code:feeName(key);
 const findItem=(keys,query)=>keys.find(key=>[itemLabel(key,keys),bookOf()[key].code].some(s=>s.toLowerCase()===query.trim().toLowerCase()));
-function bindPricing(form,t,inUse){
+function bindPricing(form,t,used){
  const {centre,fee}=form.elements;
  const preview=form.querySelector('#fee-preview'),info=form.querySelector('#price-info');
- // A class in use keeps being charged the same way, so only items with the same unit can replace its fee item.
- const keys=()=>Enrichment7.feeChoices(centre.value,inUse?unitFor(modelOf(t)):null,bookOf());
- const selected=()=>findItem(keys(),fee.value);
+ const keys=()=>Enrichment7.feeChoices(centre.value,bookOf());
  const manualPrice=t&&!t.fee&&Object.hasOwn(t,'price');
+ // A class in use keeps its fee item for good, even when Finance has stopped it (BR-012).
+ const selected=()=>used?(manualPrice?'':defaultFee(t)):findItem(keys(),fee.value);
  if(t&&!manualPrice)fee.value=itemLabel(defaultFee(t),keys());
  function updateChoices(){
   const options=keys();
-  fee.disabled=!Enrichment7.country[centre.value];
+  fee.disabled=!Enrichment7.country[centre.value]||used&&manualPrice;
   fee.placeholder=fee.disabled?'Select a centre first':options.length?'Search by name or code':'No fee item for this centre';
   setOptions(form,'fee',options.map(k=>[itemLabel(k,options),bookOf()[k].code,Enrichment7.feeAt(k,today,bookOf()).unit]));
-  if(!selected())fee.value='';
-  // The fee item of a class in use stays. It can only be replaced when it is no longer available.
-  fee.readOnly=inUse&&!!selected()
+  if(!used&&!selected())fee.value='';
+  fee.readOnly=used
  }
  // Only what needs action is shown under the fee: a missing price or the effect on a saved class.
  function show(){
   const key=selected(),quote=key&&levelQuote(key,centre.value,modelFor(key),form.elements.level.value||ALL);
-  const missing=quote?.reason===NO_PRICE,notes=[];
+  const stopped=used&&!!key&&!keys().includes(key),missing=!stopped&&quote?.reason===NO_PRICE,notes=stopped?[FEE_STOPPED]:[];
   form.querySelector('#fee-label').textContent=key?feeTitle(modelFor(key)):'Fee';
   preview.textContent=quote?quote.reason||currency(quote.amount,moneyCode({centre:centre.value})):'—';
-  info.classList.toggle('missing',missing);
+  info.classList.toggle('missing',missing||stopped);
   if(missing)notes.push('Check the price dates and applicable criteria in the price book.');
-  if(manualPrice&&!key)notes.push('<span>Legacy fee</span> '+currency(t.price,moneyCode(t)),'Choose a fee item to replace the manual amount.');
-  if(manualPrice&&key&&members(t).length)notes.push('Saving replaces the manual fee for new invoices.');
+  if(manualPrice&&!key)notes.push('<span>Legacy fee</span> '+currency(t.price,moneyCode(t)),...(used?[]:['Choose a fee item to replace the manual amount.']));
   info.innerHTML=notes.map(s=>'<span>'+s+'</span>').join('');
   if(missing&&window.frameElement&&!window.s7Screen&&parent.openFeeBook){
    const link=document.createElement('button');
@@ -212,7 +210,7 @@ function roomClash(t,centre,classroom,dates,time){
 }
 const NO_SESSIONS='No sessions remain. Choose another term or weekday.';
 function classForm(t){
- const c=t&&courseFor(t.course),locked=!!t&&(members(t).length>0||waitingFor(t).length>0||Object.keys(db.registers).some(k=>k.startsWith(t.id+':'))),legacy=t&&!t.term;
+ const c=t&&courseFor(t.course),locked=!!t&&inUse(t),legacy=t&&!t.term;
  const selected=t&&classTerm(t);
  const fixed=locked||legacy?'readonly':'',created=t?.created||(legacy&&selected?Academic.addDays(selected.from,-1):today);
  const from=t?.time.split('–')[0],to=t?.time.split('–')[1];
@@ -241,16 +239,16 @@ function classForm(t){
   const count=Number(v.count),projection=sessionProjection(range(),dates,days,count,locked||legacy?today:'',excluded());
   const error=projection.error||protectedDateError(projection.last);
   if(error){hint.innerHTML='';fieldError(form,'count',error)?.focus();return}
-  const model=modelFor(fee),customCount=legacy&&count!==initialCount;
+  const customCount=legacy&&count!==initialCount;
   if(locked&&members(t).some(r=>presentSeats(t,r.start)>+v.capacity))return fieldError(form,'capacity','Capacity cannot be lower than existing enrolment.');
-  const next={name,programme:programName,description:v.description.trim(),brand:v.brand,centre:v.centre,trainer:v.trainer,classroom:v.classroom.trim(),level:v.level,levels:undefined,time,days,capacity:+v.capacity,fee,schedule:weekdays({days})+' · '+time};
+  const next={name,programme:programName,description:v.description.trim(),brand:v.brand,centre:v.centre,trainer:v.trainer,classroom:v.classroom.trim(),level:v.level,levels:undefined,time,days,capacity:+v.capacity,schedule:weekdays({days})+' · '+time};
   next.excludedDates=e.skip.checked?excluded():undefined;
   next.startDate=v.startDate;
   if(!legacy)next.endDate=v.endDate;
   if(!legacy)Object.assign(next,{term,created:v.created,first:projection.at(0),lastSession:projection.last,sessionCount:count});
   if(customCount)Object.assign(next,{sessionCount:count,lastSession:projection.last});
   const before=t?{...t,level:classLevel(t),startDate:t.startDate||v.startDate,endDate:t.endDate||t.term?.to,count:initialCount,programme:programme(t),brand:brandOf(t),fee:!t.fee&&Object.hasOwn(t,'price')?currency(t.price,moneyCode(t)):defaultFee(t),capacity:t.capacity||12,description:t.description??c.description,termLabel:termName(selected)}:{};
-  const diff=differences({startDate:'Start date',endDate:'End date',excludedDates:'Exclude public holidays',name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',description:'Description',trainer:'Trainer',classroom:'Classroom',level:'Level',schedule:'Schedule',count:'Number of sessions',termLabel:'Term',fee:'Fee item',capacity:'Capacity'},before,{...next,count,termLabel:termName(term)},(v,k)=>k==='fee'&&v?feeName(v):['startDate','endDate'].includes(k)?date(v):k==='excludedDates'?(v?'Yes':'No'):v);
+  const diff=differences({startDate:'Start date',endDate:'End date',excludedDates:'Exclude public holidays',name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',description:'Description',trainer:'Trainer',classroom:'Classroom',level:'Level',schedule:'Schedule',count:'Number of sessions',termLabel:'Term',fee:'Fee item',capacity:'Capacity'},before,{...next,fee:locked?before.fee:fee,count,termLabel:termName(term)},(v,k)=>k==='fee'&&v?feeName(v):['startDate','endDate'].includes(k)?date(v):k==='excludedDates'?(v?'Yes':'No'):v);
   if(!diff)return nothingChanged();
   if(t&&(locked||legacy)&&(t.time!==time||String(t.days)!==String(days))){
    const effective=Academic.addDays(today,1);
@@ -262,7 +260,7 @@ function classForm(t){
    db.rooms??=structuredClone(classes7);db.rooms.push(item);
    db.courses.push({id:item.course,name:programName,levels:[],status:'Active',provider:'',description:next.description})
   }else if(t.custom)Object.assign(c,{name:programName,description:next.description});
-  applyCourseFee(item,fee);item.model=model;
+  if(!locked){applyCourseFee(item,fee);item.model=modelFor(fee)}
   Object.assign(item,next);audit(item,t?'Edited':'Created',diff);
   if(!t){previousList=null;openedRoom=item.id;tab='overview';filters={};pageNo=1;sorted={i:-1,dir:1}}
   save()
@@ -302,7 +300,7 @@ function classForm(t){
    const free=freeFrom(clash,centre,time);
    add('classroom','This classroom is already used by '+clash.cls.name+' on '+date(clash.date)+', '+clash.time+'. '+(free?'Choose another classroom or time, or start from '+date(free)+'.':'Choose another classroom, date or time.'))
   }
-  if(!pricing.selected())add('fee',e.fee.value.trim()?'Choose a valid fee item.':REQUIRED);
+  if(!locked&&!pricing.selected())add('fee',e.fee.value.trim()?'Choose a valid fee item.':REQUIRED);
   return out
  };
  // Start and end date belong to the same term. Sessions moved from a holiday may still fall after the end date.

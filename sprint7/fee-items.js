@@ -82,9 +82,8 @@ window.FeeItems=(()=>{
    field('Remarks',inp('remarks',v.remarks,'text','maxlength="500" placeholder="Enter remarks"'),true)+
    '<div class="fee-checks">'+check('Post to finance system','post')+check('Can be paid from CDA','cda')+'</div>'+'</div>'+
 
-   (locked?note('Linked items keep their category and revenue recognition settings.'):'')+
-   '<div class="fee-hint"></div>';
-  const form=openForm(old?'New fee item version':'Create fee item',body,'Save',(values,fd,f)=>{
+   (locked?note('Linked items keep their category and revenue recognition settings.'):'');
+  openForm(old?'New fee item version':'Create fee item',body,'Save',(values,fd,f)=>{
    if(!canWrite())return;
    const code=values.code.trim(),errors=[];
    if(old?code!==old.code:keys().some(k=>item(k).code.toUpperCase()===code.toUpperCase()))errors.push(['code','This item code is already in use.']);
@@ -103,8 +102,6 @@ window.FeeItems=(()=>{
    if(locked&&!next.active)return ask('Set item to inactive?',impact(key),'Confirm',saveVersion);
    saveVersion()
   },false,old?btn('See impact','impact',key):'');
-  const hint=()=>{form.querySelector('.fee-hint').innerHTML=form.elements.group.value==='Enrichment'&&!['Session','Month','Term'].includes(form.elements.unit.value)?note('Courses use fee items with the unit Session, Month or Term.') :''};
-  form.onchange=hint;hint()
  }
  // Versions are sorted by effective date, not entry time. A backfilled price never overwrites a scheduled one.
  function rebuild(prices){

@@ -1,5 +1,6 @@
 'use strict';
 const NO_FEE='Select an active fee item on the course before adding students.';
+const FEE_STOPPED='The fee item of this class is no longer available, so no child can be added.';
 const END_BEFORE='The end date cannot be before the start date.';
 const eligible=t=>children.filter(k=>k.centre===t.centre&&brandOf(k)===brandOf(t)&&(!k.left||k.left>=today)&&[ALL,k.level].includes(classLevel(t)));
 const startFor=t=>t.first&&t.first>today?t.first:today;
@@ -8,7 +9,7 @@ function departureWarning(k){
 }
 const lastPossibleDay=(t,k,end)=>[end,t.lastSession||t.term?.to,k.left].filter(Boolean).sort()[0]||'9999-12-31';
 function placeError(t,k,start,end='',edit=null,planned=[]){
- if(!edit&&!Object.hasOwn(t,'price')&&!Enrichment7.feeChoices(t.centre,unitFor(modelOf(t)),bookOf()).includes(defaultFee(t)))return NO_FEE;
+ if(!edit&&!Object.hasOwn(t,'price')&&!Enrichment7.feeChoices(t.centre,bookOf()).includes(defaultFee(t)))return inUse(t)?FEE_STOPPED:NO_FEE;
  if(!eligible(t).includes(k))return 'Check the child’s centre, brand and level.';
  if(!Academic.validDate(start)||end&&!Academic.validDate(end))return 'Use YYYY-MM-DD.';
  if(end&&end<start)return END_BEFORE;
@@ -40,7 +41,7 @@ function enrolForm(t,r){
   const k=kid(r?.child||v.child),errors=[];
   if(!r&&!kids.includes(k))errors.push(['child','Choose a child from the list.']);
   if(!showErrors(form,errors))return;
-  const problem=placeError(t,k,v.start,v.end,r);if(problem)return problem===NO_FEE?fail(problem):fieldError(form,problem===END_BEFORE?'end':'start',problem);
+  const problem=placeError(t,k,v.start,v.end,r);if(problem)return [NO_FEE,FEE_STOPPED].includes(problem)?fail(problem):fieldError(form,problem===END_BEFORE?'end':'start',problem);
   if(r){
    const next={start:v.start,end:v.end};
    const diff=differences({start:'Start date',end:'End date'},r,next,date);
@@ -67,8 +68,10 @@ function learningAction(a,id){
  if(a==='register'&&tab==='sessions')return register(t,id);
  if(!canManage())return;
  if(a==='delete')return openForm('Delete course',facts([['Class name',t.name],['Centre',t.centre]])+note('Delete this class?',true),'Delete',()=>{
-  if(members(t).length||waitingFor(t).length||Object.keys(db.registers).some(k=>k.startsWith(t.id+':')))return fail('This class is in use. Close the class instead.');
-  db.deletedClasses??=[];db.deletedClasses.push({at:now(),by:roleName(),action:'Deleted',what:t.name,cls:t.name,centre:t.centre,brand:brandOf(t),term:termName(classTerm(t)),info:t.schedule});
+  if(inUse(t))return fail('This class is in use. Close the class instead.');
+  // The general history keeps every line of the class. Its trainer still sees them (BR-003).
+  const scope={cls:t.name,centre:t.centre,brand:brandOf(t),term:termName(classTerm(t)),trainer:t.trainer};
+  (db.deletedClasses??=[]).push({at:now(),by:roleName(),action:'Deleted',what:t.name,info:t.schedule,...scope},...historyRows(t).map(x=>({...x,...scope})));
   db.rooms=rooms().filter(x=>x!==t);if(t.custom)db.courses=db.courses.filter(x=>x.id!==t.course);save('Course deleted.')
  });
  if(isShut(t))return;

@@ -22,10 +22,10 @@ function sessionList(t){
  const record=db.registers[t.id+':'+d],kids=roster(t.id,d),counts=attendanceTotals(t);
  const complete=kids.length&&kids.every(k=>attendanceTypes.includes(record?.marks[k.id]));
  const action=kids.length&&d<=today&&(complete?canEditAttendance(t,d):canMarkAttendance(t))?primary(complete?'Edit attendance':'Take attendance','register',d):'';
- const rows=kids.map(c=>[attendanceChild(c),own(kid(c.child).home),counts.get(c.child)||0,pill(record?.marks[c.id]||'Not taken')]);
+ const rows=kids.map(c=>[attendanceChild(c),own(kid(c.child).home),pill(status(c,d)),counts.get(c.child)||0,pill(record?.marks[c.id]||'Not taken')]);
  return start+'<span class="grow"></span>'+pill(complete?'Taken':'Not taken')+action+'</div>'+
   (d>today?note('Attendance opens on the day of the session.'):'')+
-  (kids.length?grid(['Child name','Main class','Sessions attended in class','Attendance'],rows):note('No students for this session.'))+'</section>'
+  (kids.length?grid(['Child name','Main class','Status','Sessions attended in class','Attendance'],rows):note('No students for this session.'))+'</section>'
 }
 function register(t,d){
  if(!visibleClass(t)||!canMarkAttendance(t)||!Academic.validDate(d)||d>today||!sessions(t,d,d).length)return;
@@ -34,11 +34,11 @@ function register(t,d){
  const taken=()=>kids.every(k=>attendanceTypes.includes(db.registers[id]?.marks[k.id]));
  if(taken()&&!canEditAttendance(t,d))return;
  const choices=[['','Not taken'],...attendanceTypes];
- const rows=kids.map(c=>[attendanceChild(c),own(kid(c.child).home),sel(c.id,choices,r?.marks[c.id],'aria-label="'+esc(c.child)+'" data-mark')]);
+ const rows=kids.map(c=>[attendanceChild(c),own(kid(c.child).home),pill(status(c,d)),sel(c.id,choices,r?.marks[c.id],'aria-label="'+esc(c.child)+'" data-mark')]);
  const form=openForm('Session register',facts([['Class',t.name],['Session',sessionLabel(t,d)]])+
   '<div class="register-table"><div class="bar"><strong class="grow"><span>Students</span> ('+kids.length+')</strong>'+
   sel('bulk',[['','Mark all as'],...attendanceTypes],'','aria-label="Mark all as"')+'</div>'+
-  grid(['Child name','Main class','Attendance'],rows)+'</div>'+
+  grid(['Child name','Main class','Status','Attendance'],rows)+'</div>'+
   (r?field('Reason for change *',area('reason','','required data-required="Enter a reason for the change."')):''),'Save',v=>{
    if(taken()&&!canEditAttendance(t,d))return fail('The session has ended. Contact HQ to correct attendance.');
    const missing=kids.filter(k=>!attendanceTypes.includes(v[k.id])).length;

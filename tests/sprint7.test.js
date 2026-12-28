@@ -11,7 +11,7 @@ test('Fees follow scheduled days and holidays, skip temporary withdrawal and ign
  assert.equal(emma().amount,270);assert.ok(emma().days.includes('2026-11-09'));db.registers['M1:2026-11-02'].marks.en0='Absent';assert.equal(emma().amount,270);
  const noah=nov().find(x=>x.child==='Noah Lee');assert.equal(noah.dates.length,9);assert.equal(noah.leave,5);
  assert.equal(noah.days.join(),'2026-11-02,2026-11-04,2026-11-09,2026-11-11');assert.equal(noah.amount,120);
- assert.equal(roster('M1','2026-11-23').some(x=>x.child==='Noah Lee'),false);assert.equal(nov(centreMY).find(x=>x.child==='Adam Rahman').currency,'MYR');
+ assert.equal(roster('M1','2026-11-23').some(x=>x.child==='Noah Lee'),true);assert.equal(nov(centreMY).find(x=>x.child==='Adam Rahman').currency,'MYR');
  assert.ok(!nov().some(x=>x.centre!==centreSG||x.model!=='Per session'));
 `));
 test('Create enrichment fees makes one invoice per child and never charges a class day twice',()=>run(`
@@ -117,9 +117,9 @@ test('Attendance is session-specific and counts trials and make-ups without chan
  const t=room('M1'),fee=()=>feeLines(db,{centre:centreSG,from:'2026-12-01',to:'2026-12-31',type:'Per session'},[]).find(x=>x.ref==='en0').amount;
  const initial=fee(),count=name=>attendanceTotals(t).get(name)||0;
  const old=count('Emma Tan');
- db.registers['M1:'+today]={marks:{en0:'Trial',en1:'Make-up',en10:'Absent',en11:'Present'}};
+ db.registers['M1:'+today]={marks:{en0:'Trial',en1:'Make-up',en3:'Absent',en10:'Absent',en11:'Present'}};
  assert.equal(count('Emma Tan'),old+1);assert.equal(count('Ethan Tan'),1);
- assert.equal(count('Grace Ho'),3);assert.equal(count('Ava Koh'),1);
+ assert.equal(count('Grace Ho'),3);assert.equal(count('Ava Koh'),2);
  assert.equal(attendanceTotals(room('M2')).size,0);
  role='team';assert.match(sessionList(t),/Edit attendance/);
  assert.doesNotMatch(sessionList(t),/Mei Ling Chua/);
@@ -357,4 +357,11 @@ test('In a closed class a trainer takes missing attendance once, and HQ corrects
  const d='2026-11-26';openedRoom='A1';tab='sessions';filters={month:'2026-11',session:d};assert.match(sessionList(t),/Take attendance/);
  const r=roster('A1',d);db.registers['A1:'+d]={marks:Object.fromEntries(r.map(x=>[x.id,'Present'])),log:[]};
  assert.doesNotMatch(sessionList(t),/data-act="register"/);role='hq';assert.match(sessionList(t),/Edit attendance/);
+`));
+test('A session lists every child in the class with a status, and a withdrawn child only up to the last day',()=>run(`
+ const names=d=>roster('M1',d).map(r=>r.child);assert.ok(names('2026-12-21').includes('Noah Lee')&&names('2026-12-21').includes('Ava Koh'));
+ assert.ok(names('2026-12-14').includes('Sofia Ng'));assert.ok(!names('2026-12-16').includes('Sofia Ng'));
+ role='hq';filters={month:'2026-12',session:'2026-12-21'};const html=sessionList(room('M1'));
+ assert.equal((html.match(/Temporary withdrawal/g)||[]).length,2);assert.match(html,/<th>Status<.th>/);
+ assert.equal(attendanceTotals(room('M1')).get('Noah Lee'),1);
 `));

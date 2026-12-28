@@ -58,7 +58,8 @@ const sessions=(t,start,end)=>{
 };
 const sessionTime=(t,d)=>t.patterns?.filter(p=>p.from<=d).at(-1)?.time||t.time;
 const monthEnd=m=>new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).toISOString().slice(0,10);
-const roster=(id,d)=>db.students.filter(r=>r.room===id&&status(r,d)==='Inprocess').sort((a,b)=>a.child.localeCompare(b.child));
+// Everyone in the class on that day. A child on temporary withdrawal stays in the list with that status (BR-027).
+const roster=(id,d)=>db.students.filter(r=>r.room===id&&['Inprocess','Temporary withdrawal'].includes(status(r,d))).sort((a,b)=>a.child.localeCompare(b.child));
 const defaultQueue=[{id:'req1',room:'M1',child:'Oliver Ong',by:'Centre · Serene Koh',at:'21/12/2026, 09:20:00'},{id:'req2',room:'M1',child:'Ella Lim',by:'Parents App · Sarah Lim',at:'22/12/2026, 15:10:00'}];
 const waitingFor=t=>(db.requests||defaultQueue).filter(q=>q.room===t.id&&!q.result);
 function decide(q,result){db.requests??=structuredClone(defaultQueue);db.requests.find(x=>x.id===q.id).result=result}

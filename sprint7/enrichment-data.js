@@ -92,7 +92,8 @@ function createData(){
  });
  const registers={};
  for(const d of ['2026-11-02','2026-12-07','2026-12-21']){
-  const marks={en0:'Present',en1:'Absent',en2:'Present',en3:'Present',en10:'Present',en11:'Present'};
+  // Noah and Ava were on temporary withdrawal in December.
+  const away=d>'2026-12-01'?'Absent':'Present',marks={en0:'Present',en1:'Absent',en2:'Present',en3:away,en10:'Present',en11:away};
   registers['M1:'+d]={marks,log:[{action:'Taken',at:day(d)+', 10:00:00',by:'Mei Ling Chua',info:''}]}
  }
  return {courses,students,registers,reports:{},rev:0}

@@ -306,3 +306,10 @@ test('A classroom cannot hold two classes at the same time',()=>run(`
  assert.equal(clash('Room A','09:30–10:30',dates,bukit),null);assert.equal(clash('Room A','09:30–10:30',dates,centreSG,a),null);assert.equal(clash('','09:30–10:30'),null);
  a.excludedDates=['2027-01-06'];assert.equal(clash('Room A','09:30–10:30').date,'2027-01-08');
 `));
+test('A classroom is free again after the last session, a closure or a deletion',()=>run(`
+ const a={...room('M1'),id:'a',name:'Class A',classroom:'Room A',days:[2,4],time:'09:00–10:00',startDate:'2027-01-04',endDate:'2027-01-25',first:'2027-01-05',lastSession:'2027-01-07',term:{from:'2027-01-04',to:'2027-03-12'}};
+ db.rooms=[...rooms(),a];const clash=days=>roomClash(undefined,centreSG,'Room A',days,'09:30–10:30');
+ assert.equal(clash(['2027-01-05','2027-01-07']).date,'2027-01-05');assert.equal(clash(['2027-01-12','2027-01-14']),null);
+ a.lastSession='2027-01-14';assert.equal(clash(['2027-01-12']).date,'2027-01-12');a.closed='2027-01-07';assert.equal(clash(['2027-01-12']),null);
+ db.rooms=db.rooms.filter(x=>x!==a);assert.equal(clash(['2027-01-05']),null);
+`));

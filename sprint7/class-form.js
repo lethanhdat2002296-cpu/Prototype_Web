@@ -159,7 +159,7 @@ const coursePricing=(model,fixed)=>'<section class="wide course-pricing">'+
  '<div id="price-info" aria-live="polite"></div></section>';
 const itemLabel=(key,keys)=>keys.some(k=>key!==k&&feeName(k).toLowerCase()===feeName(key).toLowerCase())?feeName(key)+' · '+bookOf()[key].code:feeName(key);
 const findItem=(keys,query)=>keys.find(key=>[itemLabel(key,keys),bookOf()[key].code].some(s=>s.toLowerCase()===query.trim().toLowerCase()));
-function bindPricing(form,t){
+function bindPricing(form,t,inUse){
  const {centre,fee,model}=form.elements;
  const preview=form.querySelector('#fee-preview'),info=form.querySelector('#price-info');
  const keys=()=>Enrichment7.feeChoices(centre.value,unitFor(model.value),bookOf());
@@ -172,7 +172,9 @@ function bindPricing(form,t){
   fee.disabled=!Enrichment7.country[centre.value];
   fee.placeholder=fee.disabled?'Select a centre first':options.length?'Search by name or code':'No fee item for this price model';
   setOptions(form,'fee',options.map(k=>[itemLabel(k,options),bookOf()[k].code]));
-  if(!selected())fee.value=''
+  if(!selected())fee.value='';
+  // The fee item of a class in use stays. It can only be replaced when it is no longer available.
+  fee.readOnly=inUse&&!!selected()
  }
  // Only what needs action is shown under the fee: a missing price or the effect on a saved class.
  function show(){
@@ -265,7 +267,7 @@ function classForm(t){
   if(!t){previousList=null;openedRoom=item.id;tab='overview';filters={};pageNo=1;sorted={i:-1,dir:1}}
   save()
  },true);
- const e=f.elements,pricing=bindPricing(f,t);
+ const e=f.elements,pricing=bindPricing(f,t,locked);
  e.model.onchange=()=>{pricing.updateChoices();refresh()};
  f.refreshCatalogue=()=>{pricing.updateChoices();refresh()};
  e.level.oninput=()=>pricing.show();
@@ -296,8 +298,11 @@ function classForm(t){
   else if(locked&&members(t).some(r=>presentSeats(t,r.start)>+e.capacity.value))add('capacity','Capacity cannot be lower than existing enrolment.');
   if(days.length&&range().from&&range().to&&!out.some(x=>/Date$/.test(x[0]))&&!plannedCount(plan()))add('count',NO_SESSIONS);
   else if(e.count.value&&!whole(e.count.value))add('count','Enter a whole number of 1 or more.');
-  const clash=!out.length&&e.classroom.value.trim()&&roomClash(t,centre,e.classroom.value,classDays().filter(d=>!t||d>today),e.from.value+'–'+e.to.value);
-  if(clash)add('classroom','This classroom is already used by '+clash.cls.name+' on '+date(clash.date)+', '+clash.time+'. Choose another classroom, date or time.');
+  const time=e.from.value+'–'+e.to.value,clash=!out.length&&e.classroom.value.trim()&&roomClash(t,centre,e.classroom.value,classDays().filter(d=>!t||d>today),time);
+  if(clash){
+   const free=freeFrom(clash,centre,time);
+   add('classroom','This classroom is already used by '+clash.cls.name+' on '+date(clash.date)+', '+clash.time+'. '+(free?'Choose another classroom or time, or start from '+date(free)+'.':'Choose another classroom, date or time.'))
+  }
   if(!pricing.selected())add('fee',e.fee.value.trim()?'Choose a valid fee item.':REQUIRED);
   return out
  };
@@ -316,8 +321,8 @@ function classForm(t){
   return out
  }
  const range=()=>({from:e.startDate.value,to:e.endDate.value});
- function plan(skip=excluded()){
-  const days=dayPicks(f),q=range();
+ function plan(q=range()){
+  const days=dayPicks(f),skip=excluded();
   if(!q.from||!q.to)return [];
   const ahead=planFor(q,legacy||locked?today:created,days).filter(d=>!skip.includes(d));
   return legacy||locked?[...sessions(t,t.first||q.from,today),...ahead]:ahead
@@ -326,14 +331,27 @@ function classForm(t){
  const skippedDays=()=>planFor(range(),legacy||locked?today:created,dayPicks(f)).filter(d=>excluded().includes(d));
  const plannedCount=dates=>dates.length+skippedDays().length;
  // Every class day for the number of sessions entered.
- function classDays(){
-  const n=Number(e.count.value),p=sessionProjection(range(),plan(),dayPicks(f),n,locked||legacy?today:'',excluded());
+ function classDays(q=range()){
+  const n=Number(e.count.value),p=sessionProjection(q,plan(q),dayPicks(f),n,locked||legacy?today:'',excluded());
   return p.error?[]:Array.from({length:Math.min(n,1000)},(_,i)=>p.at(i))
  }
  function protectedDateError(last){
   if(!t)return '';
   if(Object.keys(db.registers).some(key=>key.startsWith(t.id+':')&&key.split(':')[1]>last))return 'Keep all sessions with recorded attendance.';
   if(members(t).some(r=>r.start>last))return 'The last session cannot be before a student’s start date.';
+  return ''
+ }
+ // A classroom is free again after the last session of the other class. Finds the first start date that fits, up to the end date.
+ function freeFrom(clash,centre,time){
+  const to=e.endDate.value;
+  if(fixed)return '';
+  for(let from=Academic.addDays(clash.date,1);from<=to;){
+   if(!plan({from,to}).length)return '';
+   const days=classDays({from,to});if(!days.length)return '';
+   const next=roomClash(t,centre,e.classroom.value,days,time);
+   if(!next)return from;
+   from=Academic.addDays(next.date,1)
+  }
   return ''
  }
  const hint=f.querySelector('#session-hint');

@@ -1639,6 +1639,7 @@ Album|Album ảnh`.split('\n').map(row=>row.split('|')));
       return value.replace(/[^·/＋←→›‹*:\n]+/g, part=>part.replace(part.trim(),en.get(part.trim())||part.trim()));
     }
     const s7=s7Page&&[
+      [/^This classroom is already used by (.+) on (\d{2}\/\d{2}\/\d{4}), (.+?)\. Choose another classroom or time, or start from (\d{2}\/\d{2}\/\d{4})\.$/,'Phòng này đã có lớp $1 vào $2, $3. Chọn phòng hoặc giờ khác, hoặc bắt đầu từ $4.'],
       [/^This classroom is already used by (.+) on (\d{2}\/\d{2}\/\d{4}), (.+?)\. Choose another classroom, date or time\.$/,'Phòng này đã có lớp $1 vào $2, $3. Chọn phòng, ngày hoặc giờ khác.'],
       [/^(\d+) on leave, not charged$/,'$1 buổi tạm nghỉ, không tính phí'],[/^(\d+) of (\d+) class days$/,'$1 trên $2 ngày học'],
       [/^(\d+) sessions? after (\d{2}\/\d{2}\/\d{4})$/,'$1 buổi sau $2'],

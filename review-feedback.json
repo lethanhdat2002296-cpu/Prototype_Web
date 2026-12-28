@@ -1211,6 +1211,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "4a70d38f-be6c-49c7-86ce-9b7b88c69c70",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 7,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.7583354742035718,
+        "y": 0.008296207329488565,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "lead",
+        "label": "Đã trả lại Please include a recent example of group work. Giám đốc cơ sở · Ms Wo"
+      },
+      "author": "Đạt",
+      "text": "Ở đây sẽ thêm 1 nút edit đi . bấm thao tác xem -> Vào trong này muốn điều chỉnh thì sẽ điều chỉnh. trong này cho phép chọn ngôn ngữ trong này để áp dụng template cho đúng",
+      "at": "2026-12-28T09:44:03.000Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

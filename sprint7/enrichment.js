@@ -1,6 +1,9 @@
 'use strict';
-const attendanceTypes=['Present','Absent','Trial','Make-up'];
-const attended=value=>attendanceTypes.includes(value)&&value!=='Absent';
+// The same statuses as the daily attendance of the centre (BBA-73, BBA-77).
+const NOT_MARKED='Not Marked',attendanceTypes=['Present','Absent','On leave'];
+const attended=value=>value==='Present';
+// A child with an approved leave request is On leave until the trainer records something else.
+const markOf=(marks,r,d)=>marks?.[r.id]||(Enrichment7.onLeave(r,d)?'On leave':'');
 const sessionLabel=(t,d)=>date(d)+' · '+sessionTime(t,d);
 const attendanceChild=c=>own(c.child)+(kid(c.child).allergy?'<small class="field-error">'+esc(kid(c.child).allergy)+'</small>':'');
 function attendanceTotals(t){
@@ -22,7 +25,7 @@ function sessionList(t){
  const record=db.registers[t.id+':'+d],kids=roster(t.id,d),counts=attendanceTotals(t);
  const complete=kids.length&&kids.every(k=>attendanceTypes.includes(record?.marks[k.id]));
  const action=kids.length&&d<=today&&(complete?canEditAttendance(t,d):canMarkAttendance(t))?primary(complete?'Edit attendance':'Take attendance','register',d):'';
- const rows=kids.map(c=>[attendanceChild(c),own(kid(c.child).home),pill(status(c,d)),counts.get(c.child)||0,pill(record?.marks[c.id]||'Not taken')]);
+ const rows=kids.map(c=>[attendanceChild(c),own(kid(c.child).home),pill(status(c,d)),counts.get(c.child)||0,pill(markOf(record?.marks,c,d)||NOT_MARKED)]);
  return start+'<span class="grow"></span>'+pill(complete?'Taken':'Not taken')+action+'</div>'+
   (d>today?note('Attendance opens on the day of the session.'):'')+
   (kids.length?grid(['Child name','Main class','Status','Sessions attended in class','Attendance'],rows):note('No students for this session.'))+'</section>'
@@ -33,8 +36,8 @@ function register(t,d){
  if(!kids.length)return;
  const taken=()=>kids.every(k=>attendanceTypes.includes(db.registers[id]?.marks[k.id]));
  if(taken()&&!canEditAttendance(t,d))return;
- const choices=[['','Not taken'],...attendanceTypes];
- const rows=kids.map(c=>[attendanceChild(c),own(kid(c.child).home),pill(status(c,d)),sel(c.id,choices,r?.marks[c.id],'aria-label="'+esc(c.child)+'" data-mark')]);
+ const choices=[['',NOT_MARKED],...attendanceTypes];
+ const rows=kids.map(c=>[attendanceChild(c),own(kid(c.child).home),pill(status(c,d)),sel(c.id,choices,markOf(r?.marks,c,d),'aria-label="'+esc(c.child)+'" data-mark')]);
  const form=openForm('Session register',facts([['Class',t.name],['Session',sessionLabel(t,d)]])+
   '<div class="register-table"><div class="bar"><strong class="grow"><span>Students</span> ('+kids.length+')</strong>'+
   sel('bulk',[['','Mark all as'],...attendanceTypes],'','aria-label="Mark all as"')+'</div>'+
@@ -51,7 +54,7 @@ function register(t,d){
   });
  form.elements.bulk.onchange=()=>{
   const choice=form.elements.bulk.value;
-  if(attendanceTypes.includes(choice))form.querySelectorAll('[data-mark]').forEach(input=>input.value=choice);
+  if(attendanceTypes.includes(choice))form.querySelectorAll('[data-mark]').forEach((input,i)=>input.value=Enrichment7.onLeave(kids[i],d)?'On leave':choice);
   form.elements.bulk.value=''
  }
 }

@@ -12,8 +12,15 @@ let sample;
 function invoicesOf(data=db){
  if(data.invoices)return data.invoices;
  if(!sample){
-  const first=createData(),v={name:'Enrichment November 2026',centre:centreSG,from:'2026-11-01',to:'2026-11-30',type:'Per session'};
-  sample=buildInvoices(feeLines(first,v,[]),v,1,'30/11/2026, 17:30:00','HQ Enrichment team')
+  const first=createData();sample=[];
+  for(const [name,centre,type,at,by] of [
+   ['Enrichment November 2026',centreSG,'Per session','30/11/2026, 17:30:00','HQ Enrichment team'],
+   ['Monthly clubs · November',centreSG,'Per month','30/11/2026, 17:42:00','HQ Enrichment team'],
+   ['Enrichment KL · November',centreMY,'Per session','01/12/2026, 09:05:00','Finance'],
+   ['Art Studio KL · November',centreMY,'Per month','01/12/2026, 09:12:00','Finance'],
+   ['Enrichment November 2026',bukit,'Per session','01/12/2026, 10:20:00','Finance'],
+   ['Agape enrichment · November','Agape Little Uni','Per session','02/12/2026, 14:15:00','HQ Admin']
+  ]){const v={name,centre,type,from:'2026-11-01',to:'2026-11-30'};sample.push(...buildInvoices(feeLines(first,v,sample),v,sample.length+1,at,by))}
  }
  return sample
 }
@@ -83,7 +90,7 @@ function invoiceAction(a,id){
  })
 }
 function invoiceView(x){
- const mark=(l,d)=>db.registers[l.room+':'+d]?.marks[l.ref]||'Not taken';
+ const mark=(l,d)=>markOf(db.registers[l.room+':'+d]?.marks,{id:l.ref,child:l.child},d)||NOT_MARKED;
  openForm('Invoice details',facts([['Invoice ID',x.id],['Child',x.child],['Centre',x.centre],['Fee name',x.name],['Period',date(x.from)+' – '+date(x.to)],['Type',x.type],['Status',x.status]])+
   '<h2>Fees</h2>'+linesGrid(x.lines)+'<p class="bill-total"><span>Total amount</span> <strong>'+currency(x.amount,x.currency)+'</strong></p>'+SCHEME+
   '<details><summary>Class days</summary>'+note('Attendance is for reference only. Fees use scheduled sessions.')+grid(['Date','Class','Attendance','Charged'],x.lines.flatMap(l=>l.dates.map(d=>[date(d),own(l.cls),pill(mark(l,d)),l.days.includes(d)?'Yes':'No'])))+'</details>'+historyBox(x),'',null,true)

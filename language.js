@@ -1291,7 +1291,12 @@ A task leaves this list only when it is done, not when it is read.|Việc đã �
 Read only. Replies, new messages and changes are made in Communication.|Chỉ xem. Trả lời, gửi tin nhắn và chỉnh sửa tại mục Liên lạc.
 Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
   const s7Page=!!window.s7Screen||/\/sprint7(\/|$)/.test(location.pathname);
-  if(s7Page)entries.push(...`The fee item of this class is no longer available, so no child can be added.|Khoản phí của lớp đã ngừng áp dụng nên không thêm được trẻ.
+  if(s7Page)entries.push(...`On leave|Nghỉ có phép
+Not Marked|Chưa điểm danh
+Peanut allergy|Dị ứng đậu phộng
+Egg allergy|Dị ứng trứng
+Seafood allergy|Dị ứng hải sản
+The fee item of this class is no longer available, so no child can be added.|Khoản phí của lớp đã ngừng áp dụng nên không thêm được trẻ.
 Fee per term|Học phí mỗi học kỳ
 Fee per package|Học phí mỗi gói
 Fee per semester|Học phí mỗi học kỳ

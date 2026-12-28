@@ -640,6 +640,30 @@
       "replies": [],
       "statusBy": "Đạt",
       "statusAt": "2026-12-28T01:21:57.417Z"
+    },
+    {
+      "id": "3a8bddf9-74e1-4a1e-9d52-213c6be388d8",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 5,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.49953424091503273,
+        "y": 0.6766483950768726,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Tên lớp * Loại khóa * Lớp năng khiếu Cơ sở * Giáo viên ngoại khóa * Mô tả Học kỳ"
+      },
+      "author": "Đạt",
+      "text": "Ràng buộc ngày bắt đầu và ngày kết thúc phải trong cùng học kỳ. Tuy nhiên, sẽ có trường hợp số buổi học sẽ lố khỏi khỏi trong khoảng thời gian từ ngày bắt đầu đến ngày kết thúc vẫn cho lưu bình thường. \nVí dụ: cho trường hợp trên cho mày dễ hiểu đó là. Ở VN có ngày 2/9 là được nghỉ 2 ngày. khi học thêm 2-4-6 sẽ có 1 ngày rời vào 2/9 -> sẽ học bù vào 1 ngày khác. Thì logic nó sẽ là như vậy. Thay vì học bù thì lịch nó tự động đẩy sang ngày khác",
+      "at": "2026-12-28T01:27:04.646Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

@@ -425,3 +425,16 @@ test('The checklist and scale samples are added once and not brought back after 
  const db1=ReportSamples.addTemplates({templates:[]}),n=db1.templates.length;assert.ok(n>=8);db1.templates.pop();assert.equal(ReportSamples.addTemplates(db1).templates.length,n-1);
  assert.equal(ReportSamples.addScales({scales:[{id:'sw-all'}]}).scales.length,2);
 `));
+test('A trainer marks children one at a time and never changes a saved result after the session',()=>run(`
+ const t=room('M1'),d='2026-12-21',said=()=>lastToast;let submit,dialogBody,lastToast='';role='trainer';save=()=>{};toast=m=>{lastToast=m};
+ openForm=(a,body,b,fn)=>{dialogBody=body;submit=fn;return {elements:{bulk:{}}}};fieldError=(f,n,m)=>({focus:()=>m});
+ delete db.registers['M1:'+d];const ids=roster('M1',d).map(r=>r.id);
+ register(t,d);submit(Object.fromEntries(ids.map(i=>[i,''])));assert.equal(said(),'Mark at least one child.');
+ submit({[ids[0]]:'Present',[ids[1]]:''});assert.deepEqual({...db.registers['M1:'+d].marks},{[ids[0]]:'Present'});
+ filters={month:'2026-12',session:d};assert.match(sessionList(t),/1 \\/ 5/);assert.match(sessionList(t),/Take attendance/);
+ register(t,d);assert.equal((dialogBody.match(/disabled /g)||[]).length,1);assert.doesNotMatch(dialogBody,/Reason for change/);
+ submit({[ids[0]]:'Absent'});assert.match(said(),/Contact HQ/);submit(Object.fromEntries(ids.slice(1).map(i=>[i,'Absent'])));
+ assert.doesNotMatch(sessionList(t),/data-act="register"/);dialogBody='';register(t,d);assert.equal(dialogBody,'');
+ role='hq';register(t,d);assert.match(dialogBody,/Reason for change/);submit({[ids[0]]:'Absent'});assert.equal(db.registers['M1:'+d].marks[ids[0]],'Present');submit({[ids[0]]:'Absent',reason:'Late note'});
+ assert.equal(db.registers['M1:'+d].marks[ids[0]],'Absent');assert.equal(db.registers['M1:'+d].log[0].action,'Edited');
+`));

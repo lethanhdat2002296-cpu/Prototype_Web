@@ -65,6 +65,8 @@ button:focus-visible,select:focus,input:focus,textarea:focus{outline:2px solid #
 @media(max-width:740px){.target,.two{grid-template-columns:1fr}main{padding-inline:10px}nav{margin-inline:-10px}.panel{padding:10px}.tools{flex-wrap:wrap}.tools>label{width:100%}.content{padding:14px}.error{max-width:100%}.notices small{margin-left:0}}
 .upload{display:inline-block;border:1px solid #d9d9d9;border-radius:6px;padding:6px 12px;cursor:pointer;background:white;font-weight:400}.upload:hover{background:#fff1f2;color:#be1933}.upload input{position:absolute;width:1px;height:1px;opacity:0}.upload:focus-within{outline:2px solid #ed365754}.lines{display:grid;gap:12px}
 
+.course-pricing #price-info:empty{display:none}
+#session-hint>div+div{margin-top:2px}
 .course-editor output{display:block;min-width:0;padding:6px 12px;border:1px solid #d9d9d9;border-radius:6px}
 .course-editor output,.course-editor input[readonly]{background:#f6f7f8;color:#525f6d}
 .course-pricing{border-top:1px solid var(--line);padding-top:14px;display:grid;grid-template-columns:1fr 1.6fr 1.15fr;gap:6px 14px;align-items:start}
@@ -158,5 +160,3 @@ main>header+nav{margin-top:4px;border-top:1px solid var(--line)}
 .ems-fees dialog footer [data-act=close]{border:none}
 
 .course-editor input[name=skip]{width:18px;height:18px;accent-color:var(--red);margin:6px 0}
-
-#month-quotes{grid-column:1/-1;overflow:auto;font-size:13px}#month-quotes:empty{display:none}#month-quotes table{width:100%;margin-top:8px}#month-quotes :is(th,td):last-child{text-align:right}

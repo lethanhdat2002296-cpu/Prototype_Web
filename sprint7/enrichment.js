@@ -79,7 +79,14 @@ const currency=(n,c)=>n==null?'—':c+' '+n.toFixed(2);
 // Public holidays come from the Public Holidays catalogue (Sprint 6). The fallback is that catalogue's starting data.
 const holidayList=()=>read('s6-calendar-v7',null)?.holidays||[{from:'2026-11-08',to:'2026-11-09',countries:['Singapore']},{from:'2026-12-25',to:'2026-12-25',countries:['Singapore','Malaysia']},{from:'2027-02-06',to:'2027-02-08',country:'Singapore'},{from:'2027-02-06',to:'2027-02-07',country:'Malaysia'},{from:'2027-03-26',country:'Singapore'}];
 const holidayOn=(d,centre,holidays=holidayList())=>holidays.some(h=>h.from<=d&&d<=(h.to||h.from)&&(h.countries||[h.country]).includes(Enrichment7.country[centre]));
-const NO_PRICE='No effective price',PACKAGE='Package pricing needs review',PART_TERM='The child does not attend the full term';
+const NO_PRICE='No effective price',PACKAGE='Package pricing needs review',PART_TERM='The child does not attend the full term',PART_MONTH='Part-month pricing needs review';
+// A month is complete when the enrolment covers every regular class day of that month.
+function partMonth(t,r,first,last,end){
+ const usual=sessions({days:t.days,patterns:t.patterns,excludedDates:t.excludedDates},first,last);
+ return usual.some(d=>d<r.start||t.first&&d<t.first||t.closed&&d>t.closed||end&&d>end)
+}
+// A class with its own dates counts as a full term once the child is enrolled for all of its sessions.
+const partTerm=(t,r,first,last,through,end,days)=>t.startDate?days.length<sessions(t,first,through).length:r.start>first||end&&end<last;
 function charges(data,p,preview){
  const scope=preview||periodOf(p);if(!scope)return [];
  const {from:first,to:last,term=false}=scope;
@@ -92,9 +99,9 @@ function charges(data,p,preview){
  const quote=quoteFor(t,r.fee,first,c.model,kid(r.child),bookOf(data)),unit=quote.amount;
  const days=sessions(t,r.start>first?r.start:first,end&&end<through?end:through);
  if(t.lastSession&&!days.length)return [];
- const reason=c.model==='Per package'?PACKAGE:unit==null?NO_PRICE:term&&(r.start>first||end&&end<last)?PART_TERM:'';
+ const reason=c.model==='Per package'?PACKAGE:unit==null?NO_PRICE:term&&partTerm(t,r,first,last,through,end,days)?PART_TERM:c.model==='Per month'&&partMonth(t,r,first,last,end)?PART_MONTH:'';
  const marks=days.map(d=>pause(r,d)?'Temporary withdrawal':data.registers[t.id+':'+d]?.marks[r.id]||'Not taken');
- return [{key,child:r.child,ref:r.id,period:p,brand:brandOf(t),centre:t.centre,course:t.programme||c.name,cls:t.name,model:c.model,fee:r.fee,feeName:quote.feeName||feeName(r.fee,bookOf(data)),days,marks,unit,quote,reason,currency:moneyCode(t),amount:reason?null:Math.round(unit*100)*(term?1:days.length)/100,status:reason?'Needs attention':'To review'}]
+ return [{key,child:r.child,ref:r.id,period:p,brand:brandOf(t),centre:t.centre,course:t.programme||c.name,cls:t.name,model:c.model,fee:r.fee,feeName:quote.feeName||feeName(r.fee,bookOf(data)),days,marks,unit,quote,reason,currency:moneyCode(t),amount:reason?null:Math.round(unit*100)*(term||c.model==='Per month'?1:days.length)/100,status:reason?'Needs attention':'To review'}]
  });
  for(const x of rows){
  const old=data.chargeAudit?.[x.key];x.log=old?.log||[{at:date(last)+', 23:55:00',by:'System',action:'Created',info:currency(x.amount,x.currency)+(x.reason?' / '+x.reason:'')}];
@@ -108,7 +115,7 @@ function classCharges(t,month){
  const p=term?periods.find(p=>p.term&&p.from===q.from&&p.to===q.to)?.id||'term-'+q.id:month;
  return charges(db,p,{...q,term}).filter(x=>members(t).some(r=>r.id===x.ref)).map(x=>{
   const r=db.students.find(r=>r.id===x.ref);
-  return [own(x.child),date(r.start),date(stopInfo(r).last),x.days.length,own(x.feeName||x.fee),x.reason?pill(x.reason):term?'1 × '+x.unit:x.days.length+' × '+x.unit,currency(x.amount,x.currency)]
+  return [own(x.child),date(r.start),date(stopInfo(r).last),x.days.length,own(x.feeName||x.fee),x.reason?pill(x.reason):term||x.model==='Per month'?'1 × '+x.unit:x.days.length+' × '+x.unit,currency(x.amount,x.currency)]
  })
 }
 function totals(rows){const sums={};for(const r of rows)if(r.amount!=null)sums[r.currency]=(sums[r.currency]||0)+r.amount;return Object.entries(sums).map(([k,n])=>currency(n,k)).join(' · ')||'—'}

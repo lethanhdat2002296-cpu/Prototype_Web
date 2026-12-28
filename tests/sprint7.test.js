@@ -240,3 +240,32 @@ test('Class dates and public holiday exclusions apply to scheduling and overflow
  assert.equal(Enrichment7.enrolmentEnd(t),'2027-02-22');
  assert.equal(sessionProjection({to:t.first},[t.first],t.days,2,'',t.excludedDates).last,'2027-02-15')
 `));
+test('A session on a public holiday moves to the next class day, even past the end date',()=>run(`
+ const range={from:'2026-08-31',to:'2026-09-11'},days=[1,3,5],holidays=['2026-09-02'];
+ const planned=planFor(range,'2026-08-01',days),dates=planned.filter(d=>!holidays.includes(d));
+ assert.equal(planned.length,6);assert.equal(dates.length,5);
+ const p=sessionProjection(range,dates,days,planned.length,'',holidays);
+ assert.equal(p.last,'2026-09-14');assert.equal(p.overflow,1);assert.ok(!p.error);
+ const hint=countHint(p,range.to,holidays);
+ assert.match(hint,/Public holidays skipped<.span> · 02.09.2026/);assert.match(hint,/1 session after 11.09.2026<.span> \\(14.09.2026\\)/);
+ assert.doesNotMatch(hint,/session-warning/);
+ assert.match(countHint(sessionProjection(range,dates,days,7,'',holidays),range.to,holidays),/session-warning/);
+`));
+test('Monthly fees use Month items, charge a complete month once and flag a part month',()=>run(`
+ const t={id:'mo',name:'Chess',custom:true,course:'9',centre:centreSG,brand:'Small Wonder',trainer:'Mei Ling Chua',days:[1,3],time:'15:00–16:00',fee:'Monthly club',
+  first:'2027-01-04',startDate:'2027-01-04',endDate:'2027-03-12',lastSession:'2027-03-10',term:{id:'x',name:'Term 1',year:2027,from:'2027-01-04',to:'2027-03-12'}};
+ db.rooms=[...rooms(),t];db.courses.push({id:'9',name:'Chess',model:'Per month',levels:['K1','K2']});
+ assert.equal(unitFor('Per month'),'Month');
+ assert.equal(Enrichment7.feeChoices(centreSG,'Month').join(),'Monthly club');assert.ok(!Enrichment7.feeChoices(centreSG).includes('Monthly club'));
+ const a=addPlace(t,kid('Emma Tan'),'2027-01-04','Enrolled'),b=addPlace(t,kid('Oliver Ong'),'2027-02-10','Enrolled');
+ const get=(r,m)=>charges(db,m,{from:m+'-01',to:monthEnd(m)}).find(x=>x.ref===r.id);
+ assert.equal(get(a,'2027-01').amount,120);assert.equal(get(a,'2027-02').amount,120);
+ assert.equal(get(a,'2027-03').reason,PART_MONTH);assert.equal(get(a,'2027-03').amount,null);
+ assert.equal(get(b,'2027-02').reason,PART_MONTH);
+`));
+test('The class form offers every price model and hides the price details',()=>run(`
+ const html=coursePricing('Per month');for(const m of ['Per session','Per month','Per term','Per package'])assert.ok(html.includes('>'+m+'<'));
+ assert.doesNotMatch(html+bindPricing,/month-quotes|First billing month|Price source/);
+ assert.match(coursePricing('Per session',true),/<select name="model" disabled/);
+ assert.match(overviewTab(room('M1')),/<th>Classroom<.th>/);assert.match(overviewTab(room('M1')),/Language room/);
+`));

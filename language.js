@@ -1291,7 +1291,17 @@ A task leaves this list only when it is done, not when it is read.|Việc đã �
 Read only. Replies, new messages and changes are made in Communication.|Chỉ xem. Trả lời, gửi tin nhắn và chỉnh sửa tại mục Liên lạc.
 Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
   const s7Page=!!window.s7Screen||/\/sprint7(\/|$)/.test(location.pathname);
-  if(s7Page)entries.push(...`All fee items|Tất cả khoản phí
+  if(s7Page)entries.push(...`Per month|Theo tháng
+Fee per month|Học phí mỗi tháng
+Part-month pricing needs review|Chưa có quy tắc tính phí tháng lẻ
+No fee item for this price model|Chưa có khoản phí cho cách tính này
+Classroom|Phòng học
+Type or select a classroom|Nhập hoặc chọn phòng học
+Public holidays skipped|Nghỉ lễ, chuyển sang buổi sau
+Start date must be within the selected term.|Ngày bắt đầu phải nằm trong học kỳ đã chọn.
+End date must be within the selected term.|Ngày kết thúc phải nằm trong học kỳ đã chọn.
+Start date must be after the class creation date.|Ngày bắt đầu phải sau ngày tạo lớp.
+All fee items|Tất cả khoản phí
 All prices|Tất cả đơn giá
 Item code|Mã khoản phí
 Owning centre|Cơ sở quản lý
@@ -1404,8 +1414,6 @@ Varies by child|Theo từng trẻ
 Centre price|Giá theo cơ sở
 Brand price|Giá theo thương hiệu
 Price date|Ngày tra giá
-Estimated fees per child for full enrolment (before tax)|Học phí dự kiến mỗi trẻ nếu đăng ký đủ các buổi (chưa thuế)
-First billing month|Đầu tháng tính phí đầu tiên
 Saving replaces the manual fee for unsent charges.|Khi lưu, các khoản chưa chuyển sang lập hóa đơn sẽ dùng bảng giá thay cho đơn giá nhập tay.
 Price source|Nguồn đơn giá
 Excluding tax|Chưa gồm thuế
@@ -1614,8 +1622,7 @@ Album|Album ảnh`.split('\n').map(row=>row.split('|')));
       return value.replace(/[^·/＋←→›‹*:\n]+/g, part=>part.replace(part.trim(),en.get(part.trim())||part.trim()));
     }
     const s7=s7Page&&[
-      [/^(\d+) sessions? fits? in this term\.$/,'Theo lịch đã chọn, học kỳ có $1 buổi.'],
-      [/^(\d+) sessions? after (\d{2}\/\d{2}\/\d{4})$/,'Có $1 buổi sau ngày kết thúc học kỳ $2'],
+      [/^(\d+) sessions? after (\d{2}\/\d{2}\/\d{4})$/,'Có $1 buổi sau ngày $2'],
       [/^(.+) is leaving the centre on (\d{4})-(\d{2})-(\d{2})\. Add them only if the family still wants the programme until then\.$/,'$1 sẽ rời cơ sở vào ngày $4/$3/$2. Chỉ thêm trẻ nếu gia đình vẫn muốn cho trẻ học đến ngày đó.'],
       [/^Showing (\d+) to (\d+) of (\d+)$/,'Hiển thị $1 đến $2 trong $3'],[/^(\d+) children have no attendance yet\.$/,'Còn $1 trẻ chưa điểm danh.'],[/^(\d+) objectives not marked yet\.$/,'Còn $1 mục tiêu chưa chấm.'],
       [/^(.+) has no media consent\. Send the update back for the teacher to fix\.$/,'$1 không có media consent. Trả lại bài để giáo viên sửa.'],[/^(.+) no longer has media consent\. Remove this child to send\.$/,'$1 không còn media consent. Bỏ trẻ khỏi bài để gửi.'],

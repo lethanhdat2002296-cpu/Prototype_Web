@@ -98,82 +98,64 @@ function sessionProjection(term,dates,days,count,frozenThrough='',excluded=[]){
  if(overflow>4)examples.splice(3,1,'…',last);
  return {within,last,overflow,examples,at}
 }
-function countHint(plan,term){
- const hint='<span>'+plan.within+(plan.within===1?' session fits':' sessions fit')+' in this term.</span>';
- if(!plan.overflow)return hint+' <span>Last session</span> '+date(plan.last);
- const extra=plan.overflow+(plan.overflow===1?' session':' sessions')+' after '+date(term.to);
- return hint+'<span class="session-warning"><span>'+extra+'</span> ('+plan.examples.map(d=>d==='…'?d:date(d)).join(', ')+')</span>'
+// Sessions that fall on a public holiday move to the next class days, even past the end date.
+function countHint(plan,end,skipped=[]){
+ const lines=skipped.length?['<span>Public holidays skipped</span> · '+skipped.map(date).join(', ')]:[];
+ if(!plan.overflow)lines.push('<span>Last session</span> '+date(plan.last));
+ else{
+  const extra='<span>'+plan.overflow+(plan.overflow===1?' session':' sessions')+' after '+date(end)+'</span> ('+plan.examples.map(d=>d==='…'?d:date(d)).join(', ')+')';
+  lines.push(plan.overflow>skipped.length?'<span class="session-warning">'+extra+'</span>':extra)
+ }
+ return lines.map(x=>'<div>'+x+'</div>').join('')
 }
 // Backdating the demo creation date must not bring expired terms back into the picker.
 const selectableTerms=(centre,asOf=new Date().toLocaleDateString('sv-SE'))=>availableTerms(centre).filter(q=>q.to>=asOf);
-const coursePricing=()=>'<section class="wide course-pricing">'+
- field('Price model *','<output id="fee-model"></output>')+
+const coursePricing=(model,fixed)=>'<section class="wide course-pricing">'+
+ field('Price model *',sel('model',models,model,fixed?'disabled':'required'))+
  field('Fee item *',suggestions('fee',[],'','placeholder="Search by name or code" aria-describedby="price-info"'))+
- field('Fee per session','<output id="fee-preview" aria-live="polite">—</output>')+
- '<div id="price-info" aria-live="polite"></div><div id="month-quotes" class="wide"></div></section>';
+ '<div class="field"><span id="fee-label"></span><output id="fee-preview" aria-live="polite" aria-labelledby="fee-label">—</output></div>'+
+ '<div id="price-info" aria-live="polite"></div></section>';
 const itemLabel=(key,keys)=>keys.some(k=>key!==k&&feeName(k).toLowerCase()===feeName(key).toLowerCase())?feeName(key)+' · '+bookOf()[key].code:feeName(key);
 const findItem=(keys,query)=>keys.find(key=>[itemLabel(key,keys),bookOf()[key].code].some(s=>s.toLowerCase()===query.trim().toLowerCase()));
-function bindPricing(form,t,model){
- const {centre,fee}=form.elements;
+function bindPricing(form,t){
+ const {centre,fee,model}=form.elements;
  const preview=form.querySelector('#fee-preview'),info=form.querySelector('#price-info');
- form.querySelector('#fee-model').textContent=model;
- preview.previousElementSibling.textContent=feeTitle(model);
- const keys=()=>Enrichment7.feeChoices(centre.value,unitFor(model),bookOf());
+ const keys=()=>Enrichment7.feeChoices(centre.value,unitFor(model.value),bookOf());
  const selected=()=>findItem(keys(),fee.value);
  const manualPrice=t&&!t.fee&&Object.hasOwn(t,'price');
  if(t&&!manualPrice)fee.value=itemLabel(defaultFee(t),keys());
  function updateChoices(){
-  fee.disabled=!Enrichment7.country[centre.value];
-  fee.placeholder=fee.disabled?'Select a centre first':'Search by name or code';
   const options=keys();
+  form.querySelector('#fee-label').textContent=feeTitle(model.value);
+  fee.disabled=!Enrichment7.country[centre.value];
+  fee.placeholder=fee.disabled?'Select a centre first':options.length?'Search by name or code':'No fee item for this price model';
   form.querySelector('#options-fee').innerHTML=options.map(k=>'<option data-no-i18n value="'+esc(itemLabel(k,options))+'" label="'+esc(bookOf()[k].code)+'"></option>').join('');
   if(!selected())fee.value=''
  }
+ // Only what needs action is shown under the fee: a missing price or the effect on a saved class.
  function show(first){
   const key=selected();
-  const asOf=first&&(model==='Per session'?first.slice(0,7)+'-01':first);
-  const quote=key&&asOf&&Enrichment7.resolvePrice(key,centre.value,asOf,undefined,unitFor(model),bookOf());
+  const asOf=first&&(model.value==='Per term'?first:first.slice(0,7)+'-01');
+  const quote=key&&asOf&&Enrichment7.resolvePrice(key,centre.value,asOf,undefined,unitFor(model.value),bookOf());
+  const missing=quote?.reason===NO_PRICE,notes=[];
   preview.textContent=quote?(quote.reason||currency(quote.amount,moneyCode({centre:centre.value}))):'—';
-  info.classList.toggle('missing',quote?.reason==='No effective price');
-  const notes=[];
-  if(quote){
-   if(quote.scope)notes.push(quote.scope==='Centre'?'Centre price':'Brand price');
-   notes.push('<span>'+(model==='Per session'&&(!t||t.term)?'First billing month':'Price date')+'</span> '+date(asOf));
-   if(quote.reason==='No effective price')notes.push('Check the price dates and applicable criteria in the price book.');
-   else notes.push('Excluding tax')
-  }else if(manualPrice&&!key)notes.push('<span>Legacy fee</span> '+currency(t.price,moneyCode(t)),'Choose a fee item to replace the manual amount.');
-  else if(key)notes.push('Select a term and weekdays to preview the price.');
+  info.classList.toggle('missing',missing);
+  if(missing)notes.push('Check the price dates and applicable criteria in the price book.');
+  if(manualPrice&&!key)notes.push('<span>Legacy fee</span> '+currency(t.price,moneyCode(t)),'Choose a fee item to replace the manual amount.');
   if(t&&key&&members(t).length){
    if(manualPrice)notes.push('Saving replaces the manual fee for unsent charges.');
    else if(key!==defaultFee(t))notes.push('Existing enrolments keep their fee item.')
   }
   info.innerHTML=notes.map(s=>'<span>'+s+'</span>').join('');
-  if(key&&window.frameElement&&!window.s7Screen&&parent.openFeeBook){
+  if(missing&&window.frameElement&&!window.s7Screen&&parent.openFeeBook){
    const link=document.createElement('button');
    link.type='button';link.className='link';link.textContent='View price book';
-   link.onclick=()=>parent.openFeeBook({key,centre:centre.value,asOf:asOf||today});
+   link.onclick=()=>parent.openFeeBook({key,centre:centre.value,asOf});
    info.append(link)
   }
  }
  fee.onblur=()=>{if(selected())fee.value=itemLabel(selected(),keys())};
- function months(plan,count){
-  const panel=form.querySelector('#month-quotes'),key=selected();
-  panel.replaceChildren();
-  if(!key||!plan||model!=='Per session'||count>1000)return;
-  const totals=new Map();
-  for(let i=0;i<count;i++){
-   const month=plan.at(i).slice(0,7);
-   totals.set(month,(totals.get(month)||0)+1)
-  }
-  const money=n=>esc(currency(n,moneyCode({centre:centre.value})));
-  const rows=Array.from(totals,([month,n])=>{
-   const q=Enrichment7.resolvePrice(key,centre.value,month+'-01',undefined,'Session',bookOf());
-   const source=q.scope==='Centre'?'Centre price':q.scope==='Brand'?'Brand price':'—';
-   return '<tr><td>'+month.slice(5)+'/'+month.slice(0,4)+'</td><td>'+n+'</td><td>'+source+'</td><td>'+(q.reason||money(q.amount))+'</td><td>'+(q.reason?'—':money(q.amount*n))+'</td></tr>'
-  });
-  panel.innerHTML='<strong>Estimated fees per child for full enrolment (before tax)</strong><table><thead><tr><th>Month</th><th>Number of sessions</th><th>Price source</th><th>Fee per session</th><th>Amount</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>'
- }
- return {selected,updateChoices,show,months}
+ return {selected,updateChoices,show}
 }
 function applyCourseFee(item,fee){
  // Old custom classes used a placeholder, not an actual registration item.
@@ -188,29 +170,32 @@ function applyCourseFee(item,fee){
 function classForm(t){
  const c=t&&courseFor(t.course),locked=!!t&&(members(t).length>0||waitingFor(t).length>0||Object.keys(db.registers).some(k=>k.startsWith(t.id+':'))),legacy=t&&!t.term;
  const selected=t&&classTerm(t);
- const fixed=locked||legacy?'readonly':'',model=c?.model||'Per session',created=t?.created||(legacy&&selected?Academic.addDays(selected.from,-1):today);
+ const fixed=locked||legacy?'readonly':'',fixedModel=locked||!!t&&!t.custom,created=t?.created||(legacy&&selected?Academic.addDays(selected.from,-1):today);
  const from=t?.time.split('–')[0],to=t?.time.split('–')[1];
  const body='<div class="two course-editor">'+
  field('Class name *',inp('name',t?.name,'text','required maxlength="150"'))+field('Course type *',sel('type',['Enrichment'],'Enrichment','required'))+
  field('Centre *',suggestions('centre',Enrichment7.centres.map(c=>c.name),t?.centre,fixed))+
  field('Trainer *',suggestions('trainer',trainers,t?.trainer))+
+ field('Classroom',inp('classroom',t?.classroom,'text','maxlength="100" autocomplete="off" list="options-classroom" placeholder="Type or select a classroom"')+'<datalist id="options-classroom"></datalist>',true)+
  field('Description',area('description',t?.description??c?.description),true)+
  field('Term *',sel('term',[],null,'required'))+field('Capacity',inp('capacity',t?.capacity||12,'number','min="1" step="1" required'))+
  weekdayLookup(t?.days)+
  field('Start time *',inp('from',from,'time','required'))+field('End time *',inp('to',to,'time','required'))+
  inp('created',created,'hidden')+
  field('Start date *',inp('startDate','','date','required '+fixed))+
- field('End date',inp('endDate','','date','readonly'))+
+ field('End date *',inp('endDate','','date',legacy?'readonly':'required'))+
  field('Exclude public holidays',inp('skip','yes','checkbox',t&&!t.excludedDates?'':'checked'))+
  field('Number of sessions *',inp('count','','number','min="1" step="1" required aria-label="Number of sessions *" aria-describedby="session-hint"')+'<small id="session-hint" aria-live="polite"></small>')+
- coursePricing()+'</div>';
- let terms=[],manual=t?.sessionCount!=null,initialCount;
+ coursePricing(c?.model||'Per session',fixedModel)+'</div>';
+ // A saved class keeps its own number of sessions until the dates or weekdays give the same number.
+ const savedCount=t&&!legacy?sessions(t,t.first,t.lastSession||t.term.to).length:t?.sessionCount;
+ let terms=[],manual=savedCount!=null,initialCount=savedCount;
  const f=openForm(t?'Edit course':'Create course',body,'Save',(v,fd,form)=>{
   const name=v.name.trim(),days=dayPicks(form),term=terms.find(q=>q.id===v.term);
   const programName=!t||(t.custom&&programme(t)===t.name)?name:programme(t);
   const errors=[];
   v.brand=brandOf({centre:v.centre});
-  if(!legacy&&term&&(v.startDate<term.from||v.startDate>term.to||v.startDate<=created))errors.push(['startDate','Choose dates within the class period.']);
+  errors.push(...dateErrors());
   if(!facilities(v.brand).includes(v.centre))errors.push(['centre','Choose a centre belonging to this brand.']);
   if(!trainers.includes(v.trainer))errors.push(['trainer','Select a trainer from the list.']);
   if(!term)errors.push(['term',REQUIRED]);
@@ -223,18 +208,19 @@ function classForm(t){
   if(rooms().some(x=>x!==t&&x.centre===v.centre&&classTerm(x)?.id===v.term&&x.name.toLowerCase()===name.toLowerCase()))errors.push(['name','This class already exists for this centre and term.']);
   if(!showErrors(form,errors))return;
   const dates=plan(),time=v.from+'–'+v.to;
-  const count=Number(v.count),projection=sessionProjection(term,dates,days,count,locked||legacy?today:'',excluded());
+  const count=Number(v.count),projection=sessionProjection(range(),dates,days,count,locked||legacy?today:'',excluded());
   const error=projection.error||protectedDateError(projection.last);
   if(error){hint.innerHTML='';return fieldError(form,'count',error)}
-  const customCount=manual&&(count!==dates.length||!!t?.sessionCount);
+  const model=e.model.value,customCount=manual&&count!==plannedCount(dates);
   if(locked&&members(t).some(r=>presentSeats(t,r.start)>+v.capacity))return fieldError(form,'capacity','Capacity cannot be lower than existing enrolment.');
-  const next={name,programme:programName,description:v.description.trim(),brand:v.brand,centre:v.centre,trainer:v.trainer,time,days,capacity:+v.capacity,fee,schedule:weekdays({days})+' · '+time};
+  const next={name,programme:programName,description:v.description.trim(),brand:v.brand,centre:v.centre,trainer:v.trainer,classroom:v.classroom.trim(),time,days,capacity:+v.capacity,fee,schedule:weekdays({days})+' · '+time};
   next.excludedDates=e.skip.checked?excluded():undefined;
   next.startDate=v.startDate;
+  if(!legacy)next.endDate=v.endDate;
   if(!legacy)Object.assign(next,{term,created:v.created,first:dates[0],lastSession:projection.last,sessionCount:customCount?count:undefined});
   if(customCount)Object.assign(next,{sessionCount:count,lastSession:projection.last});
-  const before=t?{...t,count:initialCount,programme:programme(t),brand:brandOf(t),fee:!t.fee&&Object.hasOwn(t,'price')?currency(t.price,moneyCode(t)):defaultFee(t),capacity:t.capacity||12,description:t.description??c.description,termLabel:termName(selected),model:c.model}:{};
-  const diff=differences({startDate:'Start date',lastSession:'End date',excludedDates:'Exclude public holidays',name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',description:'Description',trainer:'Trainer',schedule:'Schedule',count:'Number of sessions',termLabel:'Term',model:'Price model',fee:'Fee item',capacity:'Capacity'},before,{...next,count,termLabel:termName(term),model},(v,k)=>k==='fee'&&v?feeName(v):v);
+  const before=t?{...t,startDate:t.startDate||v.startDate,endDate:t.endDate||t.term?.to,count:initialCount,programme:programme(t),brand:brandOf(t),fee:!t.fee&&Object.hasOwn(t,'price')?currency(t.price,moneyCode(t)):defaultFee(t),capacity:t.capacity||12,description:t.description??c.description,termLabel:termName(selected),model:c.model}:{};
+  const diff=differences({startDate:'Start date',endDate:'End date',excludedDates:'Exclude public holidays',name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',description:'Description',trainer:'Trainer',classroom:'Classroom',schedule:'Schedule',count:'Number of sessions',termLabel:'Term',model:'Price model',fee:'Fee item',capacity:'Capacity'},before,{...next,count,termLabel:termName(term),model},(v,k)=>k==='fee'&&v?feeName(v):['startDate','endDate'].includes(k)?date(v):k==='excludedDates'?(v?'Yes':'No'):v);
   if(!diff)return nothingChanged();
   if(t&&(locked||legacy)&&(t.time!==time||String(t.days)!==String(days))){
    const effective=Academic.addDays(today,1);
@@ -245,13 +231,14 @@ function classForm(t){
   if(!t){
    db.rooms??=structuredClone(classes7);db.rooms.push(item);
    db.courses.push({id:item.course,name:programName,levels:[...levels],model,status:'Active',provider:'',description:next.description})
-  }else if(t.custom)Object.assign(c,{name:programName,description:next.description});
+  }else if(t.custom)Object.assign(c,{name:programName,description:next.description,model});
   applyCourseFee(item,fee);
   Object.assign(item,next);audit(item,t?'Edited':'Created',diff);
   if(!t){previousList=null;openedRoom=item.id;tab='overview';filters={};pageNo=1;sorted={i:-1,dir:1}}
   save()
  },true);
- const e=f.elements,pricing=bindPricing(f,t,model);
+ const e=f.elements,pricing=bindPricing(f,t);
+ e.model.onchange=()=>{pricing.updateChoices();refresh()};
  f.refreshCatalogue=()=>{pricing.updateChoices();refresh()};
  e.fee.oninput=()=>{
   e.fee.removeAttribute('aria-invalid');e.fee.closest('.field').querySelector('.field-error')?.remove();
@@ -266,16 +253,30 @@ function classForm(t){
   }
   return [...out].sort()
  }
- function plan(){
-  const term=terms.find(q=>q.id===e.term.value),days=dayPicks(f);
-  if(!term)return [];
-  if(legacy||locked){
-   const start=t.first||term.from,skip=excluded();
-   return [...sessions({...t,lastSession:null},start,today),...planFor({...term,from:e.startDate.value},today,days).filter(d=>!skip.includes(d))]
+ // Start and end date belong to the same term. Sessions moved from a holiday may still fall after the end date.
+ function dateErrors(){
+  const term=terms.find(q=>q.id===e.term.value),from=e.startDate.value,to=e.endDate.value,out=[];
+  if(legacy||!term)return out;
+  if(!fixed&&from){
+   if(from<term.from||from>term.to)out.push(['startDate','Start date must be within the selected term.']);
+   else if(from<=e.created.value)out.push(['startDate','Start date must be after the class creation date.'])
   }
-  const skip=excluded();
-  return e.startDate.value>=term.from?planFor({...term,from:e.startDate.value},created,days).filter(d=>!skip.includes(d)):[]
+  if(to){
+   if(to<term.from||to>term.to)out.push(['endDate','End date must be within the selected term.']);
+   else if(from&&to<from)out.push(['endDate',END_BEFORE])
+  }
+  return out
  }
+ const range=()=>({from:e.startDate.value,to:e.endDate.value});
+ function plan(skip=excluded()){
+  const days=dayPicks(f),q=range();
+  if(!q.from||!q.to)return [];
+  const ahead=planFor(q,legacy||locked?today:created,days).filter(d=>!skip.includes(d));
+  return legacy||locked?[...sessions(t,t.first||q.from,today),...ahead]:ahead
+ }
+ // Regular class days between the two dates that a public holiday takes away.
+ const skippedDays=()=>planFor(range(),legacy||locked?today:created,dayPicks(f)).filter(d=>excluded().includes(d));
+ const plannedCount=dates=>dates.length+skippedDays().length;
  function protectedDateError(last){
   if(!t)return '';
   if(Object.keys(db.registers).some(key=>key.startsWith(t.id+':')&&key.split(':')[1]>last))return 'Keep all sessions with recorded attendance.';
@@ -284,39 +285,42 @@ function classForm(t){
  }
  const hint=f.querySelector('#session-hint');
  function refresh(){
-  const dates=plan(),term=terms.find(q=>q.id===e.term.value),days=dayPicks(f);
-  e.endDate.value='';
-  pricing.months();
-  pricing.show(model==='Per session'?(legacy?today:dates[0]):term?.from);
-  if(initialCount===undefined)initialCount=t?.sessionCount??dates.length;
-  if(!manual)e.count.value=dates.length||'';
-  e.count.removeAttribute('aria-invalid');
-  e.count.closest('.field').querySelector('.field-error')?.remove();
+  const dates=plan(),term=terms.find(q=>q.id===e.term.value),days=dayPicks(f),wrong=dateErrors();
+  for(const name of ['startDate','endDate','count']){
+   e[name].removeAttribute('aria-invalid');e[name].closest('.field').querySelector('.field-error')?.remove()
+  }
+  for(const [name,msg] of wrong)fieldError(f,name,msg);
+  pricing.show(e.model.value==='Per term'?term?.from:legacy?today:dates[0]);
   hint.innerHTML='';
-  if(!term||!days.length||!e.created.value)return;
+  if(wrong.length)return;
+  initialCount??=plannedCount(dates);
+  if(!manual)e.count.value=dates.length?plannedCount(dates):'';
+  if(!term||!days.length||!range().from||!range().to)return;
   if(!dates.length){hint.textContent='No sessions remain. Choose another term or weekday.';return}
   if(!e.count.value)return;
-  const projection=sessionProjection(term,dates,days,Number(e.count.value),locked||legacy?today:'',excluded());
+  const projection=sessionProjection(range(),dates,days,Number(e.count.value),locked||legacy?today:'',excluded());
   const error=projection.error||protectedDateError(projection.last);
-  if(!legacy&&!error)pricing.months(projection,Number(e.count.value));
-  e.endDate.value=projection.last||'';
-  hint.innerHTML=error?'<span class="session-warning">'+esc(error)+'</span>':countHint(projection,term)
+  hint.innerHTML=error?'<span class="session-warning">'+esc(error)+'</span>':countHint(projection,range().to,skippedDays())
  }
- if(manual)e.count.value=t.sessionCount;
+ if(manual)e.count.value=savedCount;
  e.count.oninput=()=>{manual=true;refresh()};
  function syncCentre(){
   terms=fixed&&selected?[selected]:selectableTerms(e.centre.value);
   const selectedId=t&&terms.some(q=>q.id===selected?.id)?selected.id:terms.find(q=>q.to>e.created.value)?.id;
   e.term.innerHTML=opts([['',terms.length?'Choose':'No terms available'],...terms.map(q=>[q.id,termName(q)+' · '+date(q.from)+' – '+date(q.to)])],selectedId);
+  f.querySelector('#options-classroom').innerHTML=opts(distinct(rooms().filter(x=>x.centre===e.centre.value).map(x=>x.classroom).filter(Boolean)).sort().map(x=>[x,x,1]));
   pricing.updateChoices();syncDates()
  }
  function syncDates(){
   const term=terms.find(q=>q.id===e.term.value);
-  e.startDate.value=term?(t&&term.id===selected?.id&&(t.startDate||t.first)||[term.from,Academic.addDays(created,1)].sort().at(-1)):'';
+  const saved=t&&term?.id===selected?.id;
+  e.startDate.value=term?(saved&&(t.startDate||t.first)||[term.from,Academic.addDays(created,1)].sort().at(-1)):'';
+  e.endDate.value=term?(saved&&t.endDate||term.to):'';
+  for(const input of [e.startDate,e.endDate]){input.min=term?.from||'';input.max=term?.to||''}
   refresh()
  }
  e.centre.oninput=syncCentre;
  e.term.oninput=syncDates;
- e.startDate.oninput=e.skip.oninput=refresh;
+ e.startDate.oninput=e.endDate.oninput=e.skip.oninput=refresh;
  syncCentre()
 }

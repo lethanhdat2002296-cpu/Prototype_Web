@@ -7,7 +7,8 @@ const centres=[
  [centreSG,'Small Wonder'],[bukit,'Small Wonder'],[centreMY,'Small Wonder','Malaysia'],['Small Wonder Mountbatten','Small Wonder'],
  ['Agape Little Uni','Agape'],['Agape Clementi','Agape'],['Odyssey Orchard','Odyssey'],['Brighton Campus','Brighton Montessori'],['Learning Vision Woodlands','Learning Vision']
 ].map(([name,brand,nation='Singapore'])=>{country[name]=nation;return {name,brand,country:nation}});
-const models=['Per session','Per term','Per package'];
+// Price models of BBA-210 plus the monthly fee. Each one uses the fee items of one BBA-84 unit.
+const models=['Per session','Per term','Per package','Per month'];
 const children=[
  ['Emma Tan','K1',centreSG],['Ethan Tan','Nursery',centreSG],['Sofia Ng','K1',centreSG,'2026-12-14'],['Noah Lee','K1',centreSG,'',[['2026-11-15','2026-12-27']]],['Hana Koh','K2',bukit],
  ['Adam Rahman','K1',centreMY],['Chloe Ng','Nursery',centreSG],['Liam Ng','K1',centreSG],['Ryan Ong','K2',bukit],['Grace Ho','K1',centreSG],
@@ -18,13 +19,13 @@ const children=[
  ['Sophia Chen','K1',centreSG,'2027-01-31']
 ].map(([name,level,centre,left='',pauses=[]],i)=>({name,level,centre,left,pauses,code:'s'+(i+1),home:level+' · '+({K1:'Sunflowers',K2:'Daisies',Nursery:'Tulips'}[level]||'Stars'),allergy:name==='Ethan Tan'?'Milk allergy':''}));
 const classes=[
- ['M1','Mandarin Explorers · A',1,centreSG,'Mei Ling Chua',[1,3],'09:00–10:00'],
+ ['M1','Mandarin Explorers · A',1,centreSG,'Mei Ling Chua',[1,3],'09:00–10:00',,'Language room'],
  ['M2','Mandarin Explorers · B',1,bukit,'Mei Ling Chua',[2,5],'15:00–16:00'],
- ['S1','Speech & Drama · Stars',2,centreSG,'Mr Daniel Ho',[5],'14:00–15:00'],
+ ['S1','Speech & Drama · Stars',2,centreSG,'Mr Daniel Ho',[5],'14:00–15:00',,'Drama studio'],
  ['R1','Robotics · Junior',3,centreSG,'Daniel Wong',[2],'15:30–16:30'],
  ['M3','Mandarin Explorers · KL',1,centreMY,'Amy Lim',[1,4],'10:30–11:30'],
  ['A1','Little Artists',4,centreSG,'Rachel Lee',[4],'11:00–12:00','2026-11-30']
-].map(([id,name,course,centre,trainer,days,time,closed])=>({id,name,course,centre,trainer,days,time,closed,schedule:days.map(n=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][n]).join(' / ')+' · '+time}));
+].map(([id,name,course,centre,trainer,days,time,closed,classroom=''])=>({id,name,course,centre,trainer,days,time,closed,classroom,schedule:days.map(n=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][n]).join(' / ')+' · '+time}));
 // BBA-84 demo price book. Existing registration keys stay stable across price versions.
 const price=(centre,amount,from='2026-01-01',to='',criteria={})=>({
  country:country[centre],brand:centres.find(c=>c.name===centre).brand,centre,amount,from,to,...criteria
@@ -42,7 +43,8 @@ const fees={
  'Robotics kit':item('ENR-004',[price(centreSG,220)],{unit:'Package'}),
  'New tariff':item('ENR-005',[price(centreSG,42,'2026-12-01')],{owner:centreSG}),
  'Music & movement':item('ENR-006',['Nursery','K1','K2'].map((level,i)=>price(centreSG,22+i*2,undefined,'',{level})),{owner:centreSG}),
- 'Junior science':item('ENR-007',[price(centreSG,39,'2027-02-01')],{owner:centreSG})
+ 'Junior science':item('ENR-007',[price(centreSG,39,'2027-02-01')],{owner:centreSG}),
+ 'Monthly club':item('ENR-008',[price(centreSG,120,undefined,'',{centre:null}),price(centreMY,260,undefined,'',{centre:null})],{unit:'Month'})
 };
 // Keep registrations keyed by an immutable identifier, even after a rename.
 function feeAt(key,asOf=today,book=fees){

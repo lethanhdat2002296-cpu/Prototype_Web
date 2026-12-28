@@ -26,10 +26,10 @@ const canMarkAttendance=t=>role==='hq'||trainerName()===t.trainer;
 const members=t=>db.students.filter(r=>r.room===t.id);
 const presentSeats=(t,d)=>members(t).filter(r=>r.start<=d&&(!stopInfo(r).last||stopInfo(r).last>=d)).length;
 const countStudents=t=>members(t).filter(r=>!ended(r)).length;
-const bookOf=(data=db)=>data?.feeBook||fees;
+const bookOf=(data=db)=>data?.feeBook?{...fees,...data.feeBook}:fees;
 const feeName=(key,book=bookOf())=>Enrichment7.feeAt(key,today,book)?.name||book[key]?.versions?.at(-1)?.name||key;
 const defaultFee=t=>t.fee||({'1':'Mandarin tuition','2':'Drama term','3':'Robotics kit','4':'Creative arts'}[t.course]||'Class fee');
-const unitFor=model=>model==='Per term'?'Term':model==='Per package'?'Package':'Session';
+const unitFor=model=>({'Per month':'Month','Per term':'Term','Per package':'Package'})[model]||'Session';
 // Manual amounts belong only to unmigrated prototype records. Never override a linked fee.
 function quoteFor(t,key,asOf,model,student,book=bookOf()){
  if(!t.fee&&Object.hasOwn(t,'price'))return {amount:t.price,scope:'Legacy fee',asOf};
@@ -40,7 +40,7 @@ function displayFee(t,month,model){
  const q=quoteFor(t,defaultFee(t),asOf,model);
  return (q.reason||currency(q.amount,moneyCode(t)))+'<small>'+(q.scope?'<span>'+q.scope+'</span> · ':'')+date(asOf)+'</small>'
 }
-const feeTitle=model=>model==='Per session'?'Fee per session':model==='Per package'?'Package fee':'Term fee';
+const feeTitle=model=>model==='Per session'?'Fee per session':model==='Per month'?'Fee per month':model==='Per package'?'Package fee':'Term fee';
 const sessions=(t,start,end)=>{
  const from=t.first&&t.first>start?t.first:start,to=[end,t.closed,t.lastSession||t.term?.to].filter(Boolean).sort()[0],dates=[];
  if(!from||!to||from>to)return dates;
@@ -84,7 +84,7 @@ function learningPage(){
   const subset=loc.filter(t=>match('term',termName(classTerm(t))));
   const head=tabs([['courses','Courses'],['history','History']])+title('Enrichment courses','Learning · Enrichment',canManage()&&tab==='courses'?primary('＋ Create course','create'):'');
   if(tab==='history'){main.innerHTML=head+historyList(subset,extra);return}
-  const rows=subset.filter(t=>search([t.name,t.trainer,t.centre,brandOf(t)].join(' '))&&match('state',isShut(t)?'Closed':'Active')&&match('model',courseFor(t.course).model)&&(!filters.level||courseFor(t.course).levels.includes(filters.level))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
+  const rows=subset.filter(t=>search([t.name,t.trainer,t.centre,brandOf(t),t.classroom].join(' '))&&match('state',isShut(t)?'Closed':'Active')&&match('model',courseFor(t.course).model)&&(!filters.level||courseFor(t.course).levels.includes(filters.level))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
    const open=!isShut(t),[from,to]=t.time.split('–');
    return [btn(t.name,'course',t.id,'link',RAW),own(t.centre)+'<small>'+esc(brandOf(t))+'</small>',esc(termName(classTerm(t))),weekdays(t),from,to,own(t.trainer),String(countStudents(t)),pill(open?'Active':'Closed'),actionMenu(t.name,t.id,[['View','course'],canManage()&&open&&['Close class','shut'],canManage()&&['Delete','delete']])]
   });
@@ -104,12 +104,12 @@ function overviewTab(t){
  const c=courseFor(t.course),term=classTerm(t),start=t.first||term?.from||today,end=t.lastSession||t.term?.to||t.closed||[term?.to,today].filter(Boolean).sort().at(-1);
  const month=filters.month||(t.first>today?t.first:t.closed||today).slice(0,7);
  const rows=classCharges(t,month);
- const [from,to]=t.time.split('–');
- const info=grid(['Class name','Course type','Brand','Centre','Trainer','Description'],[
-  [own(t.name),'Enrichment',own(brandOf(t)),own(t.centre),own(t.trainer),own(t.description??c.description)]
+ const [from,to]=t.time.split('–'),held=sessions(t,start,end);
+ const info=grid(['Class name','Course type','Brand','Centre','Classroom','Trainer','Description'],[
+  [own(t.name),'Enrichment',own(brandOf(t)),own(t.centre),own(t.classroom),own(t.trainer),own(t.description??c.description)]
  ]);
  const schedule=grid(['Term','Start date','End date','Weekdays','From','To','Sessions','Students','Price model','Fee item',feeTitle(c.model)],[
-  [esc(termName(term)),date(t.startDate||term?.from),date(t.startDate?t.lastSession||term?.to:term?.to),weekdays(t),from,to,sessions(t,start,end).length,countStudents(t)+' / '+(t.capacity||12),esc(c.model),own(feeName(defaultFee(t))),displayFee(t,month,c.model)]
+  [esc(termName(term)),date(t.startDate||term?.from),date(t.endDate||term?.to),weekdays(t),from,to,held.length+(held.at(-1)>(t.endDate||term?.to)?'<small><span>Last session</span> '+date(held.at(-1))+'</small>':''),countStudents(t)+' / '+(t.capacity||12),esc(c.model),own(feeName(defaultFee(t))),displayFee(t,month,c.model)]
  ]);
  return '<section class="panel class-info"><h2>Class details</h2>'+info+'</section><section class="panel class-schedule"><h2>Schedule and fees</h2>'+schedule+'</section>'+
  '<section class="panel"><div class="bar"><h2 class="grow">Charges by child</h2>'+(c.model==='Per term'?pill(termName(term)):inp('month',month,'month','aria-label="Month" data-filter'))+'</div>'+

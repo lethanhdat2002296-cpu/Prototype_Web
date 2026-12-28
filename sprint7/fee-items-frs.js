@@ -1,13 +1,13 @@
 sourceRequirements.feeitems={
  title:'BBA-84 · Khoản phí và bảng giá · Tóm tắt FRS v0.1',
- url:'https://www.figma.com/design/XQIu6r5iEJrvd3zzVpXvBa/%E2%9C%A6-BBA?node-id=1936-1307',
+ url:'https://docs.google.com/document/d/1r9HmKQmgnDiPVtfddM61x6k5Pwd9toO7/edit',
  overview:['Quản lý thông tin khoản phí và đơn giá theo từng phạm vi. Một khoản phí có thể có nhiều giá. Trong S7, lớp ngoại khóa tham chiếu khoản phí và tra lại giá theo tháng.',
  'Tạo khoản phí, quản lý phiên bản và trạng thái, thiết lập giá, xem bảng giá và lịch sử. Màn Xem ảnh hưởng trong prototype liệt kê lớp và số đăng ký liên quan.',
  'Kết nối với hệ thống tài chính thật, cấu hình Fee Scheme, thuế suất, chiết khấu và lập hóa đơn.'],
  stories:[
  {heading:'6.1 BBA-84: US-001 Tạo khoản phí',US:['Người có quyền khai báo một khoản phí để dùng chung hoặc dùng tại một cơ sở.'],
  FR:['FR-001','Tạo khoản phí ở màn riêng với thiết lập giá.','FR-002','Nhập mã, tên, cơ sở quản lý, nhóm phí, đơn vị, loại và phương pháp ghi nhận doanh thu, phân loại thuế và các tùy chọn tài chính.','FR-003','Lưu phiên bản đầu và hiển thị ngày hiệu lực cùng trạng thái.'],
- BR:['BR-013','Mã duy nhất trong toàn hệ thống. Global áp dụng chung.','BR-014','Mặc định hoạt động từ hôm nay. Ngừng áp dụng bằng trạng thái thay vì nhập ngày kết thúc.','BR-017','Lớp theo buổi của BBA-210 dùng khoản phí đang hoạt động, nhóm Enrichment, đơn vị Session.'],
+ BR:['BR-013','Mã duy nhất trong toàn hệ thống. Global áp dụng chung.','BR-014','Mặc định hoạt động từ hôm nay. Ngừng áp dụng bằng trạng thái thay vì nhập ngày kết thúc.','BR-017','Đơn vị là trường của khoản phí, lấy từ danh sách dùng chung: Month, Term, Semester, Week, Day, Session, Hour, Course, Item, Set, Trip, Each.','BBA-210','Form lớp ngoại khóa chỉ hiện khoản phí đang hoạt động, nhóm Enrichment, đúng đơn vị của cách tính phí: Session, Month hoặc Term. Theo gói dùng đơn vị Package của dữ liệu mẫu, chưa có trong danh sách trên.'],
  VAL:['VAL-002','Bắt buộc nhập mã, tên, loại và phương pháp ghi nhận doanh thu.','VAL-009','Chặn mã trùng.','VAL-010','Không chọn ngày bắt đầu trong quá khứ.']},
  {heading:'6.2 BBA-84: US-002 Thay đổi khoản phí',US:['Xem ảnh hưởng trước khi thay đổi hoặc dừng khoản phí.'],
  FR:['FR-004','Tạo phiên bản mới từ thông tin cũ.','FR-012','Kiểm tra đối tượng đang sử dụng khoản phí. Trong hệ thống thật cần đối chiếu các Fee Scheme.'],

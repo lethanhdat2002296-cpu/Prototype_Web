@@ -89,9 +89,9 @@ function learningPage(){
   if(tab==='history'){main.innerHTML=head+historyList(subset,extra);return}
   const rows=subset.filter(t=>(!billingScreen()||!filters.bill||hasCharges(t,filters.bill))&&search([t.name,t.trainer,t.centre,brandOf(t),t.classroom].join(' '))&&match('state',isShut(t)?'Closed':'Active')&&match('model',courseFor(t.course).model)&&match('level',classLevel(t))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
    const open=!isShut(t),[from,to]=t.time.split('–');
-   return [btn(t.name,'course',t.id,'link',RAW),own(t.centre)+'<small>'+esc(brandOf(t))+'</small>',esc(termName(classTerm(t))),weekdays(t),from,to,own(t.trainer),String(countStudents(t)),pill(open?'Active':'Closed'),actionMenu(t.name,t.id,[['View','course'],canManage()&&open&&['Close class','shut'],canManage()&&['Delete','delete']])]
+   return [btn(t.name,'course',t.id,'link',RAW),own(t.centre)+'<small>'+esc(brandOf(t))+'</small>',own(t.classroom),esc(termName(classTerm(t))),weekdays(t),from,to,own(t.trainer),classSessions(t).length,String(countStudents(t)),pill(open?'Active':'Closed'),actionMenu(t.name,t.id,[['View','course'],canManage()&&open&&['Close class','shut'],canManage()&&['Delete','delete']])]
   });
-  main.innerHTML=head+list('All courses',['Class name','Centre','Term','Weekdays','From','To','Trainer','Students','Status','Actions'],rows,extra+filter('state',['Active','Closed'],'All statuses')+filter('model',models,'All price models')+filter('level',[ALL,...levels].map(x=>[x,x,1]),'Any level')+(billingScreen()?billingFilter():''));return
+  main.innerHTML=head+'<div class="course-list">'+list('All courses',['Class name','Centre','Classroom','Term','Weekdays','From','To','Trainer','Sessions','Students','Status','Actions'],rows,extra+filter('state',['Active','Closed'],'All statuses')+filter('model',models,'All price models')+filter('level',[ALL,...levels].map(x=>[x,x,1]),'Any level')+(billingScreen()?billingFilter():''))+'</div>';return
  }
  if(!tab)tab='overview';
  const bar=btn('‹ All courses','back','','link')+title(t.name,[t.centre,termName(classTerm(t))].join(' · '),pill(isShut(t)?'Closed':'Active')+(tab==='overview'&&canManage()&&!isShut(t)?btn('Edit','edit',t.id):''))+
@@ -110,9 +110,14 @@ function historyList(group,extra){
  const events=[...group.flatMap(historyRows),...(!openedRoom&&!trainerName()?(db.deletedClasses||[]).filter(x=>match('centre',x.centre)&&match('brand',x.brand)&&match('term',x.term)):[])];
  return list('History',['When','Centre','Class name','Record','Action','Details','By'],events.filter(x=>match('event',x.action)&&search([x.cls,x.what,x.by,x.info,x.action].join(' '))).sort((a,b)=>stamp(b.at).localeCompare(stamp(a.at))).map(x=>[timeCell(x.at),own(x.centre),own(x.cls),own(x.what),esc(x.action),'<div class="class-log">'+(x.info||'—').split(' / ').map(logLine).join(' / ')+'</div>',esc(x.by)]),extra+filter('event',distinct(events.map(x=>x.action)),'All actions'))
 }
+// Every class day from the first to the last session. The list and the overview show the same number.
+function classSessions(t){
+ const term=classTerm(t);
+ return sessions(t,t.first||term?.from||today,t.lastSession||t.term?.to||t.closed||[term?.to,today].filter(Boolean).sort().at(-1))
+}
 function overviewTab(t){
- const c=courseFor(t.course),term=classTerm(t),start=t.first||term?.from||today,end=t.lastSession||t.term?.to||t.closed||[term?.to,today].filter(Boolean).sort().at(-1);
- const [from,to]=t.time.split('–'),held=sessions(t,start,end);
+ const c=courseFor(t.course),term=classTerm(t);
+ const [from,to]=t.time.split('–'),held=classSessions(t);
  const info=grid(['Class name','Course type','Brand','Centre','Level','Classroom','Trainer','Description'],[
   [own(t.name),'Enrichment',own(brandOf(t)),own(t.centre),'<span '+RAW+'>'+classLevel(t)+'</span>',own(t.classroom),own(t.trainer),own(t.description??c.description)]
  ]);

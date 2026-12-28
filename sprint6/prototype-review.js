@@ -257,7 +257,7 @@
     const pin=docs.pins.find(p=>p.id===id);if(!pin)return;
     selected=id;drawCard();drawPanel();
     const {anchor}=pin,steps=anchor.state.steps||[];
-    if(docs.pane()!==pin.pane)docs.go(pin.module==='pickup'&&pin.pane==='child'?'relationship':pin.pane);
+    if(docs.pane()!==pin.pane)docs.go(pin.module==='pickup'&&pin.pane==='child'?'relationship':pin.pane,pin.module);
     let f=frame();
     for(let i=0;i<60&&!(f.contentDocument?.readyState==='complete'&&f.contentDocument.body?.childElementCount&&f.contentWindow.location.href!=='about:blank');i++)await pause(100);
     await pause(150);

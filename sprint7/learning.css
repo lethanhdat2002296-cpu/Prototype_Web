@@ -176,3 +176,7 @@ main>header+nav{margin-top:4px;border-top:1px solid var(--line)}
 .lookup-list button{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border:0;border-radius:4px;font-size:13px;font-weight:400;text-align:left}
 .lookup-list button small{margin-left:auto}.lookup-list>small{padding:10px}
 .lookup-list button.highlight,.lookup-list button:hover,.lookup-list [aria-selected=true]{background:#fff1f2}
+/* Twelve columns: headings may wrap so that the row menu stays in view. */
+.course-list th,.course-list th .sort{white-space:normal;text-align:left;line-height:17px}.course-list :is(th,td){padding-inline:7px}.course-list td:nth-child(1){min-width:104px}.course-list td:nth-child(2){min-width:112px}
+/* The side menu is hidden on small screens, so the related screens are linked here. */
+.setup-links{display:none}@media(max-width:870px){.setup-links{display:contents}}

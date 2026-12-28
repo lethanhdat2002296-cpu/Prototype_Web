@@ -19,7 +19,7 @@
       {id:'comms',code:'BBA-180',name:'Communication settings'},
       {id:'schedules',bare:true,name:'School schedules'}
     ],
-    7:[{"id":"enrichment","code":"BBA-210/207/208","name":"Enrichment","panes":{"enrichment":"Enrichment","feeitems":"Fee items"}},{"id":"charges","code":"BBA-209","name":"Enrichment billing"},{"id":"moderation","code":"BBA-211/212","name":"Class updates"},{"id":"reports7","code":"BBA-213/214/215/216","name":"Progress reports"}]
+    7:[{"id":"enrichment","code":"BBA-210/207/208","name":"Enrichment","panes":{"enrichment":"Enrichment","feeitems":"Fee items"}},{"id":"charges","code":"BBA-209","name":"Enrichment billing"},{"id":"moderation","code":"BBA-211/212","name":"Class updates"},{"id":"reports7","code":"BBA-213/214/215/216","name":"Progress reports","also":["checklists","scales"]}]
   };
   const reported=()=>Object.keys(DOCS).filter(n=>DOCS[n].length).map(Number);
   // Kept here so that common words such as Done do not change translations on other screens.
@@ -51,7 +51,8 @@
   const screens=d=>Object.entries(d.panes||{[d.id]:d.name});
   const nameOf=d=>screens(d).map(([,name])=>t(name)).join(', ');
   const titleOf=id=>sourceRequirements[id].title.replace(/\.docx$/,'');
-  const openDoc=()=>{const now=visible();return docOf(now==='child'&&pickupDocument?'pickup':now)};
+  // Checklist templates and rating scales belong to Sprint 5, and to Progress reports when opened from there.
+  const openDoc=()=>{const now=visible();return docOf(now==='child'&&pickupDocument?'pickup':reportDocument&&reportSetup.includes(now)?'reports7':now)};
   const docOf=pane=>Object.values(DOCS).flat().find(d=>d.also?.includes(pane)||screens(d).some(([id])=>id===pane));
   const doneIn=list=>list.filter(d=>statusOf(d.id)==='done').length;
   const day=at=>new Date(at).toLocaleDateString('en-GB');
@@ -59,9 +60,9 @@
 
   function drawSide(now){
     if(['pickup','contacts'].includes(now))pickupDocument=true;else if(now!=='child')pickupDocument=false;
-    const url=new URL(location.href),keep=now==='child'&&pickupDocument;
-    if(keep!==(url.searchParams.get('doc')==='pickup')){
-      if(keep)url.searchParams.set('doc','pickup');else url.searchParams.delete('doc');
+    const url=new URL(location.href),reports=openDoc()?.id==='reports7',keep=now==='child'&&pickupDocument?'pickup':reports&&now!=='reports7'?'reports':'';
+    if(keep!==(url.searchParams.get('doc')||'')){
+      if(keep)url.searchParams.set('doc',keep);else url.searchParams.delete('doc');
       history.replaceState(null,'',url);
     }
     const pickup=openDoc()?.id==='pickup',link=document.querySelector('[data-relationship]');
@@ -72,7 +73,8 @@
     off(link,!pickup||!kept('child'));link.classList.toggle('active',now==='child');
     for(const a of side.querySelectorAll('.school-links a'))off(a,!owns(a.dataset.school));
     for(const b of side.querySelectorAll('[data-s6nav]'))off(b,!owns(b.dataset.s6nav)||!kept(b.dataset.s6nav));
-    for(const b of side.querySelectorAll('[data-s5sub]'))off(b,now==='progress');
+    for(const b of side.querySelectorAll('[data-s5sub]'))off(b,now==='progress'||reports);
+    for(const b of side.querySelectorAll('[data-report-pane]')){off(b,!reports||!kept(b.dataset.reportPane));b.classList.toggle('active',b.dataset.reportPane===now)}
     for(const g of side.querySelectorAll('.group'))off(g,pickup&&!kept('child')&&!kept('contacts')||!(g.dataset.group||'').split(' ').includes(DOCS[5].some(d=>d.id===now)?'learning':pickup?'child':now));
   }
   function drawTabs(){
@@ -129,8 +131,9 @@
     history.replaceState(null,'',url);
     draw();
   }
-  function go(id){
+  function go(id,document){
     show(false);
+    if(document==='reports7'){setSprint(7,id);return}
     pickupDocument=['pickup','relationship','contacts'].includes(id);
     const n=Number(Object.keys(DOCS).find(k=>DOCS[k].includes(docOf(id)))||6);
     if(n!==6||['schedules','comms'].includes(id)){setSprint(n,id)}
@@ -204,7 +207,7 @@
     if('docCopy' in b.dataset){copy();return}
     if('docClose' in b.dataset){dialog.close();return}
     // Any other navigation leaves the report.
-    if(e.isTrusted&&(b.matches('[data-pane],[data-s6nav],[data-relationship],[data-sprint]')||b.closest('.school-links')||b.matches('.side .utility')))show(false);
+    if(e.isTrusted&&(b.matches('[data-pane],[data-s6nav],[data-report-pane],[data-relationship],[data-sprint]')||b.closest('.school-links')||b.matches('.side .utility')))show(false);
   });
   document.addEventListener('keydown',e=>{if(e.key==='Escape')page.querySelectorAll('.menu[open]').forEach(m=>m.open=false)});
   page.addEventListener('toggle',e=>{

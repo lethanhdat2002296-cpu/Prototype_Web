@@ -87,7 +87,7 @@ function reportPage(){
  const {terms,term,released,goals,scale,group}=book,reports=cls.children.slice().sort().map(n=>reportRecord(book,n));
  const waiting=role==='cd'?visible.flatMap(c=>(reportBook(c)?.terms||[]).flatMap(t=>{const b=reportBook(c,t.id);return c.children.map(n=>({b,r:reportRecord(b,n)}))})).filter(x=>reportState(x.r)==='With the director').sort((a,b)=>stamp(a.r.sentAt).localeCompare(stamp(b.r.sentAt))):[];
  if(role==='cd')tab||='waiting';else tab='all';
- const link='<a target="_top" href="../index.html?school=calendar">Release calendar ↗</a>';
+ const link='<a target="_top" href="../index.html?school=calendar">Release calendar ↗</a><span class="setup-links"><a target="_top" href="../index.html?school=checklists&doc=reports">Checklist templates</a><a target="_top" href="../index.html?school=scales&doc=reports">Rating scales</a></span>';
  const top=role==='cd'?tabs([['waiting','Waiting for you ('+waiting.length+')'],['all','Progress reports']]):'';
  const buttons=r=>[['View','view'],canEditReport(r)&&[role==='cd'?'Review report':'Mark report','mark'],canSubmit()&&canEditReport(r)&&reportReady(r)&&['Submit report','submit']];
  if(tab==='waiting')main.innerHTML=top+title('Waiting for you',info,link)+list('Waiting for you',['Child','Class','Level','Period','Sent by','Sent at','Actions'],waiting.filter(x=>search(x.r.name)).map(({b,r})=>{const id=reportKey(b,r.name);return [btn(r.name,'mark',id,'link'),esc(b.cls.name),esc(b.cls.level),esc(b.term.label),esc(r.sentBy),timeCell(r.sentAt),actionMenu(r.name,id,buttons(r))]}));

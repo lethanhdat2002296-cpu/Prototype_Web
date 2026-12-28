@@ -59,3 +59,6 @@
 .doc-fields :is(select,input){height:37px;padding:6px 10px;border:1px solid #d4d4d4;border-radius:6px;background:#fff;font-weight:400;width:100%}
 .doc-fields [role=alert]{color:#be233a;font-size:13px}
 @media(max-width:700px){.doc-progress{padding:14px 12px 30px}.doc-counts{gap:7px}.doc-counts div{display:block;padding:9px 11px}.doc-head{align-items:flex-start;flex-wrap:wrap}}
+/* Same look for these three items over a Sprint 5 screen as over a Sprint 7 one. */
+.school .side .navitem.sub[data-report-pane]{margin:0 0 0 26px;padding:10px 12px;width:calc(100% - 26px);border-radius:6px;font-size:14px;text-align:left}
+.school .side .navitem.sub[data-report-pane].active{background:#fff1f2;color:#be233a}

@@ -598,8 +598,8 @@
       "author": "Đạt",
       "text": "Loại trừ Public",
       "at": "2026-12-24T08:16:05.378Z",
-      "status": "open",
-      "version": 1,
+      "status": "resolved",
+      "version": 2,
       "replies": [],
       "history": [
         {
@@ -609,7 +609,9 @@
         }
       ],
       "editedBy": "Đạt",
-      "editedAt": "2026-12-24T08:16:16.236Z"
+      "editedAt": "2026-12-24T08:16:16.236Z",
+      "statusBy": "Đạt",
+      "statusAt": "2026-12-28T01:22:03.936Z"
     },
     {
       "id": "c5faf883-8c0a-4d63-86e0-75421ce93103",

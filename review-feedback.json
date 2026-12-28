@@ -1257,6 +1257,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "4aa79f21-ed7c-49bd-bbe1-1ee60e233baa",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 9,
+      "anchor": {
+        "path": "#report-preview > div:nth-of-type(2) > span:nth-of-type(1)",
+        "x": 0.32762072189604596,
+        "y": 0.3349741854940601,
+        "state": {
+          "steps": []
+        },
+        "role": "lead",
+        "label": "Mẫu bảng kiểm"
+      },
+      "author": "Đạt",
+      "text": "Bỏ",
+      "at": "2026-12-28T09:53:47.488Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

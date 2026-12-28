@@ -1235,6 +1235,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "d63af5cf-2e1d-430a-8c88-9046df47f338",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 8,
+      "anchor": {
+        "path": "#report-preview > div:nth-of-type(1) > span:nth-of-type(1)",
+        "x": 0.02520138101263749,
+        "y": 0.5402276246642527,
+        "state": {
+          "steps": []
+        },
+        "role": "lead",
+        "label": "Trẻ"
+      },
+      "author": "Đạt",
+      "text": "bỏ",
+      "at": "2026-12-28T09:53:41.965Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

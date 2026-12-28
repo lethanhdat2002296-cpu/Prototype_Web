@@ -1007,11 +1007,20 @@
         "label": "Khóa ngoại khóa Học tập · Ngoại khóa ＋ Tạo khóa học"
       },
       "author": "Đạt",
-      "text": "Tình hình cái chỗ màn hình 209 này sẽ phải sửa như sau:\n1. Giờ chỗ này không còn là màn hình tab tính phí nữa. Mà sẽ chuyển thành 1 cái tính năng  \"Tạo phí ngoại khóa\"",
+      "text": "Tình hình cái chỗ màn hình 209 này sẽ phải sửa như sau:\n1. Giờ chỗ này không còn là màn hình tab tính phí nữa. Mà sẽ chuyển thành 1 cái tính năng  \"Tạo phí ngoại khóa\"\n2. Trong tab Invoice sẽ có 1 buttong ghi là \"Tạo học phí ngoại khóa\". Khi bấm vào. Cần điền thông tin như: tên khoản phí - Centre - khoảng thời gian - Type: Theo tháng hoặc theo buổi.\n3. Bấm tạo \n-> Nếu theo tháng, sẽ lấy các danh sách trẻ có đăng ký học theo khoản phí tính theo tháng.  \n-> Nếu theo buổi, sẽ lấy các danh sách các trẻ đăng ký học theo buổi",
       "at": "2026-12-28T04:55:15.708Z",
       "status": "open",
-      "version": 0,
-      "replies": []
+      "version": 1,
+      "replies": [],
+      "history": [
+        {
+          "text": "Tình hình cái chỗ màn hình 209 này sẽ phải sửa như sau:\n1. Giờ chỗ này không còn là màn hình tab tính phí nữa. Mà sẽ chuyển thành 1 cái tính năng  \"Tạo phí ngoại khóa\"",
+          "by": "Đạt",
+          "at": "2026-12-28T04:55:15.708Z"
+        }
+      ],
+      "editedBy": "Đạt",
+      "editedAt": "2026-12-28T05:03:34.349Z"
     },
     {
       "id": "bf266538-2881-4ac0-ad22-5a9ef6d10db0",

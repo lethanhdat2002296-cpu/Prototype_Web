@@ -874,9 +874,11 @@
       "author": "Đạt",
       "text": "Chuyển sang Lookup nha.",
       "at": "2026-12-28T03:08:27.859Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T03:20:57.050Z"
     },
     {
       "id": "c19c2585-9b1e-4e5d-95a3-92edbbc019cf",

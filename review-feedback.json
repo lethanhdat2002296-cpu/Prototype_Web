@@ -900,9 +900,11 @@
       "author": "Đạt",
       "text": "Chỗ này chắc cho thành dạng lookup đi. Và thêm điều kiện ràng buộc là. Trong khoảng thời gian và Trong khoảng ngày bắt đầu đến kết thúc nếu đã có lớp ở phòng đó thì sẽ không cho tạo\nVí dụ cho dể hiểu:\nTừ ngày 01/01 đến 25/01. Học các buổi 3-5 từ 9h00-AM đến 10h00-AM ở phòng A. Tạo mới khóa học Từ ngày 01/01 đến 25/01. Học các buổi 3-5 từ 9h30-AM đến 10h30-AM ở phòng A sẽ báo chùng. còn Từ ngày 01/01 đến 25/01. Học các buổi 3-5 từ 10h30-AM đến 11h30-AM ở phòng A sẽ tạo bình thường hoặc đổi phòng A sang B vẫn cho lưu bình thường",
       "at": "2026-12-28T03:12:33.228Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T03:20:58.342Z"
     },
     {
       "id": "09ff8cc4-b8b2-426e-bfdf-d618e32ddf47",

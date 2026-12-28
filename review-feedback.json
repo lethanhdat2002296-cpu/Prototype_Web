@@ -712,6 +712,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "c7a90ec1-5929-40ca-a149-0c8b8d73915b",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 8,
+      "anchor": {
+        "path": "#price-info > span:nth-of-type(2) > span:nth-of-type(1)",
+        "x": 0.7545371368102669,
+        "y": 0.4078945411869669,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Đầu tháng tính phí đầu tiên"
+      },
+      "author": "Đạt",
+      "text": "Dòng này luôn ẩn luôn nhé",
+      "at": "2026-12-28T01:31:45.004Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

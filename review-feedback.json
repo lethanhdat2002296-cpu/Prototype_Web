@@ -853,6 +853,30 @@
       ],
       "statusBy": "Claude",
       "statusAt": "2026-12-28T02:42:34.818Z"
+    },
+    {
+      "id": "95b3a94e-dad1-4270-8407-7f2e29d9a389",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 12,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.5681581685744017,
+        "y": 0.5816761363636364,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Infant Care Playgroup Pre-Nursery Nursery K1 K2"
+      },
+      "author": "Đạt",
+      "text": "Chuyển sang Lookup nha.",
+      "at": "2026-12-28T03:08:27.859Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

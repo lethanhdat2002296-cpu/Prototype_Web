@@ -829,7 +829,14 @@
       "at": "2026-12-28T02:29:30.683Z",
       "status": "open",
       "version": 0,
-      "replies": []
+      "replies": [
+        {
+          "id": "c9306f48-a4d0-4d51-96b1-16ad820c3d98",
+          "author": "Claude",
+          "text": "Trường này lấy từ FRS v0.1 của BBA-207 (UI US-003: \"Fee item: khoản phí áp cho đăng ký\"). FRS v0.4 đã bỏ: trẻ giữ khoản phí của lớp lúc được thêm vào (BR-010), form sửa chỉ có Start date và End date (AC-046). Đã gỡ khỏi form, khoản phí chỉ còn hiển thị ở chi tiết đăng ký.",
+          "at": "2026-12-28T02:42:23.494Z"
+        }
+      ]
     }
   ]
 }

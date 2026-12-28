@@ -1163,6 +1163,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "d9ec1ace-5840-4871-a292-a3628c677e4d",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 5,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(2) > div:nth-of-type(3) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(1) > td:nth-of-type(4)",
+        "x": 0.18673859197380857,
+        "y": 0.5026780194774342,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "lead",
+        "label": "EN ✓ · 中文 ✓"
+      },
+      "author": "Đạt",
+      "text": "Chỗ này sẽ là ngôn ngữ report của trẻ. trẻ sẽ áp dụng ngôn ngữ gì thì template sẽ theo ngôn ngữ đó (Nhớ là checklist template không có translate mà nó là 1 reoport riêng)",
+      "at": "2026-12-28T09:41:42.720Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

@@ -1483,6 +1483,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "c9c5946f-9b34-43f2-ba42-697ec34cb484",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 14,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > details:nth-of-type(2) > summary:nth-of-type(1)",
+        "x": 0.21643811825796413,
+        "y": 0,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "lead",
+        "label": "Báo cáo các kỳ trước"
+      },
+      "author": "Đạt",
+      "text": "Ẩn đi cái này tao nghĩa không cần",
+      "at": "2026-12-28T10:20:57.977Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

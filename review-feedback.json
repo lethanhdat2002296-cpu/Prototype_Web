@@ -1115,6 +1115,30 @@
       "replies": [],
       "statusBy": "Claude",
       "statusAt": "2026-12-28T09:28:22.432Z"
+    },
+    {
+      "id": "513e85b9-21cf-4165-a0cb-21603296ec5c",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 3,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > h2:nth-of-type(1)",
+        "x": 0.8837603588907812,
+        "y": 0.6724130475138616,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "lead",
+        "label": "Thông tin báo cáo"
+      },
+      "author": "Đạt",
+      "text": "Bỏ cái này",
+      "at": "2026-12-28T09:37:26.509Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

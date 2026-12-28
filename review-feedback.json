@@ -1162,9 +1162,11 @@
       "author": "Đạt",
       "text": "Đổi tên thành danh sách trẻ",
       "at": "2026-12-28T09:37:37.810Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:04:49.551Z"
     },
     {
       "id": "d9ec1ace-5840-4871-a292-a3628c677e4d",

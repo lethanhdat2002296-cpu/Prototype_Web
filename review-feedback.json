@@ -687,9 +687,11 @@
       "author": "Đạt",
       "text": "Chỗ cách tính phí này tao đã đủ các khoản phí và bảng giá theo như tài liệu BBA-84 chưa ? Vì tao thấy còn thiếu về theo tháng nữa (Check kỹ tài liệu không tự ý bịa)",
       "at": "2026-12-28T01:29:24.448Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T02:42:26.983Z"
     },
     {
       "id": "90e434df-23d1-4ae1-bf25-02830a6370f8",

@@ -664,6 +664,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "37bc4dfb-5fdc-4c83-99b6-11a280c03994",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 6,
+      "anchor": {
+        "path": "#fee-model",
+        "x": 0.7447948787637886,
+        "y": 0.42857076359448454,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Theo buổi"
+      },
+      "author": "Đạt",
+      "text": "Chỗ cách tính phí này tao đã đủ các khoản phí và bảng giá theo như tài liệu BBA-84 chưa ? Vì tao thấy còn thiếu về theo tháng nữa (Check kỹ tài liệu không tự ý bịa)",
+      "at": "2026-12-28T01:29:24.448Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

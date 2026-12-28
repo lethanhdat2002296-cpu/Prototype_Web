@@ -789,9 +789,11 @@
       "author": "Đạt",
       "text": "Phần tính phí này sẽ liên quan đến tài liệu\nBBA-84 / BBA-125, BBA-128 / BBA-129/130/134, BBA-131, BBA-172 / BBA-137 đến 141, BBA-142 \n\nVà màn hình này nó nằm cùng với màn hình BBA-210/207/208. và nó nằm trong 1 khóa học. Nhưng không đồng nghĩa với việc là gộp 2 cái này là mà vẫn phải tách ra 2 tài liệu và 2 màn hình nhé. Đơn giản sẽ là \nBBA-210/207/208 sẽ không có tap tính phí\n\nBBA-209 sẽ bao gồm các màn hình của BBA-210/207/208",
       "at": "2026-12-28T01:43:37.103Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T02:42:32.270Z"
     },
     {
       "id": "b45d0698-005a-4383-a45d-609103e5b7ee",

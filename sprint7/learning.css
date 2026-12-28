@@ -188,3 +188,4 @@ dialog.wide{width:min(1280px,96vw)}[data-area][hidden]{display:none}.mark-tools{
 .mark-grid :is(th,td):first-child{position:sticky;left:0;background:#fff;min-width:130px;z-index:1}.mark-grid th:first-child{z-index:2}
 .mark-grid table{table-layout:fixed}.mark-grid th:first-child{width:150px}.report-info td{vertical-align:top}
 .session-picker .marked{margin-bottom:9px;font-size:13px;color:#525252}
+.target :disabled,.content textarea:disabled{background:#f6f6f6;color:#525252}.content>.two:has([name=lang]){margin-block:12px}

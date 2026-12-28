@@ -42,7 +42,7 @@ test('Course and enrolment menus respect read-only and trainer scope',()=>run(
 "role='view';learningPage();assert.ok(!main.innerHTML.includes('Create course'));openedRoom='M1';tab='students';learningPage();assert.ok(!main.innerHTML.includes('Add child'));role='hq';learningPage();assert.ok(main.innerHTML.includes('End enrolment'));role='trainer';openedRoom='';tab='';learningPage();assert.ok(main.innerHTML.includes('Mandarin Explorers'));assert.ok(!main.innerHTML.includes('Robotics'))"));
 test('All Web FRS include stories, rules, open items and source links',()=>{
  let sourceRequirements={};for(const name of ['enrichment','charges','reports7','moderation']){
- vm.runInNewContext(read('sprint7/'+name+'-frs.js'),{sourceRequirements});const doc=sourceRequirements[name];assert.match(doc.url,/docs.google.com/);if(name!=='enrichment')assert.ok(doc.context.find(c=>c[0]==='open')[2].length);else{assert.match(doc.title,/v0\.6/);assert.equal(doc.stories.map(s=>s.AC.length/2).join(),'10,37,27,19');assert.ok(doc.stories.every(s=>s.previousHeading))}for(const story of doc.stories)assert.ok(story.FR.length&&story.BR.length)
+ vm.runInNewContext(read('sprint7/'+name+'-frs.js'),{sourceRequirements});const doc=sourceRequirements[name];assert.match(doc.url,/docs.google.com/);if(name!=='enrichment')assert.ok(doc.context.find(c=>c[0]==='open')[2].length);else{assert.match(doc.url,/1XnUmd_ZQimf1PJlZcVT_XkK3q_Tlglgn/);assert.equal(doc.stories.map(s=>s.AC.length/2).join(),'10,39,27,29');assert.ok(doc.stories.every(s=>s.previousHeading))}for(const story of doc.stories)assert.ok(story.FR.length&&story.BR.length)
  }
 });
 test('One enrichment record feeds both the child record and Enrichment',()=>{
@@ -50,7 +50,7 @@ test('One enrichment record feeds both the child record and Enrichment',()=>{
  assert.match(read('sprint6/child-record.html'),/sprint7\/enrichment-data\.js/);
 });
 test('Report edits keep other saved parts, log old and new values and reject only an invalid skip',()=>run(
-"data=setup();const b=reportBook(classes.find(c=>c.id==='sunbeams')),r=reportRecord(b,'Mia Wong'),opened=structuredClone(r),[g,h]=r.goals;r.zh='Saved by the co-teacher';const top=r.scale.at(-1).id,v={['s'+g.key]:top,['r'+g.key]:'',['n'+g.key]:'',['s'+h.key]:'skip',['r'+h.key]:'',['n'+h.key]:'',en:'New summary',zh:opened.zh};const x=applyReport(r,v,opened);assert.equal(x.bad.length,1);assert.equal(x.bad[0],h.key);assert.equal(r.scores[h.key],opened.scores[h.key]);assert.equal(r.scores[g.key],top);assert.equal(r.zh,'Saved by the co-teacher');assert.ok(x.changes.every(t=>t.includes(' → ')));assert.equal(x.changes.length,2)"));
+"data=setup();const b=reportBook(classes.find(c=>c.id==='sunbeams')),r=reportRecord(b,'Mia Wong'),opened=structuredClone(r),[g,h]=r.goals;r.comments[g.domain]='Saved by the co-teacher';const top=r.scale.at(-1).id,v={['s'+g.key]:top,['r'+g.key]:'',['n'+g.key]:'',['s'+h.key]:'skip',['r'+h.key]:'',['n'+h.key]:'',summary:'New summary',comment0:opened.comments[g.domain]};const x=applyReport(r,v,opened);assert.equal(x.bad.length,1);assert.equal(x.bad[0],h.key);assert.equal(r.scores[h.key],opened.scores[h.key]);assert.equal(r.scores[g.key],top);assert.equal(r.comments[g.domain],'Saved by the co-teacher');assert.ok(x.changes.every(t=>t.includes(' → ')));assert.equal(x.changes.length,2)"));
 test('Children under three months and past terms are kept apart',()=>run(
 "data=setup();const b=reportBook(classes.find(c=>c.id==='daisies'));assert.ok(reportRecord(b,'Ryan Lim').locked);const s=classes.find(c=>c.id==='sunbeams'),now4=reportBook(s),old=reportBook(s,now4.terms[0].id);assert.equal(reportState(reportRecord(old,'Mia Wong')),'Scheduled');assert.equal(reportState(reportRecord(now4,'Mia Wong')),'With the director')"));
 test('Sprint 7 loads the shared language switch and its wording stays off other screens',()=>{
@@ -399,7 +399,7 @@ test('Data kept in the browser before the new samples is upgraded, not lost',()=
 });
 test('Every sample report class has a checklist, a scale and a teacher, and one report per period',()=>run(`
  data=setup();role='hqadmin';const all=openReports();assert.ok(all.length>=15);assert.equal(new Set(all.map(x=>x.entry.id)).size,all.length);
- for(const c of classes){const b=reportBook(c);assert.ok(b.goals.length&&b.scale.length&&c.leads.length,c.name)}
+ for(const c of classes){const b=reportBook(c);assert.ok(b.languages.length&&b.scale.length&&c.leads.length,c.name)}
  assert.ok(new Set(all.map(x=>x.book.cls.brand)).size>=3);assert.ok(new Set(all.map(x=>progressOf(x.records).status)).size>=5);
  assert.ok(reportBook(classes.find(c=>c.id==='explorers')).term.label.startsWith('Month 12'));
  const names=classes.flatMap(c=>c.children);assert.equal(new Set(names).size,names.length);
@@ -412,18 +412,20 @@ test('Each role sees its own classes, and only a homeroom teacher or HQ Admin cr
 `));
 test('Marking and submitting a class changes only the reports that may change',()=>run(`
  const store={};localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;
- data=setup();role='lead';const x=()=>openReports().find(x=>x.book.cls.id==='daisies'&&x.book.term.id===x.book.terms.at(-1).id),b=x().book,g=b.goals[0];
- const open=x().records.filter(canEditReport);assert.equal(open.length,5);
+ data=setup();role='lead';const x=()=>openReports().find(x=>x.book.cls.id==='daisies'&&x.book.term.id===x.book.terms.at(-1).id),b=x().book,g=b.languages[0].goals[0];
+ const open=x().records.filter(r=>canEditReport(r)&&r.lang==='English');assert.equal(open.length,5);
  const n=commitReports(b,open.map(r=>structuredClone(r)),(r,o)=>applyReport(r,{['s'+g.key]:r.scale[2].id,['r'+g.key]:'',['n'+g.key]:r.notes[g.key]||''},o));
- assert.equal(n,5);assert.ok(x().records.filter(r=>!r.locked).every(r=>r.scores[g.key]===b.scale[2].id));
+ assert.equal(n,open.length);assert.ok(x().records.filter(r=>!r.locked&&r.lang==='English').every(r=>r.scores[g.key]===b.scale[2].id));
  const ready=x().records.filter(r=>canEditReport(r)&&reportReady(r));assert.equal(ready.length,1);assert.equal(commitReports(b,ready.map(r=>structuredClone(r)),markSubmitted),1);
  const sent=x().records.find(r=>r.name===ready[0].name);assert.equal(reportState(sent),'With the director');assert.equal(sent.sentBy,'Priya Raman');
  assert.equal(commitReports(b,[structuredClone(sent)],markSubmitted),0);
- assert.deepEqual(gapsOf({goals:[{key:'a'}],scores:{},reasons:{},notes:{},en:'',zh:'x'}).join(),'1 objective not marked yet.,The English summary is missing.');
+ assert.deepEqual(gapsOf({goals:[{key:'a'}],scores:{},reasons:{},notes:{},summary:''}).join(),'1 objective not marked yet.,The summary is missing.');
 `));
 test('The checklist and scale samples are added once and not brought back after a deletion',()=>run(`
  const db1=ReportSamples.addTemplates({templates:[]}),n=db1.templates.length;assert.ok(n>=8);db1.templates.pop();assert.equal(ReportSamples.addTemplates(db1).templates.length,n-1);
- assert.equal(ReportSamples.addScales({scales:[{id:'sw-all'}]}).scales.length,2);
+ const s=ReportSamples.addScales({scales:[{id:'sw-tampines',brand:'small-wonder',centre:'Tampines'},{id:'sw-all',brand:'small-wonder',centre:''}],reportSamples:1}).scales;
+ for(const b of new Set(s.map(x=>x.brand))){const own=s.filter(x=>x.brand===b);assert.ok(own.length===1||own.every(x=>x.centre),b);assert.equal(new Set(own.map(x=>x.centre)).size,own.length)}
+ for(const t of ReportSamples.templates)assert.ok(t.goals.every(g=>g[0]&&g[1]&&g[2]),t.name);
 `));
 test('A trainer marks children one at a time and never changes a saved result after the session',()=>run(`
  const t=room('M1'),d='2026-12-21',said=()=>lastToast;let submit,dialogBody,lastToast='';role='trainer';save=()=>{};toast=m=>{lastToast=m};
@@ -437,4 +439,17 @@ test('A trainer marks children one at a time and never changes a saved result af
  assert.doesNotMatch(sessionList(t),/data-act="register"/);dialogBody='';register(t,d);assert.equal(dialogBody,'');
  role='hq';register(t,d);assert.match(dialogBody,/Reason for change/);submit({[ids[0]]:'Absent'});assert.equal(db.registers['M1:'+d].marks[ids[0]],'Present');submit({[ids[0]]:'Absent',reason:'Late note'});
  assert.equal(db.registers['M1:'+d].marks[ids[0]],'Absent');assert.equal(db.registers['M1:'+d].log[0].action,'Edited');
+`));
+test('A report has one language, and changing it keeps what was marked in the other one',()=>run(`
+ data=setup();const b=reportBook(classes.find(c=>c.id==='sunbeams')),r=structuredClone(reportRecord(b,'Ethan Lim'));
+ assert.equal(b.languages.map(l=>l.lang).join(),'English,Chinese');assert.equal(r.lang,'English');assert.ok(r.goals.every(g=>g.lang==='English'));assert.match(r.template,/N2 Development Checklist v3/);
+ const scores=JSON.stringify(r.scores),n=r.goals.length;setLanguage(b,r,'Chinese');
+ assert.match(r.template,/Chinese/);assert.ok(r.goals.every(g=>g.lang==='Chinese'));assert.equal(markedCount(r),0);assert.equal(r.summary,'');
+ r.summary='很好';setLanguage(b,r,'Malay');assert.equal(r.lang,'Chinese');setLanguage(b,r,'English');assert.equal(JSON.stringify(r.scores),scores);assert.equal(r.goals.length,n);setLanguage(b,r,'Chinese');assert.equal(r.summary,'很好');
+ for(const x of openReports())for(const y of x.records)assert.ok(new Set(y.goals.map(g=>g.lang)).size<=1);
+`));
+test('Reports saved with both languages together are split, not lost',()=>run(`
+ data=setup();const b=reportBook(classes.find(c=>c.id==='sunbeams')),[en,zh]=b.languages,old={name:'Noah Tan',goals:[...en.goals,...zh.goals],scale:b.scale,scores:{[en.goals[0].key]:'x',[zh.goals[0].key]:'y'},notes:{},reasons:{},comments:{},en:'Good',zh:'好',log:[],by:''};
+ db.reports[reportKey(b,'Noah Tan')]=old;const r=reportRecord(b,'Noah Tan');
+ assert.equal(r.lang,'English');assert.equal(r.summary,'Good');assert.equal(markedCount(r),1);assert.equal(r.kept.Chinese.summary,'好');assert.equal(r.kept.Chinese.goals.length,zh.goals.length);
 `));

@@ -1291,7 +1291,26 @@ A task leaves this list only when it is done, not when it is read.|Việc đã �
 Read only. Replies, new messages and changes are made in Communication.|Chỉ xem. Trả lời, gửi tin nhắn và chỉnh sửa tại mục Liên lạc.
 Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
   const s7Page=!!window.s7Screen||/\/sprint7(\/|$)/.test(location.pathname);
-  if(s7Page)entries.push(...`Mark at least one child.|Điểm danh ít nhất một trẻ.
+  if(s7Page)entries.push(...`Child list|Danh sách trẻ
+Report language|Ngôn ngữ báo cáo
+Report language *|Ngôn ngữ báo cáo *
+All languages|Tất cả ngôn ngữ
+Checklist template|Mẫu bảng kiểm
+Termly|Theo học kỳ
+Monthly|Hằng tháng
+Semesterly|Theo nửa năm
+Summary (English)|Tổng kết (Tiếng Anh)
+Summary (Chinese)|Tổng kết (Tiếng Trung)
+Summary (Malay)|Tổng kết (Tiếng Mã Lai)
+English|Tiếng Anh
+Chinese|Tiếng Trung
+Malay|Tiếng Mã Lai
+The summary is missing.|Thiếu tổng kết.
+Change report language|Đổi ngôn ngữ báo cáo
+Language changed|Đổi ngôn ngữ
+The report uses the checklist of the new language. What you marked so far is saved with the old one.|Báo cáo sẽ dùng mẫu bảng kiểm của ngôn ngữ mới. Phần đã đánh giá được lưu lại theo ngôn ngữ cũ.
+Change|Đổi
+Mark at least one child.|Điểm danh ít nhất một trẻ.
 Reason for change|Lý do sửa
 ＋ Create report|＋ Tạo báo cáo
 Create report|Tạo báo cáo

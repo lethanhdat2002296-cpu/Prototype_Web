@@ -2,10 +2,11 @@
 // The Checklist templates and Rating scales screens show the same templates and scales.
 window.ReportSamples=(()=>{
 const g=(domain,section,...texts)=>texts.map(t=>[domain,section,t]);
-const early=[...g('Literacy','Listening','Follows a one-step instruction','Responds to own name in a group'),...g('Literacy','Speaking','Uses two-word phrases','Names familiar objects'),...g('Numeracy','Counting','Counts up to five objects'),...g('Numeracy','Sorting','Matches objects by shape'),...g('Motor Skills','Gross motor','Climbs steps with support'),...g('Motor Skills','Fine motor','Stacks six blocks'),...g('Social-Emotional','','Plays beside other children','Says goodbye calmly')];
-const k1=[...g('Literacy','Speaking','Speaks in full sentences','Shares news with the class'),...g('Literacy','Reading','Identifies the first sound of a word','Recognises all upper-case letters'),...g('Literacy','Writing','Writes own first name'),...g('Numeracy','Counting','Counts and writes numbers to 20'),...g('Numeracy','Patterns','Creates an ABB pattern'),...g('Numeracy','Measurement','Compares length and height'),...g('Motor Skills','Gross motor','Hops five times on one foot'),...g('Motor Skills','Fine motor','Cuts along a curved line'),...g('Social-Emotional','','Solves a small conflict with words','Looks after own belongings')];
-const k2=[...g('Literacy','Reading','Reads a short decodable story','Predicts what happens next in a story'),...g('Literacy','Writing','Writes a simple sentence','Uses a capital letter and full stop'),...g('Numeracy','Operations','Adds and subtracts within 10','Solves a one-step word problem'),...g('Numeracy','Shapes','Describes 2D and 3D shapes'),...g('Discovery of the World','','Asks questions about living things','Records an observation'),...g('Motor Skills','Fine motor','Ties shoelaces'),...g('Social-Emotional','','Works in a team to finish a task','Explains own feelings')];
-const zh=g('Chinese','','Greets others in Chinese','Recognises ten common characters','Sings a Chinese song from memory');
+const early=[...g('Literacy','Listening','Follows a one-step instruction','Responds to own name in a group'),...g('Literacy','Speaking','Uses two-word phrases','Names familiar objects'),...g('Numeracy','Counting','Counts up to five objects'),...g('Numeracy','Sorting','Matches objects by shape'),...g('Motor Skills','Gross motor','Climbs steps with support'),...g('Motor Skills','Fine motor','Stacks six blocks'),...g('Social-Emotional','Playing with others','Plays beside other children','Says goodbye calmly')];
+const k1=[...g('Literacy','Speaking','Speaks in full sentences','Shares news with the class'),...g('Literacy','Reading','Identifies the first sound of a word','Recognises all upper-case letters'),...g('Literacy','Writing','Writes own first name'),...g('Numeracy','Counting','Counts and writes numbers to 20'),...g('Numeracy','Patterns','Creates an ABB pattern'),...g('Numeracy','Measurement','Compares length and height'),...g('Motor Skills','Gross motor','Hops five times on one foot'),...g('Motor Skills','Fine motor','Cuts along a curved line'),...g('Social-Emotional','Self and others','Solves a small conflict with words','Looks after own belongings')];
+const k2=[...g('Literacy','Reading','Reads a short decodable story','Predicts what happens next in a story'),...g('Literacy','Writing','Writes a simple sentence','Uses a capital letter and full stop'),...g('Numeracy','Operations','Adds and subtracts within 10','Solves a one-step word problem'),...g('Numeracy','Shapes','Describes 2D and 3D shapes'),...g('Discovery of the World','Living things','Asks questions about living things','Records an observation'),...g('Motor Skills','Fine motor','Ties shoelaces'),...g('Social-Emotional','Self and others','Works in a team to finish a task','Explains own feelings')];
+const zh=[...g('Listening and Speaking','Speaking','Greets others in Chinese','Answers a simple question in Chinese'),...g('Reading','Characters','Recognises ten common characters'),...g('Culture','Songs','Sings a Chinese song from memory')];
+const ms=[...g('Listening and Speaking','Speaking','Greets others in Malay','Names family members in Malay'),...g('Reading','Words','Reads ten common Malay words'),...g('Culture','Stories','Retells a Malay folk story')];
 const total=x=>x.length;
 const make=(id,name,brand,level,language,goals)=>({id,family:id,name,brand,level,language,year:2026,version:1,status:'Published',goals,publication:{n:1,effective:'2026-01-06',total:total(goals),actor:'Priya Nair'},centreScope:{all:true,selected:[]}});
 const templates=[
@@ -16,15 +17,21 @@ const templates=[
  make(105,'Agape N2 Checklist','Agape','N2','English',early),
  make(106,'Agape K1 Checklist','Agape','K1','English',k1),
  make(107,'Odyssey K1 Checklist','Odyssey','K1','English',k1),
- make(108,'Odyssey K2 Checklist','Odyssey','K2','English',k2)
+ make(108,'Odyssey K2 Checklist','Odyssey','K2','English',k2),
+ make(109,'K2 Chinese Language Checklist','Small Wonder','K2','Chinese',zh),
+ make(110,'K1 Malay Language Checklist','Small Wonder','K1','Malay',ms),
+ make(111,'Agape K1 Chinese Checklist','Agape','K1','Chinese',zh),
+ make(112,'Odyssey K1 Chinese Checklist','Odyssey','K1','Chinese',zh)
 ];
 const level=(id,name,symbol='',repeat='1')=>({id,name,display:'',symbol,repeat,show:true});
 const scales=[
- {id:'sw-all',brand:'small-wonder',centre:'',name:'Small Wonder standard scale',levels:[level('sa-emerging','Emerging'),level('sa-developing','Developing'),level('sa-achieved','Achieved'),level('sa-exceeding','Exceeding')]},
+ // A brand has one scale for all centres or one for each centre, never both (BBA-115 BR-003).
+ {id:'sw-mountbatten',brand:'small-wonder',centre:'Mountbatten',name:'Mountbatten 4-point scale',levels:[level('sm-emerging','Emerging'),level('sm-developing','Developing'),level('sm-achieved','Achieved'),level('sm-exceeding','Exceeding')]},
+ {id:'sw-bukit-timah',brand:'small-wonder',centre:'Bukit Timah',name:'Bukit Timah growth scale',levels:[level('sb-seed','Seed','🌱'),level('sb-sprout','Sprout','🌱','2'),level('sb-bloom','Bloom','🌱','3')]},
  {id:'odyssey-all',brand:'odyssey',centre:'',name:'Odyssey star scale',levels:[level('od-exploring','Exploring','★','1'),level('od-growing','Growing','★','2'),level('od-confident','Confident','★','3')]}
 ];
 // Added once. A sample the user deletes later does not come back.
-const once=(db,key,rows)=>{if(!db.reportSamples){db[key].push(...structuredClone(rows).filter(x=>!db[key].some(y=>y.id===x.id)));db.reportSamples=1}return db};
+const once=(db,key,rows)=>{if(db.reportSamples!==2){db[key]=db[key].filter(x=>x.id!=='sw-all');db[key].push(...structuredClone(rows).filter(x=>!db[key].some(y=>y.id===x.id)));db.reportSamples=2}return db};
 // The calendars the Release calendar screen starts with.
 const calendars=[{brand:'small-wonder',centre:'Tampines',year:'2026',type:'Termly',periods:{}},{brand:'odyssey',centre:'Orchard',year:'2026',type:'Monthly',periods:{}}];
 const SW='Small Wonder',c=(id,name,level,brand,centre,leads,co,stage,children)=>({id,name,level,brand,brandId:brand.toLowerCase().replace(/ /g,'-'),centre,leads,co,stage,children});

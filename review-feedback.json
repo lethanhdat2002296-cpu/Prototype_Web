@@ -1187,6 +1187,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "e83102b6-eaf5-4ca4-ac29-52f7c899c605",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 6,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.8683648081959351,
+        "y": 0.013040665202878374,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "lead",
+        "label": "Đã trả lại Please include a recent example of group work. Giám đốc cơ sở · Ms Wo"
+      },
+      "author": "Đạt",
+      "text": "Tách riêng ngôn ngữ ra riêng nha. không hộp chung như vậy sẽ là sai so với tài liệu Checklist template rồi",
+      "at": "2026-12-28T09:42:37.939Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

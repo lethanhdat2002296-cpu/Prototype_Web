@@ -3,7 +3,53 @@ const differences=(names,before,after,show=x=>x)=>Object.keys(names).filter(k=>S
 const nothingChanged=()=>{closeAll();toast('No changes to save.')};
 const trainers=distinct(classes7.map(t=>t.trainer));
 const facilities=brand=>Enrichment7.centres.filter(x=>x.brand===brand).map(x=>x.name);
-const suggestions=(name,values,v='',attr='')=>inp(name,v,'search','autocomplete="off" list="options-'+name+'" required '+attr)+'<datalist id="options-'+name+'">'+opts(values.map(x=>[x,x,1]))+'</datalist>';
+// One searchable pick list for the whole form. The typed text stays, and the form checks it when saving.
+const plain=x=>x.normalize('NFD').replace(/\p{M}/gu,'').trim().toLowerCase();
+const lookupField=(label,name,values,v='',attr='required',wide=false)=>'<div class="field'+(wide?' wide':'')+'"><label for="lookup-'+name+'"><span>'+esc(label)+'</span></label><div class="lookup" data-options="'+esc(JSON.stringify(values))+'"><div class="lookup-input">'+
+ icon('<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>')+inp(name,v,'text','id="lookup-'+name+'" role="combobox" autocomplete="off" aria-autocomplete="list" aria-expanded="false" aria-controls="options-'+name+'" '+attr)+
+ '<span class="lookup-arrow"></span></div><div class="lookup-list" id="options-'+name+'" role="listbox" hidden></div></div></div>';
+const setOptions=(form,name,values)=>form.elements[name].closest('.lookup').dataset.options=JSON.stringify(values);
+// Open below the box, or above it when there is more room there.
+function placeList(box,list){
+ const r=box.getBoundingClientRect(),dialog=modal.getBoundingClientRect();
+ const below=dialog.bottom-modal.querySelector('footer').offsetHeight-r.bottom-10,above=r.top-dialog.top-modal.querySelector('header').offsetHeight-10;
+ list.style.maxHeight='';const flip=below<list.scrollHeight&&above>below;
+ list.classList.toggle('above',flip);list.style.maxHeight=Math.min(290,Math.max(90,flip?above:below))+'px'
+}
+function bindLookups(form){
+ for(const box of form.querySelectorAll('.lookup')){
+  const input=box.querySelector('input'),list=box.querySelector('.lookup-list'),frame=box.querySelector('.lookup-input');
+  let current=null,typed=false;
+  const rows=()=>[...list.querySelectorAll('button')];
+  const mark=b=>{current?.classList.remove('highlight');current=b;if(b){b.classList.add('highlight');input.setAttribute('aria-activedescendant',b.id);b.scrollIntoView({block:'nearest'})}else input.removeAttribute('aria-activedescendant')};
+  const close=()=>{mark(null);list.hidden=true;input.setAttribute('aria-expanded','false')};
+  function open(){
+   if(input.disabled||input.readOnly)return;
+   const all=JSON.parse(box.dataset.options).map(x=>Array.isArray(x)?x:[x,'']),q=typed?plain(input.value):'';
+   const found=all.filter(x=>x.some(t=>plain(t).includes(q))),exact=all.some(x=>x.some(t=>t&&plain(t)===plain(input.value)));
+   if(typed&&exact)return close();
+   const extra='create' in input.dataset&&input.value.trim()&&!exact;
+   list.innerHTML=found.map(([v,hint],i)=>'<button type="button" role="option" tabindex="-1" id="'+list.id+'-'+i+'" data-value="'+esc(v)+'" aria-selected="'+(v===input.value)+'"><span '+RAW+'>'+esc(v)+'</span>'+(hint?'<small '+RAW+'>'+esc(hint)+'</small>':'')+'</button>').join('')+
+    (extra?'<button type="button" role="option" tabindex="-1" id="'+list.id+'-new" data-value="'+esc(input.value.trim())+'" aria-selected="false"><span>Use</span> <b '+RAW+'>'+esc(input.value.trim())+'</b></button>':'')+(found.length||extra?'':'<small>No results</small>');
+   list.hidden=false;input.setAttribute('aria-expanded','true');placeList(frame,list);mark(typed&&found.length?rows()[0]:null)
+  }
+  const choose=b=>{typed=false;input.value=b.dataset.value;input.dispatchEvent(new Event('input',{bubbles:true}));typed=false;close()};
+  input.addEventListener('input',e=>{if(!e.isTrusted&&!e.inputType&&input.value===current?.dataset.value)return;typed=true;open()});
+  frame.onmousedown=e=>{if(e.target!==input)e.preventDefault()};
+  // Focus alone does not open the list, so it never hides a message below the box.
+  frame.onclick=e=>{if(!list.hidden&&e.target!==input)return close();input.focus();if(list.hidden){typed=false;open()}};
+  list.onmousedown=e=>e.preventDefault();
+  list.onclick=e=>{const b=e.target.closest('button');if(b){mark(b);choose(b)}};
+  box.addEventListener('focusout',e=>{if(!box.contains(e.relatedTarget))close()});
+  input.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&!list.hidden){e.preventDefault();e.stopPropagation();return close()}
+   if(e.key==='Enter'&&!list.hidden){e.preventDefault();if(current)choose(current);return}
+   if(!['ArrowDown','ArrowUp'].includes(e.key))return;
+   e.preventDefault();if(list.hidden){typed=false;open()}
+   const all=rows(),i=all.indexOf(current),step=e.key==='ArrowDown'?1:-1;if(all.length)mark(all[i<0?(step>0?0:all.length-1):(i+step+all.length)%all.length])
+  })
+ }
+}
 const dayPicks=form=>[...form.querySelectorAll('#weekday-options [aria-selected=true]')].map(x=>+x.dataset.day);
 function weekdayLookup(days=[]){
  const choices=[1,2,3,4,5,6,0].map(n=>'<button type="button" role="option" tabindex="-1" id="weekday-'+n+'" data-day="'+n+'" aria-selected="'+days.includes(n)+'">'+days7[n]+'</button>').join('');
@@ -31,11 +77,7 @@ function bindWeekdayLookup(form,refresh){
   const q=matchText(input.value);
   for(const b of options)b.hidden=![b.textContent,days7[b.dataset.day]].some(s=>matchText(s).includes(q));
   list.lastElementChild.hidden=visible().length>0;
-  const r=box.getBoundingClientRect(),dialog=modal.getBoundingClientRect();
-  const below=dialog.bottom-modal.querySelector('footer').offsetHeight-r.bottom-10,above=r.top-dialog.top-modal.querySelector('header').offsetHeight-10;
-  const flip=below<list.scrollHeight&&above>below;
-  list.classList.toggle('above',flip);
-  list.style.maxHeight=Math.max(90,flip?above:below)+'px';
+  placeList(box,list);
   if(q)highlight(visible()[0])
  }
  function chips(){
@@ -54,7 +96,6 @@ function bindWeekdayLookup(form,refresh){
   if(e.target.closest('.weekday-arrow')&&!list.hidden){show(false);return}
   input.focus();show(true)
  };
- input.onfocus=()=>show(true);
  input.oninput=()=>show(true);
  list.onmousedown=e=>e.preventDefault();
  list.onclick=e=>{const b=e.target.closest('[role=option]');if(b)toggle(b)};
@@ -81,9 +122,9 @@ function planFor(term,created,days){
 // selected weekdays in order without building an array the size of the input.
 function sessionProjection(term,dates,days,count,frozenThrough='',excluded=[]){
  if(!Number.isSafeInteger(count)||count<1)return {error:'Enter a whole number of 1 or more.'};
- if(!term||!dates.length||!days.length)return {error:NO_SESSIONS};
+ if(!term||!days.length)return {error:NO_SESSIONS};
  const within=dates.filter(d=>d<=term.to).length;
- const anchor=frozenThrough>dates.at(-1)?frozenThrough:dates.at(-1),week=sessions({days},Academic.addDays(anchor,1),Academic.addDays(anchor,7));
+ const before=dates.at(-1)||Academic.addDays(term.from,-1),anchor=frozenThrough>before?frozenThrough:before,week=sessions({days},Academic.addDays(anchor,1),Academic.addDays(anchor,7));
  function at(i){
   if(i<dates.length)return dates[i];
   let extra=i-dates.length;
@@ -100,6 +141,7 @@ function sessionProjection(term,dates,days,count,frozenThrough='',excluded=[]){
 }
 // Sessions that fall on a public holiday move to the next class days, even past the end date.
 function countHint(plan,end,skipped=[]){
+ skipped=skipped.filter(d=>d<=plan.last);
  const lines=skipped.length?['<span>Public holidays skipped</span>: '+skipped.map(date).join(', ')]:[];
  if(!plan.overflow)lines.push('<span>Last session</span> '+date(plan.last));
  else{
@@ -112,7 +154,7 @@ function countHint(plan,end,skipped=[]){
 const selectableTerms=(centre,asOf=new Date().toLocaleDateString('sv-SE'))=>availableTerms(centre).filter(q=>q.to>=asOf);
 const coursePricing=(model,fixed)=>'<section class="wide course-pricing">'+
  field('Price model *',sel('model',models,model,fixed?'disabled':'required'))+
- field('Fee item *',suggestions('fee',[],'','placeholder="Search by name or code" aria-describedby="price-info"'))+
+ lookupField('Fee item *','fee',[],'','required placeholder="Search by name or code" aria-describedby="price-info"')+
  '<div class="field"><span id="fee-label"></span><output id="fee-preview" aria-live="polite" aria-labelledby="fee-label">—</output></div>'+
  '<div id="price-info" aria-live="polite"></div></section>';
 const itemLabel=(key,keys)=>keys.some(k=>key!==k&&feeName(k).toLowerCase()===feeName(key).toLowerCase())?feeName(key)+' · '+bookOf()[key].code:feeName(key);
@@ -129,43 +171,42 @@ function bindPricing(form,t){
   form.querySelector('#fee-label').textContent=feeTitle(model.value);
   fee.disabled=!Enrichment7.country[centre.value];
   fee.placeholder=fee.disabled?'Select a centre first':options.length?'Search by name or code':'No fee item for this price model';
-  form.querySelector('#options-fee').innerHTML=options.map(k=>'<option data-no-i18n value="'+esc(itemLabel(k,options))+'" label="'+esc(bookOf()[k].code)+'"></option>').join('');
+  setOptions(form,'fee',options.map(k=>[itemLabel(k,options),bookOf()[k].code]));
   if(!selected())fee.value=''
  }
  // Only what needs action is shown under the fee: a missing price or the effect on a saved class.
- function show(first){
-  const key=selected();
-  const asOf=first&&(model.value==='Per term'?first:first.slice(0,7)+'-01');
-  const quotes=key&&asOf?levelQuotes(key,centre.value,asOf,model.value,[...form.querySelectorAll('[name=levels]:checked')].map(x=>x.value)):[];
-  const missing=quotes.some(q=>q.reason===NO_PRICE),notes=[];
-  preview.innerHTML=quotes.map(q=>'<div>'+quoteText(q,centre.value,quotes.length>1)+'</div>').join('')||'—';
+ function show(){
+  const key=selected(),quote=key&&levelQuote(key,centre.value,model.value,form.elements.level.value||ALL);
+  const missing=quote?.reason===NO_PRICE,notes=[];
+  preview.textContent=quote?quote.reason||currency(quote.amount,moneyCode({centre:centre.value})):'—';
   info.classList.toggle('missing',missing);
   if(missing)notes.push('Check the price dates and applicable criteria in the price book.');
   if(manualPrice&&!key)notes.push('<span>Legacy fee</span> '+currency(t.price,moneyCode(t)),'Choose a fee item to replace the manual amount.');
-  if(t&&key&&members(t).length){
-   if(manualPrice)notes.push('Saving replaces the manual fee for unsent charges.');
-   else if(key!==defaultFee(t))notes.push('Existing enrolments keep their fee item.')
-  }
+  if(manualPrice&&key&&members(t).length)notes.push('Saving replaces the manual fee for unsent charges.');
   info.innerHTML=notes.map(s=>'<span>'+s+'</span>').join('');
   if(missing&&window.frameElement&&!window.s7Screen&&parent.openFeeBook){
    const link=document.createElement('button');
    link.type='button';link.className='link';link.textContent='View price book';
-   link.onclick=()=>parent.openFeeBook({key,centre:centre.value,asOf});
+   link.onclick=()=>parent.openFeeBook({key,centre:centre.value,asOf:today});
    info.append(link)
   }
  }
  fee.onblur=()=>{if(selected())fee.value=itemLabel(selected(),keys())};
  return {selected,updateChoices,show}
 }
-function applyCourseFee(item,fee){
- // Old custom classes used a placeholder, not an actual registration item.
- if(!item.fee&&Object.hasOwn(item,'price')){
-  for(const r of members(item))if(r.fee==='Class fee'){
-   audit(r,'Edited',change('Fee item',r.fee,feeName(fee)));r.fee=fee
-  }
+function applyCourseFee(item,fee){delete item.price;item.fee=fee}
+// Two classes cannot be in the same classroom at the same time. Real class days are compared, moved sessions included.
+function roomClash(t,centre,classroom,dates,time){
+ const name=plain(classroom);if(!name||!dates.length)return null;
+ const [from,to]=time.split('–'),wanted=new Set(dates);
+ let first=null;
+ for(const x of rooms()){
+  if(x===t||x.centre!==centre||plain(x.classroom||'')!==name)continue;
+  const until=x.term||x.lastSession?dates.at(-1):[dates.at(-1),classTerm(x)?.to].filter(Boolean).sort()[0];
+  const d=sessions(x,dates[0],until).find(d=>{const [a,b]=sessionTime(x,d).split('–');return wanted.has(d)&&from<b&&a<to});
+  if(d&&(!first||d<first.date))first={cls:x,date:d,time:sessionTime(x,d)}
  }
- delete item.price;
- item.fee=fee
+ return first
 }
 const NO_SESSIONS='No sessions remain. Choose another term or weekday.';
 function classForm(t){
@@ -175,10 +216,10 @@ function classForm(t){
  const from=t?.time.split('–')[0],to=t?.time.split('–')[1];
  const body='<div class="two course-editor">'+
  field('Class name *',inp('name',t?.name,'text','required maxlength="150"'))+field('Course type *',sel('type',['Enrichment'],'Enrichment','required'))+
- field('Centre *',suggestions('centre',Enrichment7.centres.map(c=>c.name),t?.centre,fixed))+
- field('Trainer *',suggestions('trainer',trainers,t?.trainer))+
- field('Classroom',inp('classroom',t?.classroom,'text','maxlength="100" autocomplete="off" list="options-classroom" placeholder="Type or select a classroom"')+'<datalist id="options-classroom"></datalist>',true)+
- '<div class="wide group"><strong>Level</strong><div class="checks">'+levels.map(l=>'<label>'+inp('levels',l,'checkbox',t&&classLevels(t).includes(l)?'checked':'')+' '+esc(l)+'</label>').join('')+'</div><small>Leave blank for all levels.</small></div>'+
+ lookupField('Centre *','centre',Enrichment7.centres.map(c=>c.name),t?.centre,'required '+fixed)+
+ lookupField('Level *','level',[],t?classLevel(t):'','required '+fixed)+
+ lookupField('Trainer *','trainer',trainers,t?.trainer)+
+ lookupField('Classroom','classroom',[],t?.classroom,'maxlength="100" data-create placeholder="Type or select a classroom"')+
  field('Description',area('description',t?.description??c?.description),true)+
  field('Term *',sel('term',[],null,fixed?'disabled':'required'))+field('Capacity *',inp('capacity',t?.capacity||12,'number','min="1" step="1" required'))+
  weekdayLookup(t?.days)+
@@ -189,9 +230,7 @@ function classForm(t){
  field('Exclude public holidays',inp('skip','yes','checkbox',t&&!t.excludedDates?'':'checked'))+
  field('Number of sessions *',inp('count','','number','min="1" step="1" required aria-label="Number of sessions *" aria-describedby="session-hint"')+'<small id="session-hint" aria-live="polite"></small>')+
  coursePricing(c?.model||'Per session',fixedModel)+'</div>';
- // A saved class keeps its own number of sessions until the dates or weekdays give the same number.
- const savedCount=t&&!legacy?sessions(t,t.first,t.lastSession||t.term.to).length:t?.sessionCount;
- let terms=[],manual=savedCount!=null,initialCount=savedCount;
+ let terms=[],initialCount;
  const f=openForm(t?'Edit course':'Create course',body,'Save',(v,fd,form)=>{
   const name=v.name.trim(),days=dayPicks(form),term=currentTerm(),fee=pricing.selected();
   const programName=!t||(t.custom&&programme(t)===t.name)?name:programme(t);
@@ -200,16 +239,16 @@ function classForm(t){
   const count=Number(v.count),projection=sessionProjection(range(),dates,days,count,locked||legacy?today:'',excluded());
   const error=projection.error||protectedDateError(projection.last);
   if(error){hint.innerHTML='';fieldError(form,'count',error)?.focus();return}
-  const model=e.model.value,customCount=manual&&count!==plannedCount(dates);
+  const model=e.model.value,customCount=legacy&&count!==initialCount;
   if(locked&&members(t).some(r=>presentSeats(t,r.start)>+v.capacity))return fieldError(form,'capacity','Capacity cannot be lower than existing enrolment.');
-  const next={name,programme:programName,description:v.description.trim(),brand:v.brand,centre:v.centre,trainer:v.trainer,classroom:v.classroom.trim(),levels:fd.getAll('levels'),time,days,capacity:+v.capacity,fee,schedule:weekdays({days})+' · '+time};
+  const next={name,programme:programName,description:v.description.trim(),brand:v.brand,centre:v.centre,trainer:v.trainer,classroom:v.classroom.trim(),level:v.level,levels:undefined,time,days,capacity:+v.capacity,fee,schedule:weekdays({days})+' · '+time};
   next.excludedDates=e.skip.checked?excluded():undefined;
   next.startDate=v.startDate;
   if(!legacy)next.endDate=v.endDate;
-  if(!legacy)Object.assign(next,{term,created:v.created,first:dates[0],lastSession:projection.last,sessionCount:customCount?count:undefined});
+  if(!legacy)Object.assign(next,{term,created:v.created,first:projection.at(0),lastSession:projection.last,sessionCount:count});
   if(customCount)Object.assign(next,{sessionCount:count,lastSession:projection.last});
-  const before=t?{...t,levels:classLevels(t),startDate:t.startDate||v.startDate,endDate:t.endDate||t.term?.to,count:initialCount,programme:programme(t),brand:brandOf(t),fee:!t.fee&&Object.hasOwn(t,'price')?currency(t.price,moneyCode(t)):defaultFee(t),capacity:t.capacity||12,description:t.description??c.description,termLabel:termName(selected),model:c.model}:{};
-  const diff=differences({startDate:'Start date',endDate:'End date',excludedDates:'Exclude public holidays',name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',description:'Description',trainer:'Trainer',classroom:'Classroom',levels:'Level',schedule:'Schedule',count:'Number of sessions',termLabel:'Term',model:'Price model',fee:'Fee item',capacity:'Capacity'},before,{...next,count,termLabel:termName(term),model},(v,k)=>k==='fee'&&v?feeName(v):['startDate','endDate'].includes(k)?date(v):k==='excludedDates'?(v?'Yes':'No'):k==='levels'?(v||[]).join(', '):v);
+  const before=t?{...t,level:classLevel(t),startDate:t.startDate||v.startDate,endDate:t.endDate||t.term?.to,count:initialCount,programme:programme(t),brand:brandOf(t),fee:!t.fee&&Object.hasOwn(t,'price')?currency(t.price,moneyCode(t)):defaultFee(t),capacity:t.capacity||12,description:t.description??c.description,termLabel:termName(selected),model:c.model}:{};
+  const diff=differences({startDate:'Start date',endDate:'End date',excludedDates:'Exclude public holidays',name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',description:'Description',trainer:'Trainer',classroom:'Classroom',level:'Level',schedule:'Schedule',count:'Number of sessions',termLabel:'Term',model:'Price model',fee:'Fee item',capacity:'Capacity'},before,{...next,count,termLabel:termName(term),model},(v,k)=>k==='fee'&&v?feeName(v):['startDate','endDate'].includes(k)?date(v):k==='excludedDates'?(v?'Yes':'No'):v);
   if(!diff)return nothingChanged();
   if(t&&(locked||legacy)&&(t.time!==time||String(t.days)!==String(days))){
    const effective=Academic.addDays(today,1);
@@ -219,7 +258,7 @@ function classForm(t){
   const item=t?ownRoom(t):{id:uid(),course:uid(),custom:true};
   if(!t){
    db.rooms??=structuredClone(classes7);db.rooms.push(item);
-   db.courses.push({id:item.course,name:programName,levels:next.levels,model,status:'Active',provider:'',description:next.description})
+   db.courses.push({id:item.course,name:programName,levels:[],model,status:'Active',provider:'',description:next.description})
   }else if(t.custom)Object.assign(c,{name:programName,description:next.description,model});
   applyCourseFee(item,fee);
   Object.assign(item,next);audit(item,t?'Edited':'Created',diff);
@@ -229,7 +268,7 @@ function classForm(t){
  const e=f.elements,pricing=bindPricing(f,t);
  e.model.onchange=()=>{pricing.updateChoices();refresh()};
  f.refreshCatalogue=()=>{pricing.updateChoices();refresh()};
- for(const box of f.querySelectorAll('[name=levels]'))box.onchange=()=>refresh();
+ e.level.oninput=()=>pricing.show();
  e.fee.oninput=()=>{
   e.fee.removeAttribute('aria-invalid');e.fee.closest('.field').querySelector('.field-error')?.remove();
   refresh()
@@ -248,14 +287,17 @@ function classForm(t){
   const out=dateErrors(),add=(name,msg)=>out.push([name,msg]),whole=x=>/^\d+$/.test(x)&&+x>0,days=dayPicks(f);
   const name=e.name.value.trim().toLowerCase(),centre=e.centre.value,known=Enrichment7.centres.some(c=>c.name===centre);
   if(centre&&!known)add('centre','Choose a value from the list.');
+  if(!e.level.value)add('level',REQUIRED);else if(!fixed&&known&&![ALL,...levelsOf(centre)].includes(e.level.value))add('level','Choose a value from the list.');
   if(e.trainer.value&&!trainers.includes(e.trainer.value))add('trainer','Choose a value from the list.');
   if(name&&rooms().some(x=>x!==t&&x.centre===centre&&classTerm(x)?.id===e.term.value&&x.name.toLowerCase()===name))add('name','This class already exists for this centre and term.');
   if(!days.length)add('findDay',REQUIRED);
   if(e.from.value&&e.to.value&&e.to.value<=e.from.value)add('to','End time must be after start time.');
   if(e.capacity.value&&!whole(e.capacity.value))add('capacity','Enter a whole number of 1 or more.');
   else if(locked&&members(t).some(r=>presentSeats(t,r.start)>+e.capacity.value))add('capacity','Capacity cannot be lower than existing enrolment.');
-  if(days.length&&range().from&&range().to&&!out.some(x=>/Date$/.test(x[0]))&&!plan().length)add('count',NO_SESSIONS);
+  if(days.length&&range().from&&range().to&&!out.some(x=>/Date$/.test(x[0]))&&!plannedCount(plan()))add('count',NO_SESSIONS);
   else if(e.count.value&&!whole(e.count.value))add('count','Enter a whole number of 1 or more.');
+  const clash=!out.length&&e.classroom.value.trim()&&roomClash(t,centre,e.classroom.value,classDays().filter(d=>!t||d>today),e.from.value+'–'+e.to.value);
+  if(clash)add('classroom','This classroom is already used by '+clash.cls.name+' on '+date(clash.date)+', '+clash.time+'. Choose another classroom, date or time.');
   if(!pricing.selected())add('fee',e.fee.value.trim()?'Choose a valid fee item.':REQUIRED);
   return out
  };
@@ -283,6 +325,11 @@ function classForm(t){
  // Regular class days between the two dates that a public holiday takes away.
  const skippedDays=()=>planFor(range(),legacy||locked?today:created,dayPicks(f)).filter(d=>excluded().includes(d));
  const plannedCount=dates=>dates.length+skippedDays().length;
+ // Every class day for the number of sessions entered.
+ function classDays(){
+  const n=Number(e.count.value),p=sessionProjection(range(),plan(),dayPicks(f),n,locked||legacy?today:'',excluded());
+  return p.error?[]:Array.from({length:Math.min(n,1000)},(_,i)=>p.at(i))
+ }
  function protectedDateError(last){
   if(!t)return '';
   if(Object.keys(db.registers).some(key=>key.startsWith(t.id+':')&&key.split(':')[1]>last))return 'Keep all sessions with recorded attendance.';
@@ -296,37 +343,42 @@ function classForm(t){
    e[name].removeAttribute('aria-invalid');e[name].closest('.field').querySelector('.field-error')?.remove()
   }
   for(const [name,msg] of wrong)fieldError(f,name,msg);
-  pricing.show(e.model.value==='Per term'?term?.from:legacy?today:dates[0]);
+  pricing.show();
   hint.innerHTML='';
   if(wrong.length)return;
-  initialCount??=plannedCount(dates);
-  if(!manual)e.count.value=dates.length?plannedCount(dates):'';
   if(!term||!days.length||!range().from||!range().to)return;
-  if(!dates.length){hint.textContent=NO_SESSIONS;return}
+  if(!plannedCount(dates)){hint.textContent=NO_SESSIONS;return}
   if(!e.count.value)return;
   const projection=sessionProjection(range(),dates,days,Number(e.count.value),locked||legacy?today:'',excluded());
   const error=projection.error||protectedDateError(projection.last);
   hint.innerHTML=error?'<span class="session-warning">'+esc(error)+'</span>':countHint(projection,range().to,skippedDays())
  }
- if(manual)e.count.value=savedCount;
- e.count.oninput=()=>{manual=true;refresh()};
+ e.count.oninput=refresh;
  function syncCentre(){
   terms=fixed&&selected?[selected]:selectableTerms(e.centre.value);
   const selectedId=t&&terms.some(q=>q.id===selected?.id)?selected.id:terms.find(q=>q.to>e.created.value)?.id;
   e.term.innerHTML=opts([['',terms.length?'Choose':Enrichment7.country[e.centre.value]?'No terms available':'Select a centre first'],...terms.map(q=>[q.id,termName(q)+' · '+date(q.from)+' – '+date(q.to)])],selectedId);
-  f.querySelector('#options-classroom').innerHTML=opts(distinct(rooms().filter(x=>x.centre===e.centre.value).map(x=>x.classroom).filter(Boolean)).sort().map(x=>[x,x,1]));
+  const open=levelsOf(e.centre.value),known=open.length>0;
+  setOptions(f,'level',known?[ALL,...open]:[]);
+  e.level.disabled=!known;e.level.placeholder=known?'':'Select a centre first';
+  if(!fixed&&e.level.value&&![ALL,...open].includes(e.level.value))e.level.value='';
+  setOptions(f,'classroom',distinct(rooms().filter(x=>x.centre===e.centre.value).map(x=>x.classroom).filter(Boolean)).sort());
   pricing.updateChoices();syncDates()
  }
+ // The user enters both dates and the number of sessions. The term only sets the limits.
  function syncDates(){
   const term=currentTerm();
-  const saved=t&&term?.id===selected?.id;
-  e.startDate.value=term?(saved&&(t.startDate||t.first)||[term.from,Academic.addDays(created,1)].sort().at(-1)):'';
-  e.endDate.value=term?(saved&&t.endDate||term.to):'';
   for(const input of [e.startDate,e.endDate]){input.min=term?.from||'';input.max=term?.to||''}
   refresh()
  }
  e.centre.oninput=syncCentre;
  e.term.oninput=syncDates;
  e.startDate.oninput=e.endDate.oninput=e.skip.oninput=refresh;
+ if(t){
+  e.startDate.value=t.startDate||t.first||selected?.from||'';e.endDate.value=t.endDate||selected?.to||'';
+  terms=[selected].filter(Boolean);
+  initialCount=legacy?t.sessionCount??plan().length:sessions(t,t.first,t.lastSession||t.term.to).length;
+  e.count.value=initialCount
+ }
  syncCentre()
 }

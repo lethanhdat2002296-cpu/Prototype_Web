@@ -162,4 +162,17 @@ main>header+nav{margin-top:4px;border-top:1px solid var(--line)}
 .course-editor input[name=skip]{width:18px;height:18px;accent-color:var(--red);margin:6px 0}
 .bill-total{font-size:14px}.bill-total strong{font-size:16px;color:#262626;margin-left:4px}
 .course-editor .weekday-box{z-index:1}dialog .content{isolation:isolate}
-.course-editor .checks label{font-weight:400}.course-editor .group>.checks{margin:8px 0 4px}
+
+.field>label>span{font-weight:600}.lookup{position:relative}
+.lookup-input{display:flex;align-items:center;gap:6px;border:1px solid #d9d9d9;border-radius:6px;padding:0 10px;background:white;cursor:text}
+.lookup-input:focus-within{border-color:var(--red);box-shadow:0 0 0 2px #ed365718}.lookup-input:has([aria-invalid=true]){border-color:#d92b45}
+.lookup-input svg{flex:none;color:#808080}.lookup-input input{flex:1;border:0;outline:none;box-shadow:none;padding:6px 0;background:none!important}
+.lookup-input:has(input:is(:disabled,[readonly])){background:#f6f7f8;cursor:default}
+.lookup-arrow{flex:none;width:8px;height:8px;border:solid #777;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-4px 2px 0 5px;cursor:pointer}
+.lookup-input:has([aria-expanded=true]) .lookup-arrow{transform:rotate(225deg);margin-top:4px}
+.lookup:has(.lookup-list:not([hidden])){z-index:2}
+.lookup-list{position:absolute;top:calc(100% + 4px);left:0;right:0;padding:4px;overflow:auto;border:1px solid var(--line);border-radius:6px;box-shadow:0 5px 16px #13223c22;background:white}
+.lookup-list.above{top:auto;bottom:calc(100% + 4px)}
+.lookup-list button{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border:0;border-radius:4px;font-size:13px;font-weight:400;text-align:left}
+.lookup-list button small{margin-left:auto}.lookup-list>small{padding:10px}
+.lookup-list button.highlight,.lookup-list button:hover,.lookup-list [aria-selected=true]{background:#fff1f2}

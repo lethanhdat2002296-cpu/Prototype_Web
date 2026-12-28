@@ -1291,16 +1291,18 @@ A task leaves this list only when it is done, not when it is read.|Việc đã �
 Read only. Replies, new messages and changes are made in Communication.|Chỉ xem. Trả lời, gửi tin nhắn và chỉnh sửa tại mục Liên lạc.
 Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
   const s7Page=!!window.s7Screen||/\/sprint7(\/|$)/.test(location.pathname);
-  if(s7Page)entries.push(...`Choose a value from the list.|Chọn một giá trị trong danh sách.
+  if(s7Page)entries.push(...`Use|Dùng
+Any level|Mọi lựa chọn cấp độ
+Check the child’s centre, brand and level.|Kiểm tra centre, brand và level của trẻ.
+Courses use fee items with the unit Session, Month or Term.|Lớp chỉ dùng khoản phí có đơn vị Session, Month hoặc Term.
+Choose a value from the list.|Chọn một giá trị trong danh sách.
 Delete this class?|Xóa lớp này?
-Check the child’s centre and brand.|Kiểm tra centre và brand của trẻ.
 Child ID not found.|Không tìm thấy mã trẻ.
 Duplicate child ID.|Mã trẻ bị lặp.
 Class name is missing.|Thiếu tên lớp.
 The class name does not match the open class.|Tên lớp không trùng với lớp đang mở.
 No valid rows to import.|Không có dòng hợp lệ để nhập.
 The session has ended. Contact HQ to correct attendance.|Đã hết giờ học. Liên hệ HQ để sửa điểm danh.
-Leave blank for all levels.|Để trống nếu nhận mọi cấp độ.
 Total amount|Tổng tiền
 Billing|Tính phí
 All billing periods|Tất cả kỳ phí
@@ -1376,7 +1378,6 @@ Create an item, then set its prices by brand or centre.|Tạo khoản phí, sau 
 Courses use the price on the first day of each billing month.|Lớp ngoại khóa dùng đơn giá có hiệu lực vào ngày đầu mỗi tháng tính phí.
 Inactive items cannot be used for new prices or charges. Sent charges stay unchanged.|Khi ngừng áp dụng, khoản phí sẽ không dùng được để tạo giá hoặc tính phí mới. Các khoản đã chuyển sang lập hóa đơn vẫn giữ nguyên.
 Linked items keep their category and revenue recognition settings.|Khoản phí đã được sử dụng nên không thể đổi nhóm phí và cách ghi nhận doanh thu.
-Choose Session to use this item for per-session courses.|Chọn đơn vị Buổi học để dùng khoản phí này cho lớp tính phí theo buổi.
 Choose an active fee item.|Chọn khoản phí đang hoạt động.
 Select today or a later date.|Chọn từ hôm nay trở đi.
 This item code is already in use.|Mã khoản phí đã tồn tại.
@@ -1446,7 +1447,6 @@ Legacy fee|Đơn giá cũ
 Select a term and weekdays to preview the price.|Chọn học kỳ và thứ trong tuần để xem đơn giá.
 Check the price dates and applicable criteria in the price book.|Kiểm tra ngày áp dụng và điều kiện của giá trong bảng giá.
 Choose a fee item to replace the manual amount.|Chọn khoản phí để thay thế đơn giá nhập tay.
-Existing enrolments keep their fee item.|Các đăng ký hiện có vẫn giữ khoản phí đã chọn.
 Term fee|Học phí theo kỳ
 Package fee|Học phí theo gói
 Term dates|Thời gian học kỳ
@@ -1639,6 +1639,7 @@ Album|Album ảnh`.split('\n').map(row=>row.split('|')));
       return value.replace(/[^·/＋←→›‹*:\n]+/g, part=>part.replace(part.trim(),en.get(part.trim())||part.trim()));
     }
     const s7=s7Page&&[
+      [/^This classroom is already used by (.+) on (\d{2}\/\d{2}\/\d{4}), (.+?)\. Choose another classroom, date or time\.$/,'Phòng này đã có lớp $1 vào $2, $3. Chọn phòng, ngày hoặc giờ khác.'],
       [/^(\d+) on leave, not charged$/,'$1 buổi tạm nghỉ, không tính phí'],[/^(\d+) of (\d+) class days$/,'$1 trên $2 ngày học'],
       [/^(\d+) sessions? after (\d{2}\/\d{2}\/\d{4})$/,'$1 buổi sau $2'],
       [/^(.+) is leaving the centre on (\d{4})-(\d{2})-(\d{2})\. Add them only if the family still wants the programme until then\.$/,'$1 sẽ rời centre ngày $4/$3/$2. Chỉ thêm trẻ nếu gia đình vẫn muốn cho trẻ học tới ngày đó.'],

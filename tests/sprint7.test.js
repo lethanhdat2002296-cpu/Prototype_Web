@@ -8,7 +8,7 @@ function run(code){
 test('Fees follow scheduled days and holidays, skip temporary withdrawal and ignore registers',()=>run(
 "const nov=()=>charges(db,'2026-11'),emma=()=>nov().find(x=>x.ref==='en0');assert.equal(emma().amount,270);assert.ok(emma().days.includes('2026-11-09'));db.registers['M1:2026-11-02'].marks.en0='Absent';assert.equal(emma().amount,270);const noah=nov().find(x=>x.child==='Noah Lee');assert.equal(noah.dates.length,9);assert.equal(noah.days.join(),'2026-11-02,2026-11-04,2026-11-09,2026-11-11');assert.equal(noah.amount,120);assert.equal(roster('M1','2026-11-23').some(x=>x.child==='Noah Lee'),false);assert.equal(nov().find(x=>x.child==='Adam Rahman').currency,'MYR')"));
 test('Sent snapshots are immutable, a part term is prorated and package or missing price need attention',()=>run(
-"const nov=()=>charges(db,'2026-11'),row=nov().find(x=>x.ref==='en0');db.sent[row.key]={...row,status:'Sent'};db.students[0].fee='New tariff';assert.equal(nov().filter(x=>x.key===row.key).length,1);assert.equal(nov().find(x=>x.key===row.key).amount,270);assert.ok(nov().filter(x=>x.status==='Needs attention').length>=2);const part=charges(db,'T4').find(x=>x.child==='Ethan Tan');assert.equal(part.days.length+'/'+part.scheduled,'6/14');assert.equal(part.amount,205.71);assert.equal(charges(db,'T4').find(x=>x.child==='Emma Tan').amount,480)"));
+"const nov=()=>charges(db,'2026-11'),row=nov().find(x=>x.ref==='en0');db.sent[row.key]={...row,status:'Sent'};ownRoom(room('M1')).fee='New tariff';assert.equal(nov().filter(x=>x.key===row.key).length,1);assert.equal(nov().find(x=>x.key===row.key).amount,270);assert.ok(nov().filter(x=>x.reason===PACKAGE).length===1&&nov().filter(x=>x.reason===NO_PRICE).length===5);const part=charges(db,'T4').find(x=>x.child==='Ethan Tan');assert.equal(part.days.length+'/'+part.scheduled,'6/14');assert.equal(part.amount,205.71);assert.equal(charges(db,'T4').find(x=>x.child==='Emma Tan').amount,480)"));
 test('Only posted assets reach their audience, and expiry keeps originals',()=>run(
 "const p=ClassPosts,d=p.seed(),x=d.posts[2];assert.equal(p.visible(d,d.posts[0],'Emma Tan').length,0);assert.equal(p.visible(d,x,'Emma Tan').length,2);d.removed.push('Mia Wong');assert.equal(p.visible(d,x,'Emma Tan').length,1);assert.equal(p.live(x).length,2);x.audience='Tagged children only';assert.equal(p.visible(d,x,'Noah Lee').length,0);assert.equal(p.removalDate('2026-01-31',1),'2026-03-01');assert.equal(p.removalDate('2026-12-31',0),'2027-01-01')"));
 test('Release periods match the centre release calendar and published checklists',()=>run(
@@ -171,31 +171,23 @@ test('BBA-84 lookup uses item scope, category, unit, price dates and centre prio
  fees[key].active=false;assert.ok(!feeChoices(centreSG).includes(key));
  fees[key].active=true;fees[key].group='Tuition';assert.ok(!feeChoices(centreSG).includes(key));
 `));
-test('BBA-207 add and import take the current default. BBA-209 freezes sent rows and reprices by month',()=>run(`
+test('The fee item belongs to the class. BBA-209 freezes sent rows and reprices by month',()=>run(`
  const t={...room('M1'),id:'demo',custom:true,course:'7',first:'2027-01-04',term:{from:'2027-01-04',to:'2027-03-12'},fee:'Mandarin tuition'};
- db.rooms=[...rooms(),t];db.courses.push({id:'7',model:'Per session',levels:['K1','Nursery']});
- const a=addPlace(t,kid('Emma Tan'),'2027-01-20','Enrolled');
- const b=addPlace(t,kid('Ethan Tan'),'2027-01-04','Imported');
- assert.equal(a.fee,'Mandarin tuition');assert.equal(a.fee,b.fee);
- applyCourseFee(t,'Music & movement');
- const c=addPlace(t,kid('Oliver Ong'),'2027-01-04','Enrolled');
- assert.equal(c.fee,'Music & movement');
+ db.rooms=[...rooms(),t];db.courses.push({id:'7',model:'Per session',levels:[]});
+ const a=addPlace(t,kid('Emma Tan'),'2027-01-20','Enrolled'),b=addPlace(t,kid('Ethan Tan'),'2027-01-04','Imported');
+ assert.ok(!('fee' in a));assert.doesNotMatch(a.log[0].info,/Fee item/);
  const get=(r,m='2027-01')=>(syncBillingPeriods(),charges(db,m)).find(x=>x.ref===r.id);
  assert.equal(get(a).unit,30);assert.equal(get(a).amount,90);assert.equal(get(a,'2027-02').unit,35);
- assert.equal(get(c).unit,24);
  const original=get(b);db.sent[original.key]={...original,status:'Sent'};
- b.fee=c.fee;assert.equal(get(b).unit,30);assert.equal(get(b,'2027-02').unit,22);
- fees['Junior science'].prices[0].from='2027-01-10';
- c.fee='Junior science';assert.equal(get(c).status,'Needs attention');assert.equal(get(c).amount,null);
- assert.equal(get(c,'2027-02').unit,39);
+ applyCourseFee(t,'Music & movement');
+ assert.equal(get(b).unit,30);assert.equal(get(b,'2027-02').unit,22);assert.equal(get(a).unit,24);
+ t.level='K1';assert.equal(get(b,'2027-02').unit,24);
+ fees['Junior science'].prices[0].from='2027-01-10';applyCourseFee(t,'Junior science');
+ assert.equal(get(a).status,'Needs attention');assert.equal(get(a).amount,null);assert.equal(get(a,'2027-02').unit,39);
 `));
 test('A legacy manual fee is replaced only after explicitly linking an item',()=>run(`
- const t=ownRoom(room('M1'));t.price=18;
- const a=members(t)[0];a.fee='Class fee';
- const unit=()=>charges(db,'2026-11').find(x=>x.ref===a.id).unit;
- assert.equal(unit(),18);applyCourseFee(t,'Mandarin tuition');
- assert.equal(a.fee,'Mandarin tuition');assert.equal(unit(),30);assert.ok(!('price' in t));
- assert.equal(members(t).find(r=>r.child==='Grace Ho').fee,'New tariff');
+ const t=ownRoom(room('M1'));t.price=18;const unit=()=>charges(db,'2026-11').find(x=>x.child==='Emma Tan').unit;
+ assert.equal(unit(),18);applyCourseFee(t,'Mandarin tuition');assert.equal(unit(),30);assert.ok(!('price' in t));
 `));
 
 test('BBA-84 backfills January without replacing February, rejects duplicates and restores the timeline on deletion',()=>run(`
@@ -290,17 +282,27 @@ test('FRS v0.4: HQ marks and corrects attendance, a trainer corrects it only unt
  role='trainer';assert.ok(canMarkAttendance(t));assert.ok(!canEditAttendance(t,past));assert.ok(!canMarkAttendance(room('S1')));
  assert.equal(canEditAttendance({...t,time:'00:00–23:59'},today),true);assert.equal(canEditAttendance({...t,time:'00:00–00:00'},today),clock()<='00:00');
 `));
-test('FRS v0.4: children of any level can join, and an import keeps the valid rows only',()=>run(`
- const t=room('M1');assert.ok(eligible(t).some(k=>k.name==='Leah Chan'));assert.ok(!eligible(t).some(k=>k.name==='Hana Koh'));
+test('FRS v0.5: a class takes one level or all levels, and an import keeps the valid rows only',()=>run(`
+ const t=room('M1');assert.equal(classLevel(t),ALL);assert.ok(eligible(t).some(k=>k.name==='Leah Chan'));assert.ok(!eligible(t).some(k=>k.name==='Hana Koh'));
+ const one={...t,level:'K1'};assert.ok(eligible(one).some(k=>k.name==='Oliver Ong'));assert.ok(!eligible(one).some(k=>k.name==='Leah Chan'));
+ assert.match(validateRows(one,[['s14',t.name,today]])[0].error,/centre, brand and level/);
  const rows=validateRows(t,[['s12',t.name,today],['s13','Mandarin Explorers · B',today],['s14','',today],['s99',t.name,today]]);
  assert.equal(rows[0].error,'');assert.match(rows[1].error,/does not match the open class/);assert.match(rows[2].error,/missing/);assert.match(rows[3].error,/not found/);
- const a=addPlace(t,kid('Leah Chan'),today,'Enrolled');assert.doesNotMatch(a.log[0].info,/Sessions per week/);
+ assert.equal(levelsOf(centreSG).join(),'Nursery,K1,K2');assert.equal(classLevel({levels:['K1']}),'K1');assert.equal(classLevel({levels:['K1','K2']}),ALL);
 `));
-test('The price follows the level of the class and of each child',()=>run(`
- const q=picked=>levelQuotes('Music & movement',centreSG,'2027-01-01','Per session',picked).map(x=>x.levels.join('+')+':'+(x.reason||x.amount)).join(' ');
- assert.equal(q([]),':Varies by child');assert.equal(q(['K1']),'K1:24');assert.equal(q(['Nursery','K1','K2']),'Nursery:22 K1:24 K2:26');
- assert.equal(q(['K1','Playgroup']),'K1:24 Playgroup:No effective price');
- assert.equal(levelQuotes('Mandarin tuition',centreSG,'2027-01-01','Per session',['K1','K2']).length,1);
- const t={...room('M1'),fee:'Music & movement',levels:['K1','K2']};assert.match(overviewTab(t),/K1, K2/);assert.match(overviewTab(t),/K1 · SGD 24.00.*K2 · SGD 26.00/);
- assert.equal(levelText({...t,levels:[]}),'All levels');
+test('The price follows the level of the class, or of each child in a class for all levels',()=>run(`
+ const q=level=>{const x=levelQuote('Music & movement',centreSG,'Per session',level);return x.reason||x.amount};
+ assert.equal(q('K1'),24);assert.equal(q('Nursery'),22);assert.equal(q(ALL),'Varies by child');assert.equal(q('Playgroup'),'No effective price');
+ assert.equal(levelQuote('Junior science',centreSG,'Per session','K1').reason,'No effective price');
+ const html=overviewTab({...room('M1'),fee:'Music & movement',level:'K1'});assert.match(html,/SGD 24.00/);assert.doesNotMatch(html,/01.12.2026/);
+ assert.equal(pricedAs({level:'K1',course:'1'},{level:'K2'}).level,'K1');assert.equal(pricedAs({level:ALL},{level:'K2'}).level,'K2');
+`));
+test('A classroom cannot hold two classes at the same time',()=>run(`
+ const a={...room('M1'),id:'a',name:'Class A',classroom:'Room A',days:[3,5],time:'09:00–10:00',first:'2027-01-06',lastSession:'2027-01-22',startDate:'2027-01-06',term:{from:'2027-01-04',to:'2027-03-12'}};
+ db.rooms=[...rooms(),a];const dates=['2027-01-06','2027-01-08'],clash=(room,time,days=dates,centre=centreSG,t)=>roomClash(t,centre,room,days,time);
+ assert.equal(clash('room a ','09:30–10:30').cls.name,'Class A');assert.equal(clash('Room A','09:30–10:30').date,'2027-01-06');
+ assert.equal(clash('Room A','10:30–11:30'),null);assert.equal(clash('Room A','10:00–11:00'),null);assert.equal(clash('Room B','09:30–10:30'),null);
+ assert.equal(clash('Room A','09:30–10:30',['2027-01-07']),null);assert.equal(clash('Room A','09:30–10:30',['2027-01-27']),null);
+ assert.equal(clash('Room A','09:30–10:30',dates,bukit),null);assert.equal(clash('Room A','09:30–10:30',dates,centreSG,a),null);assert.equal(clash('','09:30–10:30'),null);
+ a.excludedDates=['2027-01-06'];assert.equal(clash('Room A','09:30–10:30').date,'2027-01-08');
 `));

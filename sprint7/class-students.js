@@ -1,7 +1,7 @@
 'use strict';
 const NO_FEE='Select an active fee item on the course before adding students.';
 const END_BEFORE='The end date cannot be before the start date.';
-const eligible=t=>children.filter(k=>k.centre===t.centre&&brandOf(k)===brandOf(t)&&(!k.left||k.left>=today));
+const eligible=t=>children.filter(k=>k.centre===t.centre&&brandOf(k)===brandOf(t)&&(!k.left||k.left>=today)&&[ALL,k.level].includes(classLevel(t)));
 const startFor=t=>t.first&&t.first>today?t.first:today;
 function departureWarning(k){
  return k?.left&&k.left>=today?note(k.name+' is leaving the centre on '+k.left+'. Add them only if the family still wants the programme until then.',true):''
@@ -9,7 +9,7 @@ function departureWarning(k){
 const lastPossibleDay=(t,k,end)=>[end,t.lastSession||t.term?.to,k.left].filter(Boolean).sort()[0]||'9999-12-31';
 function placeError(t,k,start,end='',edit=null,planned=[]){
  if(!edit&&!Object.hasOwn(t,'price')&&!Enrichment7.feeChoices(t.centre,unitFor(courseFor(t.course).model),bookOf()).includes(defaultFee(t)))return NO_FEE;
- if(!eligible(t).includes(k))return 'Check the child’s centre and brand.';
+ if(!eligible(t).includes(k))return 'Check the child’s centre, brand and level.';
  if(!Academic.validDate(start)||end&&!Academic.validDate(end))return 'Use YYYY-MM-DD.';
  if(end&&end<start)return END_BEFORE;
  if(t.term&&(start<(t.startDate||t.term.from)||start<=t.created||start>Enrichment7.enrolmentEnd(t)||end&&end>Enrichment7.enrolmentEnd(t)))return 'Choose dates within the class period.';
@@ -22,8 +22,8 @@ function placeError(t,k,start,end='',edit=null,planned=[]){
  return ''
 }
 function addPlace(t,k,start,action,extra={}){
- const rec={id:uid(),room:t.id,child:k.name,fee:defaultFee(t),weekly:t.days.length,start,end:'',...extra};
- audit(rec,action,'Start date · '+date(start)+' / Fee item · '+feeName(rec.fee));
+ const rec={id:uid(),room:t.id,child:k.name,start,end:'',...extra};
+ audit(rec,action,'Start date · '+date(start));
  db.students.push(rec);
  const pending=waitingFor(t).find(q=>q.child===k.name);if(pending)decide(pending,'Accepted');
  return rec
@@ -31,7 +31,7 @@ function addPlace(t,k,start,action,extra={}){
 function enrolForm(t,r){
  const kids=eligible(t).filter(k=>!members(t).some(r=>r.child===k.name&&(!stopInfo(r).last||stopInfo(r).last>=lastPossibleDay(t,k))));
  const assignment=r?'<div class="wide">'+facts([['Child',r.child],['Main class',kid(r.child).home]])+'</div>':
-  field('Child *',suggestions('child',kids.map(k=>k.name)),true);
+  lookupField('Child *','child',kids.map(k=>[k.name,k.code]),'','required',true);
  const dates=field('Start date *',inp('start',r?.start||startFor(t),'date','required'),!r);
  const details=r?field('End date',inp('end',r.end,'date')):'';
  const f=openForm(r?'Edit enrolment':'Add child',facts([['Class name',t.name],['Centre',t.centre]])+
@@ -62,7 +62,7 @@ function learningAction(a,id){
  const r=members(t).find(x=>x.id===id);
  if(a==='student'&&r){
   const end=stopInfo(r);
-  return openForm(r.child,facts([['Child ID',kid(r.child).code],['Main class',kid(r.child).home],['Home centre',kid(r.child).centre],['Class',t.name],['Schedule',t.schedule],['Start date',date(r.start)],['End date',date(end.last)],['Status',status(r)],['Fee item',feeName(r.fee)]])+historyBox(r),'',null,false,canManage()&&!isShut(t)&&!ended(r)?primary('Edit','enrol',id):'')
+  return openForm(r.child,facts([['Child ID',kid(r.child).code],['Main class',kid(r.child).home],['Home centre',kid(r.child).centre],['Class',t.name],['Schedule',t.schedule],['Start date',date(r.start)],['End date',date(end.last)],['Status',status(r)]])+historyBox(r),'',null,false,canManage()&&!isShut(t)&&!ended(r)?primary('Edit','enrol',id):'')
  }
  if(a==='register'&&tab==='sessions')return register(t,id);
  if(!canManage())return;

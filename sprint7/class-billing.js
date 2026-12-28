@@ -44,7 +44,7 @@ const schemeLine=t=>{const s=feeScheme(t);return '<span>Fee scheme applied</span
 function chargeDetails(t,p,x){
  const r=members(t).find(r=>r.id===x.ref),end=[stopInfo(r).last,p.to].filter(Boolean).sort()[0],s=feeScheme(t),session=x.model==='Per session';
  openForm('Charge details',facts([['Child',x.child],['Centre',x.centre],['Class',x.cls],['Billing period',date(p.from)+' – '+date(p.to)],['Chargeable period',date([r.start,p.from].sort().at(-1))+' – '+date(end)],
-  ['Fee item',x.feeName||x.fee],['Price model',x.model],['Price date',date(x.quote?.asOf||p.from)],['Price source',x.quote?.scope],['Unit price',currency(x.unit,x.currency)]])+
+  ['Fee item',x.feeName||x.fee],['Price model',x.model],['Price source',x.quote?.scope],['Unit price',currency(x.unit,x.currency)]])+
   '<div class="kv"><span>Fee scheme applied</span><strong><span '+RAW+'>'+esc(s.name+' · '+s.version)+'</span> · <span>'+s.method+'</span></strong></div>'+
   facts([[session?'Sessions charged':'Class days charged',x.days.length+(session?'':' / '+(x.scheduled??x.days.length))],['Quantity',x.reason?'':shown(quantityOf(x))],['Calculation',calculation(x)],['Amount',currency(x.amount,x.currency)],['Status',x.status]])+
   (x.reason?'<div class="note warn"><span>'+esc(x.reason)+'</span> '+(x.reason===NO_PRICE&&bookOf()[x.fee]?btn('View fee item','feeItem',x.key,'link'):btn('View enrolment','enrolment',x.key,'link'))+'</div>':'')+
@@ -70,7 +70,7 @@ function bindBilling(t){
   if(a==='enrolment'&&x){closeAll();tab='students';filters={};render();return learningAction('student',x.ref)}
   if(a==='feeItem'&&x&&bookOf()[x.fee]){
    const item=bookOf()[x.fee],prices=item.prices.filter(q=>q.country===Enrichment7.country[x.centre]&&q.brand===x.brand&&(!q.centre||q.centre===x.centre));
-   return (modal.open?ask:openForm)('Fee item',facts([['Fee item',item.code+' · '+(x.feeName||x.fee)],['Centre',x.centre],['Price date',date(p.from)]])+
+   return (modal.open?ask:openForm)('Fee item',facts([['Fee item',item.code+' · '+(x.feeName||x.fee)],['Centre',x.centre]])+
     grid(['Scope','Level','From','To','Unit price'],prices.map(q=>[own(q.centre||q.brand),q.level||'—',date(q.from),date(q.to),currency(q.amount,x.currency)]))+
     note('Check the price dates and applicable criteria in the price book.',true),'')
   }

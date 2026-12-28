@@ -39,8 +39,8 @@ window.FeeItems=(()=>{
   save()
  }
  function usage(key){
-  const classes=rooms().filter(t=>defaultFee(t)===key||members(t).some(r=>r.fee===key));
-  const refs=db.students.filter(r=>r.fee===key);
+  const classes=rooms().filter(t=>defaultFee(t)===key);
+  const refs=classes.flatMap(members);
   return {classes,refs,linked:!!(classes.length||refs.length||Object.values(db.sent).some(x=>x.fee===key))}
  }
  function usedPrice(key,p){
@@ -104,7 +104,7 @@ window.FeeItems=(()=>{
    if(locked&&!next.active)return ask('Set item to inactive?',impact(key),'Confirm',saveVersion);
    saveVersion()
   },false,old?btn('See impact','impact',key):'');
-  const hint=()=>{form.querySelector('.fee-hint').innerHTML=form.elements.group.value==='Enrichment'&&form.elements.unit.value!=='Session'?note('Choose Session to use this item for per-session courses.') :''};
+  const hint=()=>{form.querySelector('.fee-hint').innerHTML=form.elements.group.value==='Enrichment'&&!['Session','Month','Term'].includes(form.elements.unit.value)?note('Courses use fee items with the unit Session, Month or Term.') :''};
   form.onchange=hint;hint()
  }
  // Versions are sorted by effective date, not entry time. A backfilled price never overwrites a scheduled one.

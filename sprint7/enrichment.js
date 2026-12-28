@@ -99,10 +99,10 @@ function charges(data,p){
  const scheduled=sessions({...t,closed:undefined},first,through),dates=scheduled.filter(d=>d>=r.start&&(!end||d<=end));
  if(!dates.length&&(ratio||t.lastSession))return [];
  const days=dates.filter(d=>!pause(r,d)),quantity=ratio?days.length/scheduled.length:days.length;
- const quote=quoteFor(t,r.fee,first,c.model,kid(r.child),bookOf(data)),unit=quote.amount;
+ const quote=quoteFor(t,defaultFee(t),first,c.model,pricedAs(t,kid(r.child)),bookOf(data)),unit=quote.amount;
  const reason=c.model==='Per package'?PACKAGE:unit==null?NO_PRICE:'';
  const marks=dates.map(d=>pause(r,d)?'Temporary withdrawal':data.registers[t.id+':'+d]?.marks[r.id]||'Not taken');
- return [{key,child:r.child,ref:r.id,period:p,brand:brandOf(t),centre:t.centre,course:t.programme||c.name,cls:t.name,model:c.model,fee:r.fee,feeName:quote.feeName||feeName(r.fee,bookOf(data)),
+ return [{key,child:r.child,ref:r.id,period:p,brand:brandOf(t),centre:t.centre,course:t.programme||c.name,cls:t.name,model:c.model,fee:defaultFee(t),feeName:quote.feeName||feeName(defaultFee(t),bookOf(data)),
   dates,marks,days,scheduled:ratio?scheduled.length:undefined,quantity,unit,quote,reason,currency:moneyCode(t),amount:reason?null:roundMoney(unit*quantity),status:reason?'Needs attention':'To review'}]
  });
  for(const x of rows){

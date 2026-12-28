@@ -78,6 +78,7 @@ function build(box,t,body,save,fn,extra){
   try{fn(values,data,form)}catch(err){fail(err.message)}};
  // Correcting a field removes its message straight away.
  form.addEventListener('input',e=>{const host=e.target.closest('.field,.group');host?.querySelector('.field-error[role=alert]')?.remove();e.target.removeAttribute('aria-invalid')},true);
+ if(form.querySelector('.lookup'))bindLookups(form);
  if(!box.open)box.showModal();box.scrollTop=0;return form
 }
 function openForm(t,body,save='',fn=null,large=false,extra=''){modal.className=large?'large':'';return build(modal,t,body,save,fn,extra)}

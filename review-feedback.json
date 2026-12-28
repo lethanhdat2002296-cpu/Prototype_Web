@@ -1075,8 +1075,8 @@
       "author": "Đạt",
       "text": "Update cho màn hình Báo cáo tiến độ\n1. Màn hình này đầu tiên phải có danh sách báo cáo cho Brand -> Centre -> Class -> Giáo viên đảm nhiệm lớp đó.\n2. Khi lưu xuống. Bấm vào báo cáo -> Sẽ hiển thị các trẻ ở lớp đó.\n3. Khi bấm vào trẻ -> popup mẫu bảng kiểm và thanh đánh giá tương ứng \n4. Sẽ có chức năng đánh giá hàng loạt và đánh giá từng trẻ. Và cũng như nộp báo cáo hàng loạt và nộp báo cáo từng trẻ.\n\ntrước mắt là xây dựng lại như dị trước đã vì cách xử lý đang để như dị đang không ổn cho lắm không quản lý được",
       "at": "2026-12-28T08:17:22.599Z",
-      "status": "open",
-      "version": 1,
+      "status": "resolved",
+      "version": 2,
       "replies": [],
       "history": [
         {
@@ -1086,7 +1086,9 @@
         }
       ],
       "editedBy": "Đạt",
-      "editedAt": "2026-12-28T08:26:46.017Z"
+      "editedAt": "2026-12-28T08:26:46.017Z",
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T09:25:39.885Z"
     },
     {
       "id": "70c29b13-e0d9-418e-ab53-1601950bf6c3",

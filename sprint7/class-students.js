@@ -65,7 +65,6 @@ function learningAction(a,id){
   const end=stopInfo(r);
   return openForm(r.child,facts([['Child ID',kid(r.child).code],['Main class',kid(r.child).home],['Home centre',kid(r.child).centre],['Class',t.name],['Schedule',t.schedule],['Start date',date(r.start)],['End date',date(end.last)],['Status',status(r)]])+historyBox(r),'',null,false,canManage()&&!isShut(t)&&!ended(r)?primary('Edit','enrol',id):'')
  }
- if(a==='register'&&tab==='sessions')return register(t,id);
  if(!canManage())return;
  if(a==='delete')return openForm('Delete course',facts([['Class name',t.name],['Centre',t.centre]])+note('Delete this class?',true),'Delete',()=>{
   if(inUse(t))return fail('This class is in use. Close the class instead.');

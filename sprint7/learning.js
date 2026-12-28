@@ -33,6 +33,8 @@ const note=(t,warn=false)=>'<div class="note'+(warn?' warn':'')+'">'+esc(t)+'</d
 const demo=html=>'<div class="demo"><small>Demo controls</small><div class="bar">'+html+'</div></div>';
 const facts=rows=>rows.map(([k,v])=>'<div class="kv"><span>'+esc(k)+'</span><strong '+(OWN.test(k)?RAW:'')+'>'+esc(v||'—')+'</strong></div>').join('');
 const dayCell=x=>'<span data-order="'+esc(x||'')+'">'+date(x)+'</span>';
+// Who created a record, and on which day.
+const createdCell=log=>{const x=(log||[]).filter(l=>l.action==='Created').at(-1);return x?'<span data-order="'+esc(stamp(x.at))+'">'+own(x.by)+'</span><small>'+esc(x.at.split(',')[0])+'</small>':'—'};
 // '22/12/2026, 11:03' as a sortable value
 const stamp=x=>{const m=String(x).match(/^(\d\d)\/(\d\d)\/(\d{4}),? ?(.*)$/);return m?m[3]+m[2]+m[1]+' '+(m[4]+':00').slice(0,8):String(x)};
 const timeCell=x=>'<span data-order="'+esc(stamp(x||''))+'">'+esc(x||'—')+'</span>';
@@ -148,7 +150,7 @@ function start(){
  db=read(storageKey,null)||createData();
  const roles=ROLES[page];
  roleBox.innerHTML=opts(roles,roles[0][0]);roleBox.hidden=window!==parent;
- roleBox.onchange=()=>{if(role===roleBox.value)return;role=roleBox.value;if(['enrichment','charges'].includes(page)){openedRoom='';previousList=null}if(page==='reports7'){openedBook='';listBefore=null}tab='';filters={};pageNo=1;sorted={i:-1,dir:1};closeAll();render()};roleBox.onchange();
+ roleBox.onchange=()=>{if(role===roleBox.value)return;role=roleBox.value;if(['enrichment','charges'].includes(page)){openedRoom='';previousList=null;markDraft={}}if(page==='reports7'){openedBook='';openedPart='';listBefore=null}tab='';filters={};pageNo=1;sorted={i:-1,dir:1};closeAll();render()};roleBox.onchange();
  const reload=()=>{
   if(modal.open||askBox.open){
    // A course draft can stay open while the user updates its price book.

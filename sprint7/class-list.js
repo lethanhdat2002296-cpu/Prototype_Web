@@ -74,6 +74,8 @@ function historyRows(t){
  for(const [key,r] of Object.entries(db.registers))if(key.startsWith(t.id+':'))collect(r,date(key.split(':')[1]));
  return lines
 }
+// The first sample classes took over the creation of their course.
+const createdLog=t=>(t.log||[]).some(l=>l.action==='Created')?t.log:t.custom?[]:courseFor(t.course)?.log;
 let openedRoom='',previousList=null;
 const courseTabs=()=>tabs([['courses','Courses'],...(invoiceScreen()?[['invoices','Invoices']]:[]),['history','History']]);
 function enterClass(id,section='overview',period=''){
@@ -97,14 +99,15 @@ function learningPage(){
   if(tab==='history'){main.innerHTML=head+historyList(subset,extra);return}
   const rows=subset.filter(t=>search([t.name,t.trainer,t.centre,brandOf(t),t.classroom].join(' '))&&match('state',isShut(t)?'Closed':'Active')&&match('level',classLevel(t))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
    const open=!isShut(t),[from,to]=t.time.split('–');
-   return [btn(t.name,'course',t.id,'link',RAW),own(t.centre)+'<small>'+esc(brandOf(t))+'</small>',own(t.classroom),esc(termName(classTerm(t))),weekdays(t),from,to,own(t.trainer),classSessions(t).length,String(countStudents(t)),pill(open?'Active':'Closed'),actionMenu(t.name,t.id,[['View','course'],canManage()&&open&&['Close class','shut'],canManage()&&['Delete','delete']])]
+   return [btn(t.name,'course',t.id,'link',RAW),own(t.centre)+'<small>'+esc(brandOf(t))+'</small>',own(t.classroom),esc(termName(classTerm(t))),weekdays(t),from,to,own(t.trainer),classSessions(t).length,String(countStudents(t)),pill(open?'Active':'Closed'),createdCell(createdLog(t)),actionMenu(t.name,t.id,[['View','course'],canManage()&&open&&['Close class','shut'],canManage()&&['Delete','delete']])]
   });
-  main.innerHTML=head+'<div class="course-list">'+list('All courses',['Class name','Centre','Classroom','Term','Weekdays','From','To','Trainer','Sessions','Students','Status','Actions'],rows,extra+filter('state',['Active','Closed'],'All statuses')+filter('level',[ALL,...levels].map(x=>[x,x,1]),'Any level'))+'</div>';return
+  main.innerHTML=head+'<div class="course-list">'+list('All courses',['Class name','Centre','Classroom','Term','Weekdays','From','To','Trainer','Sessions','Students','Status','Created by · date','Actions'],rows,extra+filter('state',['Active','Closed'],'All statuses')+filter('level',[ALL,...levels].map(x=>[x,x,1]),'Any level'))+'</div>';return
  }
  if(!tab)tab='overview';
  const bar=btn('‹ All courses','back','','link')+title(t.name,[t.centre,termName(classTerm(t))].join(' · '),pill(isShut(t)?'Closed':'Active')+(tab==='overview'&&canManage()&&!isShut(t)?btn('Edit','edit',t.id):''))+
  tabs([['overview','Overview'],['students','Students'],['sessions','Attendance'],['history','History']]);
  main.innerHTML=bar+(tab==='students'?studentsTab(t):tab==='sessions'?sessionList(t):tab==='history'?historyList([t],''):overviewTab(t));
+ if(tab==='sessions')bindSession(t);
 }
 const {ALL,allLevels:levels}=Enrichment7;
 // Classes saved before a class had one level keep it only when a single level was picked.
@@ -126,8 +129,8 @@ function classSessions(t){
 function overviewTab(t){
  const c=courseFor(t.course),term=classTerm(t);
  const [from,to]=t.time.split('–'),held=classSessions(t);
- const info=grid(['Class name','Course type','Brand','Centre','Level','Classroom','Trainer','Description'],[
-  [own(t.name),'Enrichment',own(brandOf(t)),own(t.centre),'<span '+RAW+'>'+classLevel(t)+'</span>',own(t.classroom),own(t.trainer),own(t.description??c.description)]
+ const info=grid(['Class name','Course type','Brand','Centre','Level','Classroom','Trainer','Description','Created by · date'],[
+  [own(t.name),'Enrichment',own(brandOf(t)),own(t.centre),'<span '+RAW+'>'+classLevel(t)+'</span>',own(t.classroom),own(t.trainer),own(t.description??c.description),createdCell(createdLog(t))]
  ]);
  const schedule=grid(['Term','Start date','End date','Weekdays','From','To','Sessions','Students','Fee item',feeTitle(modelOf(t))],[
   [esc(termName(term)),date(t.startDate||term?.from),date(t.endDate||term?.to),weekdays(t),from,to,held.length+(held.at(-1)>(t.endDate||term?.to)?'<small><span>Last session</span> '+date(held.at(-1))+'</small>':''),countStudents(t)+' / '+(t.capacity||12),own(feeName(defaultFee(t))),displayFee(t,modelOf(t))]

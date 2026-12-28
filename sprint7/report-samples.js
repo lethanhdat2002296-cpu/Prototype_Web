@@ -37,7 +37,7 @@ const calendars=[{brand:'small-wonder',centre:'Tampines',year:'2026',type:'Terml
 const SW='Small Wonder',c=(id,name,level,brand,centre,leads,co,stage,children)=>({id,name,level,brand,brandId:brand.toLowerCase().replace(/ /g,'-'),centre,leads,co,stage,children});
 // stage: how far the current period is, so the list shows every status.
 const classes=[
- c('sunbeams','Sunbeams','N2',SW,'Tampines',['Priya Raman'],'Mei Lin','mixed',['Ethan Lim','Noah Tan','Chloe Tan','Mia Wong','Isla Ng','Lucas Koh','Zara Ahmad','Owen Teo']),
+ c('sunbeams','Sunbeams','N2',SW,'Tampines',['Priya Raman'],'Mei Lin','mixed',['Ethan Lim','Noah Tan','Chloe Tan','Mia Wong','Isla Ng','Lucas Koh','Zara Ahmad','Owen Teo','Layla Goh','Ezra Pinto']),
  c('daisies','Daisies','N2',SW,'Tampines',['Priya Raman'],'','started',['Aiden Koh','Sofia Lee','Ryan Lim','Hazel Chua','Kai Rahman','Nina Pillai','Toby Seah']),
  c('honeycombs','Honeycombs','K1',SW,'Tampines',['Chloe Ng','Daniel Koh'],'Mei Lin','mixed',['Sophia Chen','Rayyan Idris','Jayden Wee','Alya Hassan','Elijah Sim','Maya Nair','Ruby Foo','Aaron Yip']),
  c('blossoms','Blossoms','K2',SW,'Tampines',['Serene Ho'],'','sent',['Caleb Ho','Tricia Lam','Imran Yusof','Joy Neo','Dominic Tay','Farhan Malik','Gwen Lau']),
@@ -52,6 +52,7 @@ const classes=[
  c('voyagers','Voyagers','K2','Odyssey','Orchard',['Tara Menon'],'','none',['Tessa Yeo','Uri Lim','Vivian Cho','Wesley Ng','Yara Said'])
 ];
 // Which class reports already exist, as [class, periods before the current one, created on].
-const books=[['sunbeams',0,'2026-12-07'],['sunbeams',1,'2026-08-24'],['sunbeams',2,'2026-05-18'],['daisies',0,'2026-12-07'],['daisies',1,'2026-08-24'],['honeycombs',0,'2026-12-08'],['honeycombs',1,'2026-08-25'],['blossoms',0,'2026-12-04'],['blossoms',1,'2026-08-25'],['willows',0,'2026-12-09'],['maples',0,'2026-12-09'],['maples',1,'2026-08-26'],['frangipani',0,'2026-12-10'],['stars',0,'2026-12-08'],['stars',1,'2026-09-14'],['rainbows',0,'2026-12-14'],['explorers',0,'2026-12-10'],['explorers',1,'2026-11-18'],['explorers',2,'2026-10-20']];
+// Odyssey releases every month, so its report of a term holds one report per child for each month.
+const books=[['sunbeams',0,'2026-12-07'],['sunbeams',1,'2026-08-24'],['sunbeams',2,'2026-05-18'],['daisies',0,'2026-12-07'],['daisies',1,'2026-08-24'],['honeycombs',0,'2026-12-08'],['honeycombs',1,'2026-08-25'],['blossoms',0,'2026-12-04'],['blossoms',1,'2026-08-25'],['willows',0,'2026-12-09'],['maples',0,'2026-12-09'],['maples',1,'2026-08-26'],['frangipani',0,'2026-12-10'],['stars',0,'2026-12-08'],['stars',1,'2026-09-14'],['rainbows',0,'2026-12-14'],['explorers',0,'2026-09-07'],['explorers',1,'2026-06-05']];
 return {templates,scales,calendars,classes,books,addTemplates:db=>once(db,'templates',templates),addScales:db=>once(db,'scales',scales)}
 })();

@@ -121,11 +121,11 @@ test('Attendance is session-specific, counts only Present and does not change fe
  assert.equal(count('Emma Tan'),old+1);assert.equal(count('Ethan Tan'),1);
  assert.equal(count('Grace Ho'),3);assert.equal(count('Ava Koh'),2);
  assert.equal(attendanceTotals(room('M2')).size,0);
- role='team';assert.match(sessionList(t),/Edit attendance/);
+ role='team';assert.match(sessionList(t),/data-mark/);assert.match(sessionList(t),/type="submit"/);
  assert.doesNotMatch(sessionList(t),/Mei Ling Chua/);
- filters.session='2026-12-21';assert.doesNotMatch(sessionList(t),/On leave/);
- filters.session='2026-12-28';assert.doesNotMatch(sessionList(t),/data-act="register"/);
- filters.session=today;role='view';assert.doesNotMatch(sessionList(t),/data-act="register"/);
+ filters.session='2026-12-21';assert.doesNotMatch(sessionList(t),/selected>On leave/);
+ filters.session='2026-12-28';assert.doesNotMatch(sessionList(t),/data-mark|type="submit"/);
+ filters.session=today;role='view';assert.doesNotMatch(sessionList(t),/data-mark|type="submit"/);
  db.registers['M1:'+today].marks.en0='Absent';assert.equal(count('Emma Tan'),old);
  assert.equal(fee(),initial);
 `));
@@ -354,9 +354,9 @@ test('The general history keeps every line of a deleted class, for HQ and for it
 `));
 test('In a closed class a trainer takes missing attendance once, and HQ corrects it',()=>run(`
  const t=room('A1');assert.ok(isShut(t));role='trainer-'+trainers.indexOf(t.trainer);assert.equal(trainerName(),'Rachel Lee');
- const d='2026-11-26';openedRoom='A1';tab='sessions';filters={month:'2026-11',session:d};assert.match(sessionList(t),/Take attendance/);
+ const d='2026-11-26';openedRoom='A1';tab='sessions';filters={month:'2026-11',session:d};assert.match(sessionList(t),/data-mark/);
  const r=roster('A1',d);db.registers['A1:'+d]={marks:Object.fromEntries(r.map(x=>[x.id,'Present'])),log:[]};
- assert.doesNotMatch(sessionList(t),/data-act="register"/);role='hq';assert.match(sessionList(t),/Edit attendance/);
+ assert.doesNotMatch(sessionList(t),/data-mark/);role='hq';assert.match(sessionList(t),/data-mark/);
 `));
 test('A session lists every child in the class with a status, and a withdrawn child only up to the last day',()=>run(`
  const names=d=>roster('M1',d).map(r=>r.child);assert.ok(names('2026-12-21').includes('Noah Lee')&&names('2026-12-21').includes('Ava Koh'));
@@ -428,17 +428,17 @@ test('The checklist and scale samples are added once and not brought back after 
  for(const t of ReportSamples.templates)assert.ok(t.goals.every(g=>g[0]&&g[1]&&g[2]),t.name);
 `));
 test('A trainer marks children one at a time and never changes a saved result after the session',()=>run(`
- const t=room('M1'),d='2026-12-21',said=()=>lastToast;let submit,dialogBody,lastToast='';role='trainer';save=()=>{};toast=m=>{lastToast=m};
- openForm=(a,body,b,fn)=>{dialogBody=body;submit=fn;return {elements:{bulk:{}}}};fieldError=(f,n,m)=>({focus:()=>m});
- delete db.registers['M1:'+d];const ids=roster('M1',d).map(r=>r.id);
- register(t,d);submit(Object.fromEntries(ids.map(i=>[i,''])));assert.equal(said(),'Mark at least one child.');
- submit({[ids[0]]:'Present',[ids[1]]:''});assert.deepEqual({...db.registers['M1:'+d].marks},{[ids[0]]:'Present'});
- filters={month:'2026-12',session:d};assert.match(sessionList(t),/1 \\/ 5/);assert.match(sessionList(t),/Take attendance/);
- register(t,d);assert.equal((dialogBody.match(/disabled /g)||[]).length,1);assert.doesNotMatch(dialogBody,/Reason for change/);
- submit({[ids[0]]:'Absent'});assert.match(said(),/Contact HQ/);submit(Object.fromEntries(ids.slice(1).map(i=>[i,'Absent'])));
- assert.doesNotMatch(sessionList(t),/data-act="register"/);dialogBody='';register(t,d);assert.equal(dialogBody,'');
- role='hq';register(t,d);assert.match(dialogBody,/Reason for change/);submit({[ids[0]]:'Absent'});assert.equal(db.registers['M1:'+d].marks[ids[0]],'Present');submit({[ids[0]]:'Absent',reason:'Late note'});
- assert.equal(db.registers['M1:'+d].marks[ids[0]],'Absent');assert.equal(db.registers['M1:'+d].log[0].action,'Edited');
+ const t=room('M1'),d='2026-12-21',key='M1:'+d;let lastToast='',shownAt='';role='trainer';save=()=>{};toast=m=>{lastToast=m};
+ delete db.registers[key];const kids=roster('M1',d),ids=kids.map(r=>r.id),now_=()=>Object.fromEntries(ids.map(i=>[i,db.registers[key]?.marks[i]||''])),put=(v,why)=>saveMarks(t,d,v,why,now_(),(n,m)=>{shownAt=n+':'+m});
+ filters={month:'2026-12',session:d};assert.equal((sessionList(t).match(/data-mark/g)||[]).length,ids.length);assert.doesNotMatch(sessionList(t),/Not taken|Take attendance/);
+ put(Object.fromEntries(ids.map(i=>[i,''])));assert.equal(lastToast,'Mark at least one child.');
+ put({[ids[0]]:'Present',[ids[1]]:''});assert.deepEqual({...db.registers[key].marks},{[ids[0]]:'Present'});
+ assert.equal((sessionList(t).match(/data-mark/g)||[]).length,ids.length-1);
+ put({[ids[0]]:'Absent'});assert.match(lastToast,/Contact HQ/);put(Object.fromEntries(ids.slice(1).map(i=>[i,'Absent'])));
+ assert.doesNotMatch(sessionList(t),/data-mark|type="submit"/);
+ role='hq';assert.equal((sessionList(t).match(/data-mark/g)||[]).length,ids.length);put({[ids[0]]:'Absent'});assert.equal(shownAt,'reason:Enter a reason for the change.');assert.equal(db.registers[key].marks[ids[0]],'Present');
+ put({[ids[0]]:''},'x');assert.equal(shownAt,ids[0]+':Choose a value from the list.');put({[ids[0]]:'Absent'},'Late note');
+ assert.equal(db.registers[key].marks[ids[0]],'Absent');assert.equal(db.registers[key].log[0].action,'Edited');
 `));
 test('A report has one language, and changing it keeps what was marked in the other one',()=>run(`
  data=setup();const b=reportBook(classes.find(c=>c.id==='sunbeams')),r=structuredClone(reportRecord(b,'Ethan Lim'));
@@ -452,4 +452,24 @@ test('Reports saved with both languages together are split, not lost',()=>run(`
  data=setup();const b=reportBook(classes.find(c=>c.id==='sunbeams')),[en,zh]=b.languages,old={name:'Noah Tan',goals:[...en.goals,...zh.goals],scale:b.scale,scores:{[en.goals[0].key]:'x',[zh.goals[0].key]:'y'},notes:{},reasons:{},comments:{},en:'Good',zh:'好',log:[],by:''};
  db.reports[reportKey(b,'Noah Tan')]=old;const r=reportRecord(b,'Noah Tan');
  assert.equal(r.lang,'English');assert.equal(r.summary,'Good');assert.equal(markedCount(r),1);assert.equal(r.kept.Chinese.summary,'好');assert.equal(r.kept.Chinese.goals.length,zh.goals.length);
+`));
+test('A monthly centre has one report per child for each month, grouped under the term',()=>run(`
+ data=setup();role='hqadmin';const list_=openReports().filter(x=>x.book.cls.id==='explorers');
+ assert.equal(list_.length,2);const [now_,before]=list_;assert.equal(now_.group.label,'Term 4 · 2026');assert.equal(before.parts.length,3);
+ assert.equal(before.parts.map(p=>partName(p.book.term)).join(),'Month 6 report,Month 7 report,Month 8 report');assert.equal(allRecords(before).filter(r=>r.name==='Mabel Low').length,3);
+ for(const x of openReports().filter(x=>x.book.type==='Termly'))assert.equal(x.parts.length,1);
+ openedPart=before.parts[0].book.term.id;assert.equal(openReports().find(x=>x.entry.id===before.entry.id).book.term.id,openedPart);openedPart='';
+ db.classReports=['month-2026-10','month-2026-11'].map(p=>({id:'explorers|2026|'+p,cls:'explorers',period:p,teacher:'Jason Goh',log:[]}));
+ const merged=classReports();assert.equal(merged.length,1);assert.equal(merged[0].id,now_.entry.id);
+`));
+test('One child of ten reports in Chinese and keeps that language in the next report',()=>run(`
+ data=setup();const x=openReports.toString()&&(role='lead',openReports().find(x=>x.book.cls.id==='sunbeams'&&x.book.term.id===x.book.terms.at(-1).id));
+ assert.equal(x.records.length,10);assert.equal(x.records.filter(r=>r.lang==='Chinese').length,1);assert.equal(x.records.filter(r=>r.lang==='English').length,9);
+ const b=x.book,g=b.languages[1].goals[0];assert.ok(mayMark(b,g));role='teacher';assert.ok(mayMark(b,g));assert.ok(!mayMark(b,b.languages[0].goals[0]));
+ const cls=classes.find(c=>c.id==='acorns'),k1=classes.find(c=>c.id==='orchids'),now_=reportBook(k1),old=reportBook(k1,now_.terms.at(-2).id);
+ db.reports[reportKey(old,'Peter Yeo')]={...structuredClone(reportRecord(old,'Peter Yeo')),lang:'Chinese'};assert.equal(reportRecord(now_,'Peter Yeo').lang,'Chinese');assert.equal(reportRecord(now_,'Olivia Heng').lang,'English');
+`));
+test('Lists show who created a class or a report',()=>run(`
+ assert.match(createdCell([{action:'Edited',at:'02/01/2027, 09:00',by:'B'},{action:'Created',at:'01/01/2027, 09:00:00',by:'Ann'}]),/Ann.*01.01.2027/);assert.equal(createdCell([]),'—');
+ db=createData();role='hq';tab='courses';learningPage();assert.match(main.innerHTML,/Created by · date/);for(const t of rooms())assert.ok(createdLog(t)?.some(l=>l.action==='Created'),t.name);
 `));

@@ -109,8 +109,8 @@ main>header+nav{margin-top:4px;border-top:1px solid var(--line)}
 #weekday-options small:not([hidden]){padding:10px}
 #weekday-options [hidden]{display:none}
 
-.class-info table{table-layout:fixed;min-width:810px}
-.class-info th:last-child,.class-info td:last-child{width:28%;white-space:normal}
+.class-info table{table-layout:fixed;min-width:900px}
+.class-info :is(th,td),.class-info td *{white-space:normal}.class-info :is(th,td):nth-child(8){width:18%;white-space:normal}
 .class-info td{overflow-wrap:anywhere}
 .class-schedule td{white-space:nowrap}
 .session-picker select{max-width:100%}
@@ -189,3 +189,6 @@ dialog.wide{width:min(1280px,96vw)}[data-area][hidden]{display:none}.mark-tools{
 .mark-grid table{table-layout:fixed}.mark-grid th:first-child{width:150px}.report-info td{vertical-align:top}
 .session-picker .marked{margin-bottom:9px;font-size:13px;color:#525252}
 .target :disabled,.content textarea:disabled{background:#f6f6f6;color:#525252}.content>.two:has([name=lang]){margin-block:12px}
+.part-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.part-bar button{display:flex;gap:8px;align-items:baseline;border:1px solid var(--line);background:#fff;border-radius:6px;padding:8px 13px}.part-bar button.on{border-color:#e6364b;background:#fff1f2;color:#be233a;font-weight:600}.part-bar small{color:#737373;font-weight:400}
+.state-link{border:0;background:none;padding:0;cursor:pointer}.state-link:hover .pill{text-decoration:underline}
+.form-end{margin-top:14px}#mark-reason{margin-top:14px;max-width:560px}

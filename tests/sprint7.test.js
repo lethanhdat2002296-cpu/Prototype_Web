@@ -42,7 +42,7 @@ test('Course and enrolment menus respect read-only and trainer scope',()=>run(
 "role='view';learningPage();assert.ok(!main.innerHTML.includes('Create course'));openedRoom='M1';tab='students';learningPage();assert.ok(!main.innerHTML.includes('Add child'));role='hq';learningPage();assert.ok(main.innerHTML.includes('End enrolment'));role='trainer';openedRoom='';tab='';learningPage();assert.ok(main.innerHTML.includes('Mandarin Explorers'));assert.ok(!main.innerHTML.includes('Robotics'))"));
 test('All Web FRS include stories, rules, open items and source links',()=>{
  let sourceRequirements={};for(const name of ['enrichment','charges','reports7','moderation']){
- vm.runInNewContext(read('sprint7/'+name+'-frs.js'),{sourceRequirements});const doc=sourceRequirements[name];assert.match(doc.url,/docs.google.com/);assert.ok(doc.context.find(c=>c[0]==='open')[2].length);for(const story of doc.stories)assert.ok(story.FR.length&&story.BR.length)
+ vm.runInNewContext(read('sprint7/'+name+'-frs.js'),{sourceRequirements});const doc=sourceRequirements[name];assert.match(doc.url,/docs.google.com/);if(name!=='enrichment')assert.ok(doc.context.find(c=>c[0]==='open')[2].length);else{assert.match(doc.title,/v0\.6/);assert.equal(doc.stories.map(s=>s.AC.length/2).join(),'10,37,27,19');assert.ok(doc.stories.every(s=>s.previousHeading))}for(const story of doc.stories)assert.ok(story.FR.length&&story.BR.length)
  }
 });
 test('One enrichment record feeds both the child record and Enrichment',()=>{

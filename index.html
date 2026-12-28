@@ -1390,7 +1390,7 @@ document.querySelector('#requirements-close').addEventListener('click',()=>requi
   }
   function matchesStory(block,story){
     if(block.story===story)return true;
-    if(['visits','events','comms'].includes(key)&&sourceRequirements[key].stories.some(x=>x.heading===block.story&&x.previousHeading===story))return true;
+    if(['visits','events','comms','enrichment'].includes(key)&&sourceRequirements[key].stories.some(x=>x.heading===block.story&&x.previousHeading===story))return true;
     if(!['pickup','child','comms','events'].includes(key))return false;
     const code=story.match(/^6\.\d+ BBA-\d+: US-\d{3} /)?.[0];
     return !!code&&block.story?.startsWith(code);

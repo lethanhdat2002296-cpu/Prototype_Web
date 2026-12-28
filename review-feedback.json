@@ -1437,6 +1437,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "6b0ba98e-8bbf-42a8-a5f1-301fca92fec3",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 12,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(8)",
+        "x": 0.8604387583930109,
+        "y": 0.3648534129911426,
+        "state": {
+          "steps": []
+        },
+        "role": "lead",
+        "label": "Đã gửi"
+      },
+      "author": "Đạt",
+      "text": "thêm người tạo - ngày tạo",
+      "at": "2026-12-28T10:20:09.398Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

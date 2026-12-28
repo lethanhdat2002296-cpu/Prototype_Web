@@ -55,30 +55,35 @@ function validateRows(t,rows){
  const seen=new Set(),planned=[];
  return rows.filter(r=>r.some(Boolean)).filter((r,i)=>i||!/^(child[ _-]?(id|code)|student[ _-]?id|mã trẻ|code)$/i.test(r[0])).map(([code='',cls='',start=''])=>{
   const key=code.toLowerCase(),k=children.find(x=>x.code===key);
-  const error=!k?'Child code not found.':seen.has(key)?'Duplicate child code.':!cls?'Class name is required.':!Academic.validDate(start)?'Use YYYY-MM-DD.':placeError(t,k,start,'',null,planned);
+  const error=!k?'Child ID not found.':seen.has(key)?'Duplicate child ID.':!cls?'Class name is missing.':cls.trim().toLowerCase()!==t.name.toLowerCase()?'The class name does not match the open class.':!Academic.validDate(start)?'Use YYYY-MM-DD.':placeError(t,k,start,'',null,planned);
   seen.add(key);
   if(!error)planned.push({child:k.name,start,end:'',room:t.id});
   return {code,k,start,error}
  })
 }
+const NO_ROWS='No valid rows to import.';
+// Valid rows are imported. A row with an error stays out and shows why.
 function importForm(t){
  const csv='Child ID,Class name,Start date\n'+eligible(t).filter(k=>!placeError(t,k,startFor(t),'')).map(k=>[k.code,'"'+t.name.replaceAll('"','""')+'"',startFor(t)].join(',')).join('\n');
- const body=facts([['Class name',t.name],['Centre',t.centre]])+note('All rows go into this class, regardless of the class name in the file.')+
+ const body=facts([['Class name',t.name],['Centre',t.centre]])+
  '<a download="enrichment.csv" href="data:text/csv;charset=utf-8,'+encodeURIComponent('\uFEFF'+csv)+'">Download CSV template</a>'+
  '<div class="two">'+field('CSV, TXT, XLSX',inp('upload','','file','accept=".csv,.txt,.xlsx"'),true)+
  field('Paste rows',area('rows','','placeholder="Child ID, Class name, YYYY-MM-DD"'),true)+'</div><div id="roster-preview"></div>';
  const f=openForm('Import students',body,'Import',()=>{
   if(!canManage()||isShut(t))return;
   const out=check();
-  if(!out.length||out.some(x=>x.error))return fail('Correct the highlighted rows before importing.');
-  for(const x of out)addPlace(t,x.k,x.start,'Imported');
+  const ready=out.filter(x=>!x.error);
+  if(!ready.length)return fail(NO_ROWS);
+  for(const x of ready)addPlace(t,x.k,x.start,'Imported');
   filters={};pageNo=1;save('Students imported.')
  },true);
  const e=f.elements,submit=f.querySelector('[type=submit]');
  function check(){
   const rows=validateRows(t,parseText(e.rows.value));
   $('#roster-preview').innerHTML=grid(['Child ID','Child','Start date','Result'],rows.map(x=>[esc(x.code),own(x.k?.name),esc(x.start),x.error?'<span class="field-error">'+esc(x.error)+'</span>':pill('Ready')+departureWarning(x.k)]));
-  submit.disabled=!rows.length||rows.some(x=>x.error);return rows
+  submit.disabled=rows.every(x=>x.error);clearErrors(f);
+  if(rows.length&&submit.disabled)fail(NO_ROWS);
+  return rows
  }
  e.rows.oninput=check;check();
  e.upload.onchange=async()=>{

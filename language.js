@@ -1291,7 +1291,17 @@ A task leaves this list only when it is done, not when it is read.|Việc đã �
 Read only. Replies, new messages and changes are made in Communication.|Chỉ xem. Trả lời, gửi tin nhắn và chỉnh sửa tại mục Liên lạc.
 Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
   const s7Page=!!window.s7Screen||/\/sprint7(\/|$)/.test(location.pathname);
-  if(s7Page)entries.push(...`Total amount|Tổng tiền
+  if(s7Page)entries.push(...`Choose a value from the list.|Chọn một giá trị trong danh sách.
+Delete this class?|Xóa lớp này?
+Check the child’s centre and brand.|Kiểm tra centre và brand của trẻ.
+Child ID not found.|Không tìm thấy mã trẻ.
+Duplicate child ID.|Mã trẻ bị lặp.
+Class name is missing.|Thiếu tên lớp.
+The class name does not match the open class.|Tên lớp không trùng với lớp đang mở.
+No valid rows to import.|Không có dòng hợp lệ để nhập.
+The session has ended. Contact HQ to correct attendance.|Đã hết giờ học. Liên hệ HQ để sửa điểm danh.
+Leave blank for all levels.|Để trống nếu nhận mọi cấp độ.
+Total amount|Tổng tiền
 Billing|Tính phí
 All billing periods|Tất cả kỳ phí
 Charges|Khoản phí
@@ -1312,9 +1322,9 @@ Fee per month|Học phí mỗi tháng
 No fee item for this price model|Chưa có khoản phí cho cách tính này
 Classroom|Phòng học
 Type or select a classroom|Nhập hoặc chọn phòng học
-Public holidays skipped|Nghỉ lễ, chuyển sang buổi sau
-Start date must be within the selected term.|Ngày bắt đầu phải nằm trong học kỳ đã chọn.
-End date must be within the selected term.|Ngày kết thúc phải nằm trong học kỳ đã chọn.
+Public holidays skipped|Ngày lễ được bỏ qua
+Start date must be within the selected term.|Ngày bắt đầu phải trong học kỳ đã chọn.
+End date must be within the selected term.|Ngày kết thúc phải trong học kỳ đã chọn.
 Start date must be after the class creation date.|Ngày bắt đầu phải sau ngày tạo lớp.
 All fee items|Tất cả khoản phí
 All prices|Tất cả đơn giá
@@ -1388,7 +1398,7 @@ Hour|Giờ
 Each|Từng đơn vị
 Trip|Chuyến
 Set|Bộ
-Select an active fee item on the course before adding students.|Chọn khoản phí đang hoạt động cho lớp trước khi thêm trẻ.
+Select an active fee item on the course before adding students.|Chọn một khoản phí đang hoạt động cho lớp trước khi thêm trẻ.
 Citizenship|Quốc tịch
 Singapore Citizen|Công dân Singapore
 Permanent Resident|Thường trú nhân
@@ -1400,16 +1410,16 @@ Session|Buổi học
 Sessions attended in class|Tổng số buổi đã học
 Last session|Buổi cuối
 The session count is too large.|Số buổi học quá lớn.
-Keep all sessions with recorded attendance.|Không thể giảm số buổi vì đã có buổi được điểm danh sau ngày kết thúc mới.
-The last session cannot be before a student’s start date.|Buổi cuối không được sớm hơn ngày bắt đầu học của học sinh.
+Keep all sessions with recorded attendance.|Phải giữ mọi buổi đã điểm danh.
+The last session cannot be before a student’s start date.|Buổi cuối không được trước ngày bắt đầu của trẻ trong lớp.
 Take attendance|Điểm danh
 Edit attendance|Sửa điểm danh
 Mark all as|Điểm danh hàng loạt
 Absent|Vắng mặt
 Make-up|Học bù
 No sessions this month.|Không có buổi học trong tháng này.
-No students for this session.|Không có học sinh tham gia buổi này.
-Start date must be on or before the child’s last day at the centre.|Ngày bắt đầu phải trước hoặc trùng ngày cuối cùng trẻ học tại cơ sở.
+No students for this session.|Không có trẻ trong buổi này.
+Start date must be on or before the child’s last day at the centre.|Ngày bắt đầu không được sau ngày học cuối của trẻ ở centre.
 Students|Học sinh
 Class details|Chi tiết lớp học
 Schedule and fees|Lịch học và học phí
@@ -1424,7 +1434,7 @@ Weekdays|Thứ trong tuần
 Fee per session|Học phí mỗi buổi
 Select a centre first|Chọn cơ sở trước
 Search by name or code|Tìm theo tên hoặc mã khoản phí
-Choose a valid fee item.|Chọn khoản phí hợp lệ trong danh sách.
+Choose a valid fee item.|Chọn một khoản phí hợp lệ.
 Varies by child|Theo từng trẻ
 Centre price|Giá theo cơ sở
 Brand price|Giá theo thương hiệu
@@ -1434,7 +1444,7 @@ Price source|Nguồn đơn giá
 Excluding tax|Chưa gồm thuế
 Legacy fee|Đơn giá cũ
 Select a term and weekdays to preview the price.|Chọn học kỳ và thứ trong tuần để xem đơn giá.
-Check the price dates and applicable criteria in the price book.|Kiểm tra thời gian hiệu lực và điều kiện áp dụng trong bảng giá.
+Check the price dates and applicable criteria in the price book.|Kiểm tra ngày áp dụng và điều kiện của giá trong bảng giá.
 Choose a fee item to replace the manual amount.|Chọn khoản phí để thay thế đơn giá nhập tay.
 Existing enrolments keep their fee item.|Các đăng ký hiện có vẫn giữ khoản phí đã chọn.
 Term fee|Học phí theo kỳ
@@ -1455,24 +1465,20 @@ Set the fee for this centre|Nhập mức phí tại cơ sở này
 Select a centre and term.|Chọn cơ sở và học kỳ.
 Select weekdays to see the schedule.|Chọn thứ trong tuần để xem lịch học.
 Select a brand from the list.|Chọn thương hiệu trong danh sách.
-Choose a centre belonging to this brand.|Chọn cơ sở thuộc thương hiệu đã chọn.
-Select a trainer from the list.|Chọn giáo viên trong danh sách.
-No terms available|Chưa có học kỳ
+No terms available|Không có học kỳ.
 Schedule changes apply from tomorrow.|Lịch mới áp dụng từ ngày mai.
 Sessions start after the creation date and include the term end date.|Tính từ ngày sau ngày tạo lớp đến hết ngày cuối học kỳ.
-No sessions remain. Choose another term or weekday.|Không còn buổi học. Chọn học kỳ hoặc thứ khác.
-This class already exists for this centre and term.|Tên lớp đã có tại cơ sở trong học kỳ này.
-This class is in use. Close the class instead.|Lớp đã có dữ liệu. Hãy đóng lớp để ngừng sử dụng.
+No sessions remain. Choose another term or weekday.|Không còn buổi nào. Chọn học kỳ hoặc thứ học khác.
+This class already exists for this centre and term.|Lớp này đã có ở centre và học kỳ này.
+This class is in use. Close the class instead.|Lớp đã được sử dụng, không xóa được. Đóng lớp để ngừng dùng.
 This closes the class and ends its enrolments. Previous attendance is kept.|Đóng lớp sẽ kết thúc các đăng ký và giữ nguyên dữ liệu điểm danh.
-Delete this unused class?|Xóa lớp chưa sử dụng này?
-Capacity cannot be lower than existing enrolment.|Sĩ số tối đa phải đủ cho số trẻ đã đăng ký.
+Capacity cannot be lower than existing enrolment.|Sĩ số không được thấp hơn số trẻ đã đăng ký.
 Capacity|Sĩ số tối đa
 Enter a positive amount with up to two decimals.|Nhập số tiền lớn hơn 0 với tối đa 2 chữ số thập phân.
 End time must be after start time.|Giờ kết thúc phải sau giờ bắt đầu.
-Check the child’s centre, brand and level.|Kiểm tra cơ sở, thương hiệu và cấp lớp của trẻ.
-Choose dates within the class period.|Chọn ngày trong thời gian hoạt động của lớp.
-There are no sessions in this date range.|Không có buổi học trong khoảng ngày này.
-No places left for these dates.|Đã hết chỗ trong khoảng ngày này.
+Choose dates within the class period.|Chọn ngày trong thời gian học của lớp.
+There are no sessions in this date range.|Không có buổi học nào trong khoảng ngày này.
+No places left for these dates.|Lớp không còn chỗ trong khoảng ngày này.
 Child ID|Mã trẻ
 Class fee|Học phí của lớp
 Requested by|Người đăng ký
@@ -1486,14 +1492,11 @@ Import|Nhập danh sách
 Import students|Nhập danh sách học sinh
 Paste rows|Dán danh sách
 Download CSV template|Tải mẫu CSV
-All rows go into this class, regardless of the class name in the file.|Trẻ được thêm vào lớp đang mở, kể cả khi tên lớp trong tệp khác.
-Child code not found.|Không tìm thấy mã trẻ.
-Duplicate child code.|Mã trẻ bị lặp.
 Class name is required.|Cần có tên lớp.
-Use YYYY-MM-DD.|Nhập ngày theo định dạng YYYY-MM-DD.
+Use YYYY-MM-DD.|Dùng định dạng YYYY-MM-DD.
 Imported|Đã nhập danh sách
 Students imported.|Đã nhập danh sách học sinh.
-Cannot read file. Use a CSV, TXT or XLSX file.|Không đọc được tệp. Hãy chọn CSV, TXT hoặc XLSX.
+Cannot read file. Use a CSV, TXT or XLSX file.|Không đọc được file. Dùng file CSV, TXT hoặc XLSX.
 Record|Đối tượng
 Ready|Sẵn sàng
 All teachers|Tất cả giáo viên
@@ -1637,8 +1640,8 @@ Album|Album ảnh`.split('\n').map(row=>row.split('|')));
     }
     const s7=s7Page&&[
       [/^(\d+) on leave, not charged$/,'$1 buổi tạm nghỉ, không tính phí'],[/^(\d+) of (\d+) class days$/,'$1 trên $2 ngày học'],
-      [/^(\d+) sessions? after (\d{2}\/\d{2}\/\d{4})$/,'Có $1 buổi sau ngày $2'],
-      [/^(.+) is leaving the centre on (\d{4})-(\d{2})-(\d{2})\. Add them only if the family still wants the programme until then\.$/,'$1 sẽ rời cơ sở vào ngày $4/$3/$2. Chỉ thêm trẻ nếu gia đình vẫn muốn cho trẻ học đến ngày đó.'],
+      [/^(\d+) sessions? after (\d{2}\/\d{2}\/\d{4})$/,'$1 buổi sau $2'],
+      [/^(.+) is leaving the centre on (\d{4})-(\d{2})-(\d{2})\. Add them only if the family still wants the programme until then\.$/,'$1 sẽ rời centre ngày $4/$3/$2. Chỉ thêm trẻ nếu gia đình vẫn muốn cho trẻ học tới ngày đó.'],
       [/^Showing (\d+) to (\d+) of (\d+)$/,'Hiển thị $1 đến $2 trong $3'],[/^(\d+) children have no attendance yet\.$/,'Còn $1 trẻ chưa điểm danh.'],[/^(\d+) objectives not marked yet\.$/,'Còn $1 mục tiêu chưa chấm.'],
       [/^(.+) has no media consent\. Send the update back for the teacher to fix\.$/,'$1 không có media consent. Trả lại bài để giáo viên sửa.'],[/^(.+) no longer has media consent\. Remove this child to send\.$/,'$1 không còn media consent. Bỏ trẻ khỏi bài để gửi.'],
       [/^This child has been at the centre for less than (\d+) months\.$/,'Trẻ học ở centre chưa đủ $1 tháng.'],[/^([\d,]+) characters$/,'$1 ký tự'],[/^Waiting for you \((\d+)\)$/,'Chờ bạn duyệt ($1)'],[/^Waiting for review \((\d+)\)$/,'Chờ duyệt ($1)']].find(([r])=>r.test(text));

@@ -161,3 +161,5 @@ main>header+nav{margin-top:4px;border-top:1px solid var(--line)}
 
 .course-editor input[name=skip]{width:18px;height:18px;accent-color:var(--red);margin:6px 0}
 .bill-total{font-size:14px}.bill-total strong{font-size:16px;color:#262626;margin-left:4px}
+.course-editor .weekday-box{z-index:1}dialog .content{isolation:isolate}
+.course-editor .checks label{font-weight:400}.course-editor .group>.checks{margin:8px 0 4px}

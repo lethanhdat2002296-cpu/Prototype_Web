@@ -1,6 +1,6 @@
 'use strict';
 // BBA-209. The course screens of BBA-210/207/208 with one more tab: the charges of the open class.
-const billingScreen=()=>page==='charges';
+const billingScreen=()=>page==='charges'&&!trainerName();
 const CHARGE_STATES=['To review','Needs attention','Sent'];
 function periodsFor(t){
  syncBillingPeriods();

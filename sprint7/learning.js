@@ -3,7 +3,7 @@ const page=window.s7Screen||new URLSearchParams(location.search).get('screen')||
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=x=>String(x??'').replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Names and text people typed: the VN switch must not translate them.
-const RAW='data-no-i18n',own=x=>'<span '+RAW+'>'+esc(x||'—')+'</span>',OWN=/^(Fee item|Course name|Provider|Course|Class|Description|Caption|Album|Child|Private line|Summary|Domain comment|Remarks)( |$)/;
+const RAW='data-no-i18n',own=x=>'<span '+RAW+'>'+esc(x||'—')+'</span>',OWN=/^(Fee item|Classroom|Level|Course name|Provider|Course|Class|Description|Caption|Album|Child|Private line|Summary|Domain comment|Remarks)( |$)/;
 const uid=()=>crypto.randomUUID(),today=Enrichment7.today,date=x=>x?x.split('-').reverse().join('/'):'—',now=()=>new Date().toLocaleString('en-GB',{timeZone:'Asia/Singapore'}),read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 const storageKey=Enrichment7.key,noticeKey='bba-s7-notices-v1';
 const ROLES={
@@ -13,6 +13,8 @@ const ROLES={
  moderation:[['cd','Centre Director · Tampines'],['delegate','Photo reviewer · Tampines'],['priya','Teacher · Priya Nair'],['mei','Teacher · Mei Chen'],['expired','Delegate · Expired'],['view','HQ · Read only']],
  reports7:[['lead','Homeroom Teacher · Priya'],['teacher','Co-teacher · Mei'],['cd','Centre Director · Tampines'],['hqadmin','HQ Admin'],['view','HQ Curriculum · Read only']]
 };
+// BBA-209 shows the same course screens, so it has the same trainers.
+ROLES.charges.splice(3,0,...ROLES.enrichment.filter(r=>r[0].startsWith('trainer')));
 let db,role,tab='',timed,act,filters={},pageNo=1,limit=20,sorted={i:-1,dir:1},folded=false;
 const roleName=()=>ROLES[page]?.find(r=>r[0]===role)?.[1]||'';
 const btn=(t,a,id='',cls='',attr='')=>'<button type="button" class="'+cls+'" data-act="'+a+'" data-id="'+esc(id)+'" '+attr+'>'+esc(t)+'</button>';
@@ -57,18 +59,25 @@ function fieldError(form,name,msg){
  const el=form.elements[name],node=el instanceof RadioNodeList?el[0]:el,host=node?.closest('.group,.field,.target')||node?.parentElement;if(!host)return;
  host.querySelector('.field-error')?.remove();host.insertAdjacentHTML('beforeend','<small class="field-error" role="alert">'+esc(msg)+'</small>');node.setAttribute('aria-invalid','true');return node
 }
-function clearErrors(form){form.querySelectorAll('.field-error').forEach(e=>e.remove());form.querySelectorAll('[aria-invalid]').forEach(e=>e.removeAttribute('aria-invalid'));form.querySelector('.error').textContent=''}
+function clearErrors(form){form.querySelectorAll('.field-error[role=alert]').forEach(e=>e.remove());form.querySelectorAll('[aria-invalid]').forEach(e=>e.removeAttribute('aria-invalid'));form.querySelector('.error').textContent=''}
 // Each message sits under its own field; the first one gets the focus.
 function showErrors(form,errors){const nodes=errors.map(([name,msg])=>fieldError(form,name,msg));nodes.find(Boolean)?.focus();return !errors.length}
 function build(box,t,body,save,fn,extra){
  box.innerHTML='<form novalidate><header><h2>'+esc(t)+'</h2>'+btn('×','close','','link','aria-label="Close"')+'</header><div class="content">'+body+'</div><footer><span role="alert" class="error"></span>'+btn(save?'Cancel':'Close','close')+extra+(save?'<button type="submit" class="primary">'+esc(save)+'</button>':'')+'</footer></form>';
  const form=box.querySelector('form');
  form.onsubmit=e=>{e.preventDefault();if(!fn)return;clearErrors(form);
-  const errors=[...form.querySelectorAll('[required]:not(:disabled)')].filter(el=>!el.value.trim()&&!(el.validity.badInput)).map(el=>[el.name,el.dataset.required||REQUIRED]);
+  let errors=[...form.querySelectorAll('[required]:not(:disabled)')].filter(el=>!el.value.trim()&&!(el.validity.badInput)).map(el=>[el.name,el.dataset.required||REQUIRED]);
   for(const g of form.querySelectorAll('.group[data-required]'))if(!g.querySelector('input:checked'))errors.push([g.dataset.required,REQUIRED]);
+  // A form can add its own checks, so every wrong field is shown at once, from top to bottom.
+  if(form.checks){
+   const own=form.checks(),place=([name])=>[...form.elements].indexOf(form.elements[name]);
+   errors=[...own,...errors.filter(([name])=>!own.some(x=>x[0]===name))].sort((a,b)=>place(a)-place(b))
+  }
   const data=new FormData(form),values=Object.fromEntries(data);
   if(!showErrors(form,errors))return;
   try{fn(values,data,form)}catch(err){fail(err.message)}};
+ // Correcting a field removes its message straight away.
+ form.addEventListener('input',e=>{const host=e.target.closest('.field,.group');host?.querySelector('.field-error[role=alert]')?.remove();e.target.removeAttribute('aria-invalid')},true);
  if(!box.open)box.showModal();box.scrollTop=0;return form
 }
 function openForm(t,body,save='',fn=null,large=false,extra=''){modal.className=large?'large':'';return build(modal,t,body,save,fn,extra)}

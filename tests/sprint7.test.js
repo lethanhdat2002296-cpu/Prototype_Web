@@ -45,12 +45,12 @@ test('Term planner excludes creation day, includes term end and respects a later
 `));
 test('Roster import checks codes, existing places, centre, dates and capacity within the same batch',()=>run(`
  const t={...room('M1'),capacity:7};
- const result=validateRows(t,parseText('Child ID,Class name,Start date\\ns1,other,2026-12-23\\ns12,other,2026-12-23\\ns12,other,2026-12-23\\ns17,other,2026-12-23\\ns13,other,2026-12-32\\ns99,other,2026-12-23'));
+ const result=validateRows(t,parseText('Child ID,Class name,Start date\\ns1,X,2026-12-23\\ns12,X,2026-12-23\\ns12,X,2026-12-23\\ns17,X,2026-12-23\\ns13,X,2026-12-32\\ns99,X,2026-12-23'.replaceAll(',X,',','+t.name.toUpperCase()+',')));
  assert.equal(result.length,6);
  assert.match(result[0].error,/already/);assert.equal(result[1].error,'');
  assert.match(result[2].error,/Duplicate/);assert.match(result[3].error,/centre/);
  assert.match(result[4].error,/YYYY/);assert.match(result[5].error,/not found/);
- assert.match(validateRows({...t,capacity:6},[['s12','X',today],['s13','X',today]])[1].error,/places/);
+ assert.match(validateRows({...t,capacity:6},[['s12',t.name,today],['s13',t.name,today]])[1].error,/places/);
  assert.equal(parseText('s13,"Music, Art",2026-12-20')[0][1],'Music, Art');
 `));
 test('Class schedule constrains charges and attendance and is shared with child records',()=>run(`
@@ -96,7 +96,7 @@ test('Attendance is session-specific and counts trials and make-ups without chan
  assert.equal(count('Emma Tan'),old+1);assert.equal(count('Ethan Tan'),1);
  assert.equal(count('Grace Ho'),3);assert.equal(count('Ava Koh'),1);
  assert.equal(attendanceTotals(room('M2')).size,0);
- role='trainer';assert.match(sessionList(t),/Edit attendance/);
+ role='team';assert.match(sessionList(t),/Edit attendance/);
  assert.doesNotMatch(sessionList(t),/Mei Ling Chua/);
  filters.session='2026-12-21';assert.doesNotMatch(sessionList(t),/Make-up/);
  filters.session='2026-12-28';assert.doesNotMatch(sessionList(t),/data-act="register"/);
@@ -247,7 +247,7 @@ test('A session on a public holiday moves to the next class day, even past the e
  const p=sessionProjection(range,dates,days,planned.length,'',holidays);
  assert.equal(p.last,'2026-09-14');assert.equal(p.overflow,1);assert.ok(!p.error);
  const hint=countHint(p,range.to,holidays);
- assert.match(hint,/Public holidays skipped<.span> · 02.09.2026/);assert.match(hint,/1 session after 11.09.2026<.span> \\(14.09.2026\\)/);
+ assert.match(hint,/Public holidays skipped<.span>: 02.09.2026/);assert.match(hint,/1 session after 11.09.2026<.span> \\(14.09.2026\\)\\./);
  assert.doesNotMatch(hint,/session-warning/);
  assert.match(countHint(sessionProjection(range,dates,days,7,'',holidays),range.to,holidays),/session-warning/);
 `));
@@ -282,4 +282,25 @@ test('BBA-209 has the course screens plus a billing tab, BBA-210 has none',()=>r
  role='finance';assert.doesNotMatch(billingTab(t),/Emma Tan/);
  assert.match(calculation({model:'Per term',days:[1,2],scheduled:4,quantity:.5,unit:10,currency:'SGD'}),/2 ÷ 4 × SGD 10.00/);
  assert.equal(roundMoney(1000*8/22),363.64);assert.equal(roundMoney(1000*12/31),387.1);assert.equal(roundMoney(1.005),1.01);
+`));
+test('FRS v0.4: HQ marks and corrects attendance, a trainer corrects it only until the session ends',()=>run(`
+ const t=room('M1'),past='2026-12-21';
+ for(const r of ['hq','team']){role=r;assert.ok(canMarkAttendance(t)&&canEditAttendance(t,past))}
+ role='view';assert.ok(!canMarkAttendance(t)&&!canEditAttendance(t,past));
+ role='trainer';assert.ok(canMarkAttendance(t));assert.ok(!canEditAttendance(t,past));assert.ok(!canMarkAttendance(room('S1')));
+ assert.equal(canEditAttendance({...t,time:'00:00–23:59'},today),true);assert.equal(canEditAttendance({...t,time:'00:00–00:00'},today),clock()<='00:00');
+`));
+test('FRS v0.4: children of any level can join, and an import keeps the valid rows only',()=>run(`
+ const t=room('M1');assert.ok(eligible(t).some(k=>k.name==='Leah Chan'));assert.ok(!eligible(t).some(k=>k.name==='Hana Koh'));
+ const rows=validateRows(t,[['s12',t.name,today],['s13','Mandarin Explorers · B',today],['s14','',today],['s99',t.name,today]]);
+ assert.equal(rows[0].error,'');assert.match(rows[1].error,/does not match the open class/);assert.match(rows[2].error,/missing/);assert.match(rows[3].error,/not found/);
+ const a=addPlace(t,kid('Leah Chan'),today,'Enrolled');assert.doesNotMatch(a.log[0].info,/Sessions per week/);
+`));
+test('The price follows the level of the class and of each child',()=>run(`
+ const q=picked=>levelQuotes('Music & movement',centreSG,'2027-01-01','Per session',picked).map(x=>x.levels.join('+')+':'+(x.reason||x.amount)).join(' ');
+ assert.equal(q([]),':Varies by child');assert.equal(q(['K1']),'K1:24');assert.equal(q(['Nursery','K1','K2']),'Nursery:22 K1:24 K2:26');
+ assert.equal(q(['K1','Playgroup']),'K1:24 Playgroup:No effective price');
+ assert.equal(levelQuotes('Mandarin tuition',centreSG,'2027-01-01','Per session',['K1','K2']).length,1);
+ const t={...room('M1'),fee:'Music & movement',levels:['K1','K2']};assert.match(overviewTab(t),/K1, K2/);assert.match(overviewTab(t),/K1 · SGD 24.00.*K2 · SGD 26.00/);
+ assert.equal(levelText({...t,levels:[]}),'All levels');
 `));

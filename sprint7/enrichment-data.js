@@ -68,7 +68,7 @@ function resolvePrice(key,centre,asOf,student,unit='Session',book=fees){
   &&p.from<=asOf&&(!p.to||asOf<=p.to)&&criteria.every(k=>!p[k]||!student?.[k]||student[k]===p[k]));
  const local=matches.filter(p=>p.centre);
  const rows=local.length?local:matches;
- if(rows.some(p=>criteria.some(k=>p[k]&&!student?.[k])))return student?missing:{amount:null,reason:'Varies by child'};
+ if(rows.some(p=>criteria.some(k=>p[k]&&!student?.[k])))return student&&!student.anyChild?missing:{amount:null,reason:'Varies by child'};
  if(rows.length!==1||!Number.isFinite(rows[0].amount)||rows[0].amount<0)return missing;
  const p=rows[0];
  return {amount:p.amount,priceId:p.id,version:f.version,feeName:f.name,scope:p.centre?'Centre':'Brand',from:p.from,to:p.to,code:f.code,asOf}
@@ -82,7 +82,7 @@ function createData(){
  courses[3].log.unshift({at:'30/11/2026, 17:05:00',by:team,action:'Edited',info:'Status · Active → Inactive'});
  const students=[[0,'M1',0],[1,'M1',0,'2026-07-01'],[2,'M1',0],[3,'M1',0],[4,'M2',0],[5,'M3',0],[0,'S1',1],[1,'S1',1,'2026-11-12'],[7,'R1',3],[6,'A1',2],[9,'M1',4],[10,'M1',0,'2026-07-01']].map(([i,r,f,start='2026-09-01'],j)=>{
   const rec={id:'en'+j,child:children[i].name,room:r,fee:Object.keys(fees)[f],start,end:'',weekly:room(r).days.length};
-  rec.log=[{at:day(start)+', 08:30:00',by:team,action:'Enrolled',info:'Start date · '+day(start)+' / Fee item · '+rec.fee+' / Sessions per week · '+rec.weekly}];
+  rec.log=[{at:day(start)+', 08:30:00',by:team,action:'Enrolled',info:'Start date · '+day(start)+' / Fee item · '+rec.fee}];
   const stop=stopInfo(rec);if(stop.last)rec.log.unshift({at:day(stop.last)+', 23:59:00',by:'System',action:['Class closed','Term ended'].includes(stop.reason)?'Finished':'Withdrawn',info:'End date · — → '+day(stop.last)+' / '+stop.reason});
   return rec
  });

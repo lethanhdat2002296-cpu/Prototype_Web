@@ -81,7 +81,7 @@ function planFor(term,created,days){
 // selected weekdays in order without building an array the size of the input.
 function sessionProjection(term,dates,days,count,frozenThrough='',excluded=[]){
  if(!Number.isSafeInteger(count)||count<1)return {error:'Enter a whole number of 1 or more.'};
- if(!term||!dates.length||!days.length)return {error:'No sessions remain. Choose another term or weekday.'};
+ if(!term||!dates.length||!days.length)return {error:NO_SESSIONS};
  const within=dates.filter(d=>d<=term.to).length;
  const anchor=frozenThrough>dates.at(-1)?frozenThrough:dates.at(-1),week=sessions({days},Academic.addDays(anchor,1),Academic.addDays(anchor,7));
  function at(i){
@@ -100,10 +100,10 @@ function sessionProjection(term,dates,days,count,frozenThrough='',excluded=[]){
 }
 // Sessions that fall on a public holiday move to the next class days, even past the end date.
 function countHint(plan,end,skipped=[]){
- const lines=skipped.length?['<span>Public holidays skipped</span> · '+skipped.map(date).join(', ')]:[];
+ const lines=skipped.length?['<span>Public holidays skipped</span>: '+skipped.map(date).join(', ')]:[];
  if(!plan.overflow)lines.push('<span>Last session</span> '+date(plan.last));
  else{
-  const extra='<span>'+plan.overflow+(plan.overflow===1?' session':' sessions')+' after '+date(end)+'</span> ('+plan.examples.map(d=>d==='…'?d:date(d)).join(', ')+')';
+  const extra='<span>'+plan.overflow+(plan.overflow===1?' session':' sessions')+' after '+date(end)+'</span> ('+plan.examples.map(d=>d==='…'?d:date(d)).join(', ')+').';
   lines.push(plan.overflow>skipped.length?'<span class="session-warning">'+extra+'</span>':extra)
  }
  return lines.map(x=>'<div>'+x+'</div>').join('')
@@ -136,9 +136,9 @@ function bindPricing(form,t){
  function show(first){
   const key=selected();
   const asOf=first&&(model.value==='Per term'?first:first.slice(0,7)+'-01');
-  const quote=key&&asOf&&Enrichment7.resolvePrice(key,centre.value,asOf,undefined,unitFor(model.value),bookOf());
-  const missing=quote?.reason===NO_PRICE,notes=[];
-  preview.textContent=quote?(quote.reason||currency(quote.amount,moneyCode({centre:centre.value}))):'—';
+  const quotes=key&&asOf?levelQuotes(key,centre.value,asOf,model.value,[...form.querySelectorAll('[name=levels]:checked')].map(x=>x.value)):[];
+  const missing=quotes.some(q=>q.reason===NO_PRICE),notes=[];
+  preview.innerHTML=quotes.map(q=>'<div>'+quoteText(q,centre.value,quotes.length>1)+'</div>').join('')||'—';
   info.classList.toggle('missing',missing);
   if(missing)notes.push('Check the price dates and applicable criteria in the price book.');
   if(manualPrice&&!key)notes.push('<span>Legacy fee</span> '+currency(t.price,moneyCode(t)),'Choose a fee item to replace the manual amount.');
@@ -167,6 +167,7 @@ function applyCourseFee(item,fee){
  delete item.price;
  item.fee=fee
 }
+const NO_SESSIONS='No sessions remain. Choose another term or weekday.';
 function classForm(t){
  const c=t&&courseFor(t.course),locked=!!t&&(members(t).length>0||waitingFor(t).length>0||Object.keys(db.registers).some(k=>k.startsWith(t.id+':'))),legacy=t&&!t.term;
  const selected=t&&classTerm(t);
@@ -177,8 +178,9 @@ function classForm(t){
  field('Centre *',suggestions('centre',Enrichment7.centres.map(c=>c.name),t?.centre,fixed))+
  field('Trainer *',suggestions('trainer',trainers,t?.trainer))+
  field('Classroom',inp('classroom',t?.classroom,'text','maxlength="100" autocomplete="off" list="options-classroom" placeholder="Type or select a classroom"')+'<datalist id="options-classroom"></datalist>',true)+
+ '<div class="wide group"><strong>Level</strong><div class="checks">'+levels.map(l=>'<label>'+inp('levels',l,'checkbox',t&&classLevels(t).includes(l)?'checked':'')+' '+esc(l)+'</label>').join('')+'</div><small>Leave blank for all levels.</small></div>'+
  field('Description',area('description',t?.description??c?.description),true)+
- field('Term *',sel('term',[],null,'required'))+field('Capacity',inp('capacity',t?.capacity||12,'number','min="1" step="1" required'))+
+ field('Term *',sel('term',[],null,fixed?'disabled':'required'))+field('Capacity *',inp('capacity',t?.capacity||12,'number','min="1" step="1" required'))+
  weekdayLookup(t?.days)+
  field('Start time *',inp('from',from,'time','required'))+field('End time *',inp('to',to,'time','required'))+
  inp('created',created,'hidden')+
@@ -191,36 +193,23 @@ function classForm(t){
  const savedCount=t&&!legacy?sessions(t,t.first,t.lastSession||t.term.to).length:t?.sessionCount;
  let terms=[],manual=savedCount!=null,initialCount=savedCount;
  const f=openForm(t?'Edit course':'Create course',body,'Save',(v,fd,form)=>{
-  const name=v.name.trim(),days=dayPicks(form),term=terms.find(q=>q.id===v.term);
+  const name=v.name.trim(),days=dayPicks(form),term=currentTerm(),fee=pricing.selected();
   const programName=!t||(t.custom&&programme(t)===t.name)?name:programme(t);
-  const errors=[];
   v.brand=brandOf({centre:v.centre});
-  errors.push(...dateErrors());
-  if(!facilities(v.brand).includes(v.centre))errors.push(['centre','Choose a centre belonging to this brand.']);
-  if(!trainers.includes(v.trainer))errors.push(['trainer','Select a trainer from the list.']);
-  if(!term)errors.push(['term',REQUIRED]);
-  if(!days.length)errors.push(['findDay',REQUIRED]);
-  if(!t&&v.created>today)errors.push(['created','The creation date cannot be in the future.']);
-  if(v.to<=v.from)errors.push(['to','End time must be after start time.']);
-  if(!Number.isInteger(+v.capacity)||+v.capacity<1)errors.push(['capacity','Enter a whole number of 1 or more.']);
-  const fee=pricing.selected();
-  if(!fee)errors.push(['fee','Choose a valid fee item.']);
-  if(rooms().some(x=>x!==t&&x.centre===v.centre&&classTerm(x)?.id===v.term&&x.name.toLowerCase()===name.toLowerCase()))errors.push(['name','This class already exists for this centre and term.']);
-  if(!showErrors(form,errors))return;
   const dates=plan(),time=v.from+'–'+v.to;
   const count=Number(v.count),projection=sessionProjection(range(),dates,days,count,locked||legacy?today:'',excluded());
   const error=projection.error||protectedDateError(projection.last);
-  if(error){hint.innerHTML='';return fieldError(form,'count',error)}
+  if(error){hint.innerHTML='';fieldError(form,'count',error)?.focus();return}
   const model=e.model.value,customCount=manual&&count!==plannedCount(dates);
   if(locked&&members(t).some(r=>presentSeats(t,r.start)>+v.capacity))return fieldError(form,'capacity','Capacity cannot be lower than existing enrolment.');
-  const next={name,programme:programName,description:v.description.trim(),brand:v.brand,centre:v.centre,trainer:v.trainer,classroom:v.classroom.trim(),time,days,capacity:+v.capacity,fee,schedule:weekdays({days})+' · '+time};
+  const next={name,programme:programName,description:v.description.trim(),brand:v.brand,centre:v.centre,trainer:v.trainer,classroom:v.classroom.trim(),levels:fd.getAll('levels'),time,days,capacity:+v.capacity,fee,schedule:weekdays({days})+' · '+time};
   next.excludedDates=e.skip.checked?excluded():undefined;
   next.startDate=v.startDate;
   if(!legacy)next.endDate=v.endDate;
   if(!legacy)Object.assign(next,{term,created:v.created,first:dates[0],lastSession:projection.last,sessionCount:customCount?count:undefined});
   if(customCount)Object.assign(next,{sessionCount:count,lastSession:projection.last});
-  const before=t?{...t,startDate:t.startDate||v.startDate,endDate:t.endDate||t.term?.to,count:initialCount,programme:programme(t),brand:brandOf(t),fee:!t.fee&&Object.hasOwn(t,'price')?currency(t.price,moneyCode(t)):defaultFee(t),capacity:t.capacity||12,description:t.description??c.description,termLabel:termName(selected),model:c.model}:{};
-  const diff=differences({startDate:'Start date',endDate:'End date',excludedDates:'Exclude public holidays',name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',description:'Description',trainer:'Trainer',classroom:'Classroom',schedule:'Schedule',count:'Number of sessions',termLabel:'Term',model:'Price model',fee:'Fee item',capacity:'Capacity'},before,{...next,count,termLabel:termName(term),model},(v,k)=>k==='fee'&&v?feeName(v):['startDate','endDate'].includes(k)?date(v):k==='excludedDates'?(v?'Yes':'No'):v);
+  const before=t?{...t,levels:classLevels(t),startDate:t.startDate||v.startDate,endDate:t.endDate||t.term?.to,count:initialCount,programme:programme(t),brand:brandOf(t),fee:!t.fee&&Object.hasOwn(t,'price')?currency(t.price,moneyCode(t)):defaultFee(t),capacity:t.capacity||12,description:t.description??c.description,termLabel:termName(selected),model:c.model}:{};
+  const diff=differences({startDate:'Start date',endDate:'End date',excludedDates:'Exclude public holidays',name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',description:'Description',trainer:'Trainer',classroom:'Classroom',levels:'Level',schedule:'Schedule',count:'Number of sessions',termLabel:'Term',model:'Price model',fee:'Fee item',capacity:'Capacity'},before,{...next,count,termLabel:termName(term),model},(v,k)=>k==='fee'&&v?feeName(v):['startDate','endDate'].includes(k)?date(v):k==='excludedDates'?(v?'Yes':'No'):k==='levels'?(v||[]).join(', '):v);
   if(!diff)return nothingChanged();
   if(t&&(locked||legacy)&&(t.time!==time||String(t.days)!==String(days))){
    const effective=Academic.addDays(today,1);
@@ -230,7 +219,7 @@ function classForm(t){
   const item=t?ownRoom(t):{id:uid(),course:uid(),custom:true};
   if(!t){
    db.rooms??=structuredClone(classes7);db.rooms.push(item);
-   db.courses.push({id:item.course,name:programName,levels:[...levels],model,status:'Active',provider:'',description:next.description})
+   db.courses.push({id:item.course,name:programName,levels:next.levels,model,status:'Active',provider:'',description:next.description})
   }else if(t.custom)Object.assign(c,{name:programName,description:next.description,model});
   applyCourseFee(item,fee);
   Object.assign(item,next);audit(item,t?'Edited':'Created',diff);
@@ -240,6 +229,7 @@ function classForm(t){
  const e=f.elements,pricing=bindPricing(f,t);
  e.model.onchange=()=>{pricing.updateChoices();refresh()};
  f.refreshCatalogue=()=>{pricing.updateChoices();refresh()};
+ for(const box of f.querySelectorAll('[name=levels]'))box.onchange=()=>refresh();
  e.fee.oninput=()=>{
   e.fee.removeAttribute('aria-invalid');e.fee.closest('.field').querySelector('.field-error')?.remove();
   refresh()
@@ -253,9 +243,25 @@ function classForm(t){
   }
   return [...out].sort()
  }
+ const currentTerm=()=>terms.find(q=>q.id===e.term.value);
+ f.checks=()=>{
+  const out=dateErrors(),add=(name,msg)=>out.push([name,msg]),whole=x=>/^\d+$/.test(x)&&+x>0,days=dayPicks(f);
+  const name=e.name.value.trim().toLowerCase(),centre=e.centre.value,known=Enrichment7.centres.some(c=>c.name===centre);
+  if(centre&&!known)add('centre','Choose a value from the list.');
+  if(e.trainer.value&&!trainers.includes(e.trainer.value))add('trainer','Choose a value from the list.');
+  if(name&&rooms().some(x=>x!==t&&x.centre===centre&&classTerm(x)?.id===e.term.value&&x.name.toLowerCase()===name))add('name','This class already exists for this centre and term.');
+  if(!days.length)add('findDay',REQUIRED);
+  if(e.from.value&&e.to.value&&e.to.value<=e.from.value)add('to','End time must be after start time.');
+  if(e.capacity.value&&!whole(e.capacity.value))add('capacity','Enter a whole number of 1 or more.');
+  else if(locked&&members(t).some(r=>presentSeats(t,r.start)>+e.capacity.value))add('capacity','Capacity cannot be lower than existing enrolment.');
+  if(days.length&&range().from&&range().to&&!out.some(x=>/Date$/.test(x[0]))&&!plan().length)add('count',NO_SESSIONS);
+  else if(e.count.value&&!whole(e.count.value))add('count','Enter a whole number of 1 or more.');
+  if(!pricing.selected())add('fee',e.fee.value.trim()?'Choose a valid fee item.':REQUIRED);
+  return out
+ };
  // Start and end date belong to the same term. Sessions moved from a holiday may still fall after the end date.
  function dateErrors(){
-  const term=terms.find(q=>q.id===e.term.value),from=e.startDate.value,to=e.endDate.value,out=[];
+  const term=currentTerm(),from=e.startDate.value,to=e.endDate.value,out=[];
   if(legacy||!term)return out;
   if(!fixed&&from){
    if(from<term.from||from>term.to)out.push(['startDate','Start date must be within the selected term.']);
@@ -285,7 +291,7 @@ function classForm(t){
  }
  const hint=f.querySelector('#session-hint');
  function refresh(){
-  const dates=plan(),term=terms.find(q=>q.id===e.term.value),days=dayPicks(f),wrong=dateErrors();
+  const dates=plan(),term=currentTerm(),days=dayPicks(f),wrong=dateErrors();
   for(const name of ['startDate','endDate','count']){
    e[name].removeAttribute('aria-invalid');e[name].closest('.field').querySelector('.field-error')?.remove()
   }
@@ -296,7 +302,7 @@ function classForm(t){
   initialCount??=plannedCount(dates);
   if(!manual)e.count.value=dates.length?plannedCount(dates):'';
   if(!term||!days.length||!range().from||!range().to)return;
-  if(!dates.length){hint.textContent='No sessions remain. Choose another term or weekday.';return}
+  if(!dates.length){hint.textContent=NO_SESSIONS;return}
   if(!e.count.value)return;
   const projection=sessionProjection(range(),dates,days,Number(e.count.value),locked||legacy?today:'',excluded());
   const error=projection.error||protectedDateError(projection.last);
@@ -307,12 +313,12 @@ function classForm(t){
  function syncCentre(){
   terms=fixed&&selected?[selected]:selectableTerms(e.centre.value);
   const selectedId=t&&terms.some(q=>q.id===selected?.id)?selected.id:terms.find(q=>q.to>e.created.value)?.id;
-  e.term.innerHTML=opts([['',terms.length?'Choose':'No terms available'],...terms.map(q=>[q.id,termName(q)+' · '+date(q.from)+' – '+date(q.to)])],selectedId);
+  e.term.innerHTML=opts([['',terms.length?'Choose':Enrichment7.country[e.centre.value]?'No terms available':'Select a centre first'],...terms.map(q=>[q.id,termName(q)+' · '+date(q.from)+' – '+date(q.to)])],selectedId);
   f.querySelector('#options-classroom').innerHTML=opts(distinct(rooms().filter(x=>x.centre===e.centre.value).map(x=>x.classroom).filter(Boolean)).sort().map(x=>[x,x,1]));
   pricing.updateChoices();syncDates()
  }
  function syncDates(){
-  const term=terms.find(q=>q.id===e.term.value);
+  const term=currentTerm();
   const saved=t&&term?.id===selected?.id;
   e.startDate.value=term?(saved&&(t.startDate||t.first)||[term.from,Academic.addDays(created,1)].sort().at(-1)):'';
   e.endDate.value=term?(saved&&t.endDate||term.to):'';

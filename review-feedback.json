@@ -985,9 +985,11 @@
       "author": "Đạt",
       "text": "Cái chỗ này không cần nữa. nha bỏ đi. Do khoản phí đã có đơn vị rồi. Nên cách tính phí bỏ qua",
       "at": "2026-12-28T04:51:42.963Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T07:55:27.484Z"
     },
     {
       "id": "3d1ceb85-9753-4590-9140-bc93e8a4de30",

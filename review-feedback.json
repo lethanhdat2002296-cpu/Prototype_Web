@@ -1459,6 +1459,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "39e9333a-7fa9-4f7f-abea-c2b7ad4efceb",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 13,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > details:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.7862752852801789,
+        "y": 0.9808808923546786,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "lead",
+        "label": "Nghe · Mei Lin 听懂简单的指令 Chọn mức điểm Beginning Developing Proficient Chưa muốn d"
+      },
+      "author": "Đạt",
+      "text": "Thông tin trong báo cáo sao tao không được sửa ? khi đã bấm chỉnh sửa ?",
+      "at": "2026-12-28T10:20:42.609Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

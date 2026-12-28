@@ -1442,9 +1442,11 @@
       "author": "Đạt",
       "text": "Chỗ này sẽ bắt trước theo nàn hình điểm danh khi sửa",
       "at": "2026-12-28T10:19:40.986Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:31:33.853Z"
     },
     {
       "id": "6b0ba98e-8bbf-42a8-a5f1-301fca92fec3",

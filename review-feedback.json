@@ -964,6 +964,30 @@
       "editedAt": "2026-12-28T03:36:19.651Z",
       "statusBy": "Claude",
       "statusAt": "2026-12-28T03:44:34.324Z"
+    },
+    {
+      "id": "58bdace6-6627-4df3-991b-191d4bdb1a00",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 15,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > section:nth-of-type(1) > label:nth-of-type(1) > select[name=\"model\"]",
+        "x": 0.4754811631194871,
+        "y": 0.3633825543186063,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Theo buổi Theo học kỳ Theo gói Theo tháng"
+      },
+      "author": "Đạt",
+      "text": "Cái chỗ này không cần nữa. nha bỏ đi. Do khoản phí đã có đơn vị rồi. Nên cách tính phí bỏ qua",
+      "at": "2026-12-28T04:51:42.963Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

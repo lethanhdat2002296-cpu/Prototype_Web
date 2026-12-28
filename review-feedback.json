@@ -1264,9 +1264,11 @@
       "author": "Đạt",
       "text": "bỏ",
       "at": "2026-12-28T09:53:41.965Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:04:55.426Z"
     },
     {
       "id": "4aa79f21-ed7c-49bd-bbe1-1ee60e233baa",

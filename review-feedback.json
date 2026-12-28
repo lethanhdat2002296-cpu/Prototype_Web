@@ -806,6 +806,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "7f6667a7-67c2-44b8-b0c0-62f7d64c598a",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 11,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > label:nth-of-type(3) > select[name=\"fee\"]",
+        "x": 0.6501650165016502,
+        "y": 0.533203125,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"students\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Mandarin tuition Creative arts New tariff Music & movement Junior science"
+      },
+      "author": "Đạt",
+      "text": "Chỗ màn hình này mày lấy tham khảo từ tài liệu nào để ghi là mỗi trẻ mỗi khoản phí dị ?",
+      "at": "2026-12-28T02:29:30.683Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

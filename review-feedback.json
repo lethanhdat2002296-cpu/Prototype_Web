@@ -2223,6 +2223,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "c637de7e-1e21-4756-819c-07602bafde24",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 45,
+      "anchor": {
+        "path": "body > main:nth-of-type(1)",
+        "x": 0.19386227544910178,
+        "y": 0.09598800149981253,
+        "state": {
+          "steps": []
+        },
+        "role": "hq",
+        "label": "Chương trình ngoại khóa (nội bộ) Học tập · Ngoại khóa ＋ Thêm ngoại khóa Danh mục"
+      },
+      "author": "Đạt",
+      "text": "Thêm tap lịch sử",
+      "at": "2026-12-29T04:55:48.722Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

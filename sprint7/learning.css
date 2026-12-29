@@ -100,14 +100,14 @@ main>header+nav{margin-top:4px;border-top:1px solid var(--line)}
 .weekday-sr{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
 .weekday-arrow{width:8px;height:8px;border:solid #777;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-4px 2px 0 5px;cursor:pointer}
 .weekday-input:has([aria-expanded=true]) .weekday-arrow{transform:rotate(225deg);margin-top:4px}
-#weekday-options{position:absolute;top:calc(100% + 4px);left:0;right:0;padding:4px;overflow:auto;border:1px solid var(--line);border-radius:6px;box-shadow:0 5px 16px #13223c22;background:white;z-index:4}
-#weekday-options.above{top:auto;bottom:calc(100% + 4px)}
-#weekday-options button:not([hidden]){display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:4px;font-size:13px}
-#weekday-options button:before{content:"";display:grid;place-items:center;border:1px solid #bbb;border-radius:3px;width:15px;height:15px;line-height:1;font-size:12px}
-#weekday-options button[aria-selected=true]:before{content:"✓" / "";color:white;background:var(--red);border-color:var(--red)}
-#weekday-options button.highlight,#weekday-options button:hover{background:#fff1f2}
-#weekday-options small:not([hidden]){padding:10px}
-#weekday-options [hidden]{display:none}
+.pick-options{position:absolute;top:calc(100% + 4px);left:0;right:0;padding:4px;overflow:auto;border:1px solid var(--line);border-radius:6px;box-shadow:0 5px 16px #13223c22;background:white;z-index:4}
+.pick-options.above{top:auto;bottom:calc(100% + 4px)}
+.pick-options button:not([hidden]){display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:4px;font-size:13px}
+.pick-options button:before{content:"";display:grid;place-items:center;border:1px solid #bbb;border-radius:3px;width:15px;height:15px;line-height:1;font-size:12px}
+.pick-options button[aria-selected=true]:before{content:"✓" / "";color:white;background:var(--red);border-color:var(--red)}
+.pick-options button.highlight,.pick-options button:hover{background:#fff1f2}
+.pick-options small:not([hidden]){padding:10px}
+.pick-options [hidden]{display:none}
 
 .class-info table{table-layout:fixed;min-width:900px}
 .class-info :is(th,td),.class-info td *{white-space:normal}.class-info :is(th,td):nth-child(8){width:18%;white-space:normal}
@@ -200,10 +200,6 @@ dialog.wide{width:min(1280px,96vw)}[data-area][hidden]{display:none}.mark-tools{
 .session-summary strong{font-size:20px;font-variant-numeric:tabular-nums}
 .session-summary>div:nth-child(2){color:#086654;background:#f1fbf7;border-color:#d4eee4}
 .session-summary>div:last-child{color:#875100;background:#fff9eb;border-color:#f7e7c3}
-#lookup-level{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0}
-#lookup-level label{display:inline-flex;gap:6px;align-items:center;border:1px solid #ddd;border-radius:6px;padding:6px 10px;cursor:pointer;font-weight:400}
-#lookup-level label:has(:checked){background:#fff2f4;border-color:#f38796}
-#lookup-level input{width:15px;height:15px;margin:0;accent-color:#e83350}
 .register-table td:has(input[name=correction]){min-width:210px}
 .session-hours{margin:12px 0;border:1px solid #e2e6eb;border-radius:8px;background:white;min-width:0}
 .session-hours summary{padding:12px 14px;font-weight:600;cursor:pointer}
@@ -212,7 +208,12 @@ dialog.wide{width:min(1280px,96vw)}[data-area][hidden]{display:none}.mark-tools{
 .session-hours th{position:sticky;top:0;background:#f6f8fb;z-index:1}
 .session-hours td,.session-hours th{padding:8px 10px}
 .session-hours td input[type=time]{width:128px;max-width:none}
-.session-hours td .link{font-size:12px;padding:3px 6px;display:block}
-.session-hours td .link:disabled{opacity:.45}
 .session-hours td:last-child{text-align:left}
 .session-hours td .field-error{white-space:normal;max-width:145px}
+.weekday-chips .chip{font-size:13px;padding:4px 7px;background:#eceef1;border-radius:4px}.weekday-input:has(input:is(:disabled,[readonly])){background:#f6f7f8;cursor:default}.weekday-input input:is(:disabled,[readonly]){background:none!important}
+.course-editor [data-picks=level] .weekday-box{z-index:2}
+.session-hours summary small{display:inline;margin-left:10px;font-weight:400;color:#1d5fa8}.session-hours summary small:empty{display:none}
+.time-tools{padding:0 14px 12px}.time-quick{display:flex;gap:8px;flex-wrap:wrap}.time-quick button{border-radius:999px;padding:5px 12px;font-size:13px}.time-quick small{display:inline;margin-left:4px;color:#737373}.time-quick button[aria-pressed=true]{border-color:#e6364b;background:#fff1f2;color:#be233a}
+.time-set{margin-top:12px;padding:10px 12px;background:#f6f7fa;border-radius:6px;align-items:flex-end;gap:10px}.time-set[hidden],.time-tools[hidden]{display:none}.time-set>strong{align-self:center;margin-right:auto}.time-set .field{margin:0;flex:0 1 130px}
+.session-hours tr.picked{background:#f6f7fa}.session-hours input[type=checkbox]{width:16px;height:16px;accent-color:#e83350}.own-time{display:inline-flex;align-items:center;gap:4px}.own-time .link{font-size:16px;padding:2px 6px}
+.menu-link{display:none}@media(max-width:870px){.menu-link{display:inline-block}}

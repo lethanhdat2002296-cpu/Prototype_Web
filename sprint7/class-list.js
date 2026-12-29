@@ -84,7 +84,19 @@ function programmeForm(){
   (db.programmes??=[]).push({centre:v.centre,name});filters={};pageNo=1;save()
  })
 }
-const courseTabs=()=>tabs([['courses','Courses'],...(page==='enrichment'?[['programmes','Internal enrichment programmes']]:[]),...(invoiceScreen()?[['invoices','Invoices']]:[]),['history','History']]);
+// The side menu opens the courses or the programmes, and the address keeps the choice.
+function markMenu(){
+ if(page!=='enrichment'||!window.frameElement)return;
+ const view=tab==='programmes'?tab:'courses';
+ parent.document.querySelectorAll('[data-s6nav="enrichment"]').forEach(b=>b.classList.toggle('active',!window.frameElement.hidden&&b.dataset.view===view));
+ if(window.frameElement.hidden||!parent.location.protocol.startsWith('http'))return;
+ const u=new URL(parent.location.href);if(view==='programmes')u.searchParams.set('list',view);else u.searchParams.delete('list');
+ parent.history.replaceState(null,'',u)
+}
+if(page==='enrichment'&&window.frameElement)window.addEventListener('fee-view',e=>{closeAll();openedRoom='';previousList=null;dispatch('tab',e.detail)});
+// The side menu is hidden on small screens.
+const menuLink=(name,view)=>page==='enrichment'?btn(name,'tab',view,'link menu-link'):'';
+const courseTabs=()=>tabs([['courses','Courses'],...(invoiceScreen()?[['invoices','Invoices']]:[]),['history','History']]);
 function enterClass(id,section='overview',period=''){
  if(id&&!visibleClass(room(id)))return;
  if(id&&!openedRoom)previousList={filters,pageNo,sorted,tab};
@@ -94,19 +106,21 @@ function enterClass(id,section='overview',period=''){
 }
 function learningPage(){
  act=learningAction;main.onchange=null;
+ if(!tab&&page==='enrichment'&&window.frameElement&&new URLSearchParams(parent.location.search).get('list')==='programmes')tab='programmes';
  const all=rooms().filter(visibleClass),t=all.find(x=>x.id===openedRoom);
  if(!t){
   openedRoom='';if(!['courses','history','programmes',...(invoiceScreen()?['invoices']:[])].includes(tab))tab=invoiceScreen()?'invoices':'courses';
+  markMenu();
   if(tab==='programmes'&&page==='enrichment'){
    const items=catalogue();
-   main.innerHTML=courseTabs()+title('Internal enrichment programmes','',canManage()?primary('＋ Add programme','newProgramme'):'')+list('Programmes',['Programme name','Centre'],items.filter(x=>match('centre',x.centre)&&search(x.name+' '+x.centre)).map(x=>[own(x.name),own(x.centre)]),filter('centre',distinct(items.map(x=>x.centre)),'All centres'));return
+   main.innerHTML=title('Internal enrichment programmes','Learning · Enrichment',menuLink('Enrichment courses','courses')+(canManage()?primary('＋ Add programme','newProgramme'):''))+list('Programmes',['Programme name','Centre'],items.filter(x=>match('centre',x.centre)&&search(x.name+' '+x.centre)).map(x=>[own(x.name),own(x.centre)]),filter('centre',distinct(items.map(x=>x.centre)),'All centres'));return
   }
   if(tab==='invoices')return invoicePage();
   const brands=distinct(all.map(brandOf)),group=all.filter(t=>match('brand',brandOf(t)));
   const loc=group.filter(t=>match('centre',t.centre));
   const extra=filter('brand',brands,'All brands')+filter('centre',distinct(group.map(t=>t.centre)),'All centres')+filter('term',distinct(loc.map(t=>termName(classTerm(t)))),'All terms');
   const subset=loc.filter(t=>match('term',termName(classTerm(t))));
-  const head=courseTabs()+title('Enrichment courses','Learning · Enrichment',canManage()&&tab==='courses'?primary('＋ Create course','create'):'')+testBar();
+  const head=courseTabs()+title('Enrichment courses','Learning · Enrichment',menuLink('Internal enrichment programmes','programmes')+(canManage()&&tab==='courses'?primary('＋ Create course','create'):''))+testBar();
   if(tab==='history'){main.innerHTML=head+historyList(subset,extra);return bindTestBar()}
   const rows=subset.filter(t=>search([t.name,t.trainer,t.centre,brandOf(t),t.classroom].join(' '))&&match('state',isShut(t)?'Closed':'Active')&&(!filters.level||classLevel(t).split(', ').includes(filters.level))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
    const open=!isShut(t),[from,to]=t.time.split('–');

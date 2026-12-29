@@ -50,21 +50,21 @@ function bindLookups(form){
   })
  }
 }
-const dayPicks=form=>[...form.querySelectorAll('#weekday-options [aria-selected=true]')].map(x=>+x.dataset.day);
-function weekdayLookup(days=[]){
- const choices=[1,2,3,4,5,6,0].map(n=>'<button type="button" role="option" tabindex="-1" id="weekday-'+n+'" data-day="'+n+'" aria-selected="'+days.includes(n)+'">'+days7[n]+'</button>').join('');
- return '<div class="wide group weekday-field"><label for="weekday-query">Weekdays *</label>'+
-  '<div class="weekday-box"><div class="weekday-input"><span class="weekday-chips"></span>'+
-  icon('<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>')+
-  inp('findDay','','text','id="weekday-query" role="combobox" autocomplete="off" aria-required="true" aria-expanded="false" aria-autocomplete="list" aria-controls="weekday-options" placeholder="Filter weekdays"')+
-  '<span class="weekday-arrow"></span></div><div id="weekday-options" role="listbox" aria-multiselectable="true" hidden>'+choices+'<small hidden>No results</small></div></div></div>'
-}
-function bindWeekdayLookup(form,refresh){
- const input=form.elements.findDay,field=input.closest('.weekday-field'),box=field.querySelector('.weekday-input');
- const list=field.querySelector('[role=listbox]'),options=[...list.querySelectorAll('[role=option]')];
+// A searchable pick list for several values. The picks show as chips in the box.
+const PICK_ICON=icon('<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>');
+const pickOptions=(id,values,picked)=>values.map(([v,text])=>'<button type="button" role="option" tabindex="-1" id="'+id+'-'+esc(String(v).replace(/\W+/g,'-'))+'" data-value="'+esc(v)+'" data-text="'+esc(text)+'" aria-selected="'+picked.includes(v)+'">'+esc(text)+'</button>').join('')+'<small hidden>No results</small>';
+const pickField=(label,id,name,placeholder,values,picked)=>'<div class="wide group weekday-field" data-picks="'+id+'"><label for="'+id+'-query">'+label+'</label>'+
+  '<div class="weekday-box"><div class="weekday-input"><span class="weekday-chips"></span>'+PICK_ICON+
+  inp(name,'','text','id="'+id+'-query" role="combobox" autocomplete="off" aria-required="true" aria-expanded="false" aria-autocomplete="list" aria-controls="'+id+'-options" placeholder="'+placeholder+'"')+
+  '<span class="weekday-arrow"></span></div><div id="'+id+'-options" class="pick-options" role="listbox" aria-multiselectable="true" hidden>'+pickOptions(id,values,picked)+'</div></div></div>';
+const picksOf=(form,id)=>[...form.querySelectorAll('#'+id+'-options [aria-selected=true]')].map(x=>x.dataset.value);
+const dayPicks=form=>picksOf(form,'weekday').map(Number);
+const weekdayLookup=(days=[])=>pickField('Weekdays *','weekday','findDay','Filter weekdays',[1,2,3,4,5,6,0].map(n=>[n,days7[n]]),days);
+// alone: a value that stands for all others, so it is never picked together with them.
+function bindPicks(form,id,changed,alone=''){
+ const field=form.querySelector('[data-picks="'+id+'"]'),input=field.querySelector('input'),box=field.querySelector('.weekday-input'),list=field.querySelector('[role=listbox]');
  let current=null;
- const visible=()=>options.filter(b=>!b.hidden);
- const matchText=s=>s.normalize('NFD').replace(/\p{M}/gu,'').trim().toLowerCase();
+ const options=()=>[...list.querySelectorAll('[role=option]')],isOn=b=>b.getAttribute('aria-selected')==='true',visible=()=>options().filter(b=>!b.hidden),off=()=>input.disabled||input.readOnly;
  function highlight(b){
   current?.classList.remove('highlight');current=b;
   if(!b){input.removeAttribute('aria-activedescendant');return}
@@ -72,38 +72,42 @@ function bindWeekdayLookup(form,refresh){
   b.scrollIntoView({block:'nearest'})
  }
  function show(open){
+  open=open&&!off();
   highlight(null);list.hidden=!open;input.setAttribute('aria-expanded',String(open));
   if(!open){input.value='';return}
-  const q=matchText(input.value);
-  for(const b of options)b.hidden=![b.textContent,days7[b.dataset.day]].some(s=>matchText(s).includes(q));
+  const q=plain(input.value);
+  for(const b of options())b.hidden=![b.textContent,b.dataset.text].some(s=>plain(s).includes(q));
   list.lastElementChild.hidden=visible().length>0;
   placeList(box,list);
   if(q)highlight(visible()[0])
  }
  function chips(){
-  box.querySelector('.weekday-chips').innerHTML=dayPicks(form).map(n=>'<button type="button" data-remove="'+n+'"><span>'+days7[n]+'</span><span aria-hidden="true">×</span><span class="weekday-sr">Remove</span></button>').join('')
+  box.querySelector('.weekday-chips').innerHTML=options().filter(isOn).map(b=>off()?'<span class="chip"><span>'+esc(b.dataset.text)+'</span></span>':'<button type="button" data-remove="'+esc(b.dataset.value)+'"><span>'+esc(b.dataset.text)+'</span><span aria-hidden="true">×</span><span class="weekday-sr">Remove</span></button>').join('')
  }
  function toggle(b){
-  b.setAttribute('aria-selected',String(b.getAttribute('aria-selected')!=='true'));
-  input.value='';chips();refresh();
-  if(dayPicks(form).length){input.removeAttribute('aria-invalid');field.querySelector('.field-error')?.remove()}
+  const on=!isOn(b);b.setAttribute('aria-selected',String(on));
+  if(on&&alone)for(const x of options())if(x!==b&&(x.dataset.value===alone||b.dataset.value===alone))x.setAttribute('aria-selected','false');
+  input.value='';chips();changed();
+  if(options().some(isOn)){input.removeAttribute('aria-invalid');field.querySelector('.field-error')?.remove()}
   input.focus({preventScroll:true});show(true);highlight(b)
  }
  box.onmousedown=e=>{if(e.target!==input)e.preventDefault()};
  box.onclick=e=>{
+  if(off())return;
   const remove=e.target.closest('[data-remove]');
-  if(remove){const closed=list.hidden;toggle(options.find(b=>b.dataset.day===remove.dataset.remove));if(closed)show(false);return}
+  if(remove){const closed=list.hidden;toggle(options().find(b=>b.dataset.value===remove.dataset.remove));if(closed)show(false);return}
   if(e.target.closest('.weekday-arrow')&&!list.hidden){show(false);return}
   input.focus();show(true)
  };
  input.oninput=()=>show(true);
  list.onmousedown=e=>e.preventDefault();
  list.onclick=e=>{const b=e.target.closest('[role=option]');if(b)toggle(b)};
- field.onfocusout=e=>{if(!field.contains(e.relatedTarget))show(false)};
+ field.addEventListener('focusout',e=>{if(!field.contains(e.relatedTarget))show(false)});
  form.addEventListener('pointerdown',e=>{if(!field.contains(e.target))show(false)});
  input.onkeydown=e=>{
+  if(off())return;
   if(e.key==='Escape'&&!list.hidden){e.preventDefault();e.stopPropagation();show(false);return}
-  if(e.key==='Backspace'&&!input.value){const last=options.filter(b=>b.getAttribute('aria-selected')==='true').at(-1);if(last)toggle(last);return}
+  if(e.key==='Backspace'&&!input.value){const last=options().filter(isOn).at(-1);if(last)toggle(last);return}
   if(!['ArrowDown','ArrowUp','Enter'].includes(e.key))return;
   e.preventDefault();if(list.hidden)show(true);
   const rows=visible();if(!rows.length)return;
@@ -111,7 +115,8 @@ function bindWeekdayLookup(form,refresh){
   const i=rows.indexOf(current),dir=e.key==='ArrowDown'?1:-1;
   highlight(rows[i<0?(dir===1?0:rows.length-1):(i+dir+rows.length)%rows.length])
  };
- chips()
+ chips();
+ return {fill(values,picked){list.innerHTML=pickOptions(id,values,picked);chips()}}
 }
 function planFor(term,created,days){
  if(!term||!created||!Academic.validDate(created)||!days.length)return [];
@@ -218,7 +223,7 @@ function classForm(t){
  field('Class name *',inp('name',t?.name,'text','required maxlength="150"'))+field('Course type *',sel('type',['Enrichment'],'Enrichment','required'))+
  lookupField('Centre *','centre',Enrichment7.centres.map(c=>c.name),t?.centre,'required '+fixed)+
  field('Enrichment programme *',sel('programme',[],'','required'))+
- '<div class="field wide"><span>Level *</span><input type="hidden" name="level" value="'+esc(t?classLevel(t):'')+'"><div id="lookup-level" class="bar"></div></div>'+
+ inp('level',t?classLevel(t):'','hidden')+pickField('Level *','level','findLevel','Search levels',[],[])+
  lookupField('Trainer *','trainer',trainers,t?.trainer)+
  lookupField('Classroom','classroom',[],t?.classroom,'maxlength="100" data-create placeholder="Type or select a classroom"')+
  field('Description',area('description',t?.description??c?.description),true)+
@@ -230,7 +235,8 @@ function classForm(t){
  field('End date *',inp('endDate','','date',legacy?'readonly':'required'))+
  field('Exclude public holidays',inp('skip','yes','checkbox',t&&!t.excludedDates?'':'checked'))+
  field('Number of sessions *',inp('count','','number','min="1" step="1" required aria-label="Number of sessions *" aria-describedby="session-hint"')+'<small id="session-hint" aria-live="polite"></small>')+
- '<details class="session-hours wide" id="session-hours" open hidden><summary>Session times</summary><p>Each session uses the class times unless you change it below.</p><div data-time-list></div></details>'+
+ '<details class="session-hours wide" id="session-hours" open hidden><summary>Session times<small data-custom-count></small></summary><p>Each session uses the class times unless you change it below.</p>'+
+ '<div class="time-tools"><div class="time-quick" role="group" aria-label="Select sessions"></div><div class="bar time-set"><strong data-picked></strong>'+field('Start time',inp('bulkFrom','','time'))+field('End time',inp('bulkTo','','time'))+'<button type="button" data-set-times>Apply to selected</button><button type="button" class="link" data-clear-times>Use class times</button></div></div><div data-time-list></div></details>'+
  coursePricing()+'</div>';
  let terms=[],initialCount;
  const f=openForm(t?'Edit course':'Create course',body,'Save',(v,fd,form)=>{
@@ -277,7 +283,8 @@ function classForm(t){
   e.fee.removeAttribute('aria-invalid');e.fee.closest('.field').querySelector('.field-error')?.remove();
   pricing.show()
  };
- bindWeekdayLookup(f,refresh);
+ bindPicks(f,'weekday',refresh);
+ const levelPicks=bindPicks(f,'level',()=>{e.level.value=picksOf(f,'level').join(', ');pricing.show()},ALL);
  function excluded(){
   if(!e.skip.checked)return [];
   const out=new Set(t?.excludedDates?.filter(d=>d<=today)||[]);
@@ -292,7 +299,7 @@ function classForm(t){
   const name=e.name.value.trim().toLowerCase(),centre=e.centre.value,known=Enrichment7.centres.some(c=>c.name===centre);
   if(centre&&!known)add('centre','Choose a value from the list.');
   if(known&&!catalogue().some(x=>x.centre===centre&&x.name===e.programme.value))add('programme',REQUIRED);
-  if(!e.level.value)add('level',REQUIRED);else if(!fixed&&known&&!e.level.value.split(', ').every(n=>[ALL,...levelsOf(centre)].includes(n)))add('level','Choose a value from the list.');
+  if(!e.level.value)add('findLevel',REQUIRED);else if(!fixed&&known&&!e.level.value.split(', ').every(n=>[ALL,...levelsOf(centre)].includes(n)))add('findLevel','Choose a value from the list.');
   if(e.trainer.value&&!trainers.includes(e.trainer.value))add('trainer','Choose a value from the list.');
   if(name&&rooms().some(x=>x!==t&&x.centre===centre&&classTerm(x)?.id===e.term.value&&x.name.toLowerCase()===name))add('name','This class already exists for this centre and term.');
   if(!days.length)add('findDay',REQUIRED);
@@ -371,33 +378,66 @@ function classForm(t){
  const frozen=d=>!!t&&(d<=today||!!db.registers[t.id+':'+d]);
  let shown=[];
  const activeTimes=()=>Object.fromEntries(Object.entries(times).filter(([d,v])=>frozen(d)||shown.includes(d)&&v!==baseTime()));
+ const ticked=new Set(),dayOf=d=>new Date(d+'T00:00Z').getUTCDay(),open_=()=>shown.filter(d=>!frozen(d)),isCustom=d=>!frozen(d)&&!!times[d]&&times[d]!==baseTime();
+ // Tick sessions one by one, all of them, or every session of a weekday, then set their times once.
+ function drawTools(){
+  const free=open_(),days=distinct(free.map(dayOf)),groups=[['all','All sessions',free],...(days.length>1?days.sort((a,b)=>(a||7)-(b||7)).map(n=>[String(n),days7[n],free.filter(d=>dayOf(d)===n)]):[])];
+  hours.querySelector('.time-tools').hidden=!free.length;
+  hours.querySelector('.time-quick').innerHTML=groups.map(([k,name,list])=>'<button type="button" data-quick="'+k+'" aria-pressed="'+(list.length>0&&list.every(d=>ticked.has(d)))+'"><span>'+name+'</span> <small>'+list.length+'</small></button>').join('');
+  hours.querySelector('.time-set').hidden=!ticked.size;
+  hours.querySelector('[data-picked]').textContent=ticked.size+(ticked.size===1?' session selected':' sessions selected');
+  hours.querySelector('[data-clear-times]').disabled=![...ticked].some(isCustom);
+  const own=shown.filter(isCustom).length;hours.querySelector('[data-custom-count]').textContent=own?own+(own===1?' session with its own time':' sessions with their own time'):'';
+  const all=timeList.querySelector('[data-tick-all]');if(all){all.checked=free.length>0&&ticked.size===free.length;all.indeterminate=ticked.size>0&&!all.checked;all.disabled=!free.length}
+  for(const x of timeList.querySelectorAll('[data-tick]')){x.checked=ticked.has(x.dataset.tick);x.closest('tr').classList.toggle('picked',x.checked)}
+ }
+ const ownTime=d=>isCustom(d)?'<span class="own-time"><span class="pill blue">Own time</span><button type="button" class="link" data-revert="'+d+'" aria-label="Use class times · '+date(d)+'" title="Use class times">↺</button></span>':'';
  function drawHours(dates){
   shown=dates;hours.hidden=!dates.length;
+  for(const d of [...ticked])if(!dates.includes(d)||frozen(d))ticked.delete(d);
   if(!dates.length){timeList.replaceChildren();return}
   const scroll=timeList.querySelector('.scroll')?.scrollTop||0;
-  timeList.innerHTML=grid(['Session','Date','Weekdays','Start time','End time','Actions'],dates.map((d,i)=>{
+  timeList.innerHTML=grid(['<input type="checkbox" data-tick-all aria-label="Select all">','Session','Date','Weekdays','Start time','End time',''],dates.map((d,i)=>{
    const fixed=frozen(d),slot=fixed?sessionTime(t,d):times[d]||baseTime(),[a,b]=slot.split('–');
-   const weekday=days7[new Date(d+'T00:00Z').getUTCDay()];
    const box=(name,value)=>inp(name+d,value,'time','aria-label="'+date(d)+' '+(name==='begin_'?'From':'To')+'"');
-   return [String(i+1),date(d),weekday,fixed?a:box('begin_',a),fixed?b:box('until_',b),fixed?'—':'<button type="button" class="link" data-repeat="'+d+'">Apply to same weekday</button><button type="button" class="link" data-revert="'+d+'" '+(times[d]?'':'disabled')+'>Use default</button>']
+   return [fixed?'':'<input type="checkbox" data-tick="'+d+'" aria-label="'+date(d)+'">',String(i+1),date(d),days7[dayOf(d)],fixed?a:box('begin_',a),fixed?b:box('until_',b),'<span data-own="'+d+'">'+ownTime(d)+'</span>']
   }));
-  timeList.querySelector('.scroll').scrollTop=scroll
+  timeList.querySelector('.scroll').scrollTop=scroll;drawTools()
  }
  timeList.oninput=ev=>{
   const day=ev.target.name.split('_')[1];if(!day)return;
   times[day]=e['begin_'+day].value+'–'+e['until_'+day].value;
-  ev.target.closest('tr').querySelector('[data-revert]').disabled=false
+  timeList.querySelector('[data-own="'+day+'"]').innerHTML=ownTime(day);drawTools()
  };
- timeList.onclick=ev=>{
+ hours.addEventListener('change',ev=>{
+  const x=ev.target;
+  if(x.matches('[data-tick-all]')){ticked.clear();if(x.checked)open_().forEach(d=>ticked.add(d))}
+  else if(x.matches('[data-tick]'))x.checked?ticked.add(x.dataset.tick):ticked.delete(x.dataset.tick);
+  else return;
+  suggest();drawTools()
+ });
+ // The boxes start with the time the ticked sessions share, or with the class times.
+ function suggest(){
+  const slots=distinct([...ticked].map(d=>times[d]||baseTime())),[a,b]=(slots.length===1?slots[0]:baseTime()).split('–');
+  e.bulkFrom.value=a;e.bulkTo.value=b;for(const x of [e.bulkFrom,e.bulkTo]){x.removeAttribute('aria-invalid');x.closest('.field').querySelector('.field-error')?.remove()}
+ }
+ hours.addEventListener('click',ev=>{
   const b=ev.target.closest('button');if(!b)return;
-  if(b.dataset.revert)delete times[b.dataset.revert];
-  if(b.dataset.repeat){
-   const d=b.dataset.repeat,slot=times[d]||baseTime(),[a,z]=slot.split('–');
-   if(!a||!z||a>=z)return fieldError(f,'until_'+d,!a||!z?REQUIRED:'End time must be after start time.');
-   for(const day of shown)if(!frozen(day)&&new Date(day).getUTCDay()===new Date(d).getUTCDay())times[day]=slot
+  if(b.dataset.quick){
+   const list=open_().filter(d=>b.dataset.quick==='all'||String(dayOf(d))===b.dataset.quick),on=list.every(d=>ticked.has(d));
+   for(const d of list)on?ticked.delete(d):ticked.add(d);
+   suggest();return drawTools()
   }
-  drawHours(shown)
- };
+  if(b.dataset.revert){delete times[b.dataset.revert];return drawHours(shown)}
+  if('clearTimes' in b.dataset)for(const d of ticked)delete times[d];
+  else if('setTimes' in b.dataset){
+   const a=e.bulkFrom.value,z=e.bulkTo.value;
+   if(!a||!z)return fieldError(f,a?'bulkTo':'bulkFrom',REQUIRED)?.focus();
+   if(z<=a)return fieldError(f,'bulkTo','End time must be after start time.')?.focus();
+   for(const d of ticked)if(a+'–'+z===baseTime())delete times[d];else times[d]=a+'–'+z
+  }else return;
+  ticked.clear();drawHours(shown)
+ });
  e.from.oninput=e.to.oninput=()=>drawHours(shown);
  const hint=f.querySelector('#session-hint');
  let baseline='',extension='',initial=true;
@@ -445,15 +485,10 @@ function classForm(t){
   const programmes=distinct(catalogue().filter(x=>x.centre===e.centre.value).map(x=>x.name));
   e.programme.innerHTML=opts([['',known?'Choose':'Select a centre first'],...programmes.map(n=>[n,n,1])],t?.centre===e.centre.value?programme(t):'');
   e.programme.disabled=!known;
-  const holder=f.querySelector('#lookup-level'),values=[ALL,...open],picks=e.level.value.split(', ').filter(v=>values.includes(v));
+  const values=[ALL,...open],picks=e.level.value.split(', ').filter(v=>values.includes(v));
   e.level.value=picks.join(', ');
-  holder.innerHTML=known?values.map(v=>'<label><input type="checkbox" value="'+esc(v)+'" '+(picks.includes(v)?'checked ':'')+(fixed?'disabled':'')+'> '+esc(v)+'</label>').join(''):'<span>Select a centre first</span>';
-  holder.onchange=ev=>{
-   const boxes=[...holder.querySelectorAll('input')];
-   if(ev.target.checked)for(const b of boxes)if((b.value===ALL)!==(ev.target.value===ALL))b.checked=false;
-   e.level.value=boxes.filter(b=>b.checked).map(b=>b.value).join(', ');
-   pricing.show()
-  };
+  e.findLevel.disabled=!known;e.findLevel.readOnly=!!fixed;e.findLevel.placeholder=!known?'Select a centre first':fixed?'':'Search levels';
+  levelPicks.fill(known?values.map(v=>[v,v]):[],picks);
   setOptions(f,'classroom',distinct(rooms().filter(x=>x.centre===e.centre.value).map(x=>x.classroom).filter(Boolean)).sort());
   pricing.updateChoices();syncDates()
  }

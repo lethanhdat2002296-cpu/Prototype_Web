@@ -2630,9 +2630,11 @@
       "author": "Đạt",
       "text": "Không có trạng thái này. Chỉ hiển thị các trạng thái ở trong thang đánh giá",
       "at": "2026-12-29T09:31:11.746Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T10:26:38.657Z"
     },
     {
       "id": "8885e5c8-f37d-4991-a99a-2315967e51b3",

@@ -1601,6 +1601,30 @@
       "replies": [],
       "statusBy": "Codex",
       "statusAt": "2026-12-29T01:42:58.148Z"
+    },
+    {
+      "id": "4e21e112-c4e1-47b1-9f69-f44384ac6a8c",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 23,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"overview\"]",
+        "x": 0.7739251204010543,
+        "y": 0.43051606921885366,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"overview\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Tổng quan"
+      },
+      "author": "Đạt",
+      "text": "Tap này ẩn đi do không còn trong scope",
+      "at": "2026-12-29T01:45:21.602Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

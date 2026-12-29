@@ -1854,9 +1854,11 @@
       "author": "Đạt",
       "text": "Ở đây, cho thêm trường chọn lớp ngoại  ngoại khóa. -> Mày xây dựng giúp tao thêm danh mục ngoại khóa (Tên ngoại khóa - Cơ sở)",
       "at": "2026-12-29T03:05:00.582Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T03:42:26.605Z"
     },
     {
       "id": "407b19d0-1ab2-439b-b162-92ae24340779",

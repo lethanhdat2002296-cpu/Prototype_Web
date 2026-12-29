@@ -1649,6 +1649,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "cdcce334-d0e5-489e-82ef-dbdfebfdaa4b",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 25,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(3) > button[data-id=\"\\32 \"]",
+        "x": 0.3241177674565777,
+        "y": 0.5246004444568625,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"history\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Tên lớp"
+      },
+      "author": "Đạt",
+      "text": "Ẩn đi",
+      "at": "2026-12-29T01:45:47.077Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

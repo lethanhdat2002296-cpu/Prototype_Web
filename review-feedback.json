@@ -2368,6 +2368,28 @@
       "editedAt": "2026-12-29T07:34:34.403Z",
       "statusBy": "Claude",
       "statusAt": "2026-12-29T07:59:55.897Z"
+    },
+    {
+      "id": "fbf171dc-0c97-45e3-b8b8-254adb1edd13",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 19,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(3) > small:nth-of-type(1)",
+        "x": 0.5511551155115512,
+        "y": 0.3297394429469901,
+        "state": {
+          "steps": []
+        },
+        "role": "lead",
+        "label": "Lớp chưa có bảng kiểm đã phát hành hoặc thang điểm."
+      },
+      "author": "Đạt",
+      "text": "Check xem sao không tạo được ? Tao có tạo mẫu bảng kiểm + Thang đánh giá rồi mà ?",
+      "at": "2026-12-29T08:29:10.692Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

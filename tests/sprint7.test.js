@@ -103,9 +103,9 @@ test('Upcoming departure warns but allows enrolment until the child leaves',()=>
  assert.equal(stopInfo({child:k.name,room:t.id,start:today}).last,k.left);
  assert.doesNotMatch(studentsTab(t),/Pending registrations/);
 `));
-test('Class overview has two summary tables and leaves charges to the billing screen',()=>run(`
+test('Class overview has two summary tables and a session list and leaves charges to the billing screen',()=>run(`
  const html=overviewTab(room('M1'));
- assert.equal(html.split('<table>').length-1,2);assert.doesNotMatch(html,/Charges by child/);
+ assert.equal(html.split('<table>').length-1,3);assert.match(html,/Session times/);assert.doesNotMatch(html,/Charges by child/);
  assert.doesNotMatch(html,/Fee item|Provider|Levels/);
  assert.match(html,/<th>From<.th><th>To<.th>/);
  assert.ok(html.includes('<th>Term</th><th>Start date</th><th>End date</th><th>Weekdays</th>'));
@@ -543,6 +543,16 @@ test('Closing a class requires a reason and stops active enrolments while preser
  confirmClose({why:'Room unavailable'});assert.equal(room('M1').closeReason,'Room unavailable');
  for(const r of active){assert.equal(stopInfo(r).last,today);assert.equal(status(r),'Finished')}
  assert.equal(JSON.stringify(db.registers),marks);
+`));
+test('Per-date times drive attendance labels and both sides of room conflicts',()=>run(`
+ const d='2027-01-11',a={...room('M1'),id:'timed',classroom:'Lab Z',days:[1],time:'10:00–11:00',first:'2027-01-04',lastSession:'2027-01-25',sessionTimes:{[d]:'14:00–15:30'}};
+ db.rooms=[...rooms(),a];
+ assert.equal(sessionTime(a,'2027-01-04'),'10:00–11:00');
+ assert.match(sessionLabel(a,d),/14:00–15:30/);
+ const conflict=slot=>roomClash(null,a.centre,a.classroom,[d],'10:00–11:00',{[d]:slot});
+ assert.equal(conflict('10:00–11:00'),null);
+ assert.equal(conflict('15:30–16:30'),null);
+ assert.equal(conflict('15:00–16:00').date,d);
 `));
 test('A released period is view only for every role, and holding it again opens it',()=>run(`
  const store={};localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;render=()=>{};toast=()=>{};

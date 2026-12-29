@@ -1393,6 +1393,11 @@ Ends after the selected term.|Ngày kết thúc vượt quá học kỳ đã ch�
 Reason for closure *|Lý do đóng lớp *
 Total students|Tổng số học sinh
 Attendance recorded|Đã điểm danh
+Session times|Giờ học từng buổi
+Each session uses the class times unless you change it below.|Mỗi buổi dùng giờ chung của lớp. Bạn có thể chỉnh giờ riêng trong bảng bên dưới.
+Apply to same weekday|Áp dụng cho các buổi cùng thứ
+Use default|Dùng giờ chung
+Custom times|Có giờ riêng
 Class schedule|Lịch học
 Not Marked|Chưa điểm danh
 Peanut allergy|Dị ứng đậu phộng

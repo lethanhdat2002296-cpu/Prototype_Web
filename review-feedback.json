@@ -2011,6 +2011,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "1fcb4a89-50a4-4be2-b325-b6c2bac872cc",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 36,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"programmes\"]",
+        "x": 0.5627796176863634,
+        "y": 0.4675984752223634,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Chương trình ngoại khóa (nội bộ)"
+      },
+      "author": "Đạt",
+      "text": "Đưa cái này ra bên thanh Taskbar giúp tao nhé",
+      "at": "2026-12-29T03:45:01.045Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

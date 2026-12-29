@@ -2607,6 +2607,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "4f6ce50a-4c5f-4e30-8c49-1cbe2a2eceeb",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 21,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > details:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > select[name=\"s403_0\"]",
+        "x": 0.5055555555555555,
+        "y": 0.09327651515151515,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Chọn mức điểm Beginning Developing Proficient Gà Chưa dạy đã không học Bỏ qua"
+      },
+      "author": "Đạt",
+      "text": "Không có trạng thái này. Chỉ hiển thị các trạng thái ở trong thang đánh giá",
+      "at": "2026-12-29T09:31:11.746Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

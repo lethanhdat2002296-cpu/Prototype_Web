@@ -1549,6 +1549,30 @@
       "replies": [],
       "statusBy": "Claude",
       "statusAt": "2026-12-28T10:31:39.501Z"
+    },
+    {
+      "id": "63bdbf98-5da8-42d3-96e4-bd155157251f",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 21,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(8) > input[name=\"startDate\"]",
+        "x": 0.09646452655351813,
+        "y": 0.5419170503581905,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "DD/MM/YYYY nha",
+      "at": "2026-12-29T01:40:01.776Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

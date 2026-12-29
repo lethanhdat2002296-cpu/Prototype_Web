@@ -205,7 +205,7 @@ function stopInfo(r,t=room(r.room)){
 // A sample class can add its own leave and temporary withdrawal, so both can be tried on any date.
 const onLeave=(r,d)=>[...kid(r.child).leaves,...(r.leaves||[])].some(([from,to])=>from<=d&&d<=to);
 const pause=(r,d)=>[...kid(r.child).pauses,...(r.pauses||[])].some(([from,to])=>from<=d&&d<=to);
-function status(r,d=today,t=room(r.room)){const {last,reason}=stopInfo(r,t);return d<r.start?'Not start':last&&d>last?['Class closed','Term ended'].includes(reason)?'Finished':'Withdrawn':pause(r,d)?'Temporary withdrawal':'Inprocess'}
+function status(r,d=today,t=room(r.room)){const {last,reason}=stopInfo(r,t);return reason==='Class closed'&&d>=last?'Finished':d<r.start?'Not start':last&&d>last?['Class closed','Term ended'].includes(reason)?'Finished':'Withdrawn':pause(r,d)?'Temporary withdrawal':'Inprocess'}
 function load(){try{return JSON.parse(localStorage.getItem(key))||createData()}catch{return createData()}}
 // Rows for the Enrichment tab of the child record. An older entry for a course managed here is replaced, never repeated.
 function forChild(name,older=[]){

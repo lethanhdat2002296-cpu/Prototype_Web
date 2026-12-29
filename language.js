@@ -1373,6 +1373,19 @@ Report created.|Đã tạo báo cáo.
 This class already has a report for this period.|Lớp này đã có báo cáo cho kỳ này.
 Every period already has a report|Mọi kỳ đã có báo cáo
 On leave|Nghỉ có phép
+Internal enrichment programmes|Chương trình ngoại khóa (nội bộ)
+Programmes|Danh mục ngoại khóa
+Programme name|Tên ngoại khóa
+Programme name *|Tên ngoại khóa *
+Enrichment programme *|Chương trình ngoại khóa *
+＋ Add programme|＋ Thêm ngoại khóa
+Add enrichment programme|Thêm chương trình ngoại khóa
+This programme already exists at this centre.|Cơ sở này đã có chương trình ngoại khóa cùng tên.
+Ends after the selected term.|Ngày kết thúc vượt quá học kỳ đã chọn.
+Reason for closure *|Lý do đóng lớp *
+Total students|Tổng số học sinh
+Attendance recorded|Đã điểm danh
+Class schedule|Lịch học
 Not Marked|Chưa điểm danh
 Peanut allergy|Dị ứng đậu phộng
 Egg allergy|Dị ứng trứng

@@ -21,8 +21,8 @@ const openSession=t=>{
  return {month,dates,d:dates.includes(filters.session)?filters.session:dates.filter(day=>day<=today).at(-1)||dates[0]}
 };
 const savedMark=(t,d,k)=>db.registers[t.id+':'+d]?.marks[k.id]||'';
-// After the session a trainer still marks the children without a result, but no longer changes a saved one.
-const markLocked=(t,d,k)=>d>today||!canMarkAttendance(t)||!!savedMark(t,d,k)&&!canEditAttendance(t,d);
+// Attendance remains open for corrections to existing sessions.
+const markLocked=(t,d,k)=>!canEditAttendance(t,d);
 // Choices that are not saved yet stay when another session or tab is opened.
 let markDraft={};
 function sessionList(t){
@@ -42,7 +42,9 @@ function sessionList(t){
    esc(db.registers[t.id+':'+d]?.reasons?.[c.id]||'—'),locked?'':'<button type="button" class="link" data-edit-mark="'+esc(c.id)+'">Edit</button>']
  });
  const head=bulk?'<input type="checkbox" data-all aria-label="Select all">':'';
- return start+(d>today?note('Attendance opens on the day of the session.'):'')+
+ const done=kids.filter(k=>markOf(marks,k,d)).length;
+ const summary='<div class="session-summary">'+[['Total students',kids.length],['Attendance recorded',done],['Not Marked',kids.length-done]].map(([label,value])=>'<div><span>'+label+'</span><strong>'+value+'</strong></div>').join('')+'</div>';
+ return start+summary+(d>today?note('Attendance opens on the day of the session.'):'')+
   (kids.length?'<form id="session-form" class="register-table" novalidate><div class="bar"><strong class="grow"><span>Students</span> ('+kids.length+')</strong>'+
   '<div data-group hidden><strong data-total></strong> '+sel('bulk',[['','Mark selected as'],...attendanceTypes],'','aria-label="Mark selected as"')+'</div></div>'+
   grid([head,'Child name','Main class','Status','Sessions attended in class','Attendance','Reason for change','Actions'],rows)+
@@ -60,7 +62,7 @@ function bindSession(t){
   find('[data-total]').textContent=selected.length;
   if(!selected.length)e.bulk.value='';
   find('[data-commit]').hidden=!selected.length||!e.bulk.value;
-  find('#mark-reason').hidden=!selected.some(b=>before[b.dataset.pick]&&before[b.dataset.pick]!==e.bulk.value);
+  find('#mark-reason').hidden=false;
   f.querySelectorAll('[data-edit-mark]').forEach(b=>b.disabled=!!selected.length);
   boxes.forEach(b=>b.closest('tr').classList.toggle('picked',b.checked))
  }
@@ -71,7 +73,7 @@ function bindSession(t){
   const row=button.closest('tr'),child=kids.find(k=>k.id===id);
   row.classList.add('picked');
   row.cells[5].innerHTML=sel(id,[['',NOT_MARKED],...attendanceTypes],markDraft[key]?.[id]??markOf(db.registers[key]?.marks,child,d),'data-mark aria-label="'+esc(child.child)+'"');
-  if(before[id])row.cells[6].innerHTML='<input name="correction" aria-label="Reason for change" placeholder="Reason for change *" required>';
+  row.cells[6].innerHTML='<input name="correction" aria-label="Reason for change" placeholder="Reason for change *" required>';
   row.cells[7].innerHTML='<button type="submit" class="link accept" aria-label="Save" title="Save">✓</button><button type="button" class="link" data-cancel aria-label="Cancel" title="Cancel">×</button>';
   f.querySelectorAll('[data-edit-mark],[data-pick],[data-all]').forEach(b=>b.disabled=true);
   e[id].focus()
@@ -98,16 +100,16 @@ function bindSession(t){
 // before: the results on screen when the user started, so another person's change is noticed by save().
 function saveMarks(t,d,v,why,before,show){
  const kids=roster(t.id,d),changed=kids.filter(k=>Object.hasOwn(v,k.id)&&v[k.id]!==before[k.id]),edited=changed.filter(k=>before[k.id]);
- if(changed.some(k=>markLocked(t,d,k)))return toast('The session has ended. Contact HQ to correct attendance.');
+ if(changed.some(k=>markLocked(t,d,k)))return toast('Attendance opens on the day of the session.');
  const empty=edited.find(k=>!v[k.id]);if(empty)return show(empty.id,'Choose a value from the list.');
  if(!changed.length)return toast(Object.values(before).some(Boolean)?'No changes to save.':'Mark at least one child.');
- if(edited.length&&!why?.trim())return show('reason','Enter a reason for the change.');
+ if(!why?.trim())return show('reason','Enter a reason for the change.');
  const item=db.registers[t.id+':'+d]??={marks:{}};
  for(const k of changed){
   item.marks[k.id]=v[k.id];
-  if(before[k.id])(item.reasons??={})[k.id]=why.trim()
+  (item.reasons??={})[k.id]=why.trim()
  }
- audit(item,edited.length?'Edited':'Taken',[...changed.map(k=>change(k.child,before[k.id],v[k.id])),...(edited.length?['Reason · '+why.trim()]:[])].join(' / '));
+ audit(item,edited.length?'Edited':'Taken',[...changed.map(k=>change(k.child,before[k.id],v[k.id])),'Reason · '+why.trim()].join(' / '));
  delete markDraft[t.id+':'+d];save('Attendance saved.')
 }
 // ---- Money and holidays ------------------------------------------------------

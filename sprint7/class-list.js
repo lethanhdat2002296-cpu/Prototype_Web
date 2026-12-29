@@ -22,10 +22,9 @@ const classTerm=t=>t.term||availableTerms(t.centre).filter(q=>q.from<=(t.closed|
 const isShut=t=>!!(t.closed&&t.closed<=today||Enrichment7.enrolmentEnd(t)<today);
 const trainerName=()=>role==='trainer'?'Mei Ling Chua':role?.startsWith('trainer-')?trainers[+role.slice(8)]:'';
 const visibleClass=t=>!!t&&(!trainerName()||t.trainer===trainerName());
-const canMarkAttendance=t=>['hq','team'].includes(role)||trainerName()===t.trainer;
-// A trainer corrects saved attendance only until the session ends. HQ can correct it at any time.
+const canMarkAttendance=t=>visibleClass(t);
 const clock=()=>page==='enrichment'?testClock().time:new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit'});
-const canEditAttendance=(t,d)=>['hq','team'].includes(role)||trainerName()===t.trainer&&d===today&&clock()<=sessionTime(t,d).split('–')[1];
+const canEditAttendance=(t,d)=>visibleClass(t)&&d<=today;
 const members=t=>db.students.filter(r=>r.room===t.id);
 const presentSeats=(t,d)=>members(t).filter(r=>r.start<=d&&(!stopInfo(r).last||stopInfo(r).last>=d)).length;
 const countStudents=t=>members(t).filter(r=>!ended(r)).length;
@@ -59,7 +58,7 @@ const sessions=(t,start,end)=>{
 const sessionTime=(t,d)=>t.patterns?.filter(p=>p.from<=d).at(-1)?.time||t.time;
 const monthEnd=m=>new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).toISOString().slice(0,10);
 // Everyone in the class on that day. A child on temporary withdrawal stays in the list with that status (BR-027).
-const roster=(id,d)=>db.students.filter(r=>r.room===id&&['Inprocess','Temporary withdrawal'].includes(status(r,d))).sort((a,b)=>a.child.localeCompare(b.child));
+const roster=(id,d)=>db.students.filter(r=>r.room===id&&(['Inprocess','Temporary withdrawal'].includes(status(r,d))||room(id).closed===d&&r.start<=d&&stopInfo(r).last===d)).sort((a,b)=>a.child.localeCompare(b.child));
 const defaultQueue=[{id:'req1',room:'M1',child:'Oliver Ong',by:'Centre · Serene Koh',at:'21/12/2026, 09:20:00'},{id:'req2',room:'M1',child:'Ella Lim',by:'Parents App · Sarah Lim',at:'22/12/2026, 15:10:00'}];
 const waitingFor=t=>(db.requests||defaultQueue).filter(q=>q.room===t.id&&!q.result);
 function decide(q,result){db.requests??=structuredClone(defaultQueue);db.requests.find(x=>x.id===q.id).result=result}
@@ -77,8 +76,16 @@ function historyRows(t){
 // The first sample classes took over the creation of their course.
 const createdLog=t=>(t.log||[]).some(l=>l.action==='Created')?t.log:t.custom?[]:courseFor(t.course)?.log;
 let openedRoom='',previousList=null;
-const courseTabs=()=>tabs([['courses','Courses'],...(invoiceScreen()?[['invoices','Invoices']]:[]),['history','History']]);
-function enterClass(id,section='students',period=''){
+const catalogue=()=>[...new Map([...rooms().filter(visibleClass).map(t=>({centre:t.centre,name:programme(t)})),...(db.programmes||[])].map(x=>[[x.centre,x.name].join('|'),x])).values()];
+function programmeForm(){
+ openForm('Add enrichment programme',field('Programme name *',inp('programmeName','','text','required maxlength="150"'))+field('Centre *',sel('centre',[['','Choose'],...Enrichment7.centres.map(x=>x.name)],'','required')),'Save',(v,fd,f)=>{
+  const name=v.programmeName.trim();
+  if(catalogue().some(x=>x.centre===v.centre&&plain(x.name)===plain(name)))return fieldError(f,'programmeName','This programme already exists at this centre.');
+  (db.programmes??=[]).push({centre:v.centre,name});filters={};pageNo=1;save()
+ })
+}
+const courseTabs=()=>tabs([['courses','Courses'],...(page==='enrichment'?[['programmes','Internal enrichment programmes']]:[]),...(invoiceScreen()?[['invoices','Invoices']]:[]),['history','History']]);
+function enterClass(id,section='overview',period=''){
  if(id&&!visibleClass(room(id)))return;
  if(id&&!openedRoom)previousList={filters,pageNo,sorted,tab};
  openedRoom=id;tab=section;filters=period?{period}:{};pageNo=1;sorted={i:-1,dir:1};
@@ -89,7 +96,11 @@ function learningPage(){
  act=learningAction;main.onchange=null;
  const all=rooms().filter(visibleClass),t=all.find(x=>x.id===openedRoom);
  if(!t){
-  openedRoom='';if(!['courses','history',...(invoiceScreen()?['invoices']:[])].includes(tab))tab=invoiceScreen()?'invoices':'courses';
+  openedRoom='';if(!['courses','history','programmes',...(invoiceScreen()?['invoices']:[])].includes(tab))tab=invoiceScreen()?'invoices':'courses';
+  if(tab==='programmes'&&page==='enrichment'){
+   const items=catalogue();
+   main.innerHTML=courseTabs()+title('Internal enrichment programmes','',canManage()?primary('＋ Add programme','newProgramme'):'')+list('Programmes',['Programme name','Centre'],items.filter(x=>match('centre',x.centre)&&search(x.name+' '+x.centre)).map(x=>[own(x.name),own(x.centre)]),filter('centre',distinct(items.map(x=>x.centre)),'All centres'));return
+  }
   if(tab==='invoices')return invoicePage();
   const brands=distinct(all.map(brandOf)),group=all.filter(t=>match('brand',brandOf(t)));
   const loc=group.filter(t=>match('centre',t.centre));
@@ -97,25 +108,25 @@ function learningPage(){
   const subset=loc.filter(t=>match('term',termName(classTerm(t))));
   const head=courseTabs()+title('Enrichment courses','Learning · Enrichment',canManage()&&tab==='courses'?primary('＋ Create course','create'):'')+testBar();
   if(tab==='history'){main.innerHTML=head+historyList(subset,extra);return bindTestBar()}
-  const rows=subset.filter(t=>search([t.name,t.trainer,t.centre,brandOf(t),t.classroom].join(' '))&&match('state',isShut(t)?'Closed':'Active')&&match('level',classLevel(t))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
+  const rows=subset.filter(t=>search([t.name,t.trainer,t.centre,brandOf(t),t.classroom].join(' '))&&match('state',isShut(t)?'Closed':'Active')&&(!filters.level||classLevel(t).split(', ').includes(filters.level))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
    const open=!isShut(t),[from,to]=t.time.split('–');
    return [btn(t.name,'course',t.id,'link',RAW),own(t.centre)+'<small>'+esc(brandOf(t))+'</small>',own(t.classroom),esc(termName(classTerm(t))),weekdays(t),from,to,own(t.trainer),classSessions(t).length,String(countStudents(t)),pill(open?'Active':'Closed'),...createdCells(createdLog(t)),actionMenu(t.name,t.id,[['View','course'],canManage()&&open&&['Close class','shut']])]
   });
   main.innerHTML=head+'<div class="course-list">'+list('All courses',['Class name','Centre','Classroom','Term','Weekdays','From','To','Trainer','Sessions','Students','Status','Created by','Created on','Actions'],rows,extra+filter('state',['Active','Closed'],'All statuses')+filter('level',[ALL,...levels].map(x=>[x,x,1]),'Any level'))+'</div>';return bindTestBar()
  }
- if(!['students','sessions','history'].includes(tab))tab='students';
+ if(!['overview','students','sessions','history'].includes(tab))tab='overview';
  const bar=btn('‹ All courses','back','','link')+title(t.name,[t.centre,termName(classTerm(t))].join(' · '),pill(isShut(t)?'Closed':'Active')+(canManage()&&!isShut(t)?btn('Edit','edit',t.id):'')).replace('<h1>','<h1 '+RAW+'>')+
- tabs([['students','Students'],['sessions','Attendance'],['history','History']])+testBar(t);
- main.innerHTML=bar+(tab==='students'?studentsTab(t):tab==='sessions'?sessionList(t):historyList([t],''));
+ tabs([['overview','Overview'],['students','Students'],['sessions','Attendance'],['history','History']])+testBar(t);
+ main.innerHTML=bar+(tab==='overview'?overviewTab(t):tab==='students'?studentsTab(t):tab==='sessions'?sessionList(t):historyList([t],''));
  bindTestBar();if(tab==='sessions')bindSession(t);
 }
 const {ALL,allLevels:levels}=Enrichment7;
 // Classes saved before a class had one level keep it only when a single level was picked.
 const classLevel=t=>t.level||(t.levels?.length===1?t.levels[0]:ALL);
 const levelsOf=centre=>Enrichment7.centres.find(c=>c.name===centre)?.levels||[];
-const levelQuote=(key,centre,model,level,asOf=today)=>Enrichment7.resolvePrice(key,centre,asOf,level===ALL?undefined:{level,anyChild:true},unitFor(model),bookOf());
+const levelQuote=(key,centre,model,level,asOf=today)=>Enrichment7.resolvePrice(key,centre,asOf,level===ALL||level.includes(', ')?undefined:{level,anyChild:true},unitFor(model),bookOf());
 // A class of one level is priced by that level. A class for all levels is priced by the level of each child.
-const pricedAs=(t,k)=>classLevel(t)===ALL?k:{...k,level:classLevel(t)};
+const pricedAs=(t,k)=>classLevel(t)===ALL||classLevel(t).includes(', ')?k:{...k,level:classLevel(t)};
 function historyList(group,extra){
  const events=[...group.flatMap(historyRows),...(!openedRoom&&invoiceScreen()&&!filters.term?invoiceHistory():[])];
  return list('History',['When',...(openedRoom?[]:['Centre','Class name']),'Record','Action','Details','By'],events.filter(x=>match('event',x.action)&&search([x.cls,x.what,x.by,x.info,x.action].join(' '))).sort((a,b)=>stamp(b.at).localeCompare(stamp(a.at))).map(x=>[timeCell(x.at),...(openedRoom?[]:[own(x.centre),own(x.cls)]),own(x.what),esc(x.action),'<div class="class-log">'+(x.info||'—').split(' / ').map(logLine).join(' / ')+'</div>',esc(x.by)]),extra+filter('event',distinct(events.map(x=>x.action)),'All actions'))
@@ -129,13 +140,13 @@ function classSessions(t){
 function overviewTab(t){
  const c=courseFor(t.course),term=classTerm(t);
  const [from,to]=t.time.split('–'),held=classSessions(t);
- const info=grid(['Class name','Course type','Brand','Centre','Level','Classroom','Trainer','Description','Created by · date'],[
-  [own(t.name),'Enrichment',own(brandOf(t)),own(t.centre),'<span '+RAW+'>'+classLevel(t)+'</span>',own(t.classroom),own(t.trainer),own(t.description??c.description),createdCell(createdLog(t))]
+ const info=grid(['Class name','Programme name','Course type','Brand','Centre','Level','Classroom','Trainer','Description','Created by · date'],[
+  [own(t.name),own(programme(t)),'Enrichment',own(brandOf(t)),own(t.centre),'<span '+RAW+'>'+classLevel(t)+'</span>',own(t.classroom),own(t.trainer),own(t.description??c.description),createdCell(createdLog(t))]
  ]);
- const schedule=grid(['Term','Start date','End date','Weekdays','From','To','Sessions','Students','Fee item',feeTitle(modelOf(t))],[
-  [esc(termName(term)),date(t.startDate||term?.from),date(t.endDate||term?.to),weekdays(t),from,to,held.length+(held.at(-1)>(t.endDate||term?.to)?'<small><span>Last session</span> '+date(held.at(-1))+'</small>':''),countStudents(t)+' / '+(t.capacity||12),own(feeName(defaultFee(t))),displayFee(t,modelOf(t))]
+ const schedule=grid(['Term','Start date','End date','Weekdays','From','To','Sessions','Students'],[
+  [esc(termName(term)),date(t.startDate||term?.from),date(t.closed||t.endDate||term?.to),weekdays(t),from,to,held.length+(held.at(-1)>(t.endDate||term?.to)?'<small><span>Last session</span> '+date(held.at(-1))+'</small>':''),countStudents(t)+' / '+(t.capacity||12)]
  ]);
- return '<section class="panel class-info"><h2>Class details</h2>'+info+'</section><section class="panel class-schedule"><h2>Schedule and fees</h2>'+schedule+'</section>'
+ return '<section class="panel class-info"><h2>Class details</h2>'+info+'</section><section class="panel class-schedule"><h2>Class schedule</h2>'+schedule+'</section>'
 }
 function studentsTab(t){
  const edit=canManage()&&!isShut(t),counts=attendanceTotals(t);

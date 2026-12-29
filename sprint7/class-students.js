@@ -2,7 +2,7 @@
 const NO_FEE='Select an active fee item on the course before adding students.';
 const FEE_STOPPED='The fee item of this class is no longer available, so no child can be added.';
 const END_BEFORE='The end date cannot be before the start date.';
-const eligible=t=>children.filter(k=>k.centre===t.centre&&brandOf(k)===brandOf(t)&&(!k.left||k.left>=today)&&[ALL,k.level].includes(classLevel(t)));
+const eligible=t=>children.filter(k=>k.centre===t.centre&&brandOf(k)===brandOf(t)&&(!k.left||k.left>=today)&&(classLevel(t)===ALL||classLevel(t).split(', ').includes(k.level)));
 const startFor=t=>t.first&&t.first>today?t.first:today;
 function departureWarning(k){
  return k?.left&&k.left>=today?note(k.name+' is leaving the centre on '+k.left+'. Add them only if the family still wants the programme until then.',true):''
@@ -55,6 +55,7 @@ function enrolForm(t,r){
  warn()
 }
 function learningAction(a,id){
+ if(a==='newProgramme'&&canManage())return programmeForm();
  if(page==='enrichment'&&testAction(a,id))return;
  const selected=room(openedRoom),t=['course','edit','shut'].includes(a)?room(id):selected;
  if(a==='back')return enterClass('','courses');
@@ -69,8 +70,11 @@ function learningAction(a,id){
  if(!canManage())return;
  if(isShut(t))return;
  if(a==='edit')return classForm(t);
- if(a==='shut')return openForm('Close class',facts([['Class name',t.name],['Centre',t.centre],['Last day',date(today)]])+note('This closes the class and ends its enrolments. Previous attendance is kept.',true),'Confirm',()=>{
- const item=ownRoom(t);item.closed=today;audit(item,'Class closed',date(today));save()
+ if(a==='shut')return openForm('Close class',facts([['Class name',t.name],['Centre',t.centre],['Last day',date(today)]])+note('This closes the class and ends its enrolments. Previous attendance is kept.',true)+field('Reason for closure *',area('why','','required')),'Confirm',(v,fd,form)=>{
+ if(!v.why.trim())return fieldError(form,'why',REQUIRED);
+ const item=ownRoom(t);item.closed=today;item.closeReason=v.why.trim();item.closedAt=now();
+ for(const r of members(item))if(stopInfo(r).reason==='Class closed')audit(r,'Class closed',date(today)+' · '+item.closeReason);
+ audit(item,'Class closed',date(today)+' · '+item.closeReason);save()
  });
  if(a==='import')return importForm(t);
  if(a==='end'&&r&&!ended(r))return openForm('End enrolment',facts([['Child',r.child],['Class',t.name]])+note('The end date is the last day of class.')+field('End date *',inp('end',r.end,'date','required')),'Confirm',(v,fd,form)=>{

@@ -106,7 +106,7 @@ test('Upcoming departure warns but allows enrolment until the child leaves',()=>
 test('Class overview has two summary tables and leaves charges to the billing screen',()=>run(`
  const html=overviewTab(room('M1'));
  assert.equal(html.split('<table>').length-1,2);assert.doesNotMatch(html,/Charges by child/);
- assert.doesNotMatch(html,/Programme|Provider|Levels/);
+ assert.doesNotMatch(html,/Fee item|Provider|Levels/);
  assert.match(html,/<th>From<.th><th>To<.th>/);
  assert.ok(html.includes('<th>Term</th><th>Start date</th><th>End date</th><th>Weekdays</th>'));
  assert.doesNotMatch(html,/Next session|Term dates/);
@@ -125,7 +125,7 @@ test('Attendance is session-specific, counts only Present and does not change fe
  assert.doesNotMatch(sessionList(t),/Mei Ling Chua/);
  filters.session='2026-12-21';assert.doesNotMatch(sessionList(t).split("<tbody>")[1],/>On leave</);
  filters.session='2026-12-28';assert.doesNotMatch(sessionList(t),/data-mark|type="submit"/);
- filters.session=today;role='view';assert.doesNotMatch(sessionList(t),/data-mark|type="submit"/);
+ filters.session=today;role='view';assert.match(sessionList(t),/data-mark/);
  db.registers['M1:'+today].marks.en0='Absent';assert.equal(count('Emma Tan'),old);
  assert.equal(fee(),initial);
 `));
@@ -288,12 +288,12 @@ test('The class form has no price model: the unit of the fee item decides how a 
  const all=Enrichment7.feeChoices(centreSG);assert.ok(all.includes('Monthly club')&&all.includes('Mandarin tuition')&&all.includes('Drama term'));
  fees['Monthly club'].unit='Week';assert.ok(Enrichment7.feeChoices(centreSG).includes('Monthly club'));assert.equal(modelFor('Monthly club'),'Per week');assert.equal(unitFor('Per week'),'Week');assert.equal(feeTitle('Per week'),'Fee per week');
  assert.equal(levelQuote('Monthly club',centreSG,'Per week','K1').amount,120);assert.equal(modelOf(room('S1')),'Per term');assert.equal(modelOf({...room('S1'),model:'Per month'}),'Per month');
- const view=overviewTab(room('M1'));assert.doesNotMatch(view,/Price model/);assert.match(view,/Fee per session/);assert.match(view,/<th>Classroom<.th>/);assert.match(view,/Language room/);
+ const view=overviewTab(room('M1'));assert.doesNotMatch(view,/Price model/);assert.doesNotMatch(view,/Fee per session/);assert.match(view,/<th>Classroom<.th>/);assert.match(view,/Language room/);
 `));
 test('BBA-209 has an Invoices tab, BBA-210 has none, and only some roles can create fees',()=>{
  const src=code=>run(code);
  src(`role='hq';learningPage();assert.equal(invoiceScreen(),false);assert.doesNotMatch(main.innerHTML,/data-id="invoices"/);assert.match(main.innerHTML,/All courses/);
- openedRoom='M1';tab='overview';learningPage();assert.equal(tab,'students');assert.doesNotMatch(main.innerHTML,/Billing|data-id="overview"/);
+ openedRoom='M1';tab='overview';learningPage();assert.equal(tab,'overview');assert.match(main.innerHTML,/data-id="overview"/);assert.doesNotMatch(main.innerHTML,/Billing/);
  tab='history';learningPage();assert.doesNotMatch(main.innerHTML,/>Centre<|>Class name</);
  openedRoom='';learningPage();assert.match(main.innerHTML,/>Centre</);assert.match(main.innerHTML,/>Class name</);
  assert.equal(roundMoney(1000*8/22),363.64);assert.equal(roundMoney(1000*12/31),387.1);assert.equal(roundMoney(1.005),1.01);`);
@@ -304,12 +304,12 @@ test('BBA-209 has an Invoices tab, BBA-210 has none, and only some roles can cre
  role='trainer';assert.doesNotMatch(html(),/data-id="invoices"|Unconfirmed/);
  role='hq';tab='history';openedRoom='';filters={q:'#0001'};learningPage();assert.match(main.innerHTML,/#0001/);`);
 });
-test('FRS v0.4: HQ marks and corrects attendance, a trainer corrects it only until the session ends',()=>run(`
+test('All viewers of a class may correct attendance after class',()=>run(`
  const t=room('M1'),past='2026-12-21';
  for(const r of ['hq','team']){role=r;assert.ok(canMarkAttendance(t)&&canEditAttendance(t,past))}
- role='view';assert.ok(!canMarkAttendance(t)&&!canEditAttendance(t,past));
- role='trainer';assert.ok(canMarkAttendance(t));assert.ok(!canEditAttendance(t,past));assert.ok(!canMarkAttendance(room('S1')));
- assert.equal(canEditAttendance({...t,time:'00:00–23:59'},today),true);assert.equal(canEditAttendance({...t,time:'00:00–00:00'},today),clock()<='00:00');
+ role='view';assert.ok(canMarkAttendance(t)&&canEditAttendance(t,past));
+ role='trainer';assert.ok(canMarkAttendance(t));assert.ok(canEditAttendance(t,past));assert.ok(!canMarkAttendance(room('S1')));
+ assert.equal(canEditAttendance({...t,time:'00:00–23:59'},today),true);assert.equal(canEditAttendance({...t,time:'00:00–00:00'},today),true);
 `));
 test('FRS v0.5: a class takes one level or all levels, and an import keeps the valid rows only',()=>run(`
  const t=room('M1');assert.equal(classLevel(t),ALL);assert.ok(eligible(t).some(k=>k.name==='Leah Chan'));assert.ok(!eligible(t).some(k=>k.name==='Hana Koh'));
@@ -323,7 +323,7 @@ test('The price follows the level of the class, or of each child in a class for 
  const q=level=>{const x=levelQuote('Music & movement',centreSG,'Per session',level);return x.reason||x.amount};
  assert.equal(q('K1'),24);assert.equal(q('Nursery'),22);assert.equal(q(ALL),'Varies by child');assert.equal(q('Playgroup'),'No effective price');
  assert.equal(levelQuote('Junior science',centreSG,'Per session','K1').reason,'No effective price');
- const html=overviewTab({...room('M1'),fee:'Music & movement',level:'K1'});assert.match(html,/SGD 24.00/);assert.doesNotMatch(html,/01.12.2026/);
+ const html=overviewTab({...room('M1'),fee:'Music & movement',level:'K1'});assert.doesNotMatch(html,/SGD 24.00/);assert.doesNotMatch(html,/01.12.2026/);
  assert.equal(pricedAs({level:'K1',course:'1'},{level:'K2'}).level,'K1');assert.equal(pricedAs({level:ALL},{level:'K2'}).level,'K2');
 `));
 test('A classroom cannot hold two classes at the same time',()=>run(`
@@ -355,11 +355,11 @@ test('A class cannot be deleted, and the history has no deleted classes',()=>run
  assert.equal(opened_,0);assert.equal(rooms().length,n);
  role='hq';tab='courses';learningPage();assert.match(main.innerHTML,/&#34;shut&#34;/);
 `));
-test('In a closed class a trainer takes missing attendance once, and HQ corrects it',()=>run(`
+test('In a closed class trainers and HQ can correct attendance',()=>run(`
  const t=room('A1');assert.ok(isShut(t));role='trainer-'+trainers.indexOf(t.trainer);assert.equal(trainerName(),'Rachel Lee');
  const d='2026-11-26';openedRoom='A1';tab='sessions';filters={month:'2026-11',session:d};assert.match(sessionList(t),/data-mark/);
  const r=roster('A1',d);db.registers['A1:'+d]={marks:Object.fromEntries(r.map(x=>[x.id,'Present'])),log:[]};
- assert.doesNotMatch(sessionList(t),/data-mark/);role='hq';assert.match(sessionList(t),/data-mark/);
+ assert.match(sessionList(t),/data-mark/);role='hq';assert.match(sessionList(t),/data-mark/);
 `));
 test('A session lists every child in the class with a status, and a withdrawn child only up to the last day',()=>run(`
  const names=d=>roster('M1',d).map(r=>r.child);assert.ok(names('2026-12-21').includes('Noah Lee')&&names('2026-12-21').includes('Ava Koh'));
@@ -430,15 +430,15 @@ test('The checklist and scale samples are added once and not brought back after 
  for(const b of new Set(s.map(x=>x.brand))){const own=s.filter(x=>x.brand===b);assert.ok(own.length===1||own.every(x=>x.centre),b);assert.equal(new Set(own.map(x=>x.centre)).size,own.length)}
  for(const t of ReportSamples.templates)assert.ok(t.goals.every(g=>g[0]&&g[1]&&g[2]),t.name);
 `));
-test('A trainer marks children one at a time and never changes a saved result after the session',()=>run(`
+test('A trainer marks children one at a time and needs a reason for every save',()=>run(`
  const t=room('M1'),d='2026-12-21',key='M1:'+d;let lastToast='',shownAt='';role='trainer';save=()=>{};toast=m=>{lastToast=m};
  delete db.registers[key];const kids=roster('M1',d),ids=kids.map(r=>r.id),now_=()=>Object.fromEntries(ids.map(i=>[i,db.registers[key]?.marks[i]||''])),put=(v,why)=>saveMarks(t,d,v,why,now_(),(n,m)=>{shownAt=n+':'+m});
  filters={month:'2026-12',session:d};assert.equal((sessionList(t).match(/data-mark/g)||[]).length,ids.length);assert.doesNotMatch(sessionList(t),/Not taken|Take attendance/);
  put(Object.fromEntries(ids.map(i=>[i,''])));assert.equal(lastToast,'Mark at least one child.');
- put({[ids[0]]:'Present',[ids[1]]:''});assert.deepEqual({...db.registers[key].marks},{[ids[0]]:'Present'});
- assert.equal((sessionList(t).match(/data-mark/g)||[]).length,ids.length-1);
- put({[ids[0]]:'Absent'});assert.match(lastToast,/Contact HQ/);put(Object.fromEntries(ids.slice(1).map(i=>[i,'Absent'])));
- assert.doesNotMatch(sessionList(t),/data-mark|type="submit"/);
+ put({[ids[0]]:'Present'});assert.equal(shownAt,'reason:Enter a reason for the change.');put({[ids[0]]:'Present',[ids[1]]:''},'First roll');assert.deepEqual({...db.registers[key].marks},{[ids[0]]:'Present'});
+ assert.equal((sessionList(t).match(/data-mark/g)||[]).length,ids.length);
+ put({[ids[0]]:'Absent'});assert.equal(shownAt,'reason:Enter a reason for the change.');put(Object.fromEntries(ids.slice(1).map(i=>[i,'Absent'])),'Roll');
+ assert.match(sessionList(t),/data-mark/);
  role='hq';assert.equal((sessionList(t).match(/data-mark/g)||[]).length,ids.length);put({[ids[0]]:'Absent'});assert.equal(shownAt,'reason:Enter a reason for the change.');assert.equal(db.registers[key].marks[ids[0]],'Present');
  put({[ids[0]]:''},'x');assert.equal(shownAt,ids[0]+':Choose a value from the list.');put({[ids[0]]:'Absent'},'Late note');
  assert.equal(db.registers[key].marks[ids[0]],'Absent');assert.equal(db.registers[key].log[0].action,'Edited');
@@ -484,7 +484,7 @@ test('The test date moves only Enrichment courses, and opens or closes attendanc
  run(code+`
  assert.equal(today,'2027-01-05');assert.equal(Enrichment7.today,today);assert.equal(clock(),'14:10');assert.equal(now(),'05/01/2027, 14:10:00');assert.equal(now(),'05/01/2027, 14:10:01');
  assert.ok(marks('2027-01-05')>0);assert.equal(marks('2027-01-12'),0);assert.ok(isShut(room('R1')));
- role='trainer-'+trainers.indexOf(t.trainer);assert.ok(canEditAttendance(t,today));setClock(today,'15:05');assert.ok(!canEditAttendance(t,today));
+ role='trainer-'+trainers.indexOf(t.trainer);assert.ok(canEditAttendance(t,today));setClock(today,'15:05');assert.ok(canEditAttendance(t,today));
  setClock('2026-12-23','09:30');assert.equal(marks('2027-01-05'),0);assert.ok(!isShut(room('R1')));resetClock();assert.equal(today,'2026-12-23');
  assert.deepEqual(JSON.stringify(createData()),JSON.stringify((setClock('2027-03-01','08:00'),createData())));
  store['bba-s7-test-clock-v1']='{"date":"0027-01-05","time":"9"}';assert.equal(testClock().date,'2026-12-23');`);
@@ -528,3 +528,19 @@ test('The earlier, larger samples leave the browser and the classes of the user 
  assert.deepEqual(Object.keys(now.registers),['M1:2026-12-21','mine:2026-12-21']);assert.deepEqual(now.registers['M1:2026-12-21'].marks,{en0:'Present',x1:'Present'});assert.equal(now.rev,4);assert.equal(now.invoices.length,1);
  now.rooms.push({id:'B1'});store['bba-s7-learning-v3']=JSON.stringify(now);load();assert.equal(JSON.parse(store['bba-s7-learning-v3']).rooms.length,3);
 });
+test('Enrichment catalogue is scoped by centre and a class can admit multiple levels',()=>run(`
+ role='hq';db.programmes=[{centre:centreSG,name:'Lab'},{centre:bukit,name:'Lab'}];
+ assert.equal(catalogue().filter(x=>x.name==='Lab').length,2);
+ const t={...room('M1'),level:'Nursery, K1'};
+ assert.ok(eligible(t).some(k=>k.level==='K1'));assert.ok(eligible(t).some(k=>k.level==='Nursery'));
+ assert.ok(!eligible(t).some(k=>k.level==='K2'));assert.equal(pricedAs(t,{level:'K1'}).level,'K1');
+`));
+test('Closing a class requires a reason and stops active enrolments while preserving attendance',()=>run(`
+ role='hq';let confirmClose,err='';
+ openForm=(title,body,submit,fn)=>{confirmClose=fn};save=()=>{};fieldError=(form,name,msg)=>{err=msg};
+ const marks=JSON.stringify(db.registers),active=members(room('M1')).filter(r=>!ended(r));
+ assert.ok(active.length);learningAction('shut','M1');confirmClose({why:' '});assert.ok(err);assert.ok(!room('M1').closed);
+ confirmClose({why:'Room unavailable'});assert.equal(room('M1').closeReason,'Room unavailable');
+ for(const r of active){assert.equal(stopInfo(r).last,today);assert.equal(status(r),'Finished')}
+ assert.equal(JSON.stringify(db.registers),marks);
+`));

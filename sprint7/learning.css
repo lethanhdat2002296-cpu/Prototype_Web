@@ -195,3 +195,13 @@ dialog.wide{width:min(1280px,96vw)}[data-area][hidden]{display:none}.mark-tools{
 .test-bar{margin:0 0 14px}.test-bar .bar{align-items:flex-end;flex-wrap:wrap;gap:10px}.test-bar .field{margin:0;flex:0 1 auto}.test-bar .grow{flex:1}
 .register-table .picked{background:#f6f7fa}.register-table input[type=checkbox]{width:16px;height:16px;accent-color:#e83350}.register-table td:last-child{min-width:90px}.register-table .accept{color:#008760}.register-table td:last-child .link{font-size:14px;padding:6px}.register-table .link:disabled{opacity:.65;cursor:default}.register-table [hidden]{display:none!important}
 .field:has(.course-date-picker){position:relative;display:block}.field .course-date-text{display:block;width:100%;padding-right:38px;margin-top:6px}.field input.course-date-picker{position:absolute;right:4px;top:25px;width:30px;height:30px;opacity:0;cursor:pointer;padding:0}.field input.course-date-picker::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}.field:has(.course-date-picker)::after{content:"";position:absolute;right:12px;top:32px;width:13px;height:12px;border:1px solid #68758a;border-top:4px solid #68758a;border-radius:2px;pointer-events:none}.field:has(.course-date-picker[aria-invalid=true]) .course-date-text{border-color:#e83350}
+.session-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.session-summary>div{border:1px solid #e1e5eb;border-radius:8px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.session-summary strong{font-size:20px;font-variant-numeric:tabular-nums}
+.session-summary>div:nth-child(2){color:#086654;background:#f1fbf7;border-color:#d4eee4}
+.session-summary>div:last-child{color:#875100;background:#fff9eb;border-color:#f7e7c3}
+#lookup-level{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0}
+#lookup-level label{display:inline-flex;gap:6px;align-items:center;border:1px solid #ddd;border-radius:6px;padding:6px 10px;cursor:pointer;font-weight:400}
+#lookup-level label:has(:checked){background:#fff2f4;border-color:#f38796}
+#lookup-level input{width:15px;height:15px;margin:0;accent-color:#e83350}
+.register-table td:has(input[name=correction]){min-width:210px}

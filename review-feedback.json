@@ -1802,9 +1802,11 @@
       "author": "Đạt",
       "text": "Module chương trình ngoại khóa (nội bộ)",
       "at": "2026-12-29T02:00:35.136Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T03:42:23.369Z"
     },
     {
       "id": "ec9a294c-c5ce-457a-9244-4ef9c4af897e",

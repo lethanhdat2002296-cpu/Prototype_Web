@@ -2545,6 +2545,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "20319fa7-3f34-487c-9010-6428956e3953",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 8,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(2)",
+        "x": 0.523884103367267,
+        "y": 0.6292613636363636,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "cd",
+        "label": "Tất cả lớp K1 · Sunflowers K2 · Daisies Tất cả giáo viên Priya Nair Mei Chen Tất"
+      },
+      "author": "Đạt",
+      "text": "https://bba-sms-crm.lovable.app/learning/updates tham khảo để bổ sung thêm điều kiện lọc",
+      "at": "2026-12-29T08:58:50.919Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

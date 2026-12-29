@@ -13,7 +13,7 @@ const ROLES={
  enrichment:[['hq','HQ Admin'],['team','HQ Enrichment team'],...[...new Set(Enrichment7.classes.map(t=>t.trainer))].map((name,i)=>[i?'trainer-'+i:'trainer','Enrichment Trainer · '+name]),['view','Read only']],
  charges:[['hq','HQ Admin'],['team','HQ Enrichment team'],['finance','Finance'],['view','Read only']],
  moderation:[['cd','Centre Director · Tampines'],['delegate','Photo reviewer · Tampines'],['priya','Teacher · Priya Nair'],['mei','Teacher · Mei Chen'],['expired','Delegate · Expired'],['view','HQ · Read only']],
- reports7:[['lead','Homeroom Teacher · Priya'],['teacher','Co-teacher · Mei'],['cd','Centre Director · Tampines'],['hqadmin','HQ Admin'],['view','HQ Curriculum · Read only']]
+ reports7:[['lead','Homeroom Teacher · Priya'],['teacher','Co-teacher · Mei'],['cd','Centre Director'],['hqadmin','HQ Admin'],['view','HQ Curriculum · Read only']]
 };
 // BBA-209 shows the same course screens, so it has the same trainers.
 ROLES.charges.splice(3,0,...ROLES.enrichment.filter(r=>r[0].startsWith('trainer')));
@@ -30,7 +30,7 @@ const opts=(list,v)=>list.map(x=>{const [id,t,raw]=Array.isArray(x)?x:[x,x];retu
 const sel=(name,list,val,attr='')=>'<select name="'+name+'" '+attr+'>'+opts(list,val)+'</select>';
 const filter=(k,choices,placeholder='All')=>sel(k,[['',placeholder],...choices],filters[k],'aria-label="'+esc(placeholder)+'" data-filter');
 const tabs=(list)=>'<nav>'+list.map(([k,n])=>btn(n,'tab',k,tab===k?'active':'',tab===k?'aria-current="page"':'')).join('')+'</nav>';
-const pill=t=>'<span class="pill '+(/^(Posted|Published|Present|Active|Taken|Inprocess|In progress|Sent|Completed|Ready to send|Visible to parents)$/.test(t)?'ok':/^(Sent back|Absent|Needs attention|Withdrawn|Graduated|Failed|Hidden from parents)$/.test(t)?'back':/^(To review|Temporary withdrawal|Part-way|Waiting for review|Not taken|Not Marked|Tag removed for parents)$/.test(t)?'wait':/^(Scheduled|With the director|On leave)$/.test(t)?'blue':'')+'">'+esc(t)+'</span>';
+const pill=t=>'<span class="pill '+(/^(Posted|Published|Present|Active|Taken|Inprocess|In progress|Sent|Completed|Visible to parents)$/.test(t)?'ok':/^(Sent back|Returned|Absent|Needs attention|Withdrawn|Graduated|Failed|Hidden from parents)$/.test(t)?'back':/^(To review|Temporary withdrawal|Draft|Waiting for review|Not taken|Not Marked|Tag removed for parents)$/.test(t)?'wait':/^(Scheduled|Submitted|Approved|On leave)$/.test(t)?'blue':'')+'">'+esc(t)+'</span>';
 const note=(t,warn=false)=>'<div class="note'+(warn?' warn':'')+'">'+esc(t)+'</div>';
 const demo=html=>'<div class="demo"><small>Demo controls</small><div class="bar">'+html+'</div></div>';
 const facts=rows=>rows.map(([k,v])=>'<div class="kv"><span>'+esc(k)+'</span><strong '+(OWN.test(k)?RAW:'')+'>'+esc(v||'—')+'</strong></div>').join('');

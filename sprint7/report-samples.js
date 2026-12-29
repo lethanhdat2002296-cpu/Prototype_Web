@@ -47,10 +47,12 @@ const once=(db,key,rows,later=[])=>{
 const live=(label,day)=>({released:true,label,actor:'Priya Nair',date:day}),terms=(...ids)=>Object.fromEntries(ids.map((id,i)=>[id,live('Term '+(i+1),['2026-03-20','2026-06-05','2026-09-11'][i])]));
 const months=Object.fromEntries(Array.from({length:11},(_,i)=>['month-2026-'+(i+1),live('Month '+(i+1)+' report','2026-'+String(i+2).padStart(2,'0')+'-05')]));
 const calendars=[
- {brand:'small-wonder',centre:'Tampines',year:'2026',type:'Termly',periods:terms('t16','t17','t18')},{brand:'small-wonder',centre:'Mountbatten',year:'2026',type:'Termly',periods:terms('t16','t17','t18')},
+ {brand:'small-wonder',centre:'Tampines',year:'2026',type:'Termly',periods:{...terms('t16','t17','t18'),t19:{released:false,label:'Term 4',on:'2027-01-08'}}},{brand:'small-wonder',centre:'Mountbatten',year:'2026',type:'Termly',periods:terms('t16','t17','t18')},
  {brand:'small-wonder',centre:'Bukit Timah',year:'2026',type:'Termly',periods:terms('t16','t17','t18')},{brand:'agape',centre:'Agape Little Uni',year:'2026',type:'Termly',periods:terms('t3','t4','t5')},
  {brand:'odyssey',centre:'Orchard',year:'2026',type:'Monthly',periods:months}
 ];
+// The state of a period: released by hand, or because its release date has come. DAY is the day the prototype works on.
+const DAY='2026-12-23',releaseState=st=>{const due=!!st?.on&&st.on<=DAY;return {released:!!st?.released||due,on:st?.on||'',date:st?.date||(due?st.on:'')}};
 // Adds the missing calendars once, and keeps every release the user has already set.
 const addCalendars=db=>{
  if(db.reportSamples>=2)return db;
@@ -122,5 +124,5 @@ for(const [id,locations] of Object.entries(sites)){
  }
 }
 calendars.push(...extraCalendars);
-return {names,sites,full,checklistSites,templates,scales,calendars,classes,books,addCalendars,addTemplates:db=>once(db,'templates',templates,nextYear),addScales:db=>once(db,'scales',scales)}
+return {releaseState,names,sites,full,checklistSites,templates,scales,calendars,classes,books,addCalendars,addTemplates:db=>once(db,'templates',templates,nextYear),addScales:db=>once(db,'scales',scales)}
 })();

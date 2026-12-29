@@ -1300,7 +1300,40 @@ A task leaves this list only when it is done, not when it is read.|Việc đã �
 Read only. Replies, new messages and changes are made in Communication.|Chỉ xem. Trả lời, gửi tin nhắn và chỉnh sửa tại mục Liên lạc.
 Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
   const s7Page=!!window.s7Screen||/\/sprint7(\/|$)/.test(location.pathname);
-  if(s7Page)entries.push(...`All programmes|Tất cả chương trình
+  if(s7Page)entries.push(...`Assign teachers|Phân công giáo viên
+Homeroom teacher|Giáo viên chủ nhiệm
+Already rated|Đã chấm
+Rating for the class|Mức điểm cho cả lớp
+No change|Không đổi
+You can rate only the domains assigned to you.|Bạn chỉ chấm được lĩnh vực được phân công.
+You can rate only the domains assigned to you. Use Assign teachers on the class page to change who rates a domain.|Bạn chỉ chấm được lĩnh vực được phân công. Muốn đổi người chấm, dùng Phân công giáo viên ở trang lớp.
+This screen gives the same rating to the whole class. To rate one child separately, save first, then open the report of that child.|Màn này cho cùng một mức điểm cho cả lớp. Muốn đánh giá riêng một trẻ, hãy lưu lại rồi mở báo cáo của trẻ đó.
+Each teacher rates only the domains assigned to them. The homeroom teacher submits the report when every part is done.|Mỗi giáo viên chỉ chấm lĩnh vực được phân công. Giáo viên chủ nhiệm nộp báo cáo khi mọi phần đã xong.
+Teachers assigned|Phân công giáo viên
+Teachers assigned.|Đã phân công giáo viên.
+Release date|Ngày phát hành
+Release date saved.|Đã lưu ngày phát hành.
+Approved reports of this centre and period reach parents on this date. A date that has passed releases the period now. Without a date they wait until HQ releases the period.|Báo cáo đã duyệt của cơ sở và kỳ này đến phụ huynh vào ngày này. Chọn ngày đã qua thì phát hành ngay. Không có ngày thì chờ trụ sở phát hành kỳ.
+When the period is released|Khi kỳ được phát hành
+Approve reports|Duyệt báo cáo
+Reports of a released period are published to parents at once. The others are published on the release date.|Kỳ đã phát hành thì công bố ngay cho phụ huynh. Các kỳ khác công bố vào ngày phát hành.
+No report is ready to approve.|Chưa có báo cáo nào duyệt được.
+Approve whole class|Duyệt cả lớp
+Approve all|Duyệt tất cả
+Sent for approval|Đã gửi duyệt
+Sent for approval again|Gửi duyệt lại
+Save draft|Lưu nháp
+Report approvals|Duyệt báo cáo
+Centre of the director|Cơ sở của giám đốc
+Open as Centre Director|Mở với vai trò giám đốc cơ sở
+Only the Centre Director of the centre can approve a report or send it back.|Chỉ giám đốc của cơ sở được duyệt hoặc trả lại báo cáo.
+Waiting for the Centre Director to approve this report or send it back.|Đang chờ giám đốc cơ sở duyệt hoặc trả lại báo cáo này.
+Approval publishes this report to parents.|Duyệt xong báo cáo được công bố ngay cho phụ huynh.
+This period is released. Only reports already sent for approval can still be completed.|Kỳ này đã phát hành. Chỉ xử lý tiếp được báo cáo đã gửi duyệt.
+To write remarks or a summary, open the report of the child.|Muốn ghi chú hoặc viết tổng kết, mở báo cáo của trẻ.
+Sub-domain|Lĩnh vực con
+Rating|Mức điểm
+All programmes|Tất cả chương trình
 ‹ All programmes|‹ Tất cả chương trình
 Open classes|Lớp đang mở
 Make active|Mở hoạt động lại
@@ -1789,7 +1822,12 @@ Returned on|Ngày học lại
 Temporary withdrawal|Tạm nghỉ
 Withdrawn|Đã thôi học
 Album|Album ảnh`.split('\n').map(row=>row.split('|')));
-  if(/[?&]screen=enrichment\b/.test(location.search))entries.push(...`Inactive|Ngừng hoạt động`.split('\n').map(row=>row.split('|')));
+  if(/[?&]screen=reports7\b/.test(location.search)||window.s7Screen==='reports7')entries.push(...`Draft|Nháp
+Submitted|Chờ giám đốc xử lý
+Returned|Đã gửi trả
+Approved|Đã duyệt
+Published|Đã xuất bản`.split('\n').map(row=>row.split('|')));
+  if(/[?&]screen=enrichment\b/.test(location.search)||window.s7Screen==='enrichment')entries.push(...`Inactive|Ngừng hoạt động`.split('\n').map(row=>row.split('|')));
   if(['enrichment','charges'].includes(window.s7Screen||new URLSearchParams(location.search).get('screen')))entries.push(['Package','Gói'],['Day','Ngày'],['Item','Mục']);
   if(window.s7Screen==='feeitems'||new URLSearchParams(location.search).get('screen')==='feeitems'){
     entries.push(['Package','Gói'],['Term','Kỳ học'],['Item','Mục'],['Day','Ngày'],['Fee category','Nhóm phí'],['Scheduled','Sắp có hiệu lực']);
@@ -1817,7 +1855,7 @@ Album|Album ảnh`.split('\n').map(row=>row.split('|')));
       [/^(.+) is leaving the centre on (\d{4})-(\d{2})-(\d{2})\. Add them only if the family still wants the programme until then\.$/,'$1 sẽ rời centre ngày $4/$3/$2. Chỉ thêm trẻ nếu gia đình vẫn muốn cho trẻ học tới ngày đó.'],
       [/^Showing (\d+) to (\d+) of (\d+)$/,'Hiển thị $1 đến $2 trong $3'],[/^(\d+) children have no attendance yet\.$/,'Còn $1 trẻ chưa điểm danh.'],[/^(\d+) objectives not marked yet\.$/,'Còn $1 mục tiêu chưa chấm.'],
       [/^(.+) has no media consent\. Send the update back for the teacher to fix\.$/,'$1 không có media consent. Trả lại bài để giáo viên sửa.'],[/^(.+) no longer has media consent\. Remove this child to send\.$/,'$1 không còn media consent. Bỏ trẻ khỏi bài để gửi.'],
-      [/^This child has been at the centre for less than (\d+) months\.$/,'Trẻ học ở centre chưa đủ $1 tháng.'],[/^([\d,]+) characters$/,'$1 ký tự'],[/^Waiting for you \((\d+)\)$/,'Chờ bạn duyệt ($1)'],[/^Waiting for review \((\d+)\)$/,'Chờ duyệt ($1)']].find(([r])=>r.test(text));
+      [/^This child has been at the centre for less than (\d+) months\.$/,'Trẻ học ở centre chưa đủ $1 tháng.'],[/^([\d,]+) characters$/,'$1 ký tự'],[/^Approve selected \((\d+)\)$/,'Duyệt $1 báo cáo đã chọn'],[/^Approve all \((\d+)\)$/,'Duyệt tất cả ($1)'],[/^Approve \((\d+)\)$/,'Duyệt ($1)'],[/^(\d+) reports? approved\.$/,'Đã duyệt $1 báo cáo.'],[/^(\d+) under 3 months$/,'$1 trẻ chưa đủ 3 tháng'],[/^Parents see it on (\S+)$/,'Phụ huynh xem từ $1'],[/^After approval, parents see this report on (\S+)\.$/,'Duyệt xong, phụ huynh xem báo cáo từ $1.'],[/^Released · (\S+)$/,'Đã phát hành · $1'],[/^Mark the class · (.+)$/,(m,x)=>'Đánh giá cả lớp · '+({English:'Tiếng Anh',Chinese:'Tiếng Trung',Malay:'Tiếng Mã Lai'}[x]||x)],[/^Report approvals \((\d+)\)$/,'Duyệt báo cáo ($1)'],[/^Waiting for you \((\d+)\)$/,'Chờ bạn duyệt ($1)'],[/^Waiting for review \((\d+)\)$/,'Chờ duyệt ($1)']].find(([r])=>r.test(text));
     if(s7)return value.replace(text,text.replace(...s7));
     const already=text.match(/^This (report|update) has already been processed\. · (.*)$/);
     if(already)return (already[1]==='report'?'Báo cáo này đã được xử lý.':'Bài này đã được xử lý.')+' · '+(vi.get(already[2].toLowerCase())||already[2]);

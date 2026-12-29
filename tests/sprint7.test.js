@@ -49,10 +49,10 @@ test('One enrichment record feeds both the child record and Enrichment',()=>{
  run("const e=Enrichment7,older=[{cls:'Mandarin Explorers',prog:'Mandarin Explorers',start:'2026-01-05',end:''},{cls:'Little Chefs',prog:'Cooking',start:'2026-01-14',end:'2026-06-30'}],rows=e.forChild('Ethan Tan',older);assert.equal(rows.filter(x=>/^Mandarin Explorers/.test(x.cls)).length,1);assert.ok(rows.some(x=>x.cls==='Little Chefs'))");
  assert.match(read('sprint6/child-record.html'),/sprint7\/enrichment-data\.js/);
 });
-test('Report edits keep other saved parts, log old and new values and reject only an invalid skip',()=>run(
-"data=setup();const b=reportBook(classes.find(c=>c.id==='sunbeams')),r=reportRecord(b,'Mia Wen'),opened=structuredClone(r),[g,h]=r.goals;r.comments[g.domain]='Saved by the co-teacher';const top=r.scale.at(-1).id,v={['s'+g.key]:top,['r'+g.key]:'',['n'+g.key]:'',['s'+h.key]:'skip',['r'+h.key]:'',['n'+h.key]:'',summary:'New summary',comment0:opened.comments[g.domain]};const x=applyReport(r,v,opened);assert.equal(x.bad.length,1);assert.equal(x.bad[0],h.key);assert.equal(r.scores[h.key],opened.scores[h.key]);assert.equal(r.scores[g.key],top);assert.equal(r.comments[g.domain],'Saved by the co-teacher');assert.ok(x.changes.every(t=>t.includes(' → ')));assert.equal(x.changes.length,2)"));
+test('Report edits keep other saved parts, log old and new values',()=>run(
+"data=setup();const b=reportBook(classes.find(c=>c.id==='sunbeams')),r=reportRecord(b,'Mia Wen'),opened=structuredClone(r),[g,h]=r.goals;r.comments[g.domain]='Saved by the co-teacher';const top=r.scale.at(-1).id,v={['s'+g.key]:top,['n'+g.key]:'',['s'+h.key]:'',['n'+h.key]:'Not taught yet',summary:'New summary',comment0:opened.comments[g.domain]};const x=applyReport(r,v,opened);assert.equal(r.scores[h.key],undefined);assert.equal(r.notes[h.key],'Not taught yet');assert.equal(r.scores[g.key],top);assert.equal(r.comments[g.domain],'Saved by the co-teacher');assert.ok(x.changes.every(t=>t.includes(' → ')));assert.equal(x.changes.length,4)"));
 test('Children under three months and past terms are kept apart',()=>run(
-"data=setup();const b=reportBook(classes.find(c=>c.id==='daisies'));assert.ok(reportRecord(b,'Ryan Lim').locked);const s=classes.find(c=>c.id==='sunbeams'),now4=reportBook(s),old=reportBook(s,now4.terms[0].id);assert.equal(reportState(reportRecord(old,'Mia Wen')),'Published');assert.equal(reportState(reportRecord(now4,'Mia Wen')),'With the director')"));
+"data=setup();const b=reportBook(classes.find(c=>c.id==='daisies'));assert.ok(reportRecord(b,'Ryan Lim').locked);const s=classes.find(c=>c.id==='sunbeams'),now4=reportBook(s),old=reportBook(s,now4.terms[0].id);assert.equal(reportState(reportRecord(old,'Mia Wen')),'Published');assert.equal(reportState(reportRecord(now4,'Mia Wen')),'Submitted')"));
 test('Sprint 7 loads the shared language switch and its wording stays off other screens',()=>{
  assert.match(read('sprint7/index.html'),/\.\.\/language\.js/);assert.match(read('language.js'),/if\(s7Page\)entries\.push/)
 });
@@ -402,7 +402,7 @@ test('Data kept in the browser before the new samples is upgraded, not lost',()=
 test('Every sample report class has a checklist, a scale and a teacher, and one report per period',()=>run(`
  data=setup();role='hqadmin';const all=openReports();assert.ok(all.length>=15);assert.equal(new Set(all.map(x=>x.entry.id)).size,all.length);
  for(const c of classes){const b=reportBook(c);assert.ok(b.languages.length&&b.scale.length&&c.leads.length,c.name)}
- assert.ok(new Set(all.map(x=>x.book.cls.brand)).size>=3);assert.ok(new Set(all.map(x=>progressOf(x.records).status)).size>=5);
+ assert.ok(new Set(all.map(x=>x.book.cls.brand)).size>=3);const seen_=progressOf(all.flatMap(allRecords));assert.ok(REPORT_STATES.every(s=>seen_.n[s]>0),JSON.stringify(seen_.n));assert.ok(seen_.locked>0);assert.equal(Object.values(seen_.n).reduce((a,b)=>a+b),seen_.all);
  assert.ok(reportBook(classes.find(c=>c.id==='explorers')).term.label.startsWith('Month 12'));
  const names=classes.flatMap(c=>c.children);assert.equal(new Set(names).size,names.length);
 `));
@@ -419,7 +419,7 @@ test('Marking and submitting a class changes only the reports that may change',(
  const n=commitReports(b,open.map(r=>structuredClone(r)),(r,o)=>applyReport(r,{['s'+g.key]:r.scale[2].id,['r'+g.key]:'',['n'+g.key]:r.notes[g.key]||''},o));
  assert.equal(n,open.length);assert.ok(x().records.filter(r=>!r.locked&&r.lang==='English').every(r=>r.scores[g.key]===b.scale[2].id));
  const ready=x().records.filter(r=>canEditReport(r)&&reportReady(r));assert.equal(ready.length,1);assert.equal(commitReports(b,ready.map(r=>structuredClone(r)),markSubmitted),1);
- const sent=x().records.find(r=>r.name===ready[0].name);assert.equal(reportState(sent),'With the director');assert.equal(sent.sentBy,'Priya Raman');
+ const sent=x().records.find(r=>r.name===ready[0].name);assert.equal(reportState(sent),'Submitted');assert.equal(sent.sentBy,'Priya Raman');
  assert.equal(commitReports(b,[structuredClone(sent)],markSubmitted),0);
  assert.deepEqual(gapsOf({goals:[{key:'a'}],scores:{},reasons:{},notes:{},summary:''}).join(),'1 objective not marked yet.,The summary is missing.');
 `));
@@ -467,7 +467,7 @@ test('A monthly centre has one report per child for each month, grouped under th
 test('One child of ten reports in Chinese and keeps that language in the next report',()=>run(`
  data=setup();const x=openReports.toString()&&(role='lead',openReports().find(x=>x.book.cls.id==='sunbeams'&&x.book.term.id===x.book.terms.at(-1).id));
  assert.equal(x.records.length,10);assert.equal(x.records.filter(r=>r.lang==='Chinese').length,1);assert.equal(x.records.filter(r=>r.lang==='English').length,9);
- const b=x.book,g=b.languages[1].goals[0];assert.ok(mayMark(b,g));role='teacher';assert.ok(mayMark(b,g));assert.ok(!mayMark(b,b.languages[0].goals[0]));
+ const b=x.book,g=b.languages[1].goals[0];assert.ok(!mayMark(b,g));db.reportDuties={sunbeams:{'Chinese|Chinese Language':'Priya Raman'}};assert.ok(mayMark(b,g));role='teacher';assert.ok(!mayMark(b,g));delete db.reportDuties;assert.ok(mayMark(b,g));assert.ok(!mayMark(b,b.languages[0].goals[0]));
  const cls=classes.find(c=>c.id==='acorns'),k1=classes.find(c=>c.id==='orchids'),now_=reportBook(k1),old=reportBook(k1,now_.terms.at(-2).id);
  db.reports[reportKey(old,'Peter Yeo')]={...structuredClone(reportRecord(old,'Peter Yeo')),lang:'Chinese'};assert.equal(reportRecord(now_,'Peter Yeo').lang,'Chinese');assert.equal(reportRecord(now_,'Olivia Heng').lang,'English');
 `));
@@ -676,3 +676,45 @@ test('Global reset requires confirmation and retains review identity, language a
  accepted=true;await button.onclick();assert.equal(reloads,1);
  assert.deepEqual(Object.keys(localStorage).filter(k=>localStorage[k]==='demo'),['bba-review-name','s6-lang','other']);
 });
+test('Only the levels of the rating scale exist, and an old skip becomes unrated with its remark',()=>run(`
+ data=setup();const b=reportBook(classes.find(c=>c.id==='sunbeams')),ids=new Set(b.scale.map(l=>l.id));
+ for(const x of openReports())for(const y of x.records)for(const v of Object.values(y.scores))assert.ok(y.scale.some(l=>l.id===v));
+ const r=structuredClone(reportRecord(b,'Ethan Lim')),k=r.goals[0].key;r.scores[k]='skip';r.reasons={[k]:'Not taught yet'};r.notes[k]='Next term';delete r.state;db.reports[reportKey(b,'Ethan Lim')]=r;
+ const now_=reportRecord(b,'Ethan Lim');assert.equal(now_.scores[k],undefined);assert.equal(now_.notes[k],'Next term');assert.ok(!now_.reasons);assert.ok(!reportReady(now_));
+ let html='';openForm=(t,body)=>{html=body;throw Error('stop')};role='lead';try{openReport(b,now_,true)}catch{}
+ assert.doesNotMatch(html,/skip/i);assert.equal((html.match(/<option/g)||[]).length>0,true);assert.equal((html.match(/name="s\\d/g)||[]).length,now_.goals.length);assert.match(html,/<th>Objective<.th><th>Teacher<.th><th>Rating<.th><th>Remarks<.th>/);
+`));
+test('Approvals are visible to every role, decided only by the director of the centre, and finish in a released period',()=>run(`
+ const store={};localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;toast=()=>{};render=()=>{};notify=()=>{};bindTicks=()=>{};
+ data=setup();const c=classes.find(c=>c.id==='sunbeams'),b=reportBook(c),name=c.children.find(n=>reportState(reportRecord(b,n))==='Submitted'),rec=()=>structuredClone(reportRecord(b,name));
+ for(const r of ['lead','teacher','hqadmin','view']){role=r;tab='waiting';filters={};reportPage();assert.match(main.innerHTML,/Report approvals/);assert.match(main.innerHTML,new RegExp(name));assert.doesNotMatch(main.innerHTML,/Review report/);assert.ok(!editableIn(b)(rec()))}
+ role='cd';tab='';filters={};reportPage();assert.equal(tab,'waiting');assert.match(main.innerHTML,/Review report/);
+ filters={director:'Agape Little Uni'};reportPage();assert.equal(directorCentre,'Agape Little Uni');assert.doesNotMatch(main.innerHTML,new RegExp(name));assert.ok(myClasses().every(c=>centreOf(c)==='Agape Little Uni'));
+ filters={step:''};reportPage();assert.match(main.innerHTML,/Returned|Approved|Published/);
+ const cal=ReportSamples.addCalendars({calendars:[]});cal.calendars.find(x=>x.centre==='Tampines'&&x.year==='2026').periods[b.term.id]={released:true,label:'Term 4',date:'2026-12-23'};store['bba117-release-calendar-v1']=JSON.stringify(cal);
+ const live=reportBook(c);assert.ok(live.released);assert.ok(editableIn(live)(rec()));role='lead';assert.ok(!editableIn(live)(rec()));
+ const back=c.children.find(n=>reportState(reportRecord(live,n))==='Returned');assert.ok(editableIn(live)(structuredClone(reportRecord(live,back))));
+`));
+test('An approved report waits for its release date and is published once that day has come',()=>run(`
+ const store={},K='bba117-release-calendar-v1';localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;
+ data=setup();role='cd';const c=classes.find(c=>c.id==='sunbeams'),b=()=>reportBook(c),name=c.children.find(n=>reportState(reportRecord(b(),n))==='Submitted');
+ assert.equal(b().releaseDate,'2027-01-08');assert.equal(b().released,false);
+ assert.equal(commitReports(b(),[structuredClone(reportRecord(b(),name))],(r,o,live)=>approveReport(live,r)),1);assert.equal(reportState(reportRecord(b(),name)),'Approved');assert.equal(releaseText(b()),'Parents see it on 08/01/2027');
+ const cal=ReportSamples.addCalendars({calendars:[]}),site_=cal.calendars.find(x=>x.centre==='Tampines'&&x.year==='2026'),put=on=>{site_.periods.t19={released:false,label:'Term 4',...(on?{on}:{})};store[K]=JSON.stringify(cal)};
+ put('2026-12-24');assert.equal(b().released,false);assert.equal(reportState(reportRecord(b(),name)),'Approved');put('');assert.equal(releaseText(b()),'When the period is released');
+ put('2026-12-23');assert.equal(b().released,true);const r=reportRecord(b(),name);assert.equal(reportState(r),'Published');assert.match(r.log[0].info,/Parents notified/);
+`));
+test('The class is marked in one language with one rating per objective, within the assigned domains',()=>run(`
+ const store={};localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;render=()=>{};toast=()=>{};
+ data=setup();role='lead';const c=classes.find(c=>c.id==='sunbeams'),b=reportBook(c),all=()=>c.children.map(n=>reportRecord(b,n)),pick=all().filter(r=>editableIn(b)(r)&&r.lang==='English');
+ let html='',run_;openForm=(t,body,s,fn)=>{html=t+body;run_=fn;return {}};bulkMark(b,'English',pick.map(r=>structuredClone(r)));
+ assert.match(html,/Mark the class · English/);assert.match(html,/To rate one child separately, save first/);assert.equal((html.match(/name="c/g)||[]).length,b.languages[0].goals.length);assert.match(html,/disabled aria-label="Rating/);
+ const mine=b.languages[0].goals.find(g=>mayMark(b,g)),other=b.languages[0].goals.find(g=>!mayMark(b,g)),top=b.scale[2].id,rated=pick.filter(r=>r.scores[mine.key]).map(r=>[r.name,r.scores[mine.key]]),otherWas=pick.map(r=>r.scores[other.key]);
+ run_({blank:'1',['c'+mine.key]:top,['c'+other.key]:top});const now_=pick.map(r=>reportRecord(b,r.name));
+ assert.ok(now_.every(r=>r.scores[mine.key]));for(const [n,v] of rated)assert.equal(reportRecord(b,n).scores[mine.key],v);assert.equal(JSON.stringify(now_.map(r=>r.scores[other.key])),JSON.stringify(otherWas));
+ assert.ok(all().filter(r=>r.lang==='Chinese').every(r=>!r.scores[mine.key]));
+`));
+test('Reports saved with the earlier statuses keep their place',()=>run(`
+ data=setup();const b=reportBook(classes.find(c=>c.id==='sunbeams'));
+ for(const [old,now_] of [['With the director','Submitted'],['Sent back','Returned'],['Scheduled','Approved'],['Published','Published']]){const r=structuredClone(reportRecord(b,'Ethan Lim'));r.state=old;db.reports[reportKey(b,'Ethan Lim')]=r;assert.equal(reportState(reportRecord(b,'Ethan Lim')),now_)}
+`));

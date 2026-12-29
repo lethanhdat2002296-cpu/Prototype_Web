@@ -395,5 +395,23 @@ function classForm(t){
   initialCount=legacy?t.sessionCount??plan().length:sessions(t,t.first,t.lastSession||t.term.to).length;
   e.count.value=initialCount
  }
+ for(const input of [e.startDate,e.endDate]){
+  const text=document.createElement('input');
+  text.type='text';text.placeholder='DD/MM/YYYY';text.maxLength=10;text.readOnly=input.readOnly;
+  text.autocomplete='off';text.className='course-date-text';
+  input.classList.add('course-date-picker');input.tabIndex=-1;
+  input.before(text);
+  const display=()=>{text.value=input.value.split('-').reverse().join('/')};
+  display();
+  input.addEventListener('input',display);
+  input.onclick=event=>{if(!input.readOnly&&input.showPicker){event.preventDefault();input.showPicker()}};
+  text.oninput=()=>{
+   const parts=text.value.match(/^([0-9]{2})[/]([0-9]{2})[/]([0-9]{4})$/);
+   input.value=parts?parts[3]+'-'+parts[2]+'-'+parts[1]:'';
+   refresh()
+  };
+  text.onblur=()=>{if(text.value&&!input.value)fieldError(f,input.name,'DD/MM/YYYY')};
+  text.onkeydown=event=>{if(event.altKey&&event.key==='ArrowDown'&&!input.readOnly)input.showPicker?.()}
+ }
  syncCentre()
 }

@@ -2392,6 +2392,30 @@
       "replies": [],
       "statusBy": "Codex",
       "statusAt": "2026-12-29T08:33:16.534Z"
+    },
+    {
+      "id": "023081af-9e1e-47f8-9d24-769846bd9e1c",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 2,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"queue\"]",
+        "x": 0.7394653375623018,
+        "y": 0.6526694661067787,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "cd",
+        "label": "Chờ duyệt (1)"
+      },
+      "author": "Đạt",
+      "text": "Không tạo thêm tab duyệt. Duyệt ở bản tin",
+      "at": "2026-12-29T08:53:41.870Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

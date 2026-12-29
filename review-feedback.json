@@ -2179,6 +2179,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "79390f10-6cc6-4100-8696-b29132183fd5",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 43,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(4) > button[data-id=\"\\33 \"]",
+        "x": 0.595164730978905,
+        "y": 0,
+        "state": {
+          "steps": []
+        },
+        "role": "hq",
+        "label": "Cấp độ"
+      },
+      "author": "Đạt",
+      "text": "ẩn cấp độ luôn. Cấp độ sẽ do bên lớp tự ophân chia",
+      "at": "2026-12-29T04:54:54.994Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

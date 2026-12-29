@@ -2354,8 +2354,8 @@
       "author": "Đạt",
       "text": "Chỗ này check lại logic nè. Tao nhập Lịch phát hành theo tháng mà ở đây lại hiển thị Học kỳ là sao ?\n\nLogic ở đây là\n\"Lịch phát hành\" của centre nào áp dụng theo hình thức nào \"Theo kỳ\" \"Theo tháng\" v..v...\n\n=> ở báo cáo tiến độ khi chọn đúng centre sẽ hiển thị các Lịch cần để làm báo cáo. Và chỉ hiển thị các lịch khi chưa được release còn đã release rồi thì sẽ khong hiện nữa.",
       "at": "2026-12-29T07:32:35.468Z",
-      "status": "open",
-      "version": 1,
+      "status": "resolved",
+      "version": 2,
       "replies": [],
       "history": [
         {
@@ -2365,7 +2365,9 @@
         }
       ],
       "editedBy": "Đạt",
-      "editedAt": "2026-12-29T07:34:34.403Z"
+      "editedAt": "2026-12-29T07:34:34.403Z",
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T07:59:55.897Z"
     }
   ]
 }

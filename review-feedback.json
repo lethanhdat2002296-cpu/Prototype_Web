@@ -1829,6 +1829,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "79894b84-6b04-4146-b01e-f71b1aeea3fb",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 30,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(1)",
+        "x": 0.756661387078687,
+        "y": 0.10433166454665967,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Cơ sở *"
+      },
+      "author": "Đạt",
+      "text": "Ở đây, cho thêm trường chọn lớp ngoại  ngoại khóa. -> Mày xây dựng giúp tao thêm danh mục ngoại khóa (Tên ngoại khóa - Cơ sở)",
+      "at": "2026-12-29T03:05:00.582Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

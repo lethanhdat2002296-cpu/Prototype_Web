@@ -2135,6 +2135,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "1c40adee-d6f4-4d94-867a-c8b6e438cbdb",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 41,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(3) > button[data-id=\"\\32 \"]",
+        "x": 0.37069075181274647,
+        "y": 0.6123511904761905,
+        "state": {
+          "steps": []
+        },
+        "role": "hq",
+        "label": "Đơn vị cung cấp"
+      },
+      "author": "Đạt",
+      "text": "Đơn vị này nó đang là chỗ giáo viên bên Lớp rồi. Tạm thời ẩn đi nha không hiện bên chương trình ngoạii khóa",
+      "at": "2026-12-29T04:54:24.846Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

@@ -2330,9 +2330,11 @@
       "author": "Đạt",
       "text": "Cần cho xem nha. Dù đã đóng rồi  nhưng vẫn phải show các buổi đã học kên",
       "at": "2026-12-29T05:01:52.146Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T06:56:49.287Z"
     }
   ]
 }

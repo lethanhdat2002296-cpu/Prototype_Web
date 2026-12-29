@@ -2230,9 +2230,11 @@
       "author": "Đạt",
       "text": "Thêm người tạo | Ngày tạo nha. Tách ra 2 cột giúp tao (Cho toàn bộ màn hình)",
       "at": "2026-12-29T04:55:16.768Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T06:56:43.412Z"
     },
     {
       "id": "c637de7e-1e21-4756-819c-07602bafde24",

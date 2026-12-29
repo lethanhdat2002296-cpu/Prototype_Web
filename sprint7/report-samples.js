@@ -8,7 +8,7 @@ const k2=[...g('Literacy','Reading','Reads a short decodable story','Predicts wh
 const zh=[...g('Listening and Speaking','Speaking','Greets others in Chinese','Answers a simple question in Chinese'),...g('Reading','Characters','Recognises ten common characters'),...g('Culture','Songs','Sings a Chinese song from memory')];
 const ms=[...g('Listening and Speaking','Speaking','Greets others in Malay','Names family members in Malay'),...g('Reading','Words','Reads ten common Malay words'),...g('Culture','Stories','Retells a Malay folk story')];
 const total=x=>x.length;
-const make=(id,name,brand,level,language,goals)=>({id,family:id,name,brand,level,language,year:2026,version:1,status:'Published',goals,publication:{n:1,effective:'2026-01-06',total:total(goals),actor:'Priya Nair'},centreScope:{all:true,selected:[]}});
+const make=(id,name,brand,level,language,goals,year=2026,effective='2026-01-06')=>({id,family:id,name,brand,level,language,year,version:1,status:'Published',goals,publication:{n:1,effective,total:total(goals),actor:'Priya Nair'},centreScope:{all:true,selected:[]}});
 const templates=[
  make(101,'N1 Development Checklist','Small Wonder','N1','English',early),
  make(102,'K1 Development Checklist','Small Wonder','K1','English',k1),
@@ -23,6 +23,8 @@ const templates=[
  make(111,'Agape K1 Chinese Checklist','Agape','K1','Chinese',zh),
  make(112,'Odyssey K1 Chinese Checklist','Odyssey','K1','Chinese',zh)
 ];
+// The next academic year can be prepared too. Added after the first samples.
+const nextYear=[make(213,'N2 Development Checklist','Small Wonder','N2','English',early,2027,'2026-08-03'),make(214,'K1 Development Checklist','Small Wonder','K1','English',k1,2027,'2026-08-03')];
 const level=(id,name,symbol='',repeat='1')=>({id,name,display:'',symbol,repeat,show:true});
 const scales=[
  // A brand has one scale for all centres or one for each centre, never both (BBA-115 BR-003).
@@ -31,9 +33,29 @@ const scales=[
  {id:'odyssey-all',brand:'odyssey',centre:'',name:'Odyssey star scale',levels:[level('od-exploring','Exploring','★','1'),level('od-growing','Growing','★','2'),level('od-confident','Confident','★','3')]}
 ];
 // Added once. A sample the user deletes later does not come back.
-const once=(db,key,rows)=>{if(db.reportSamples!==2){db[key]=db[key].filter(x=>x.id!=='sw-all');db[key].push(...structuredClone(rows).filter(x=>!db[key].some(y=>y.id===x.id)));db.reportSamples=2}return db};
-// The calendars the Release calendar screen starts with.
-const calendars=[{brand:'small-wonder',centre:'Tampines',year:'2026',type:'Termly',periods:{}},{brand:'odyssey',centre:'Orchard',year:'2026',type:'Monthly',periods:{}}];
+const once=(db,key,rows,later=[])=>{
+ const had=db.reportSamples||0;if(had===3)return db;
+ if(had<2)db[key]=db[key].filter(x=>x.id!=='sw-all');
+ db[key].push(...structuredClone([...(had<2?rows:[]),...later]).filter(x=>!db[key].some(y=>y.id===x.id)));db.reportSamples=3;return db
+};
+// Every centre with sample classes has a release calendar. The periods before the current one are released.
+const live=(label,day)=>({released:true,label,actor:'Priya Nair',date:day}),terms=(...ids)=>Object.fromEntries(ids.map((id,i)=>[id,live('Term '+(i+1),['2026-03-20','2026-06-05','2026-09-11'][i])]));
+const months=Object.fromEntries(Array.from({length:11},(_,i)=>['month-2026-'+(i+1),live('Month '+(i+1)+' report','2026-'+String(i+2).padStart(2,'0')+'-05')]));
+const calendars=[
+ {brand:'small-wonder',centre:'Tampines',year:'2026',type:'Termly',periods:terms('t16','t17','t18')},{brand:'small-wonder',centre:'Mountbatten',year:'2026',type:'Termly',periods:terms('t16','t17','t18')},
+ {brand:'small-wonder',centre:'Bukit Timah',year:'2026',type:'Termly',periods:terms('t16','t17','t18')},{brand:'agape',centre:'Agape Little Uni',year:'2026',type:'Termly',periods:terms('t3','t4','t5')},
+ {brand:'odyssey',centre:'Orchard',year:'2026',type:'Monthly',periods:months}
+];
+// Adds the missing calendars once, and keeps every release the user has already set.
+const addCalendars=db=>{
+ if(db.reportSamples)return db;
+ for(const c of structuredClone(calendars)){
+  const own=db.calendars.find(x=>x.brand===c.brand&&x.centre===c.centre&&String(x.year)===c.year);
+  if(!own){const id=db.nextId=Math.max(db.nextId||1,...db.calendars.map(x=>(x.id||0)+1));db.nextId++;db.calendars.push({id,...c})}
+  else if(own.type===c.type&&!Object.keys(own.periods||{}).length)own.periods=c.periods
+ }
+ db.reportSamples=1;return db
+};
 const SW='Small Wonder',c=(id,name,level,brand,centre,leads,co,stage,children)=>({id,name,level,brand,brandId:brand.toLowerCase().replace(/ /g,'-'),centre,leads,co,stage,children});
 // stage: how far the current period is, so the list shows every status.
 const classes=[
@@ -61,5 +83,5 @@ for(const [id,name,brand,centre,child] of [
 // Which class reports already exist, as [class, periods before the current one, created on].
 // Odyssey releases every month, so its report of a term holds one report per child for each month.
 const books=[['sunbeams',0,'2026-12-07'],['sunbeams',1,'2026-08-24'],['sunbeams',2,'2026-05-18'],['daisies',0,'2026-12-07'],['daisies',1,'2026-08-24'],['honeycombs',0,'2026-12-08'],['honeycombs',1,'2026-08-25'],['blossoms',0,'2026-12-04'],['blossoms',1,'2026-08-25'],['willows',0,'2026-12-09'],['maples',0,'2026-12-09'],['maples',1,'2026-08-26'],['frangipani',0,'2026-12-10'],['stars',0,'2026-12-08'],['stars',1,'2026-09-14'],['rainbows',0,'2026-12-14'],['explorers',0,'2026-09-07'],['explorers',1,'2026-06-05']];
-return {templates,scales,calendars,classes,books,addTemplates:db=>once(db,'templates',templates),addScales:db=>once(db,'scales',scales)}
+return {templates,scales,calendars,classes,books,addCalendars,addTemplates:db=>once(db,'templates',templates,nextYear),addScales:db=>once(db,'scales',scales)}
 })();

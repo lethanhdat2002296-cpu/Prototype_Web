@@ -19,7 +19,7 @@
       {id:'comms',code:'BBA-180',name:'Communication settings'},
       {id:'schedules',bare:true,name:'School schedules'}
     ],
-    7:[{"id":"enrichment","code":"BBA-210/207/208","name":"Enrichment","panes":{"enrichment":"Enrichment","feeitems":"Fee items"}},{"id":"moderation","code":"BBA-211/212","name":"Class updates"},{"id":"reports7","code":"BBA-213/214/215/216","name":"Progress reports","also":["checklists","scales"]}],
+    7:[{"id":"enrichment","code":"BBA-210/207/208","name":"Enrichment","panes":{"enrichment":"Enrichment","feeitems":"Fee items"}},{"id":"moderation","code":"BBA-211/212","name":"Class updates"},{"id":"reports7","code":"BBA-213/214/215/216","name":"Progress reports","also":["checklists","scales","calendar"]}],
     8:[{"id":"charges","code":"BBA-209","name":"Enrichment billing"}]
   };
   const reported=()=>Object.keys(DOCS).filter(n=>DOCS[n].length).map(Number);

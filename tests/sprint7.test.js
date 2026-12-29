@@ -52,7 +52,7 @@ test('One enrichment record feeds both the child record and Enrichment',()=>{
 test('Report edits keep other saved parts, log old and new values and reject only an invalid skip',()=>run(
 "data=setup();const b=reportBook(classes.find(c=>c.id==='sunbeams')),r=reportRecord(b,'Mia Wong'),opened=structuredClone(r),[g,h]=r.goals;r.comments[g.domain]='Saved by the co-teacher';const top=r.scale.at(-1).id,v={['s'+g.key]:top,['r'+g.key]:'',['n'+g.key]:'',['s'+h.key]:'skip',['r'+h.key]:'',['n'+h.key]:'',summary:'New summary',comment0:opened.comments[g.domain]};const x=applyReport(r,v,opened);assert.equal(x.bad.length,1);assert.equal(x.bad[0],h.key);assert.equal(r.scores[h.key],opened.scores[h.key]);assert.equal(r.scores[g.key],top);assert.equal(r.comments[g.domain],'Saved by the co-teacher');assert.ok(x.changes.every(t=>t.includes(' → ')));assert.equal(x.changes.length,2)"));
 test('Children under three months and past terms are kept apart',()=>run(
-"data=setup();const b=reportBook(classes.find(c=>c.id==='daisies'));assert.ok(reportRecord(b,'Ryan Lim').locked);const s=classes.find(c=>c.id==='sunbeams'),now4=reportBook(s),old=reportBook(s,now4.terms[0].id);assert.equal(reportState(reportRecord(old,'Mia Wong')),'Scheduled');assert.equal(reportState(reportRecord(now4,'Mia Wong')),'With the director')"));
+"data=setup();const b=reportBook(classes.find(c=>c.id==='daisies'));assert.ok(reportRecord(b,'Ryan Lim').locked);const s=classes.find(c=>c.id==='sunbeams'),now4=reportBook(s),old=reportBook(s,now4.terms[0].id);assert.equal(reportState(reportRecord(old,'Mia Wong')),'Published');assert.equal(reportState(reportRecord(now4,'Mia Wong')),'With the director')"));
 test('Sprint 7 loads the shared language switch and its wording stays off other screens',()=>{
  assert.match(read('sprint7/index.html'),/\.\.\/language\.js/);assert.match(read('language.js'),/if\(s7Page\)entries\.push/)
 });
@@ -543,4 +543,28 @@ test('Closing a class requires a reason and stops active enrolments while preser
  confirmClose({why:'Room unavailable'});assert.equal(room('M1').closeReason,'Room unavailable');
  for(const r of active){assert.equal(stopInfo(r).last,today);assert.equal(status(r),'Finished')}
  assert.equal(JSON.stringify(db.registers),marks);
+`));
+test('A released period is view only for every role, and holding it again opens it',()=>run(`
+ const store={};localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;render=()=>{};toast=()=>{};
+ data=setup();const c=classes.find(c=>c.id==='daisies'),b=reportBook(c),ready=()=>({...structuredClone(reportRecord(b,'Aiden Koh'))});
+ assert.equal(b.released,false);role='lead';assert.ok(editableIn(b)(ready()));assert.ok(childActions(b,ready()).some(x=>x&&x[1]==='mark'));
+ const cal=ReportSamples.addCalendars({calendars:[]});cal.calendars.find(x=>x.centre==='Tampines').periods[b.term.id]={released:true,label:'Term 4',date:'2026-12-23'};store['bba117-release-calendar-v1']=JSON.stringify(cal);
+ const live=reportBook(c);assert.ok(live.released);
+ for(const r of ['lead','teacher','hqadmin','cd','view']){role=r;assert.equal(childActions(live,ready()).filter(Boolean).map(x=>x[0]).join(),'View')}
+ role='lead';assert.equal(commitReport(b,ready(),canEditReport,()=>({})),null);assert.equal(commitReports(b,[ready()],()=>{}),0);assert.equal(Object.keys(db.reports).length,0);
+ cal.calendars.find(x=>x.centre==='Tampines').periods[b.term.id]={released:false,label:'Term 4'};store['bba117-release-calendar-v1']=JSON.stringify(cal);assert.ok(commitReport(b,ready(),canEditReport,()=>({})));
+`));
+test('Periods belong to an academic year, and a new report starts empty',()=>run(`
+ data=setup();const c=classes.find(c=>c.id==='sunbeams');
+ assert.equal(reportGroups(c,2027).map(g=>g.label).join(),'Term 1 · 2027,Term 2 · 2027,Term 3 · 2027,Term 4 · 2027');
+ const b=reportBook(c,reportGroups(c,2027)[0].id,2027);assert.equal(b.released,false);assert.match(b.languages[0].name,/N2 Development Checklist v1/);assert.ok(c.children.every(n=>['','Not started'].includes(reportState(reportRecord(b,n)))));
+ const g=reportGroups(c)[0],id=groupKey(c,g);db.classReports=[...classReports(),{id,cls:c.id,year:2026,period:g.id,months:[g.id],made:['2026|'+g.id],teacher:'Priya Raman',log:[{action:'Created',at:'23/12/2026, 09:00:00',by:'x'}]}];
+ assert.equal(reportState(reportRecord(reportBook(c,g.id),'Mia Wong')),'Not started');assert.equal(reportState(reportRecord(reportBook(c,reportGroups(c)[1].id),'Mia Wong')),'Published');
+ const x=classes.find(c=>c.id==='comets')||classes.find(c=>c.id==='demo-orchard'),t4=reportGroups(x).at(-1);assert.equal(t4.parts.length,4);
+ db.classReports=[{id:groupKey(x,t4),cls:x.id,year:2026,period:t4.id,months:['month-2026-12'],teacher:'',log:[]}];role='hqadmin';assert.equal(openReports()[0].parts.length,1);
+`));
+test('Release calendars of the samples are added once and keep what the user set',()=>run(`
+ const mine={nextId:9,calendars:[{id:1,brand:'small-wonder',centre:'Tampines',year:'2026',type:'Termly',periods:{t16:{released:false,label:'Term 1'}}},{id:2,brand:'odyssey',centre:'Orchard',year:'2026',type:'Termly',periods:{}}]};
+ const d=ReportSamples.addCalendars(mine);assert.equal(JSON.stringify(d.calendars[0].periods),'{"t16":{"released":false,"label":"Term 1"}}');assert.equal(JSON.stringify(d.calendars[1].periods),'{}');
+ assert.equal(d.calendars.length,5);assert.equal(new Set(d.calendars.map(c=>c.id)).size,5);assert.ok(d.nextId>Math.max(...d.calendars.map(c=>c.id)));d.calendars.pop();assert.equal(ReportSamples.addCalendars(d).calendars.length,4);
 `));

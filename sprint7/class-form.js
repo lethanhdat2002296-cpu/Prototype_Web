@@ -196,14 +196,14 @@ function bindPricing(form,t,used){
 }
 function applyCourseFee(item,fee){delete item.price;item.fee=fee}
 // Two classes cannot be in the same classroom at the same time. Real class days are compared, moved sessions included.
-function roomClash(t,centre,classroom,dates,time){
+function roomClash(t,centre,classroom,dates,time,times={}){
  const name=plain(classroom);if(!name||!dates.length)return null;
- const [from,to]=time.split('–'),wanted=new Set(dates);
+ const wanted=new Set(dates);
  let first=null;
  for(const x of rooms()){
   if(x===t||x.centre!==centre||plain(x.classroom||'')!==name)continue;
   const until=x.term||x.lastSession?dates.at(-1):[dates.at(-1),classTerm(x)?.to].filter(Boolean).sort()[0];
-  const d=sessions(x,dates[0],until).find(d=>{const [a,b]=sessionTime(x,d).split('–');return wanted.has(d)&&from<b&&a<to});
+  const d=sessions(x,dates[0],until).find(d=>{const [a,b]=sessionTime(x,d).split('–'),[from,to]=(times[d]||time).split('–');return wanted.has(d)&&from<b&&a<to});
   if(d&&(!first||d<first.date))first={cls:x,date:d,time:sessionTime(x,d)}
  }
  return first
@@ -230,6 +230,7 @@ function classForm(t){
  field('End date *',inp('endDate','','date',legacy?'readonly':'required'))+
  field('Exclude public holidays',inp('skip','yes','checkbox',t&&!t.excludedDates?'':'checked'))+
  field('Number of sessions *',inp('count','','number','min="1" step="1" required aria-label="Number of sessions *" aria-describedby="session-hint"')+'<small id="session-hint" aria-live="polite"></small>')+
+ '<details class="session-hours wide" id="session-hours" open hidden><summary>Session times</summary><p>Each session uses the class times unless you change it below.</p><div data-time-list></div></details>'+
  coursePricing()+'</div>';
  let terms=[],initialCount;
  const f=openForm(t?'Edit course':'Create course',body,'Save',(v,fd,form)=>{
@@ -244,12 +245,15 @@ function classForm(t){
   if(locked&&members(t).some(r=>presentSeats(t,r.start)>+v.capacity))return fieldError(form,'capacity','Capacity cannot be lower than existing enrolment.');
   const next={name,programme:programName,description:v.description.trim(),brand:v.brand,centre:v.centre,trainer:v.trainer,classroom:v.classroom.trim(),level:v.level,levels:undefined,time,days,capacity:+v.capacity,schedule:weekdays({days})+' · '+time};
   next.excludedDates=e.skip.checked?excluded():undefined;
+  next.sessionTimes=activeTimes();
   next.startDate=v.startDate;
   if(!legacy)next.endDate=v.endDate;
   if(!legacy)Object.assign(next,{term,created:v.created,first:projection.at(0),lastSession:projection.last,sessionCount:count});
   if(customCount)Object.assign(next,{sessionCount:count,lastSession:projection.last});
   const before=t?{...t,level:classLevel(t),startDate:t.startDate||v.startDate,endDate:t.endDate||t.term?.to,count:initialCount,programme:programme(t),brand:brandOf(t),fee:!t.fee&&Object.hasOwn(t,'price')?currency(t.price,moneyCode(t)):defaultFee(t),capacity:t.capacity||12,description:t.description??c.description,termLabel:termName(selected)}:{};
-  const diff=differences({startDate:'Start date',endDate:'End date',excludedDates:'Exclude public holidays',name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',description:'Description',trainer:'Trainer',classroom:'Classroom',level:'Level',schedule:'Schedule',count:'Number of sessions',termLabel:'Term',fee:'Fee item',capacity:'Capacity'},before,{...next,fee:locked?before.fee:fee,count,termLabel:termName(term)},(v,k)=>k==='fee'&&v?feeName(v):['startDate','endDate'].includes(k)?date(v):k==='excludedDates'?(v?'Yes':'No'):v);
+  let diff=differences({startDate:'Start date',endDate:'End date',excludedDates:'Exclude public holidays',name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',description:'Description',trainer:'Trainer',classroom:'Classroom',level:'Level',schedule:'Schedule',count:'Number of sessions',termLabel:'Term',fee:'Fee item',capacity:'Capacity'},before,{...next,fee:locked?before.fee:fee,count,termLabel:termName(term)},(v,k)=>k==='fee'&&v?feeName(v):['startDate','endDate'].includes(k)?date(v):k==='excludedDates'?(v?'Yes':'No'):v);
+  const changes=[...new Set([...Object.keys(t?.sessionTimes||{}),...Object.keys(next.sessionTimes)])].sort().filter(d=>t?.sessionTimes?.[d]!==next.sessionTimes[d]).map(d=>change(date(d),t?.sessionTimes?.[d]||t?.time||time,next.sessionTimes[d]||time));
+  diff=[diff,...changes].filter(Boolean).join(' / ');
   if(!diff)return nothingChanged();
   if(t&&(locked||legacy)&&(t.time!==time||String(t.days)!==String(days))){
    const effective=Academic.addDays(today,1);
@@ -297,7 +301,15 @@ function classForm(t){
   else if(locked&&members(t).some(r=>presentSeats(t,r.start)>+e.capacity.value))add('capacity','Capacity cannot be lower than existing enrolment.');
   if(days.length&&range().from&&range().to&&!out.some(x=>/Date$/.test(x[0]))&&!plannedCount(plan()))add('count',NO_SESSIONS);
   else if(e.count.value&&!whole(e.count.value))add('count','Enter a whole number of 1 or more.');
-  const time=e.from.value+'–'+e.to.value,clash=!out.length&&e.classroom.value.trim()&&roomClash(t,centre,e.classroom.value,classDays().filter(d=>!t||d>today),time);
+  for(const [day,slot] of Object.entries(activeTimes())){
+   const [start,end]=slot.split('–');
+   if(!start||!end||start>=end){
+    hours.open=true;
+    add((start?'until_':'begin_')+day,!start||!end?REQUIRED:'End time must be after start time.');
+    break
+   }
+  }
+  const time=e.from.value+'–'+e.to.value,clash=!out.length&&e.classroom.value.trim()&&roomClash(t,centre,e.classroom.value,classDays().filter(d=>!t||d>today),time,activeTimes());
   if(clash){
    const free=freeFrom(clash,centre,time);
    add('classroom','This classroom is already used by '+clash.cls.name+' on '+date(clash.date)+', '+clash.time+'. '+(free?'Choose another classroom or time, or start from '+date(free)+'.':'Choose another classroom, date or time.'))
@@ -347,12 +359,46 @@ function classForm(t){
   for(let from=Academic.addDays(clash.date,1);from<=to;){
    if(!plan({from,to}).length)return '';
    const days=classDays({from,to});if(!days.length)return '';
-   const next=roomClash(t,centre,e.classroom.value,days,time);
+   const next=roomClash(t,centre,e.classroom.value,days,time,times);
    if(!next)return from;
    from=Academic.addDays(next.date,1)
   }
   return ''
  }
+ const hours=f.querySelector('#session-hours'),timeList=hours.querySelector('[data-time-list]');
+ const times={...t?.sessionTimes};
+ const baseTime=()=>e.from.value+'–'+e.to.value;
+ const frozen=d=>!!t&&(d<=today||!!db.registers[t.id+':'+d]);
+ let shown=[];
+ const activeTimes=()=>Object.fromEntries(Object.entries(times).filter(([d,v])=>frozen(d)||shown.includes(d)&&v!==baseTime()));
+ function drawHours(dates){
+  shown=dates;hours.hidden=!dates.length;
+  if(!dates.length){timeList.replaceChildren();return}
+  const scroll=timeList.querySelector('.scroll')?.scrollTop||0;
+  timeList.innerHTML=grid(['Session','Date','Weekdays','Start time','End time','Actions'],dates.map((d,i)=>{
+   const fixed=frozen(d),slot=fixed?sessionTime(t,d):times[d]||baseTime(),[a,b]=slot.split('–');
+   const weekday=days7[new Date(d+'T00:00Z').getUTCDay()];
+   const box=(name,value)=>inp(name+d,value,'time','aria-label="'+date(d)+' '+(name==='begin_'?'From':'To')+'"');
+   return [String(i+1),date(d),weekday,fixed?a:box('begin_',a),fixed?b:box('until_',b),fixed?'—':'<button type="button" class="link" data-repeat="'+d+'">Apply to same weekday</button><button type="button" class="link" data-revert="'+d+'" '+(times[d]?'':'disabled')+'>Use default</button>']
+  }));
+  timeList.querySelector('.scroll').scrollTop=scroll
+ }
+ timeList.oninput=ev=>{
+  const day=ev.target.name.split('_')[1];if(!day)return;
+  times[day]=e['begin_'+day].value+'–'+e['until_'+day].value;
+  ev.target.closest('tr').querySelector('[data-revert]').disabled=false
+ };
+ timeList.onclick=ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  if(b.dataset.revert)delete times[b.dataset.revert];
+  if(b.dataset.repeat){
+   const d=b.dataset.repeat,slot=times[d]||baseTime(),[a,z]=slot.split('–');
+   if(!a||!z||a>=z)return fieldError(f,'until_'+d,!a||!z?REQUIRED:'End time must be after start time.');
+   for(const day of shown)if(!frozen(day)&&new Date(day).getUTCDay()===new Date(d).getUTCDay())times[day]=slot
+  }
+  drawHours(shown)
+ };
+ e.from.oninput=e.to.oninput=()=>drawHours(shown);
  const hint=f.querySelector('#session-hint');
  let baseline='',extension='',initial=true;
  function writeDate(input,value){
@@ -378,6 +424,7 @@ function classForm(t){
   }
   for(const [name,msg] of wrong)fieldError(f,name,msg);
   pricing.show();
+  drawHours([]);
   hint.innerHTML='';
   if(wrong.length)return;
   if(!term||!days.length||!range().from||!range().to)return;
@@ -385,6 +432,7 @@ function classForm(t){
   if(!e.count.value)return;
   const projection=sessionProjection(range(),dates,days,Number(e.count.value),locked||legacy?today:'',excluded());
   const error=projection.error||protectedDateError(projection.last);
+  if(!error)drawHours(classDays());
   if(extension)e.endDate.max=extension;else if(term)e.endDate.max=term.to;
   hint.innerHTML=error?'<span class="session-warning">'+esc(error)+'</span>':countHint(projection,range().to,skippedDays())+(projection.last>term.to?' <span class="session-warning">Ends after the selected term.</span>':'')
  }

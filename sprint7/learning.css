@@ -205,3 +205,14 @@ dialog.wide{width:min(1280px,96vw)}[data-area][hidden]{display:none}.mark-tools{
 #lookup-level label:has(:checked){background:#fff2f4;border-color:#f38796}
 #lookup-level input{width:15px;height:15px;margin:0;accent-color:#e83350}
 .register-table td:has(input[name=correction]){min-width:210px}
+.session-hours{margin:12px 0;border:1px solid #e2e6eb;border-radius:8px;background:white;min-width:0}
+.session-hours summary{padding:12px 14px;font-weight:600;cursor:pointer}
+.session-hours p{margin:0 14px 10px;color:#58677c;font-size:12px}
+.session-hours .scroll{max-height:290px;overflow:auto}
+.session-hours th{position:sticky;top:0;background:#f6f8fb;z-index:1}
+.session-hours td,.session-hours th{padding:8px 10px}
+.session-hours td input[type=time]{width:128px;max-width:none}
+.session-hours td .link{font-size:12px;padding:3px 6px;display:block}
+.session-hours td .link:disabled{opacity:.45}
+.session-hours td:last-child{text-align:left}
+.session-hours td .field-error{white-space:normal;max-width:145px}

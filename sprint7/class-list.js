@@ -55,7 +55,7 @@ const sessions=(t,start,end)=>{
  }
  return dates
 };
-const sessionTime=(t,d)=>t.patterns?.filter(p=>p.from<=d).at(-1)?.time||t.time;
+const sessionTime=(t,d)=>t.sessionTimes?.[d]||t.patterns?.filter(p=>p.from<=d).at(-1)?.time||t.time;
 const monthEnd=m=>new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).toISOString().slice(0,10);
 // Everyone in the class on that day. A child on temporary withdrawal stays in the list with that status (BR-027).
 const roster=(id,d)=>db.students.filter(r=>r.room===id&&(['Inprocess','Temporary withdrawal'].includes(status(r,d))||room(id).closed===d&&r.start<=d&&stopInfo(r).last===d)).sort((a,b)=>a.child.localeCompare(b.child));
@@ -110,7 +110,7 @@ function learningPage(){
   if(tab==='history'){main.innerHTML=head+historyList(subset,extra);return bindTestBar()}
   const rows=subset.filter(t=>search([t.name,t.trainer,t.centre,brandOf(t),t.classroom].join(' '))&&match('state',isShut(t)?'Closed':'Active')&&(!filters.level||classLevel(t).split(', ').includes(filters.level))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
    const open=!isShut(t),[from,to]=t.time.split('–');
-   return [btn(t.name,'course',t.id,'link',RAW),own(t.centre)+'<small>'+esc(brandOf(t))+'</small>',own(t.classroom),esc(termName(classTerm(t))),weekdays(t),from,to,own(t.trainer),classSessions(t).length,String(countStudents(t)),pill(open?'Active':'Closed'),...createdCells(createdLog(t)),actionMenu(t.name,t.id,[['View','course'],canManage()&&open&&['Close class','shut']])]
+   return [btn(t.name,'course',t.id,'link',RAW),own(t.centre)+'<small>'+esc(brandOf(t))+'</small>',own(t.classroom),esc(termName(classTerm(t))),weekdays(t)+(Object.keys(t.sessionTimes||{}).length?'<small>Custom times</small>':''),from,to,own(t.trainer),classSessions(t).length,String(countStudents(t)),pill(open?'Active':'Closed'),...createdCells(createdLog(t)),actionMenu(t.name,t.id,[['View','course'],canManage()&&open&&['Close class','shut']])]
   });
   main.innerHTML=head+'<div class="course-list">'+list('All courses',['Class name','Centre','Classroom','Term','Weekdays','From','To','Trainer','Sessions','Students','Status','Created by','Created on','Actions'],rows,extra+filter('state',['Active','Closed'],'All statuses')+filter('level',[ALL,...levels].map(x=>[x,x,1]),'Any level'))+'</div>';return bindTestBar()
  }
@@ -146,7 +146,7 @@ function overviewTab(t){
  const schedule=grid(['Term','Start date','End date','Weekdays','From','To','Sessions','Students'],[
   [esc(termName(term)),date(t.startDate||term?.from),date(t.closed||t.endDate||term?.to),weekdays(t),from,to,held.length+(held.at(-1)>(t.endDate||term?.to)?'<small><span>Last session</span> '+date(held.at(-1))+'</small>':''),countStudents(t)+' / '+(t.capacity||12)]
  ]);
- return '<section class="panel class-info"><h2>Class details</h2>'+info+'</section><section class="panel class-schedule"><h2>Class schedule</h2>'+schedule+'</section>'
+ return '<section class="panel class-info"><h2>Class details</h2>'+info+'</section><section class="panel class-schedule"><h2>Class schedule</h2>'+schedule+(held.length?'<details class="session-hours" '+(Object.keys(t.sessionTimes||{}).length?'open':'')+'><summary>Session times</summary>'+grid(['Session','Date','Weekdays','From','To'],held.map((d,i)=>[i+1,date(d),days7[new Date(d+'T00:00Z').getUTCDay()],...sessionTime(t,d).split('–')]))+'</details>':'')+'</section>'
 }
 function studentsTab(t){
  const edit=canManage()&&!isShut(t),counts=attendanceTotals(t);

@@ -2245,6 +2245,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "e511ab36-1f39-4ad8-b525-fcba5911052c",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 46,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > details:nth-of-type(1) > summary:nth-of-type(1)",
+        "x": 0.7946127946127947,
+        "y": 0.023094688221709007,
+        "state": {
+          "steps": []
+        },
+        "role": "hq",
+        "label": "Nhật ký thay đổi"
+      },
+      "author": "Đạt",
+      "text": "Bỏ cái này",
+      "at": "2026-12-29T04:56:05.763Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

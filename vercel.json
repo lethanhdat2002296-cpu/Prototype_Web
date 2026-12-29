@@ -13,5 +13,5 @@
       "destination": "https://prototypemobi.vercel.app/sprint7/:path*"
     }
   ],
-  "ignoreCommand": "git log -1 --format=%s | grep -q '^\\[docs only\\] ' && (git diff --quiet HEAD^ HEAD -- . ':(exclude)*.md' || (test $(git rev-parse HEAD^) = d16bcc8b2cf0d195a068b5bae518edef84c22a61 && git diff --quiet HEAD^ HEAD -- . ':(exclude)*.md' ':(exclude)vercel.json'))"
+  "ignoreCommand": "git log -1 --format=%s | grep -q '^\\[docs only\\] ' && git diff --quiet HEAD^ HEAD -- . ':(exclude)*.md'"
 }

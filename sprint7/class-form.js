@@ -262,7 +262,7 @@ function classForm(t){
   }else if(t.custom)Object.assign(c,{name:programName,description:next.description});
   if(!locked){applyCourseFee(item,fee);item.model=modelFor(fee)}
   Object.assign(item,next);audit(item,t?'Edited':'Created',diff);
-  if(!t){previousList=null;openedRoom=item.id;tab='overview';filters={};pageNo=1;sorted={i:-1,dir:1}}
+  if(!t){previousList=null;openedRoom=item.id;tab='students';filters={};pageNo=1;sorted={i:-1,dir:1}}
   save()
  },true);
  const e=f.elements,pricing=bindPricing(f,t,locked);

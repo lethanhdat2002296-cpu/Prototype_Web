@@ -293,7 +293,9 @@ test('The class form has no price model: the unit of the fee item decides how a 
 test('BBA-209 has an Invoices tab, BBA-210 has none, and only some roles can create fees',()=>{
  const src=code=>run(code);
  src(`role='hq';learningPage();assert.equal(invoiceScreen(),false);assert.doesNotMatch(main.innerHTML,/data-id="invoices"/);assert.match(main.innerHTML,/All courses/);
- openedRoom='M1';tab='overview';learningPage();assert.doesNotMatch(main.innerHTML,/Billing/);
+ openedRoom='M1';tab='overview';learningPage();assert.equal(tab,'students');assert.doesNotMatch(main.innerHTML,/Billing|data-id="overview"/);
+ tab='history';learningPage();assert.doesNotMatch(main.innerHTML,/>Centre<|>Class name</);
+ openedRoom='';learningPage();assert.match(main.innerHTML,/>Centre</);assert.match(main.innerHTML,/>Class name</);
  assert.equal(roundMoney(1000*8/22),363.64);assert.equal(roundMoney(1000*12/31),387.1);assert.equal(roundMoney(1.005),1.01);`);
  const at=code=>vmRun(code,'charges');
  at(`const html=()=>{openedRoom='';tab='';filters={q:'Emma Tan'};learningPage();return main.innerHTML};

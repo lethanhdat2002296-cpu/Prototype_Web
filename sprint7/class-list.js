@@ -78,7 +78,7 @@ function historyRows(t){
 const createdLog=t=>(t.log||[]).some(l=>l.action==='Created')?t.log:t.custom?[]:courseFor(t.course)?.log;
 let openedRoom='',previousList=null;
 const courseTabs=()=>tabs([['courses','Courses'],...(invoiceScreen()?[['invoices','Invoices']]:[]),['history','History']]);
-function enterClass(id,section='overview',period=''){
+function enterClass(id,section='students',period=''){
  if(id&&!visibleClass(room(id)))return;
  if(id&&!openedRoom)previousList={filters,pageNo,sorted,tab};
  openedRoom=id;tab=section;filters=period?{period}:{};pageNo=1;sorted={i:-1,dir:1};
@@ -103,10 +103,10 @@ function learningPage(){
   });
   main.innerHTML=head+'<div class="course-list">'+list('All courses',['Class name','Centre','Classroom','Term','Weekdays','From','To','Trainer','Sessions','Students','Status','Created by · date','Actions'],rows,extra+filter('state',['Active','Closed'],'All statuses')+filter('level',[ALL,...levels].map(x=>[x,x,1]),'Any level'))+'</div>';return bindTestBar()
  }
- if(!tab)tab='overview';
- const bar=btn('‹ All courses','back','','link')+title(t.name,[t.centre,termName(classTerm(t))].join(' · '),pill(isShut(t)?'Closed':'Active')+(tab==='overview'&&canManage()&&!isShut(t)?btn('Edit','edit',t.id):'')).replace('<h1>','<h1 '+RAW+'>')+
- tabs([['overview','Overview'],['students','Students'],['sessions','Attendance'],['history','History']])+testBar(t);
- main.innerHTML=bar+(tab==='students'?studentsTab(t):tab==='sessions'?sessionList(t):tab==='history'?historyList([t],''):overviewTab(t));
+ if(!['students','sessions','history'].includes(tab))tab='students';
+ const bar=btn('‹ All courses','back','','link')+title(t.name,[t.centre,termName(classTerm(t))].join(' · '),pill(isShut(t)?'Closed':'Active')+(canManage()&&!isShut(t)?btn('Edit','edit',t.id):'')).replace('<h1>','<h1 '+RAW+'>')+
+ tabs([['students','Students'],['sessions','Attendance'],['history','History']])+testBar(t);
+ main.innerHTML=bar+(tab==='students'?studentsTab(t):tab==='sessions'?sessionList(t):historyList([t],''));
  bindTestBar();if(tab==='sessions')bindSession(t);
 }
 const {ALL,allLevels:levels}=Enrichment7;
@@ -118,7 +118,7 @@ const levelQuote=(key,centre,model,level,asOf=today)=>Enrichment7.resolvePrice(k
 const pricedAs=(t,k)=>classLevel(t)===ALL?k:{...k,level:classLevel(t)};
 function historyList(group,extra){
  const events=[...group.flatMap(historyRows),...(!openedRoom?(db.deletedClasses||[]).filter(x=>(!trainerName()||x.trainer===trainerName())&&match('centre',x.centre)&&match('brand',x.brand)&&match('term',x.term)):[]),...(!openedRoom&&invoiceScreen()&&!filters.term?invoiceHistory():[])];
- return list('History',['When','Centre','Class name','Record','Action','Details','By'],events.filter(x=>match('event',x.action)&&search([x.cls,x.what,x.by,x.info,x.action].join(' '))).sort((a,b)=>stamp(b.at).localeCompare(stamp(a.at))).map(x=>[timeCell(x.at),own(x.centre),own(x.cls),own(x.what),esc(x.action),'<div class="class-log">'+(x.info||'—').split(' / ').map(logLine).join(' / ')+'</div>',esc(x.by)]),extra+filter('event',distinct(events.map(x=>x.action)),'All actions'))
+ return list('History',['When',...(openedRoom?[]:['Centre','Class name']),'Record','Action','Details','By'],events.filter(x=>match('event',x.action)&&search([x.cls,x.what,x.by,x.info,x.action].join(' '))).sort((a,b)=>stamp(b.at).localeCompare(stamp(a.at))).map(x=>[timeCell(x.at),...(openedRoom?[]:[own(x.centre),own(x.cls)]),own(x.what),esc(x.action),'<div class="class-log">'+(x.info||'—').split(' / ').map(logLine).join(' / ')+'</div>',esc(x.by)]),extra+filter('event',distinct(events.map(x=>x.action)),'All actions'))
 }
 // Older sample classes have no term of their own: they run to the end of their last term, or to today.
 const classEnd=t=>t.lastSession||t.term?.to||t.closed||[classTerm(t)?.to,today].filter(Boolean).sort().at(-1);

@@ -2091,6 +2091,28 @@
       "replies": [],
       "statusBy": "Claude",
       "statusAt": "2026-12-29T04:10:25.535Z"
+    },
+    {
+      "id": "f3269e34-5206-46fa-a1e8-75eae142dacf",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 39,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1)",
+        "x": 0.4537037037037037,
+        "y": 0.053071661646586346,
+        "state": {
+          "steps": []
+        },
+        "role": "hq",
+        "label": "Tổng cộng 14 Lọc ⋯ Tất cả cơ sở Small Wonder Tampines Small Wonder Bukit Timah S"
+      },
+      "author": "Đạt",
+      "text": "Chỗ này thiết kế lại giao diện nha. Chứ danh mục chương trình ngoại khóa sao sơ xài quá đi vẫn phải có rules đầy đủ luôn giúp tao. Và nó cũng là 1 CRUD luôn",
+      "at": "2026-12-29T04:51:11.305Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

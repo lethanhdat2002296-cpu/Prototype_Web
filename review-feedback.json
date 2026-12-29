@@ -2254,9 +2254,11 @@
       "author": "Đạt",
       "text": "Thêm tap lịch sử",
       "at": "2026-12-29T04:55:48.722Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T06:56:44.959Z"
     },
     {
       "id": "e511ab36-1f39-4ad8-b525-fcba5911052c",

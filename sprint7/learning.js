@@ -3,7 +3,7 @@ const page=window.s7Screen||new URLSearchParams(location.search).get('screen')||
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=x=>String(x??'').replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Names and text people typed: the VN switch must not translate them.
-const RAW='data-no-i18n',own=x=>'<span '+RAW+'>'+esc(x||'—')+'</span>',OWN=/^(Fee item|Fee name|Teacher|Rating scale|Classroom|Level|Course name|Provider|Course|Class|Description|Caption|Album|Child|Private line|Summary|Domain comment|Remarks)( |$)/;
+const RAW='data-no-i18n',own=x=>'<span '+RAW+'>'+esc(x||'—')+'</span>',OWN=/^(Reason for ending enrolment|Programme name|Default fee item|Classes|Fee item|Fee name|Teacher|Rating scale|Classroom|Level|Course name|Provider|Course|Class|Description|Caption|Album|Child|Private line|Summary|Domain comment|Remarks)( |$)/;
 const uid=()=>crypto.randomUUID(),date=x=>x?x.split('-').reverse().join('/'):'—',now=()=>page==='enrichment'?testNow():new Date().toLocaleString('en-GB',{timeZone:'Asia/Singapore'}),read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 // The day the prototype works on. Only Enrichment courses can change it (test-tools.js).
 let today=Enrichment7.today;
@@ -30,7 +30,7 @@ const opts=(list,v)=>list.map(x=>{const [id,t,raw]=Array.isArray(x)?x:[x,x];retu
 const sel=(name,list,val,attr='')=>'<select name="'+name+'" '+attr+'>'+opts(list,val)+'</select>';
 const filter=(k,choices,placeholder='All')=>sel(k,[['',placeholder],...choices],filters[k],'aria-label="'+esc(placeholder)+'" data-filter');
 const tabs=(list)=>'<nav>'+list.map(([k,n])=>btn(n,'tab',k,tab===k?'active':'',tab===k?'aria-current="page"':'')).join('')+'</nav>';
-const pill=t=>'<span class="pill '+(/^(Posted|Published|Present|Active|Taken|Inprocess|Sent|Completed|Ready to send|Visible to parents)$/.test(t)?'ok':/^(Sent back|Absent|Needs attention|Withdrawn|Graduated|Failed|Hidden from parents)$/.test(t)?'back':/^(To review|Temporary withdrawal|Part-way|Waiting for review|Not taken|Not Marked|Tag removed for parents)$/.test(t)?'wait':/^(Scheduled|With the director|On leave)$/.test(t)?'blue':'')+'">'+esc(t)+'</span>';
+const pill=t=>'<span class="pill '+(/^(Posted|Published|Present|Active|Taken|Inprocess|In progress|Sent|Completed|Ready to send|Visible to parents)$/.test(t)?'ok':/^(Sent back|Absent|Needs attention|Withdrawn|Graduated|Failed|Hidden from parents)$/.test(t)?'back':/^(To review|Temporary withdrawal|Part-way|Waiting for review|Not taken|Not Marked|Tag removed for parents)$/.test(t)?'wait':/^(Scheduled|With the director|On leave)$/.test(t)?'blue':'')+'">'+esc(t)+'</span>';
 const note=(t,warn=false)=>'<div class="note'+(warn?' warn':'')+'">'+esc(t)+'</div>';
 const demo=html=>'<div class="demo"><small>Demo controls</small><div class="bar">'+html+'</div></div>';
 const facts=rows=>rows.map(([k,v])=>'<div class="kv"><span>'+esc(k)+'</span><strong '+(OWN.test(k)?RAW:'')+'>'+esc(v||'—')+'</strong></div>').join('');
@@ -95,7 +95,7 @@ const fail=msg=>{const box=askBox.open?askBox:modal.open?modal:null;if(box)box.q
 function toast(msg){const o=$('#toast');o.hidden=false;o.textContent=msg;clearTimeout(timed);timed=setTimeout(()=>o.hidden=true,4200)}
 function audit(item,action,info=''){(item.log??=[]).unshift({at:now(),by:roleName(),action,info})}
 // 'Caption · old → new': the label is translated, the values are not. A comment is a value on its own.
-const logLine=t=>{const named=t.match(/^(Fee item|Fee name) · (.*)$/s);if(named)return '<span>'+named[1]+'</span> · '+own(named[2]);const m=t.match(/^(.+?) · (.* → .*)$/s);return m&&(OWN.test(m[1])||/ · Remarks/.test(t))?esc(m[1])+' · '+own(m[2]):esc(t)};
+const logLine=t=>{const named=t.match(/^(Fee item|Fee name|Reason for ending enrolment) · (.*)$/s);if(named)return '<span>'+named[1]+'</span> · '+own(named[2]);const m=t.match(/^(.+?) · (.* → .*)$/s);return m&&(OWN.test(m[1])||/ · Remarks/.test(t))?esc(m[1])+' · '+own(m[2]):esc(t)};
 const historyBox=item=>'<details><summary>Change log</summary>'+grid(['When','Action','Details','By'],(item.log||[]).map(l=>[esc(l.at),esc(l.action),String(l.info||'').split(' / ').map(logLine).join('<br>'),esc(l.by)]))+'</details>';
 const change=(label,a,b)=>label+' · '+(a===''||a==null?'—':a)+' → '+(b===''||b==null?'—':b);
 function save(msg='Changes saved.'){

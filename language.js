@@ -1291,7 +1291,20 @@ A task leaves this list only when it is done, not when it is read.|Việc đã �
 Read only. Replies, new messages and changes are made in Communication.|Chỉ xem. Trả lời, gửi tin nhắn và chỉnh sửa tại mục Liên lạc.
 Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
   const s7Page=!!window.s7Screen||/\/sprint7(\/|$)/.test(location.pathname);
-  if(s7Page)entries.push(...`Search levels|Tìm cấp độ
+  if(s7Page)entries.push(...`Edit enrichment programme|Sửa chương trình ngoại khóa
+Default fee item|Khoản phí mặc định
+Fee type|Cách tính phí
+Classes|Lớp
+No active programme at this centre|Cơ sở chưa có chương trình đang hoạt động
+Delete programme|Xóa chương trình
+Delete this programme?|Xóa chương trình này?
+Programme deleted.|Đã xóa chương trình.
+Make inactive|Ngừng hoạt động
+This programme has been used by a class, so it cannot be deleted. Its classes and enrolments must stay readable. Make it inactive to stop new classes.|Chương trình đã được dùng để mở lớp nên không xóa được, vì các lớp và đăng ký cũ vẫn phải đọc được. Chuyển sang Ngừng hoạt động để không mở thêm lớp mới.
+This class is closed or has ended.|Lớp đã đóng hoặc đã kết thúc.
+Reason for ending enrolment|Lý do kết thúc
+All programmes, classes, enrolments, attendance and history on this screen go back to the starting data.|Toàn bộ chương trình, lớp, ghi danh, điểm danh và lịch sử trên màn hình này trở về dữ liệu ban đầu.
+Search levels|Tìm cấp độ
 Select sessions|Chọn buổi
 All sessions|Tất cả buổi
 Apply to selected|Áp dụng cho buổi đã chọn
@@ -1319,7 +1332,7 @@ Enter a time.|Nhập giờ.
 Add sample class|Thêm lớp mẫu
 Status on the test date *|Trạng thái vào ngày thử nghiệm *
 Children *|Số trẻ *
-In progress|Đang học
+In progress|Đang diễn ra
 Ended|Đã kết thúc
 Create|Tạo
 Reset|Làm mới
@@ -1755,6 +1768,7 @@ Returned on|Ngày học lại
 Temporary withdrawal|Tạm nghỉ
 Withdrawn|Đã thôi học
 Album|Album ảnh`.split('\n').map(row=>row.split('|')));
+  if(/[?&]screen=enrichment\b/.test(location.search))entries.push(...`Inactive|Ngừng hoạt động`.split('\n').map(row=>row.split('|')));
   if(['enrichment','charges'].includes(window.s7Screen||new URLSearchParams(location.search).get('screen')))entries.push(['Package','Gói'],['Day','Ngày'],['Item','Mục']);
   if(window.s7Screen==='feeitems'||new URLSearchParams(location.search).get('screen')==='feeitems'){
     entries.push(['Package','Gói'],['Term','Kỳ học'],['Item','Mục'],['Day','Ngày'],['Fee category','Nhóm phí'],['Scheduled','Sắp có hiệu lực']);
@@ -1772,6 +1786,8 @@ Album|Album ảnh`.split('\n').map(row=>row.split('|')));
       return value.replace(/[^·/＋←→›‹*:\n]+/g, part=>part.replace(part.trim(),en.get(part.trim())||part.trim()));
     }
     const s7=s7Page&&[
+      [/^This trainer already teaches (.+) on (\d{2}\/\d{2}\/\d{4}) from (\d\d:\d\d) to (\d\d:\d\d)\. Choose another time or trainer\.$/,'Giáo viên đã có lớp $1 ngày $2 từ $3 đến $4. Vui lòng chọn giờ hoặc giáo viên khác.'],
+      [/^(.+) already has (.+) on (\d{2}\/\d{2}\/\d{4}) from (\d\d:\d\d) to (\d\d:\d\d)\. The child can still be enrolled\.$/,'$1 đã có lớp $2 ngày $3 từ $4 đến $5. Vẫn có thể ghi danh.'],
       [/^This classroom is already used by (.+) on (\d{2}\/\d{2}\/\d{4}), (.+?)\. Choose another classroom or time, or start from (\d{2}\/\d{2}\/\d{4})\.$/,'Phòng này đã có lớp $1 vào $2, $3. Chọn phòng hoặc giờ khác, hoặc bắt đầu từ $4.'],
       [/^This classroom is already used by (.+) on (\d{2}\/\d{2}\/\d{4}), (.+?)\. Choose another classroom, date or time\.$/,'Phòng này đã có lớp $1 vào $2, $3. Chọn phòng, ngày hoặc giờ khác.'],
       [/^(\d+) on leave, not charged$/,'$1 buổi tạm nghỉ, không tính phí'],[/^(\d+) already invoiced$/,'$1 buổi đã có hóa đơn'],[/^(\d+) (?:child|children) skipped\.$/,'Bỏ qua $1 trẻ.'],[/^(\d+) invoices? created\.$/,'Đã tạo $1 hóa đơn.'],[/^(\d+) reports? saved\.$/,'Đã lưu $1 báo cáo.'],[/^Enter a number from 1 to (\d+)\.$/,'Nhập số từ 1 đến $1.'],[/^Month (\d+) report · (\d\d\/.*?)( · Released| · Already created)?$/,(m,n,d,w)=>'Báo cáo tháng '+n+' · '+d+(w?w.includes('Rel')?' · Đã phát hành':' · Đã có báo cáo':'')],[/^(\d+) sessions? selected$/,'Đã chọn $1 buổi'],[/^(\d+) sessions? with (?:its|their) own time$/,'$1 buổi có giờ riêng'],[/^Month (\d+) report$/,'Báo cáo tháng $1'],[/^Monthly · (\d+) reports? per child$/,'Hằng tháng · mỗi trẻ $1 báo cáo'],[/^(.* · )?Month (\d+) report · (\d{4})$/,(m,a,n,y)=>(a||'')+'Báo cáo tháng '+n+' · '+y],[/^(\d+) reports? submitted\.$/,'Đã nộp $1 báo cáo.'],[/^Mark selected \((\d+)\)$/,'Đánh giá $1 trẻ đã chọn'],[/^Submit selected \((\d+)\)$/,'Nộp $1 báo cáo đã chọn'],[/^Submit \((\d+)\)$/,'Nộp ($1)'],[/^(\d+) invoices? created\. (\d+) (?:child|children) skipped\.$/,'Đã tạo $1 hóa đơn. Bỏ qua $2 trẻ.'],

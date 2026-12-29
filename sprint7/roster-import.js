@@ -58,7 +58,7 @@ function validateRows(t,rows){
   const error=!k?'Child ID not found.':seen.has(key)?'Duplicate child ID.':!cls?'Class name is missing.':cls.trim().toLowerCase()!==t.name.toLowerCase()?'The class name does not match the open class.':!Academic.validDate(start)?'Use YYYY-MM-DD.':placeError(t,k,start,'',null,planned);
   seen.add(key);
   if(!error)planned.push({child:k.name,start,end:'',room:t.id});
-  return {code,k,start,error}
+  return {code,k,start,error,warning:error?'':departureWarning(k)+clashWarning(t,k,start)}
  })
 }
 const NO_ROWS='No valid rows to import.';
@@ -80,7 +80,7 @@ function importForm(t){
  const e=f.elements,submit=f.querySelector('[type=submit]');
  function check(){
   const rows=validateRows(t,parseText(e.rows.value));
-  $('#roster-preview').innerHTML=grid(['Child ID','Child','Start date','Result'],rows.map(x=>[esc(x.code),own(x.k?.name),esc(x.start),x.error?'<span class="field-error">'+esc(x.error)+'</span>':pill('Ready')+departureWarning(x.k)]));
+  $('#roster-preview').innerHTML=grid(['Child ID','Child','Start date','Result'],rows.map(x=>[esc(x.code),own(x.k?.name),esc(x.start),x.error?'<span class="field-error">'+esc(x.error)+'</span>':pill('Ready')+x.warning]));
   submit.disabled=rows.every(x=>x.error);clearErrors(f);
   if(rows.length&&submit.disabled)fail(NO_ROWS);
   return rows

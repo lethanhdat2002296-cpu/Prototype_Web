@@ -55,7 +55,7 @@ const PICK_ICON=icon('<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>');
 const pickOptions=(id,values,picked)=>values.map(([v,text])=>'<button type="button" role="option" tabindex="-1" id="'+id+'-'+esc(String(v).replace(/\W+/g,'-'))+'" data-value="'+esc(v)+'" data-text="'+esc(text)+'" aria-selected="'+picked.includes(v)+'">'+esc(text)+'</button>').join('')+'<small hidden>No results</small>';
 const pickField=(label,id,name,placeholder,values,picked)=>'<div class="wide group weekday-field" data-picks="'+id+'"><label for="'+id+'-query">'+label+'</label>'+
   '<div class="weekday-box"><div class="weekday-input"><span class="weekday-chips"></span>'+PICK_ICON+
-  inp(name,'','text','id="'+id+'-query" role="combobox" autocomplete="off" aria-required="true" aria-expanded="false" aria-autocomplete="list" aria-controls="'+id+'-options" placeholder="'+placeholder+'"')+
+  inp(name,'','text','id="'+id+'-query" role="combobox" autocomplete="off" aria-required="'+label.endsWith('*')+'" aria-expanded="false" aria-autocomplete="list" aria-controls="'+id+'-options" placeholder="'+placeholder+'"')+
   '<span class="weekday-arrow"></span></div><div id="'+id+'-options" class="pick-options" role="listbox" aria-multiselectable="true" hidden>'+pickOptions(id,values,picked)+'</div></div></div>';
 const picksOf=(form,id)=>[...form.querySelectorAll('#'+id+'-options [aria-selected=true]')].map(x=>x.dataset.value);
 const dayPicks=form=>picksOf(form,'weekday').map(Number);
@@ -201,18 +201,24 @@ function bindPricing(form,t,used){
 }
 function applyCourseFee(item,fee){delete item.price;item.fee=fee}
 // Two classes cannot be in the same classroom at the same time. Real class days are compared, moved sessions included.
-function roomClash(t,centre,classroom,dates,time,times={}){
- const name=plain(classroom);if(!name||!dates.length)return null;
+// Back-to-back sessions do not clash.
+function firstClash(others,dates,time,times={}){
+ if(!dates.length)return null;
  const wanted=new Set(dates);
  let first=null;
- for(const x of rooms()){
-  if(x===t||x.centre!==centre||plain(x.classroom||'')!==name)continue;
+ for(const x of others){
   const until=x.term||x.lastSession?dates.at(-1):[dates.at(-1),classTerm(x)?.to].filter(Boolean).sort()[0];
   const d=sessions(x,dates[0],until).find(d=>{const [a,b]=sessionTime(x,d).split('–'),[from,to]=(times[d]||time).split('–');return wanted.has(d)&&from<b&&a<to});
   if(d&&(!first||d<first.date))first={cls:x,date:d,time:sessionTime(x,d)}
  }
  return first
 }
+function roomClash(t,centre,classroom,dates,time,times={}){
+ const name=plain(classroom);return name?firstClash(rooms().filter(x=>x!==t&&x.centre===centre&&plain(x.classroom||'')===name),dates,time,times):null
+}
+// A trainer cannot teach two classes at the same time, in any classroom or centre.
+const trainerClash=(t,trainer,dates,time,times={})=>firstClash(rooms().filter(x=>x!==t&&x.trainer===trainer),dates,time,times);
+const clashWhen=c=>c.cls.name+' on '+date(c.date)+' from '+c.time.replace('–',' to ');
 const NO_SESSIONS='No sessions remain. Choose another term or weekday.';
 function classForm(t){
  const c=t&&courseFor(t.course),locked=!!t&&inUse(t),legacy=t&&!t.term;
@@ -226,7 +232,7 @@ function classForm(t){
  inp('level',t?classLevel(t):'','hidden')+pickField('Level *','level','findLevel','Search levels',[],[])+
  lookupField('Trainer *','trainer',trainers,t?.trainer)+
  lookupField('Classroom','classroom',[],t?.classroom,'maxlength="100" data-create placeholder="Type or select a classroom"')+
- field('Description',area('description',t?.description??c?.description),true)+
+ '<div class="wide" id="programme-info" hidden></div>'+
  field('Term *',sel('term',[],null,fixed?'disabled':'required'))+field('Capacity *',inp('capacity',t?.capacity||12,'number','min="1" step="1" required'))+
  weekdayLookup(t?.days)+
  field('Start time *',inp('from',from,'time','required'))+field('End time *',inp('to',to,'time','required'))+
@@ -241,7 +247,7 @@ function classForm(t){
  let terms=[],initialCount;
  const f=openForm(t?'Edit course':'Create course',body,'Save',(v,fd,form)=>{
   const name=v.name.trim(),days=dayPicks(form),term=currentTerm(),fee=pricing.selected();
-  const programName=v.programme;
+  const chosen=programmesOf().find(x=>x.id===v.programme),programName=chosen.name;
   v.brand=brandOf({centre:v.centre});
   const dates=plan(),time=v.from+'–'+v.to;
   const count=Number(v.count),projection=sessionProjection(range(),dates,days,count,locked||legacy?today:'',excluded());
@@ -249,15 +255,15 @@ function classForm(t){
   if(error){hint.innerHTML='';fieldError(form,'count',error)?.focus();return}
   const customCount=legacy&&count!==initialCount;
   if(locked&&members(t).some(r=>presentSeats(t,r.start)>+v.capacity))return fieldError(form,'capacity','Capacity cannot be lower than existing enrolment.');
-  const next={name,programme:programName,description:v.description.trim(),brand:v.brand,centre:v.centre,trainer:v.trainer,classroom:v.classroom.trim(),level:v.level,levels:undefined,time,days,capacity:+v.capacity,schedule:weekdays({days})+' · '+time};
+  const next={name,programme:programName,brand:v.brand,centre:v.centre,trainer:v.trainer,classroom:v.classroom.trim(),level:v.level,levels:undefined,time,days,capacity:+v.capacity,schedule:weekdays({days})+' · '+time};
   next.excludedDates=e.skip.checked?excluded():undefined;
   next.sessionTimes=activeTimes();
   next.startDate=v.startDate;
   if(!legacy)next.endDate=v.endDate;
   if(!legacy)Object.assign(next,{term,created:v.created,first:projection.at(0),lastSession:projection.last,sessionCount:count});
   if(customCount)Object.assign(next,{sessionCount:count,lastSession:projection.last});
-  const before=t?{...t,level:classLevel(t),startDate:t.startDate||v.startDate,endDate:t.endDate||t.term?.to,count:initialCount,programme:programme(t),brand:brandOf(t),fee:!t.fee&&Object.hasOwn(t,'price')?currency(t.price,moneyCode(t)):defaultFee(t),capacity:t.capacity||12,description:t.description??c.description,termLabel:termName(selected)}:{};
-  let diff=differences({startDate:'Start date',endDate:'End date',excludedDates:'Exclude public holidays',name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',description:'Description',trainer:'Trainer',classroom:'Classroom',level:'Level',schedule:'Schedule',count:'Number of sessions',termLabel:'Term',fee:'Fee item',capacity:'Capacity'},before,{...next,fee:locked?before.fee:fee,count,termLabel:termName(term)},(v,k)=>k==='fee'&&v?feeName(v):['startDate','endDate'].includes(k)?date(v):k==='excludedDates'?(v?'Yes':'No'):v);
+  const before=t?{...t,level:classLevel(t),startDate:t.startDate||v.startDate,endDate:t.endDate||t.term?.to,count:initialCount,programme:programme(t),brand:brandOf(t),fee:!t.fee&&Object.hasOwn(t,'price')?currency(t.price,moneyCode(t)):defaultFee(t),capacity:t.capacity||12,termLabel:termName(selected)}:{};
+  let diff=differences({startDate:'Start date',endDate:'End date',excludedDates:'Exclude public holidays',name:'Class name',programme:'Programme',centre:'Centre',brand:'Brand',trainer:'Trainer',classroom:'Classroom',level:'Level',schedule:'Schedule',count:'Number of sessions',termLabel:'Term',fee:'Fee item',capacity:'Capacity'},before,{...next,fee:locked?before.fee:fee,count,termLabel:termName(term)},(v,k)=>k==='fee'&&v?feeName(v):['startDate','endDate'].includes(k)?date(v):k==='excludedDates'?(v?'Yes':'No'):v);
   const changes=[...new Set([...Object.keys(t?.sessionTimes||{}),...Object.keys(next.sessionTimes)])].sort().filter(d=>t?.sessionTimes?.[d]!==next.sessionTimes[d]).map(d=>change(date(d),t?.sessionTimes?.[d]||t?.time||time,next.sessionTimes[d]||time));
   diff=[diff,...changes].filter(Boolean).join(' / ');
   if(!diff)return nothingChanged();
@@ -266,11 +272,14 @@ function classForm(t){
    next.patterns=[...(t.patterns||[{from:'0001-01-01',days:t.days,time:t.time}]).filter(p=>p.from<effective),{from:effective,time,days}];
    if(!legacy)next.first=t.first&&t.first<=today?t.first:dates[0]
   }
+  const own_=ownProgrammes();next.programmeId=chosen.id;own_.find(x=>x.id===chosen.id).used=true;
   const item=t?ownRoom(t):{id:uid(),course:uid(),custom:true};
+  // The class reads the description of its programme.
+  if(item.programmeId!==chosen.id)delete item.description;
   if(!t){
-   db.rooms??=structuredClone(classes7);db.rooms.push(item);
-   db.courses.push({id:item.course,name:programName,levels:[],status:'Active',provider:'',description:next.description})
-  }else if(t.custom)Object.assign(c,{name:programName,description:next.description});
+   db.rooms.push(item);
+   db.courses.push({id:item.course,name:programName,levels:[],status:'Active',provider:chosen.provider,description:chosen.description})
+  }else if(t.custom)Object.assign(c,{name:programName});
   if(!locked){applyCourseFee(item,fee);item.model=modelFor(fee)}
   Object.assign(item,next);audit(item,t?'Edited':'Created',diff);
   if(!t){previousList=null;openedRoom=item.id;tab='overview';filters={};pageNo=1;sorted={i:-1,dir:1}}
@@ -298,7 +307,7 @@ function classForm(t){
   const out=dateErrors(),add=(name,msg)=>out.push([name,msg]),whole=x=>/^\d+$/.test(x)&&+x>0,days=dayPicks(f);
   const name=e.name.value.trim().toLowerCase(),centre=e.centre.value,known=Enrichment7.centres.some(c=>c.name===centre);
   if(centre&&!known)add('centre','Choose a value from the list.');
-  if(known&&!catalogue().some(x=>x.centre===centre&&x.name===e.programme.value))add('programme',REQUIRED);
+  if(known&&!programmeChoices().some(x=>x.id===e.programme.value))add('programme',REQUIRED);
   if(!e.level.value)add('findLevel',REQUIRED);else if(!fixed&&known&&!e.level.value.split(', ').every(n=>[ALL,...levelsOf(centre)].includes(n)))add('findLevel','Choose a value from the list.');
   if(e.trainer.value&&!trainers.includes(e.trainer.value))add('trainer','Choose a value from the list.');
   if(name&&rooms().some(x=>x!==t&&x.centre===centre&&classTerm(x)?.id===e.term.value&&x.name.toLowerCase()===name))add('name','This class already exists for this centre and term.');
@@ -316,11 +325,13 @@ function classForm(t){
     break
    }
   }
-  const time=e.from.value+'–'+e.to.value,clash=!out.length&&e.classroom.value.trim()&&roomClash(t,centre,e.classroom.value,classDays().filter(d=>!t||d>today),time,activeTimes());
+  const time=e.from.value+'–'+e.to.value,ready=!out.length,coming=ready?classDays().filter(d=>!t||d>today):[];
+  const clash=ready&&roomClash(t,centre,e.classroom.value,coming,time,activeTimes()),taught=ready&&trainerClash(t,e.trainer.value,coming,time,activeTimes());
   if(clash){
    const free=freeFrom(clash,centre,time);
    add('classroom','This classroom is already used by '+clash.cls.name+' on '+date(clash.date)+', '+clash.time+'. '+(free?'Choose another classroom or time, or start from '+date(free)+'.':'Choose another classroom, date or time.'))
   }
+  if(taught)add('trainer','This trainer already teaches '+clashWhen(taught)+'. Choose another time or trainer.');
   if(!locked&&!pricing.selected())add('fee',e.fee.value.trim()?'Choose a valid fee item.':REQUIRED);
   return out
  };
@@ -482,8 +493,9 @@ function classForm(t){
   const selectedId=t&&terms.some(q=>q.id===selected?.id)?selected.id:terms.find(q=>q.to>e.created.value)?.id;
   e.term.innerHTML=opts([['',terms.length?'Choose':Enrichment7.country[e.centre.value]?'No terms available':'Select a centre first'],...terms.map(q=>[q.id,termName(q)+' · '+date(q.from)+' – '+date(q.to)])],selectedId);
   const open=levelsOf(e.centre.value),known=open.length>0;
-  const programmes=distinct(catalogue().filter(x=>x.centre===e.centre.value).map(x=>x.name));
-  e.programme.innerHTML=opts([['',known?'Choose':'Select a centre first'],...programmes.map(n=>[n,n,1])],t?.centre===e.centre.value?programme(t):'');
+  const programmes=programmeChoices();
+  e.programme.innerHTML=opts([['',!known?'Select a centre first':programmes.length?'Choose':'No active programme at this centre'],...programmes.map(x=>[x.id,x.name+(x.status==='Active'?'':' · Inactive'),1])],t?.centre===e.centre.value?programmeOf(t).id:'');
+  showProgramme();
   e.programme.disabled=!known;
   const values=[ALL,...open],picks=e.level.value.split(', ').filter(v=>values.includes(v));
   e.level.value=picks.join(', ');
@@ -504,6 +516,18 @@ function classForm(t){
   baseline=e.endDate.value;extension='';
   refresh();initial=false
  }
+ // Active programmes of the centre. A saved class also keeps its own programme when it is inactive.
+ function programmeChoices(){const mine=t&&programmeOf(t).id;return programmesOf().filter(x=>x.centre===e.centre.value&&(x.status==='Active'||x.id===mine))}
+ function showProgramme(){
+  const x=programmeChoices().find(x=>x.id===e.programme.value),box=f.querySelector('#programme-info');
+  box.hidden=!x;box.innerHTML=x?facts([['Provider',x.provider],['Description',t&&programmeOf(t).id===x.id?describe(t):x.description]]):''
+ }
+ // The fee item of the programme is filled in and can still be changed.
+ e.programme.oninput=()=>{
+  showProgramme();if(locked)return;
+  const key=programmeChoices().find(x=>x.id===e.programme.value)?.fee,keys=Enrichment7.feeChoices(e.centre.value,bookOf());
+  e.fee.value=keys.includes(key)?itemLabel(key,keys):'';e.fee.oninput()
+ };
  e.centre.oninput=syncCentre;
  e.term.oninput=syncDates;
  e.startDate.oninput=e.endDate.oninput=e.skip.oninput=refresh;

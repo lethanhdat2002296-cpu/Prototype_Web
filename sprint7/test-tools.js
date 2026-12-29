@@ -61,7 +61,9 @@ function makeSampleClass({centre,trainer,state,count}){
  const wd=new Date(today+'T00:00Z').getUTCDay(),days=distinct([wd,(wd+3)%7||1]).sort(),excludedDates=Enrichment7.holidays[Enrichment7.country[centre]];
  const dates=sessions({days,excludedDates},from,to);if(!dates.length)return null;
  let n=1;while(rooms().some(x=>x.name==='Sample class '+n))n++;
- const book=bookOf(),keys=Enrichment7.feeChoices(centre,book),fee=keys.find(k=>Enrichment7.resolvePrice(k,centre,today,undefined,Enrichment7.feeAt(k,today,book).unit,book).amount!=null)||keys[0],time='09:00–10:00',created=Academic.addDays(from,-7);
+ const book=bookOf(),keys=Enrichment7.feeChoices(centre,book),fee=keys.find(k=>Enrichment7.resolvePrice(k,centre,today,undefined,Enrichment7.feeAt(k,today,book).unit,book).amount!=null)||keys[0],created=Academic.addDays(from,-7);
+ // The first hour of the day when the trainer is free.
+ const time=Array.from({length:9},(_,i)=>[9+i,10+i].map(h=>String(h).padStart(2,'0')+':00').join('–')).find(x=>!trainerClash(null,trainer,dates,x))||'18:00–19:00',endsAt=time.split('–')[1];
  const line=(at,by,action,info)=>({at:date(at)+', 08:30:00',by,action,info}),by=roleName();
  const t={id:uid(),course:uid(),custom:true,sample:true,name:'Sample class '+n,programme:'Sample class '+n,description:'Sample data for testing.',brand:brandOf({centre}),centre,trainer,classroom:'Sample room '+n,level:ALL,time,days,capacity:12,schedule:weekdays({days})+' · '+time,
   excludedDates,startDate:from,endDate:dates.at(-1)<term.to?dates.at(-1):term.to,term,created,first:dates[0],lastSession:dates.at(-1),sessionCount:dates.length,fee,model:modelFor(fee),log:[line(created,by,'Created','')]};
@@ -80,7 +82,7 @@ function makeSampleClass({centre,trainer,state,count}){
  const held=dates.filter(d=>d<today),registers={};
  for(const [i,d] of held.slice(0,over?held.length:-1).entries()){
   const marks=Object.fromEntries(kids.filter(r=>r.start<=d&&(!r.end||r.end>=d)).map((r,j)=>[r.id,Enrichment7.onLeave(r,d)?'On leave':(i+j)%6===5||pause(r,d)?'Absent':'Present']));
-  registers[t.id+':'+d]={marks,log:[{at:date(d)+', 10:00:00',by:trainer,action:'Taken',info:kids.filter(r=>marks[r.id]).map(r=>r.child+' · — → '+marks[r.id]).join(' / ')}]}
+  registers[t.id+':'+d]={marks,log:[{at:date(d)+', '+endsAt+':00',by:trainer,action:'Taken',info:kids.filter(r=>marks[r.id]).map(r=>r.child+' · — → '+marks[r.id]).join(' / ')}]}
  }
  return {t,kids,registers}
 }
@@ -103,10 +105,10 @@ function sampleClassForm(){
 // ---- Back to the starting data ---------------------------------------------
 function resetForm(){
  const mine=rooms().filter(t=>!classes7.some(x=>x.id===t.id)).length;
- openForm('Reset data',facts([['Classes you created',mine],['Test date',date(CLOCK.date)+' · '+CLOCK.time]])+note('All classes, enrolments, attendance and history on this screen go back to the starting data.',true)+note('Fee items, invoices and progress reports are kept.'),'Reset',()=>{
+ openForm('Reset data',facts([['Classes you created',mine],['Test date',date(CLOCK.date)+' · '+CLOCK.time]])+note('All programmes, classes, enrolments, attendance and history on this screen go back to the starting data.',true)+note('Fee items, invoices and progress reports are kept.'),'Reset',()=>{
   const fresh=createData();
   for(const k of ['courses','students','registers','samples'])db[k]=fresh[k];
-  delete db.rooms;delete db.requests;markDraft={};previousList=null;openedRoom='';tab='courses';filters={};pageNo=1;
+  delete db.rooms;delete db.requests;delete db.programmes;markDraft={};previousList=null;openedRoom='';tab='courses';filters={};pageNo=1;
   resetClock();save('Sample data restored.')
  })
 }

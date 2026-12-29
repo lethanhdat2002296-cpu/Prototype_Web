@@ -578,3 +578,42 @@ test('Release calendars of the samples are added once and keep what the user set
  const d=ReportSamples.addCalendars(mine);assert.equal(JSON.stringify(d.calendars[0].periods),'{"t16":{"released":false,"label":"Term 1"}}');assert.equal(JSON.stringify(d.calendars[1].periods),'{}');
  assert.equal(d.calendars.length,5);assert.equal(new Set(d.calendars.map(c=>c.id)).size,5);assert.ok(d.nextId>Math.max(...d.calendars.map(c=>c.id)));d.calendars.pop();assert.equal(ReportSamples.addCalendars(d).calendars.length,4);
 `));
+test('A stopped programme leaves new classes out and stays readable, renamed or not, on its old classes',()=>run(`
+ role='hq';save=()=>{};db=createData();const p=()=>programmesOf().find(x=>x.centre===centreSG&&x.name.startsWith('Mandarin'));
+ const id=p().id;assert.equal(p().status,'Active');assert.equal(p().provider,'Little Scholars');assert.equal(p().fee,'Mandarin tuition');assert.equal(classesOf(p()).length,1);
+ const list_=ownProgrammes();db.rooms.push({...structuredClone(room('M1')),id:'two',name:'Second'});
+ const item=list_.find(x=>x.id===id);item.name='Mandarin Plus';item.status='Inactive';
+ assert.equal(classesOf(p()).map(t=>t.id).join(),'M1,two');for(const x of ['M1','two']){assert.equal(programme(room(x)),'Mandarin Plus');assert.match(overviewTab(room(x)),/Language, songs and stories/)}
+ assert.equal(programmesOf().filter(x=>x.centre===centreSG&&/^Mandarin/.test(x.name)).length,1);
+ const n=programmesOf().length;let title_='',confirm;openForm=(t,b,save_,fn)=>{title_=t+'|'+save_+'|'+b;confirm=fn;return {elements:{}}};
+ programmeAction('dropProgramme',id);assert.match(title_,/^Delete programme..[^]*cannot be deleted/);assert.doesNotMatch(title_,/^Delete programme.Delete./);
+ db.programmes.push({id:'new',centre:centreSG,name:'Yoga',status:'Active',provider:'',description:'',level:'',fee:''});programmeAction('dropProgramme','new');assert.match(title_,/^Delete programme.Delete./);confirm();assert.equal(programmesOf().length,n);
+ title_='';role='view';programmeAction('dropProgramme',id);programmeAction('editProgramme',id);assert.equal(title_,'');programmeAction('programme',id);assert.match(title_,/^Mandarin Plus/);
+`));
+test('A class has one of four statuses, the same everywhere',()=>run(`
+ role='hq';db=createData();const t=room('M1'),at=d=>{today=d;Enrichment7.setToday(d);return classState(room('M1'))};
+ assert.equal(at('2026-09-13'),'Not started');assert.equal(at('2026-09-14'),'In progress');assert.equal(at('2026-12-21'),'In progress');assert.equal(at('2026-12-30'),'In progress');assert.equal(at('2026-12-31'),'Ended');
+ const x=ownRoom(t);x.closed='2026-11-02';assert.equal(at('2026-11-01'),'In progress');assert.equal(at('2026-11-02'),'Closed');assert.equal(at('2027-03-01'),'Closed');
+ for(const s of CLASS_STATES){today='2026-12-23';Enrichment7.setToday(today);openedRoom='';tab='courses';filters={state:s};learningPage();const n=rooms().filter(t=>classState(t)===s).length;assert.equal((main.innerHTML.match(/data-act="course"/g)||[]).length,n,s)}
+ openedRoom='M1';tab='students';filters={};learningPage();assert.match(main.innerHTML,/pill[^>]*>Closed</);assert.match(placeError(x,kid('Oliver Ong'),today),/closed or has ended/);
+`));
+test('A trainer cannot teach two classes at once, a changed session time counts, back-to-back is fine',()=>run(`
+ db=createData();const base={term:{from:'2027-01-04',to:'2027-03-12'},startDate:'2027-01-04',first:'2027-01-04',lastSession:'2027-01-18',days:[1]};
+ const a={...base,id:'a',name:'Robotics A',centre:centreSG,classroom:'Lab',trainer:'Daniel Wong',time:'14:00–15:30'};db.rooms=[...rooms(),a];const dates=['2027-01-04','2027-01-11','2027-01-18'];
+ const hit=trainerClash(null,'Daniel Wong',dates,'15:00–16:00');assert.equal(hit.cls.name,'Robotics A');assert.equal(clashWhen(hit),'Robotics A on 04/01/2027 from 14:00 to 15:30');
+ assert.equal(trainerClash(null,'Daniel Wong',dates,'15:30–16:30'),null);assert.equal(trainerClash(a,'Daniel Wong',dates,'14:00–15:30'),null);assert.equal(trainerClash(null,'Amy Lim',dates,'14:00–15:30'),null);
+ assert.equal(trainerClash(null,'Daniel Wong',dates,'16:00–17:00',{'2027-01-11':'15:00–16:00'}).date,'2027-01-11');assert.equal(trainerClash(null,'Daniel Wong',dates,'16:00–17:00',{'2027-01-11':'15:30–16:30'}),null);
+ a.excludedDates=['2027-01-11'];assert.equal(trainerClash(null,'Daniel Wong',['2027-01-11'],'14:00–15:00'),null);a.closed='2027-01-04';assert.equal(trainerClash(null,'Daniel Wong',['2027-01-18'],'14:00–15:00'),null);
+ for(const t of createData()&&classes7)assert.equal(trainerClash(t,t.trainer,classSessions(t),t.time),null,t.name);
+`));
+test('Import tells a double enrolment and a full class from a time clash, which is only a warning',()=>run(`
+ role='hq';db=Enrichment7.baseData();const base={level:ALL,brand:'Small Wonder',centre:centreSG,term:{from:'2027-01-04',to:'2027-03-12'},created:'2026-12-01',startDate:'2027-01-04',first:'2027-01-04',lastSession:'2027-02-22',days:[1],fee:'Mandarin tuition',trainer:'x',classroom:'',log:[]};
+ const a={...base,id:'a',name:'A',time:'09:00–10:00',capacity:3},b={...base,id:'b',name:'B',time:'09:30–10:30'};db.rooms=[...rooms(),a,b];
+ db.students.push({id:'1',room:'a',child:'Emma Tan',start:'2027-01-04',end:''},{id:'2',room:'b',child:'Liam Ng',start:'2027-01-11',end:'2027-01-18'});
+ const row=(n,d='2027-01-05')=>[kid(n).code,'A',d],out=validateRows(a,[row('Emma Tan'),row('Liam Ng'),row('Grace Ho'),row('Ella Lim'),row('Grace Ho')]);
+ assert.equal(out.map(x=>x.error).join('|'),'This child is already in this class.|||No places left for these dates.|Duplicate child ID.');
+ assert.match(out[1].warning,/Liam Ng already has B on 11.01.2027 from 09:30 to 10:30/);assert.equal(out[2].warning,'');
+ assert.equal(childClash(a,kid('Liam Ng'),'2027-01-19'),null);b.time='10:00–11:00';assert.equal(childClash(a,kid('Liam Ng'),'2027-01-05'),null);
+ const rec=addPlace(a,kid('Liam Ng'),'2027-01-05','Imported');assert.equal(rec.start,'2027-01-05');assert.ok(!roster('a','2027-01-04').includes(rec));assert.ok(roster('a','2027-01-11').some(r=>r.id===rec.id));
+`));
+

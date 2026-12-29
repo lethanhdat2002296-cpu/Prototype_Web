@@ -2291,6 +2291,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "a416d210-eb18-4ecc-942f-f8453b0546b9",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 48,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(2) > select[name=\"session\"]",
+        "x": 0.29315774405954764,
+        "y": 0.54541015625,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"sessions\"]"
+          ]
+        },
+        "role": "hq",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "Cần cho xem nha. Dù đã đóng rồi  nhưng vẫn phải show các buổi đã học kên",
+      "at": "2026-12-29T05:01:52.146Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

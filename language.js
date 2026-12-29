@@ -112,6 +112,10 @@ The report becomes read-only after submission.|Sau khi gửi, giáo viên chỉ 
 Approval publishes this report.|Báo cáo sẽ được công bố khi duyệt.
 Approval schedules this report until the period is released.|Báo cáo đã duyệt sẽ chờ đến khi mở kỳ để công bố.
 Children must have attended for at least 3 months at the start of the period.|Trẻ cần học tại cơ sở ít nhất 3 tháng tính đến ngày đầu kỳ.
+No matching published checklist.|Chưa có bảng kiểm đã phát hành và có hiệu lực đúng phạm vi.
+No rating scale for this centre or brand.|Chưa có thang đánh giá cho cơ sở hoặc thương hiệu này.
+No matching published checklist or rating scale.|Thiếu cả bảng kiểm có hiệu lực và thang đánh giá phù hợp.
+Effective by|Có hiệu lực chậm nhất ngày
 No published checklist or rating scale is available for this class.|Lớp chưa có bảng kiểm đã phát hành hoặc thang điểm.
 HQ Enrichment team|Nhóm ngoại khóa trụ sở
 Finance · Sent charges|Tài chính · Khoản phí đã chuyển

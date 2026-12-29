@@ -239,7 +239,7 @@ function classReportPage({entry,group,parts,book,records}){
   return
  }
  main.innerHTML=top+bar+tiles+(released?note('This period is released. Its reports can only be viewed.'):'')+
- (!languages.length||!scale.length?note('No published checklist or rating scale is available for this class.',true):'')+
+ (!languages.length||!scale.length?note(reportSetupError(book),true):'')+
  list('Child list',[...(bulk?[inp('pickAll','1','checkbox','aria-label="Select all"')]:[]),'Child','Report language','Objectives','Status','Last edited by','Actions'],rows.map(r=>{
   const id=reportKey(book,r.name),box=bulk?[editableIn(book)(r)?inp('pick',r.name,'checkbox',(picked.has(r.name)?'checked ':'')+'aria-label="'+esc(r.name)+'"'):'']:[];
   return r.locked?[...box,btn(r.name,'open',id,'link',RAW),'—','—','<small>'+LOCKED+'</small>','—',actionMenu(r.name,id,[['View','view']])]:
@@ -277,23 +277,34 @@ function reportAction(all,a,id){
  if(['open','view','mark'].includes(a))openReport(book,structuredClone(r),(a==='mark'||a==='open'&&role==='cd')&&editableIn(book)(r))
 }
 // Brand, centre, class and the teacher in charge. Each choice narrows the next one.
+function reportSetupError(book){
+ if(!book.languages.length&&!book.scale.length)return 'No matching published checklist or rating scale.';
+ if(!book.languages.length)return 'No matching published checklist.';
+ if(!book.scale.length)return 'No rating scale for this centre or brand.';
+ return '';
+}
 function createReportForm(){
+ data=setup();
  const sites=[...Enrichment7.centres,...Object.entries(ACADEMIC_CENTRES).map(([name,c])=>({name,brand:c.brand}))];
  const mine=myClasses(),entries=classReports(),has=(cls,g,p,list=entries)=>list.some(e=>e.id===groupKey(cls,g)&&e.months.includes(p.id));
  // The Held periods of the release calendar. A released period is not offered, and one with a report cannot be chosen again.
  const choices=(cls,year,list)=>releaseCalendar(cls,year)?reportGroups(cls,year).flatMap(g=>g.parts.map(p=>({g,p,why:has(cls,g,p,list)?'Already created':''}))).filter(x=>!reportBook(cls,x.p.id,year).released):[];
  const f=openForm('Create report','<div class="two">'+field('Brand *',sel('brand',[],'','required'))+field('Centre *',sel('centre',[],'','required'))+field('Class *',sel('cls',[],'','required'))+field('Teacher in charge *',sel('teacher',[],'','required'))+field('Academic year *',sel('year',[],'','required'))+field('Term / Month *',sel('period',[],'','required'))+'</div>','Save',v=>{
   db=read(storageKey,null)||db;
+  data=setup();
   const cls=mine.find(c=>c.id===v.cls),year=+v.year,found=choices(cls,year,classReports()).find(x=>x.p.id===v.period);
   // The calendar may have changed while the form was open.
   if(!found)return fieldError(f,'period','This period is released. Its reports can only be viewed.');
   const {g,p,why}=found,book=reportBook(cls,p.id,year),id=groupKey(cls,g);
   if(why)return fieldError(f,'period','This class already has a report for this period.');
-  if(!book.languages.length||!book.scale.length)return fieldError(f,'cls','No published checklist or rating scale is available for this class.');
+  if(!book.languages.length||!book.scale.length)return fieldError(f,'cls',reportSetupError(book));
   const list=classReports(),old=list.find(e=>e.id===id),entry=old||{id,cls:cls.id,year,period:g.id,months:[],teacher:v.teacher};
   entry.months=[...entry.months,p.id];entry.made=[...(entry.made||[]),year+'|'+p.id];audit(entry,'Created',p.label);entry.log[0].by=reportUser();
   db.classReports=old?list:[...list,entry];filters={};pageNo=1;sorted={i:-1,dir:1};tab='all';save('Report created.')
  });
+ const info=document.createElement('div');
+ info.setAttribute('aria-live','polite');
+ f.elements.period.closest('.two').after(info);
  const e=f.elements,fill=(name,rows,empty)=>{const keep=e[name].value,ids=rows.map(x=>Array.isArray(x)?x[0]:x);e[name].innerHTML=opts([['',rows.length?'Choose':empty||'—'],...rows],ids.includes(keep)?keep:rows.length===1?ids[0]:'')};
  function refresh(){
   const raw=x=>distinct(x).map(n=>[n,n,1]);
@@ -306,7 +317,12 @@ function createReportForm(){
   fill('year',years.map(String),cls?'No academic year set up':'—');if(years.includes(thisYear())&&!e.year.value)e.year.value=thisYear();
   const all=cls&&e.year.value?choices(cls,+e.year.value):[],free=all.filter(x=>!x.why),keep=e.period.value,now_=free.filter(x=>x.p.from<=today).at(-1)||free[0];
   e.period.innerHTML='<option value="">'+(free.length?'Choose':!cls||!e.year.value?'—':releaseCalendar(cls,+e.year.value)?'No period can be selected':'No release calendar for this academic year')+'</option>'+all.map(({p,why})=>'<option value="'+esc(p.id)+'"'+(why?' disabled':'')+'>'+esc(partName(p)+' · '+periodDates(p)+(why?' · '+why:''))+'</option>').join('');
-  e.period.value=free.some(x=>x.p.id===keep)?keep:now_?.p.id||''
+  e.period.value=free.some(x=>x.p.id===keep)?keep:now_?.p.id||'';
+  const book=e.period.value&&reportBook(cls,e.period.value,+e.year.value);
+  info.innerHTML=book?'<div class="note'+(reportSetupError(book)?' warn':'')+'">'+
+   '<strong>Checklist</strong> · '+(book.languages.length?esc(book.languages.map(l=>l.name).join(', ')):
+    '<span>No matching published checklist.</span> '+esc([centreOf(cls),cls.level,book.term.year].join(' · '))+' · <span>Effective by</span> '+date(checklistCutoff(book.term)))+
+   '<br><strong>Rating scale</strong> · '+(book.scale.length?esc(book.scaleName):'<span>No rating scale for this centre or brand.</span>')+'</div>':'';
  }
  const names=['brand','centre','cls','teacher','year','period'];
  // A field filled by an earlier choice no longer needs its message.

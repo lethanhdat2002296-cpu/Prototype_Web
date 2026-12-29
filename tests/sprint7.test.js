@@ -629,3 +629,17 @@ test('The release calendar of the centre decides the periods, whatever the year 
  const put=type=>{store['bba117-release-calendar-v1']=JSON.stringify({nextId:9,reportSamples:1,calendars:[{id:8,brand:'small-wonder',centre:'Tampines',yearId:'yx',year:'School year A',type,periods:{}}]});return reportGroups(c,2027).flatMap(g=>g.parts.map(partName)).join()};
  assert.equal(put('Monthly'),'Month 1 report,Month 2 report,Month 3 report,Month 4 report');assert.equal(put('Termly'),'Term 1,Term 2');assert.equal(put('Semesterly'),'Half-year 1');
 `));
+
+test('Agape checklist assignment uses the S5 alias, with date and centre boundaries',()=>run(`
+ data=setup();
+ const cls=classes.find(c=>c.id==='rainbows'),term={year:2027,to:'2027-03-31'};
+ const t={...data.templates[0],brand:'Agape',level:'K1',year:2027,publication:{effective:'2027-01-04'},centreScope:{all:false,selected:['Agape Little Uni · Centre A']}};
+ data.templates=[t];data.checklistDay='2027-01-04';
+ assert.equal(templatesFor(cls,term).length,1);
+ assert.equal(templatesFor({...cls,centre:'Agape Clementi'},term).length,0);
+ assert.equal(templatesFor(cls,{...term,to:'2027-01-03'}).length,0);
+ data.checklistDay='2027-01-03';assert.equal(templatesFor(cls,term).length,0);
+ data.checklistDay='2027-01-04';t.status='Draft';assert.equal(templatesFor(cls,term).length,0);
+ assert.equal(reportSetupError({languages:[],scale:[1]}),'No matching published checklist.');
+ assert.equal(reportSetupError({languages:[1],scale:[]}),'No rating scale for this centre or brand.');
+`));

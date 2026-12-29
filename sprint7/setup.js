@@ -9,18 +9,24 @@ function setup(){
  const chk=read('bba114-checklists-v03-demo'),sc=read('bba115-rating-scales-frs-v0.1');
  const templates=ReportSamples.addTemplates(chk?.templates?chk:{templates:structuredClone(FALLBACK.templates)}).templates.map(t=>({...t,centreScope:t.centreScope||chk?.assignments?.[t.family]||{all:false,selected:t.publication?.locations||[]}}));
  const {scales}=ReportSamples.addScales(Array.isArray(sc?.scales)?sc:{scales:structuredClone(FALLBACK.scales)});
- return {templates,scales};
+ const actual=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Singapore',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ return {templates,scales,checklistDay:[today,actual,chk?.demoDate||''].sort().at(-1)};
 }
 const effective=p=>p?.effective||p?.day?.split('/').reverse().join('-')||'';
 const keyOf=t=>[t.brand,t.level,t.language,t.year].join('|');
+function checklistCutoff(term){
+ const day=data.checklistDay||today;
+ return day<term.to?day:term.to;
+}
 function templatesFor(cls,term,pinned){
  if(pinned)return pinned.map(id=>data.templates.find(t=>t.id===id)).filter(Boolean);
  // Not started yet: use the version published on the day the report starts (today, or the period end if it has passed).
- const centre=centreOf(cls),day=today<term.to?today:term.to,families=new Map();
+ const centre=centreOf(cls),day=checklistCutoff(term),families=new Map();
  for(const t of data.templates){
   const from=effective(t.publication);
-  if(t.brand!==cls.brand||t.level!==cls.level||+t.year!==term.year||!from||from>day)continue;
-  if(!(t.centreScope?.all||(t.centreScope?.selected||[]).includes(centre)))continue;
+  if(t.status==='Draft'||t.brand!==cls.brand||t.level!==cls.level||+t.year!==term.year||!from||from>day)continue;
+  if(!(t.centreScope?.all||(t.centreScope?.selected||[]).some(name=>name===centre||
+   (centre==='Agape Little Uni'&&name==='Agape Little Uni · Centre A'))))continue;
   const best=families.get(keyOf(t));
   if(!best||from>effective(best.publication)||from===effective(best.publication)&&t.version>best.version)families.set(keyOf(t),t);
  }

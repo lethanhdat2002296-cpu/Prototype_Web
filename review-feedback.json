@@ -2335,6 +2335,28 @@
       "replies": [],
       "statusBy": "Claude",
       "statusAt": "2026-12-29T06:56:49.287Z"
+    },
+    {
+      "id": "f21f23cd-2a25-4184-afca-ba746ce606ab",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 18,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(6) > select[name=\"period\"]",
+        "x": 0.33993399339933994,
+        "y": 0.49169921875,
+        "state": {
+          "steps": []
+        },
+        "role": "lead",
+        "label": "Chọn Học kỳ 1 · 01/01/2027 – 22/01/2027 Học kỳ 2 · 23/01/2027 – 14/02/2027 Học k"
+      },
+      "author": "Đạt",
+      "text": "Chỗ này check lại logic nè. Tao nhập Lịch phát hành theo tháng mà ở đây lại hiển thị Học kỳ là sao ?",
+      "at": "2026-12-29T07:32:35.468Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

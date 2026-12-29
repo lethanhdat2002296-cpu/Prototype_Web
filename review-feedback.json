@@ -1932,9 +1932,11 @@
       "author": "Đạt",
       "text": "Điểm danh chỗ này bỏ đi roles điểm danh cho điểm danh thoải mái đi. Và mỗi lần cập nhật sẽ phải ghi lí do",
       "at": "2026-12-29T03:21:39.079Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T03:42:32.065Z"
     },
     {
       "id": "4e6e043e-8f5a-4e17-91bc-c46be8f6fd52",

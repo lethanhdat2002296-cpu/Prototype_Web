@@ -1673,6 +1673,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "97627a26-49d1-4c7b-9ae4-5c793c53f716",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 16,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(1) > select[name=\"brand\"]",
+        "x": 0.7046204620462047,
+        "y": 0.60693359375,
+        "state": {
+          "steps": []
+        },
+        "role": "lead",
+        "label": "Chọn Small Wonder"
+      },
+      "author": "Đạt",
+      "text": "Các thương hiệu và cơ sở hiển thị đủ giúp tao di. Chứ hiện có mỗi small sao tao test được",
+      "at": "2026-12-29T01:46:53.425Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

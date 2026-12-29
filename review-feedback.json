@@ -2059,6 +2059,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "a160a95e-b9f3-4611-b096-88069628aa7d",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 38,
+      "anchor": {
+        "path": "#session-hours > div:nth-of-type(1) > div:nth-of-type(1) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(6)",
+        "x": 0.31520703554415536,
+        "y": 0.8526182432432432,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Thao tác"
+      },
+      "author": "Đạt",
+      "text": "Thiết kế áp dụng chung cho nó ngôn ngôn tí nào. Này nó bị ngu quá",
+      "at": "2026-12-29T04:01:21.162Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

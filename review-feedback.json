@@ -2435,11 +2435,20 @@
         "label": "Đổi nội dung hình ảnh Giám đốc cơ sở · Tampines · 29/12/2026, 09:49:30 Lớp K1 · "
       },
       "author": "Đạt",
-      "text": "Nội dung của bài viết",
+      "text": "Nội dung của bài viết.\nCho phép xóa từng ảnh",
       "at": "2026-12-29T08:55:08.801Z",
       "status": "open",
-      "version": 0,
-      "replies": []
+      "version": 1,
+      "replies": [],
+      "history": [
+        {
+          "text": "Nội dung của bài viết",
+          "by": "Đạt",
+          "at": "2026-12-29T08:55:08.801Z"
+        }
+      ],
+      "editedBy": "Đạt",
+      "editedAt": "2026-12-29T08:56:10.154Z"
     }
   ]
 }

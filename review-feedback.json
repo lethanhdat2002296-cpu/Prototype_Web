@@ -2086,9 +2086,11 @@
       "author": "Đạt",
       "text": "Thiết kế áp dụng chung cho nó ngôn ngôn tí nào. Này nó bị ngu quá",
       "at": "2026-12-29T04:01:21.162Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T04:10:25.535Z"
     }
   ]
 }

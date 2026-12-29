@@ -2008,9 +2008,11 @@
       "author": "Đạt",
       "text": "Big update\n1. Mang màn hình Relaese calendar qua đây\n2. Chỗ kỳ này đổi tên thành Kỳ / Month \n3. Bổ sung thêm 1 trường năm học năm học rồi các kỳ hoặc Month của năm học đó\n4. Rules chọn Kỳ sẽ update như sau: Chỉ các kỳ hiện đang ở trạng thái Held (Mới được tạo - chỉnh sửa điều chỉnh báo cáo) | Còn các kỳ  đã release thì sẽ chỉ được xem (Nghĩa là tạo rồi không cso được vào sửa gì hết) và không được tạo trùng lại.",
       "at": "2026-12-29T03:37:57.801Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T04:03:15.998Z"
     },
     {
       "id": "1fcb4a89-50a4-4be2-b325-b6c2bac872cc",

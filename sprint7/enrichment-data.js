@@ -161,8 +161,6 @@ function createData(){
   })
  }
  data.samples=SAMPLES;
- const gone={cls:'Creative Movement',what:'Creative Movement',centre:centreSG,brand:'Small Wonder',term:'Term 4 · 2026',trainer:'Rachel Lee',by:team};
- data.deletedClasses=[{...gone,at:'10/09/2026, 11:05:00',action:'Deleted',info:'Thu · 10:00–10:45'},{...gone,at:'08/09/2026, 15:30:00',action:'Edited',info:'Trainer · Daniel Wong → Rachel Lee'},{...gone,at:'07/09/2026, 09:20:00',action:'Created',info:''}];
  return data
 }
 const SAMPLES=2;
@@ -193,7 +191,7 @@ function upgrade(){
   if(old.rooms)add(old.rooms,classes.filter(t=>t.custom));
   add(old.courses,fresh.courses.filter(c=>String(c.id).startsWith('c-')));add(old.students,fresh.students);
   for(const r of Object.values(old.registers))for(const k in r.marks)if(['Trial','Make-up'].includes(r.marks[k]))r.marks[k]='Present';
-  old.registers={...fresh.registers,...old.registers};old.deletedClasses=[...(old.deletedClasses||[]),...fresh.deletedClasses];
+  old.registers={...fresh.registers,...old.registers};
   localStorage.setItem(key,JSON.stringify(old))
  }catch{}
 }

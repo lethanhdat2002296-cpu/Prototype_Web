@@ -56,7 +56,7 @@ function enrolForm(t,r){
 }
 function learningAction(a,id){
  if(page==='enrichment'&&testAction(a,id))return;
- const selected=room(openedRoom),t=['course','edit','shut','delete'].includes(a)?room(id):selected;
+ const selected=room(openedRoom),t=['course','edit','shut'].includes(a)?room(id):selected;
  if(a==='back')return enterClass('','courses');
  if(a==='create'&&canManage())return classForm();
  if(!visibleClass(t))return;
@@ -67,13 +67,6 @@ function learningAction(a,id){
   return openForm(r.child,facts([['Child ID',kid(r.child).code],['Main class',kid(r.child).home],['Home centre',kid(r.child).centre],['Class',t.name],['Schedule',t.schedule],['Start date',date(r.start)],['End date',date(end.last)],['Status',status(r)]])+historyBox(r),'',null,false,canManage()&&!isShut(t)&&!ended(r)?primary('Edit','enrol',id):'')
  }
  if(!canManage())return;
- if(a==='delete')return openForm('Delete course',facts([['Class name',t.name],['Centre',t.centre]])+note('Delete this class?',true),'Delete',()=>{
-  if(inUse(t))return fail('This class is in use. Close the class instead.');
-  // The general history keeps every line of the class. Its trainer still sees them (BR-003).
-  const scope={cls:t.name,centre:t.centre,brand:brandOf(t),term:termName(classTerm(t)),trainer:t.trainer};
-  (db.deletedClasses??=[]).push({at:now(),by:roleName(),action:'Deleted',what:t.name,info:t.schedule,...scope},...historyRows(t).map(x=>({...x,...scope})));
-  db.rooms=rooms().filter(x=>x!==t);if(t.custom)db.courses=db.courses.filter(x=>x.id!==t.course);save('Course deleted.')
- });
  if(isShut(t))return;
  if(a==='edit')return classForm(t);
  if(a==='shut')return openForm('Close class',facts([['Class name',t.name],['Centre',t.centre],['Last day',date(today)]])+note('This closes the class and ends its enrolments. Previous attendance is kept.',true),'Confirm',()=>{

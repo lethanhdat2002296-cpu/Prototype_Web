@@ -37,6 +37,8 @@ const facts=rows=>rows.map(([k,v])=>'<div class="kv"><span>'+esc(k)+'</span><str
 const dayCell=x=>'<span data-order="'+esc(x||'')+'">'+date(x)+'</span>';
 // Who created a record, and on which day.
 const createdCell=log=>{const x=(log||[]).filter(l=>l.action==='Created').at(-1);return x?'<span data-order="'+esc(stamp(x.at))+'">'+own(x.by)+'</span><small>'+esc(x.at.split(',')[0])+'</small>':'—'};
+// The same in two columns.
+const createdCells=log=>{const x=(log||[]).filter(l=>l.action==='Created').at(-1);return x?[own(x.by),'<span data-order="'+esc(stamp(x.at))+'">'+esc(x.at.split(',')[0])+'</span>']:['—','—']};
 // '22/12/2026, 11:03' as a sortable value
 const stamp=x=>{const m=String(x).match(/^(\d\d)\/(\d\d)\/(\d{4}),? ?(.*)$/);return m?m[3]+m[2]+m[1]+' '+(m[4]+':00').slice(0,8):String(x)};
 const timeCell=x=>'<span data-order="'+esc(stamp(x||''))+'">'+esc(x||'—')+'</span>';

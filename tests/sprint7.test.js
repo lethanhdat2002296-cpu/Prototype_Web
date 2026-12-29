@@ -348,11 +348,12 @@ test('A class whose fee item was stopped keeps it, and takes no new child',()=>r
  assert.equal(placeError(t,kid('Oliver Ong'),'2026-12-23'),FEE_STOPPED);assert.equal(placeError(empty,kid('Oliver Ong'),'2026-12-23'),NO_FEE);
  assert.ok(inUse(t)&&!inUse(empty));
 `));
-test('The general history keeps every line of a deleted class, for HQ and for its trainer',()=>run(`
- const line=action=>({at:'22/12/2026, 09:00:00',by:'HQ',action,info:''}),old={cls:'Gone',centre:centreSG,brand:'Small Wonder',term:'x',trainer:'Mei Ling Chua',what:'Gone'};
- db.deletedClasses=['Deleted','Edited','Created'].map(a=>({...line(a),...old}));tab='history';openedRoom='';
- const rows=()=>{learningPage();return (main.innerHTML.match(/>Gone</g)||[]).length};
- role='hq';assert.equal(rows(),6);role='trainer';assert.equal(rows(),6);role='trainer-1';assert.equal(rows(),0);
+test('A class cannot be deleted, and the history has no deleted classes',()=>run(`
+ db=createData();db.deletedClasses=[{at:'22/12/2026, 09:00:00',by:'HQ',action:'Deleted',info:'',cls:'Gone',what:'Gone',centre:centreSG}];let opened_=0;openForm=()=>{opened_++};
+ const n=rooms().length;
+ for(const r of ['hq','team','trainer','view']){role=r;tab='courses';openedRoom='';learningPage();assert.doesNotMatch(main.innerHTML,/&#34;delete&#34;/);learningAction('delete','T7');tab='history';learningPage();assert.doesNotMatch(main.innerHTML,/>Gone<|>Deleted</)}
+ assert.equal(opened_,0);assert.equal(rooms().length,n);
+ role='hq';tab='courses';learningPage();assert.match(main.innerHTML,/&#34;shut&#34;/);
 `));
 test('In a closed class a trainer takes missing attendance once, and HQ corrects it',()=>run(`
  const t=room('A1');assert.ok(isShut(t));role='trainer-'+trainers.indexOf(t.trainer);assert.equal(trainerName(),'Rachel Lee');
@@ -473,7 +474,7 @@ test('One child of ten reports in Chinese and keeps that language in the next re
 `));
 test('Lists show who created a class or a report',()=>run(`
  assert.match(createdCell([{action:'Edited',at:'02/01/2027, 09:00',by:'B'},{action:'Created',at:'01/01/2027, 09:00:00',by:'Ann'}]),/Ann.*01.01.2027/);assert.equal(createdCell([]),'—');
- db=createData();role='hq';tab='courses';learningPage();assert.match(main.innerHTML,/Created by · date/);for(const t of rooms())assert.ok(createdLog(t)?.some(l=>l.action==='Created'),t.name);
+ db=createData();role='hq';tab='courses';learningPage();assert.match(main.innerHTML,/>Created by<[^]*>Created on</);assert.doesNotMatch(main.innerHTML,/Created by · date/);assert.equal(createdCells([]).length,2);for(const t of rooms())assert.ok(createdLog(t)?.some(l=>l.action==='Created'),t.name);
 `));
 test('The test date moves only Enrichment courses, and opens or closes attendance',()=>{
  const code=`

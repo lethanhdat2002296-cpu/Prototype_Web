@@ -51,7 +51,7 @@ function testAction(a,id){
 // ---- A class that is ready to try -----------------------------------------
 const SAMPLE_STATES=['In progress','Not started','Ended'];
 const sampleKids=centre=>children.filter(k=>k.centre===centre&&(!k.left||k.left>=today));
-// Fields and records are the ones the course form saves, so the class can be edited, closed or deleted like any other.
+// Fields and records are the ones the course form saves, so the class can be edited or closed like any other.
 function makeSampleClass({centre,trainer,state,count}){
  const later=state==='Not started',over=state==='Ended',terms=availableTerms(centre);
  const target=Academic.addDays(today,later?7:over?-14:0),past=terms.filter(q=>q.from<=target).at(-1),term=later&&(!past||past.to<target)?terms.find(q=>q.from>target):past;
@@ -105,7 +105,7 @@ function resetForm(){
  const mine=rooms().filter(t=>!classes7.some(x=>x.id===t.id)).length;
  openForm('Reset data',facts([['Classes you created',mine],['Test date',date(CLOCK.date)+' · '+CLOCK.time]])+note('All classes, enrolments, attendance and history on this screen go back to the starting data.',true)+note('Fee items, invoices and progress reports are kept.'),'Reset',()=>{
   const fresh=createData();
-  for(const k of ['courses','students','registers','deletedClasses','samples'])db[k]=fresh[k];
+  for(const k of ['courses','students','registers','samples'])db[k]=fresh[k];
   delete db.rooms;delete db.requests;markDraft={};previousList=null;openedRoom='';tab='courses';filters={};pageNo=1;
   resetClock();save('Sample data restored.')
  })

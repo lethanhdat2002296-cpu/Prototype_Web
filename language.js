@@ -19,7 +19,6 @@ All price models|Tất cả cách tính phí
 Create course|Tạo khóa học
 ＋ Create course|＋ Tạo khóa học
 Edit course|Sửa khóa học
-Delete course|Xóa khóa học
 This course has classes or enrolments. Set it to Inactive instead.|Khóa học đã được sử dụng. Chuyển sang Ngừng hoạt động để ngừng dùng.
 Enter a course name and choose at least one level.|Nhập tên và chọn ít nhất một cấp lớp.
 This course name and provider already exist.|Khóa học của đơn vị này đã có trong danh mục.
@@ -1418,7 +1417,6 @@ Use|Dùng
 Any level|Mọi lựa chọn cấp độ
 Check the child’s centre, brand and level.|Kiểm tra centre, brand và level của trẻ.
 Choose a value from the list.|Chọn một giá trị trong danh sách.
-Delete this class?|Xóa lớp này?
 Child ID not found.|Không tìm thấy mã trẻ.
 Duplicate child ID.|Mã trẻ bị lặp.
 Class name is missing.|Thiếu tên lớp.
@@ -1582,7 +1580,6 @@ Schedule changes apply from tomorrow.|Lịch mới áp dụng từ ngày mai.
 Sessions start after the creation date and include the term end date.|Tính từ ngày sau ngày tạo lớp đến hết ngày cuối học kỳ.
 No sessions remain. Choose another term or weekday.|Không còn buổi nào. Chọn học kỳ hoặc thứ học khác.
 This class already exists for this centre and term.|Lớp này đã có ở centre và học kỳ này.
-This class is in use. Close the class instead.|Lớp đã được sử dụng, không xóa được. Đóng lớp để ngừng dùng.
 This closes the class and ends its enrolments. Previous attendance is kept.|Đóng lớp sẽ kết thúc các đăng ký và giữ nguyên dữ liệu điểm danh.
 Capacity cannot be lower than existing enrolment.|Sĩ số không được thấp hơn số trẻ đã đăng ký.
 Capacity|Sĩ số tối đa
@@ -1634,7 +1631,6 @@ This field is required.|Trường này là bắt buộc.
 This course is already in the catalogue.|Khóa này đã có trong danh mục.
 This course is in use and cannot be deleted. Set its status to Inactive to stop using it.|Khóa đã được sử dụng, không xóa được. Chuyển trạng thái sang Ngừng hoạt động để ngừng dùng.
 Remove this course from the catalogue?|Xóa khóa này khỏi danh mục?
-Course deleted.|Đã xóa khóa học.
 No matching records|Không có kết quả phù hợp.
 The end date cannot be before the start date.|Ngày kết thúc không được trước ngày bắt đầu.
 The end date is the last day of class.|Ngày kết thúc là ngày học cuối.

@@ -1674,9 +1674,11 @@
       "author": "Đạt",
       "text": "Ẩn đi",
       "at": "2026-12-29T01:45:47.077Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T01:49:44.165Z"
     },
     {
       "id": "97627a26-49d1-4c7b-9ae4-5c793c53f716",

@@ -1,0 +1,24 @@
+# Điểm bắt đầu cho Prototype_Web
+
+Bản Web BeeHive dùng HTML, CSS và JavaScript. [index.html](../index.html) điều phối sprint, vai trò và iframe. Tham số trên URL là `?sprint=7&tab=reports7`. Mở đúng tab trước khi kiểm tra. [language.js](../language.js) xử lý EN/VN. Repo Mobi tách riêng.
+
+| Phạm vi | Tài liệu cần đọc | Tab |
+|---|---|---|
+| S5 · Cấu hình học tập | [Thiết lập báo cáo](S5/README.md) | checklists, scales, calendar |
+| S6 · Quản trị, hồ sơ, sự kiện | [Bản đồ S6](S6/README.md) | child, pickup, visits, events, holidays, schedules, comms |
+| S7 · Lớp, ghi danh, điểm danh | [BBA-210/207/208](S7/BBA-210-207-208.md) | enrichment, feeitems |
+| S7 · Bản tin và thư viện | [BBA-211/212](S7/BBA-211-212.md) | moderation |
+| S7 · Báo cáo tiến bộ | [BBA-213–216](S7/BBA-213-214-215-216.md) | reports7 |
+| S8 · Tạo học phí | [BBA-209](S8/BBA-209.md) | charges |
+
+Khi gặp lỗi liên màn hình, xem [dữ liệu dùng chung](DATA_MAPPING.md) và [quy tắc nghiệp vụ](BUSINESS_RULES.md). Khi phát hành, xem [hướng dẫn Git và Vercel](DEPLOYMENT.md).
+
+## Đọc comment đúng phạm vi
+
+Lấy phản hồi mới từ `/api/feedback` trên Web hoặc [review-feedback.json](../review-feedback.json) sau khi cập nhật Git. Ví dụ đọc các ghim chưa xử lý của Bản tin tại thư mục gốc
+
+```sh
+node -e "require('./review-feedback.json').pins.filter(p=>p.module==='moderation'&&p.status==='open').forEach(p=>console.log(p.number,p.anchor.role,p.anchor.label,p.text))"
+```
+
+Khi cần tái hiện, đọc thêm anchor.state.steps, replies và version của đúng ghim. Phân biệt ghim UI với bình luận trong Panel US. [doc-progress.js](../sprint6/doc-progress.js) ánh xạ tài liệu và màn hình. Tránh nạp toàn bộ HTML có ảnh, font nhúng hoặc nội dung FRS khi chỉ cần một hàm.

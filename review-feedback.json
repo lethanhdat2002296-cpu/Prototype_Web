@@ -1729,6 +1729,30 @@
       "replies": [],
       "statusBy": "Codex",
       "statusAt": "2026-12-29T01:49:56.026Z"
+    },
+    {
+      "id": "b15963f2-d217-41de-a73b-2cb6f16f0190",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 26,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(12) > button[data-id=\"\\31 1\"]",
+        "x": 0.5448527209984505,
+        "y": 0.6572871570586447,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Người tạo · ngày tạo"
+      },
+      "author": "Đạt",
+      "text": "Tách 2 cột này ra nha",
+      "at": "2026-12-29T01:53:39.152Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

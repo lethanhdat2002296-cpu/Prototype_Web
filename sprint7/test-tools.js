@@ -108,7 +108,7 @@ function resetForm(){
  openForm('Reset data',facts([['Classes you created',mine],['Test date',date(CLOCK.date)+' · '+CLOCK.time]])+note('All programmes, classes, enrolments, attendance and history on this screen go back to the starting data.',true)+note('Fee items, invoices and progress reports are kept.'),'Reset',()=>{
   const fresh=createData();
   for(const k of ['courses','students','registers','samples'])db[k]=fresh[k];
-  delete db.rooms;delete db.requests;delete db.programmes;markDraft={};previousList=null;openedRoom='';tab='courses';filters={};pageNo=1;
+  delete db.rooms;delete db.requests;delete db.programmes;delete db.deletedPrograms;openedProgramme='';markDraft={};previousList=null;openedRoom='';tab='courses';filters={};pageNo=1;
   resetClock();save('Sample data restored.')
  })
 }

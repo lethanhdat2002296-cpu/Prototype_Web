@@ -3,7 +3,7 @@ const page=window.s7Screen||new URLSearchParams(location.search).get('screen')||
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=x=>String(x??'').replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Names and text people typed: the VN switch must not translate them.
-const RAW='data-no-i18n',own=x=>'<span '+RAW+'>'+esc(x||'—')+'</span>',OWN=/^(Reason for ending enrolment|Programme name|Default fee item|Classes|Fee item|Fee name|Teacher|Rating scale|Classroom|Level|Course name|Provider|Course|Class|Description|Caption|Album|Child|Private line|Summary|Domain comment|Remarks)( |$)/;
+const RAW='data-no-i18n',own=x=>'<span '+RAW+'>'+esc(x||'—')+'</span>',OWN=/^(Reason for ending enrolment|Programme name|Fee item|Fee name|Teacher|Rating scale|Classroom|Level|Course name|Provider|Course|Class|Description|Caption|Album|Child|Private line|Summary|Domain comment|Remarks)( |$)/;
 const uid=()=>crypto.randomUUID(),date=x=>x?x.split('-').reverse().join('/'):'—',now=()=>page==='enrichment'?testNow():new Date().toLocaleString('en-GB',{timeZone:'Asia/Singapore'}),read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 // The day the prototype works on. Only Enrichment courses can change it (test-tools.js).
 let today=Enrichment7.today;
@@ -35,10 +35,8 @@ const note=(t,warn=false)=>'<div class="note'+(warn?' warn':'')+'">'+esc(t)+'</d
 const demo=html=>'<div class="demo"><small>Demo controls</small><div class="bar">'+html+'</div></div>';
 const facts=rows=>rows.map(([k,v])=>'<div class="kv"><span>'+esc(k)+'</span><strong '+(OWN.test(k)?RAW:'')+'>'+esc(v||'—')+'</strong></div>').join('');
 const dayCell=x=>'<span data-order="'+esc(x||'')+'">'+date(x)+'</span>';
-// Who created a record, and on which day.
-const createdCell=log=>{const x=(log||[]).filter(l=>l.action==='Created').at(-1);return x?'<span data-order="'+esc(stamp(x.at))+'">'+own(x.by)+'</span><small>'+esc(x.at.split(',')[0])+'</small>':'—'};
-// The same in two columns.
-const createdCells=log=>{const x=(log||[]).filter(l=>l.action==='Created').at(-1);return x?[own(x.by),'<span data-order="'+esc(stamp(x.at))+'">'+esc(x.at.split(',')[0])+'</span>']:['—','—']};
+// Who created a record, and on which day, in two columns.
+const createdCells=log=>{const x=(log||[]).filter(l=>/^(Created|Enrolled|Imported)$/.test(l.action)).at(-1);return x?[own(x.by),'<span data-order="'+esc(stamp(x.at))+'">'+esc(x.at.split(',')[0])+'</span>']:['—','—']};
 // '22/12/2026, 11:03' as a sortable value
 const stamp=x=>{const m=String(x).match(/^(\d\d)\/(\d\d)\/(\d{4}),? ?(.*)$/);return m?m[3]+m[2]+m[1]+' '+(m[4]+':00').slice(0,8):String(x)};
 const timeCell=x=>'<span data-order="'+esc(stamp(x||''))+'">'+esc(x||'—')+'</span>';

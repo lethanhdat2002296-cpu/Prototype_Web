@@ -73,9 +73,9 @@ function invoicePage(){
  const all=invoicesOf(),classes=x=>distinct(x.lines.map(y=>y.cls));
  const rows=all.filter(x=>match('centre',x.centre)&&match('type',x.type)&&match('run',x.name)&&search([x.id,x.child,x.name,...classes(x)].join(' '))).sort((a,b)=>b.no-a.no);
  main.innerHTML=courseTabs()+title('Enrichment invoices','Learning · Enrichment',canInvoice()?primary('＋ Create enrichment fees','fees'):'')+
- '<div class="course-list">'+list('All invoices',['Invoice ID','Child','Centre','Fee name','Period','Type','Classes','Amount','Status','Created','Actions'],rows.map(x=>[
+ '<div class="course-list">'+list('All invoices',['Invoice ID','Child','Centre','Fee name','Period','Type','Classes','Amount','Status','Created by','Created on','Actions'],rows.map(x=>[
   btn(x.id,'invoice',x.id,'link',RAW),own(x.child),own(x.centre),own(x.name),'<span data-order="'+x.from+'">'+date(x.from)+' – '+date(x.to)+'</span>',esc(x.type),classes(x).map(own).join('<br>'),
-  '<span data-order="'+x.amount+'">'+currency(x.amount,x.currency)+'</span>',pill(x.status),timeCell(x.at)+'<small>'+esc(x.by)+'</small>',
+  '<span data-order="'+x.amount+'">'+currency(x.amount,x.currency)+'</span>',pill(x.status),...createdCells([{action:'Created',at:x.at,by:x.by}]),
   actionMenu(x.id+' '+x.child,x.id,[['View','invoice'],canInvoice()&&x.status==='Unconfirmed'&&['Delete','delete']])]),
   filter('centre',distinct(all.map(x=>x.centre)),'All centres')+filter('type',FEE_TYPES,'All types')+filter('run',distinct(all.map(x=>x.name)).map(n=>[n,n,1]),'All fee names'))+'</div>'
 }

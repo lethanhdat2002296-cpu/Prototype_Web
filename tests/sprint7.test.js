@@ -473,7 +473,7 @@ test('One child of ten reports in Chinese and keeps that language in the next re
  db.reports[reportKey(old,'Peter Yeo')]={...structuredClone(reportRecord(old,'Peter Yeo')),lang:'Chinese'};assert.equal(reportRecord(now_,'Peter Yeo').lang,'Chinese');assert.equal(reportRecord(now_,'Olivia Heng').lang,'English');
 `));
 test('Lists show who created a class or a report',()=>run(`
- assert.match(createdCell([{action:'Edited',at:'02/01/2027, 09:00',by:'B'},{action:'Created',at:'01/01/2027, 09:00:00',by:'Ann'}]),/Ann.*01.01.2027/);assert.equal(createdCell([]),'—');
+ assert.match(createdCells([{action:'Edited',at:'02/01/2027, 09:00',by:'B'},{action:'Enrolled',at:'01/01/2027, 09:00:00',by:'Ann'}]).join(),/Ann.*01.01.2027/);
  db=createData();role='hq';tab='courses';learningPage();assert.match(main.innerHTML,/>Created by<[^]*>Created on</);assert.doesNotMatch(main.innerHTML,/Created by · date/);assert.equal(createdCells([]).length,2);for(const t of rooms())assert.ok(createdLog(t)?.some(l=>l.action==='Created'),t.name);
 `));
 test('The test date moves only Enrichment courses, and opens or closes attendance',()=>{
@@ -580,15 +580,16 @@ test('Release calendars of the samples are added once and keep what the user set
 `));
 test('A stopped programme leaves new classes out and stays readable, renamed or not, on its old classes',()=>run(`
  role='hq';save=()=>{};db=createData();const p=()=>programmesOf().find(x=>x.centre===centreSG&&x.name.startsWith('Mandarin'));
- const id=p().id;assert.equal(p().status,'Active');assert.equal(p().provider,'Little Scholars');assert.equal(p().fee,'Mandarin tuition');assert.equal(classesOf(p()).length,1);
+ const id=p().id;assert.equal(p().status,'Active');assert.ok(createdCells(p().log)[0]!=='—');for(const k of ['provider','fee','level'])assert.ok(!(k in p()));assert.equal(classesOf(p()).length,1);
  const list_=ownProgrammes();db.rooms.push({...structuredClone(room('M1')),id:'two',name:'Second'});
  const item=list_.find(x=>x.id===id);item.name='Mandarin Plus';item.status='Inactive';
  assert.equal(classesOf(p()).map(t=>t.id).join(),'M1,two');for(const x of ['M1','two']){assert.equal(programme(room(x)),'Mandarin Plus');assert.match(overviewTab(room(x)),/Language, songs and stories/)}
  assert.equal(programmesOf().filter(x=>x.centre===centreSG&&/^Mandarin/.test(x.name)).length,1);
  const n=programmesOf().length;let title_='',confirm;openForm=(t,b,save_,fn)=>{title_=t+'|'+save_+'|'+b;confirm=fn;return {elements:{}}};
  programmeAction('dropProgramme',id);assert.match(title_,/^Delete programme..[^]*cannot be deleted/);assert.doesNotMatch(title_,/^Delete programme.Delete./);
- db.programmes.push({id:'new',centre:centreSG,name:'Yoga',status:'Active',provider:'',description:'',level:'',fee:''});programmeAction('dropProgramme','new');assert.match(title_,/^Delete programme.Delete./);confirm();assert.equal(programmesOf().length,n);
- title_='';role='view';programmeAction('dropProgramme',id);programmeAction('editProgramme',id);assert.equal(title_,'');programmeAction('programme',id);assert.match(title_,/^Mandarin Plus/);
+ db.programmes.push({id:'new',centre:centreSG,name:'Yoga',status:'Active',description:'',log:[]});programmeAction('dropProgramme','new');assert.match(title_,/^Delete programme.Delete./);confirm();assert.equal(programmesOf().length,n);
+ title_='';role='view';programmeAction('dropProgramme',id);programmeAction('editProgramme',id);programmeAction('stopProgramme',id);programmeAction('startProgramme',id);assert.equal(title_,'');render=()=>learningPage();programmeAction('programme',id);assert.match(main.innerHTML,/Mandarin Plus/);assert.doesNotMatch(main.innerHTML,/editProgramme|startProgramme|Provider|Fee/);assert.equal((main.innerHTML.match(/data-act="course"/g)||[]).length,2);
+ openedProgramme='';tab='programmeHistory';filters={};learningPage();assert.match(main.innerHTML,/>Yoga</);assert.match(main.innerHTML,/>Deleted</);
 `));
 test('A class has one of four statuses, the same everywhere',()=>run(`
  role='hq';db=createData();const t=room('M1'),at=d=>{today=d;Enrichment7.setToday(d);return classState(room('M1'))};
@@ -616,4 +617,9 @@ test('Import tells a double enrolment and a full class from a time clash, which 
  assert.equal(childClash(a,kid('Liam Ng'),'2027-01-19'),null);b.time='10:00–11:00';assert.equal(childClash(a,kid('Liam Ng'),'2027-01-05'),null);
  const rec=addPlace(a,kid('Liam Ng'),'2027-01-05','Imported');assert.equal(rec.start,'2027-01-05');assert.ok(!roster('a','2027-01-04').includes(rec));assert.ok(roster('a','2027-01-11').some(r=>r.id===rec.id));
 `));
-
+test('Attendance of a closed or ended class opens on its last session held',()=>run(`
+ role='hq';db=createData();const at=(d,id)=>{today=d;Enrichment7.setToday(d);filters={};return openSession(room(id))};
+ assert.equal(at('2026-12-23','A1').d,'2026-11-26');assert.ok(at('2026-12-23','A1').dates.length>1);assert.match(sessionList(room('A1')),/register-table/);
+ assert.equal(at('2027-03-01','M1').d,'2026-12-30');assert.equal(at('2026-12-23','M1').d,'2026-12-23');assert.equal(at('2026-12-23','T7').d,'2027-01-05');
+ filters={month:'2026-10'};assert.ok(openSession(room('A1')).d.startsWith('2026-10'));filters={month:'2027-05'};assert.equal(openSession(room('A1')).d,undefined);
+`));

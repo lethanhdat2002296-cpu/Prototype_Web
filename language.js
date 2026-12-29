@@ -1291,7 +1291,18 @@ A task leaves this list only when it is done, not when it is read.|Việc đã �
 Read only. Replies, new messages and changes are made in Communication.|Chỉ xem. Trả lời, gửi tin nhắn và chỉnh sửa tại mục Liên lạc.
 Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
   const s7Page=!!window.s7Screen||/\/sprint7(\/|$)/.test(location.pathname);
-  if(s7Page)entries.push(...`Edit enrichment programme|Sửa chương trình ngoại khóa
+  if(s7Page)entries.push(...`All programmes|Tất cả chương trình
+‹ All programmes|‹ Tất cả chương trình
+Open classes|Lớp đang mở
+Make active|Mở hoạt động lại
+Make programme active|Mở hoạt động lại chương trình
+Make programme inactive|Ngừng hoạt động chương trình
+New classes can be opened from this programme again.|Có thể mở lớp mới từ chương trình này trở lại.
+No new class can be opened from this programme. Its classes, enrolments and attendance continue.|Không mở thêm lớp mới từ chương trình này. Các lớp, đăng ký và điểm danh hiện có vẫn tiếp tục.
+An inactive programme cannot open new classes.|Chương trình ngừng hoạt động thì không mở được lớp mới.
+The centre is fixed because a class uses this programme.|Không đổi được cơ sở vì đã có lớp dùng chương trình này.
+Time|Giờ học
+Edit enrichment programme|Sửa chương trình ngoại khóa
 Default fee item|Khoản phí mặc định
 Fee type|Cách tính phí
 Classes|Lớp

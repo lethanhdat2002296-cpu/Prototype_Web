@@ -84,13 +84,13 @@ let openedRoom='',previousList=null;
 // A programme belongs to a centre and can open many classes. Classes keep its id, so a rename or a stop never breaks the link.
 // Older classes have no id yet: their programme is read from the class until something is saved.
 function programmesOf(data=db){
- const list=(data.programmes||[]).map(x=>({status:'Active',provider:'',description:'',level:'',fee:'',...x,id:x.id||'p:'+x.centre+'|'+x.name}));
+ const list=(data.programmes||[]).map(x=>({status:'Active',description:'',...x,id:x.id||'p:'+x.centre+'|'+x.name}));
  for(const t of rooms(data)){
   if(list.some(x=>x.id===t.programmeId))continue;
   const c=data.courses.find(x=>x.id==t.course)||{},name=t.programme||c.name;
   if(list.some(x=>x.centre===t.centre&&x.name===name))continue;
   let id='p:'+t.centre+'|'+name;while(list.some(x=>x.id===id))id+='#';
-  list.push({id,centre:t.centre,name,provider:c.provider||'',description:t.description??c.description??'',level:t.custom?classLevel(t):(c.levels||[]).join(', '),fee:t.fee||(Object.hasOwn(t,'price')?'':defaultFee(t)),status:c.status||'Active',log:t.custom?[]:structuredClone(c.log||[])})
+  list.push({id,centre:t.centre,name,description:t.description??c.description??'',status:c.status||'Active',log:structuredClone(t.custom?(t.log||[]).filter(l=>l.action==='Created').slice(-1):c.log||[])})
  }
  return list
 }
@@ -107,60 +107,88 @@ function ownProgrammes(){
  return db.programmes=list
 }
 const catalogue=()=>programmesOf().filter(p=>!trainerName()||classesOf(p).some(visibleClass));
+// Rules: the name is unique in a centre; the centre is fixed once a class uses the programme; an inactive programme opens
+// no new class and keeps the classes it has; only a programme that was never used can be deleted.
+let openedProgramme='';
+const wasUsed=p=>!!p.used||classesOf(p).length>0;
 function programmeForm(p){
- const linked=p?classesOf(p):[],used=!!p&&(p.used||linked.length>0);
- const f=openForm(p?'Edit enrichment programme':'Add enrichment programme','<div class="two course-editor">'+
+ const used=!!p&&wasUsed(p);
+ const f=openForm(p?'Edit enrichment programme':'Add enrichment programme','<div class="two">'+
   field('Programme name *',inp('programmeName',p?.name,'text','required maxlength="150"'))+
-  field('Centre *',sel('centre',[['','Choose'],...Enrichment7.centres.map(x=>[x.name,x.name,1])],p?.centre||'','required '+(used?'disabled':'')))+
-  field('Provider',inp('provider',p?.provider,'text','maxlength="150"'))+field('Status *',sel('status',['Active','Inactive'],p?.status||'Active','required'))+
-  field('Description',area('description',p?.description),true)+pickField('Level','level','findLevel','Search levels',[],[])+
-  field('Default fee item',sel('fee',[]))+'<div class="field"><span>Fee type</span><output id="programme-unit">—</output></div></div>','Save',(v,fd,form)=>{
-  const name=v.programmeName.trim(),centre=used?p.centre:v.centre;
+  field('Centre *',sel('centre',[['','Choose'],...Enrichment7.centres.map(x=>[x.name,x.name,1])],p?.centre||'','required '+(used?'disabled':''))+(used?'<small>The centre is fixed because a class uses this programme.</small>':''))+
+  field('Description',area('description',p?.description,'maxlength="500"'),true)+field('Status *',sel('status',['Active','Inactive'],p?.status||'Active','required')+'<small>An inactive programme cannot open new classes.</small>')+'</div>','Save',(v,fd,form)=>{
+  if(!canManage())return;
+  const name=v.programmeName.trim().replace(/\s+/g,' '),centre=used?p.centre:v.centre;
   if(programmesOf().some(x=>x.id!==p?.id&&x.centre===centre&&plain(x.name)===plain(name)))return fieldError(form,'programmeName','This programme already exists at this centre.')?.focus();
-  const next={name,centre,provider:v.provider.trim(),status:v.status,description:v.description.trim(),level:picksOf(form,'level').join(', '),fee:v.fee};
-  const diff=differences({name:'Programme name',centre:'Centre',provider:'Provider',status:'Status',description:'Description',level:'Level',fee:'Default fee item'},p||{},next,(x,k)=>k==='fee'&&x?feeName(x):x);
+  const next={name,centre,description:v.description.trim(),status:v.status};
+  const diff=differences({name:'Programme name',centre:'Centre',description:'Description',status:'Status'},p||{},next);
   if(!diff)return nothingChanged();
   const list=ownProgrammes();let item=list.find(x=>x.id===p?.id);
   if(!item)list.push(item={id:uid()});
   Object.assign(item,next);audit(item,p?'Edited':'Created',p?diff:'');
   for(const t of db.rooms)if(t.programmeId===item.id)t.programme=name;
   if(!p){filters={};pageNo=1}save()
- },true);
- const e=f.elements,picks=bindPicks(f,'level',()=>{},ALL);
- const unit=()=>{f.querySelector('#programme-unit').textContent=e.fee.value?modelFor(e.fee.value)||'—':'—'};
- function sync(){
-  const centre=e.centre.value,open=levelsOf(centre),values=open.length?[ALL,...open]:[],own=p?.centre===centre,keys=centre?Enrichment7.feeChoices(centre,bookOf()):[];
-  // A stopped fee item stays readable on the programme that has it.
-  if(own&&p.fee&&!keys.includes(p.fee))keys.unshift(p.fee);
-  e.findLevel.disabled=!values.length;e.findLevel.placeholder=values.length?'Search levels':'Select a centre first';
-  picks.fill(values.map(x=>[x,x]),own?p.level.split(', '):[]);
-  e.fee.disabled=!centre;e.fee.innerHTML=opts([['',centre?'—':'Select a centre first'],...keys.map(k=>[k,itemLabel(k,keys),1])],own?p.fee:'');unit()
- }
- e.centre.oninput=sync;e.fee.oninput=unit;sync()
+ });
+ // The name is checked within the centre, so a new centre clears its message.
+ f.elements.centre.oninput=()=>{const n=f.elements.programmeName;n.removeAttribute('aria-invalid');n.closest('.field').querySelector('.field-error')?.remove()}
 }
 function programmeAction(a,id){
+ if(a==='programmeList'){openedProgramme='';tab='programmes';filters={};pageNo=1;sorted={i:-1,dir:1};return render()}
  const p=catalogue().find(x=>x.id===id);if(!p)return;
- const linked=classesOf(p).filter(visibleClass);
- if(a==='programme')return openForm(p.name,facts([['Centre',p.centre],['Provider',p.provider],['Description',p.description],['Level',p.level],['Default fee item',p.fee&&feeName(p.fee)]])+facts([['Fee type',p.fee&&modelFor(p.fee)],['Status',p.status]])+facts([['Classes',linked.map(t=>t.name).join(', ')]])+historyBox(p),'',null,false,canManage()?primary('Edit','editProgramme',id):'');
+ if(a==='programme'){openedProgramme=id;tab='programmes';filters={};pageNo=1;sorted={i:-1,dir:1};return render()}
  if(!canManage())return;
  if(a==='editProgramme')return programmeForm(p);
- if(a!=='dropProgramme')return;
  const who=facts([['Programme name',p.name],['Centre',p.centre]]);
- if(p.used||classesOf(p).length)return openForm('Delete programme',who+note('This programme has been used by a class, so it cannot be deleted. Its classes and enrolments must stay readable. Make it inactive to stop new classes.',true),p.status==='Active'?'Make inactive':'',()=>{
-  const item=ownProgrammes().find(x=>x.id===id);item.status='Inactive';audit(item,'Edited',change('Status','Active','Inactive'));save()
+ const change_=to=>{const item=ownProgrammes().find(x=>x.id===id),old=item.status;item.status=to;audit(item,'Edited',change('Status',old,to));save()};
+ if(a==='stopProgramme'&&p.status==='Active')return openForm('Make programme inactive',who+facts([['Open classes',classesOf(p).filter(t=>!isShut(t)).length]])+note('No new class can be opened from this programme. Its classes, enrolments and attendance continue.',true),'Make inactive',()=>change_('Inactive'));
+ if(a==='startProgramme'&&p.status==='Inactive')return openForm('Make programme active',who+note('New classes can be opened from this programme again.'),'Make active',()=>change_('Active'));
+ if(a!=='dropProgramme')return;
+ if(wasUsed(p))return openForm('Delete programme',who+note('This programme has been used by a class, so it cannot be deleted. Its classes and enrolments must stay readable. Make it inactive to stop new classes.',true),p.status==='Active'?'Make inactive':'',()=>change_('Inactive'));
+ openForm('Delete programme',who+note('Delete this programme?',true),'Delete',()=>{
+  ownProgrammes();const gone=db.programmes.find(x=>x.id===id);if(wasUsed(gone))return fail('This programme has been used by a class, so it cannot be deleted.');
+  db.programmes=db.programmes.filter(x=>x!==gone);
+  // The history keeps every line of a deleted programme.
+  audit(gone,'Deleted');(db.deletedPrograms??=[]).push({name:gone.name,centre:gone.centre,log:gone.log});openedProgramme='';save('Programme deleted.')
+ })
+}
+const programmeMenu=p=>[['View','programme'],canManage()&&['Edit','editProgramme'],canManage()&&(p.status==='Active'?['Make inactive','stopProgramme']:['Make active','startProgramme']),canManage()&&['Delete','dropProgramme']];
+function programmeHistory(items,extra=''){
+ const lines=items.flatMap(p=>(p.log||[]).map(l=>({...l,name:p.name,centre:p.centre}))).filter(l=>match('centre',l.centre)&&match('event',l.action)&&search([l.name,l.by,l.info,l.action].join(' '))).sort((a,b)=>stamp(b.at).localeCompare(stamp(a.at)));
+ return list('History',['When',...(openedProgramme?[]:['Programme name','Centre']),'Action','Details','By'],lines.map(l=>[timeCell(l.at),...(openedProgramme?[]:[own(l.name),own(l.centre)]),esc(l.action),'<div class="class-log">'+(l.info||'—').split(' / ').map(logLine).join(' / ')+'</div>',own(l.by)]),extra+filter('event',distinct(items.flatMap(p=>(p.log||[]).map(l=>l.action))),'All actions'))
+}
+const programmeTabs=first=>tabs([['programmes',first],['programmeHistory','History']]);
+const tile=(name,n)=>'<div class="tile"><small>'+name+'</small><div class="stat">'+n+'</div></div>';
+function programmePage(){
+ const items=catalogue(),p=items.find(x=>x.id===openedProgramme),all=distinct(items.map(x=>x.centre));
+ if(p){
+  const mine=classesOf(p).filter(visibleClass),open=mine.filter(t=>!isShut(t));
+  const top=btn('‹ All programmes','programmeList','','link')+title(p.name,p.centre,pill(p.status)+(canManage()?btn(p.status==='Active'?'Make inactive':'Make active',p.status==='Active'?'stopProgramme':'startProgramme',p.id)+btn('Edit','editProgramme',p.id):'')).replace('<h1>','<h1 '+RAW+'>')+programmeTabs('Classes');
+  if(tab==='programmeHistory'){main.innerHTML=top+programmeHistory([p]);return}
+  const rows=mine.filter(t=>match('state',classState(t))&&search([t.name,t.trainer].join(' '))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>[btn(t.name,'course',t.id,'link',RAW),esc(termName(classTerm(t))),'<span '+RAW+'>'+esc(classLevel(t))+'</span>',own(t.trainer),weekdays(t),t.time,countStudents(t)+' / '+(t.capacity||12),pill(classState(t)),...createdCells(createdLog(t))]);
+  main.innerHTML=top+'<div class="grid">'+tile('Classes',mine.length)+tile('Open classes',open.length)+tile('Students',open.reduce((n,t)=>n+countStudents(t),0))+'</div>'+
+   (p.description?'<section class="panel programme-about"><h2>Description</h2><p>'+own(p.description)+'</p></section>':'')+(p.status==='Active'?'':note('An inactive programme cannot open new classes.'))+
+   list('Classes',['Class name','Term','Level','Trainer','Weekdays','Time','Students','Status','Created by','Created on'],rows,filter('state',CLASS_STATES,'All statuses'));return
+ }
+ openedProgramme='';
+ const top=programmeTabs('Programmes')+title('Internal enrichment programmes','Learning · Enrichment',menuLink('Enrichment courses','courses')+(canManage()&&tab==='programmes'?primary('＋ Add programme','newProgramme'):''));
+ if(tab==='programmeHistory'){main.innerHTML=top+programmeHistory([...items,...(trainerName()?[]:db.deletedPrograms||[])],filter('centre',all,'All centres'));return}
+ const brands=distinct(items.map(brandOf)),sites=distinct(items.filter(x=>match('brand',brandOf(x))).map(x=>x.centre));
+ const rows=items.filter(x=>match('brand',brandOf(x))&&match('centre',x.centre)&&match('state',x.status)&&search([x.name,x.centre,x.description].join(' '))).sort((a,b)=>a.name.localeCompare(b.name)||a.centre.localeCompare(b.centre)).map(x=>{
+  const mine=classesOf(x).filter(visibleClass),open=mine.filter(t=>!isShut(t)).length;
+  return [btn(x.name,'programme',x.id,'link',RAW)+(x.description?'<small class="about">'+own(x.description)+'</small>':''),own(brandOf(x)),own(x.centre),'<span data-order="'+mine.length+'">'+mine.length+'</span>',String(open),pill(x.status),...createdCells(x.log),actionMenu(x.name+' '+x.centre,x.id,programmeMenu(x))]
  });
- openForm('Delete programme',who+note('Delete this programme?',true),'Delete',()=>{ownProgrammes();db.programmes=db.programmes.filter(x=>x.id!==id);save('Programme deleted.')})
+ main.innerHTML=top+list('All programmes',['Programme name','Brand','Centre','Classes','Open classes','Status','Created by','Created on','Actions'],rows,filter('brand',brands,'All brands')+filter('centre',sites,'All centres')+filter('state',['Active','Inactive'],'All statuses'))
 }
 // The side menu opens the courses or the programmes, and the address keeps the choice.
 function markMenu(){
  if(page!=='enrichment'||!window.frameElement)return;
- const view=tab==='programmes'?tab:'courses';
+ const view=tab.startsWith('programme')?'programmes':'courses';
  parent.document.querySelectorAll('[data-s6nav="enrichment"]').forEach(b=>b.classList.toggle('active',!window.frameElement.hidden&&b.dataset.view===view));
  if(window.frameElement.hidden||!parent.location.protocol.startsWith('http'))return;
  const u=new URL(parent.location.href);if(view==='programmes')u.searchParams.set('list',view);else u.searchParams.delete('list');
  parent.history.replaceState(null,'',u)
 }
-if(page==='enrichment'&&window.frameElement)window.addEventListener('fee-view',e=>{closeAll();openedRoom='';previousList=null;dispatch('tab',e.detail)});
+if(page==='enrichment'&&window.frameElement)window.addEventListener('fee-view',e=>{closeAll();openedRoom=openedProgramme='';previousList=null;dispatch('tab',e.detail)});
 // The side menu is hidden on small screens.
 const menuLink=(name,view)=>page==='enrichment'?btn(name,'tab',view,'link menu-link'):'';
 const courseTabs=()=>tabs([['courses','Courses'],...(invoiceScreen()?[['invoices','Invoices']]:[]),['history','History']]);
@@ -176,12 +204,9 @@ function learningPage(){
  if(!tab&&page==='enrichment'&&window.frameElement&&new URLSearchParams(parent.location.search).get('list')==='programmes')tab='programmes';
  const all=rooms().filter(visibleClass),t=all.find(x=>x.id===openedRoom);
  if(!t){
-  openedRoom='';if(!['courses','history','programmes',...(invoiceScreen()?['invoices']:[])].includes(tab))tab=invoiceScreen()?'invoices':'courses';
+  openedRoom='';if(!['courses','history',...(page==='enrichment'?['programmes','programmeHistory']:[]),...(invoiceScreen()?['invoices']:[])].includes(tab))tab=invoiceScreen()?'invoices':'courses';
   markMenu();
-  if(tab==='programmes'&&page==='enrichment'){
-   const items=catalogue();
-   main.innerHTML=title('Internal enrichment programmes','Learning · Enrichment',menuLink('Enrichment courses','courses')+(canManage()?primary('＋ Add programme','newProgramme'):''))+list('Programmes',['Programme name','Centre','Provider','Level','Default fee item','Status','Actions'],items.filter(x=>match('centre',x.centre)&&match('state',x.status)&&search([x.name,x.centre,x.provider].join(' '))).map(x=>[btn(x.name,'programme',x.id,'link',RAW),own(x.centre),own(x.provider),esc(x.level||'—'),x.fee?own(feeName(x.fee))+'<small>'+esc(modelFor(x.fee))+'</small>':'—',pill(x.status),actionMenu(x.name,x.id,[['View','programme'],canManage()&&['Edit','editProgramme'],canManage()&&['Delete','dropProgramme']])]),filter('centre',distinct(items.map(x=>x.centre)),'All centres')+filter('state',['Active','Inactive'],'All statuses'));return
-  }
+  if(tab.startsWith('programme'))return programmePage();
   if(tab==='invoices')return invoicePage();
   const brands=distinct(all.map(brandOf)),group=all.filter(t=>match('brand',brandOf(t)));
   const loc=group.filter(t=>match('centre',t.centre));
@@ -221,8 +246,8 @@ function classSessions(t){
 function overviewTab(t){
  const term=classTerm(t);
  const [from,to]=t.time.split('–'),held=classSessions(t);
- const info=grid(['Class name','Programme name','Course type','Brand','Centre','Level','Classroom','Trainer','Description','Created by · date'],[
-  [own(t.name),own(programme(t)),'Enrichment',own(brandOf(t)),own(t.centre),'<span '+RAW+'>'+classLevel(t)+'</span>',own(t.classroom),own(t.trainer),own(describe(t)),createdCell(createdLog(t))]
+ const info=grid(['Class name','Programme name','Course type','Brand','Centre','Level','Classroom','Trainer','Description','Created by','Created on'],[
+  [own(t.name),own(programme(t)),'Enrichment',own(brandOf(t)),own(t.centre),'<span '+RAW+'>'+classLevel(t)+'</span>',own(t.classroom),own(t.trainer),own(describe(t)),...createdCells(createdLog(t))]
  ]);
  const schedule=grid(['Term','Start date','End date','Weekdays','From','To','Sessions','Students'],[
   [esc(termName(term)),date(t.startDate||term?.from),date(t.closed||t.endDate||term?.to),weekdays(t),from,to,held.length+(held.at(-1)>(t.endDate||term?.to)?'<small><span>Last session</span> '+date(held.at(-1))+'</small>':''),countStudents(t)+' / '+(t.capacity||12)]
@@ -233,8 +258,8 @@ function studentsTab(t){
  const edit=canManage()&&!isShut(t),counts=attendanceTotals(t);
  const rows=members(t).filter(r=>match('status',status(r))&&search(r.child+' '+kid(r.child).code)).sort((a,b)=>a.child.localeCompare(b.child)).map(r=>{
  const k=kid(r.child),end=stopInfo(r),can=edit&&!ended(r);
- return [btn(r.child,'student',r.id,'link',RAW)+'<small>'+k.code+'</small>',own(k.home),dayCell(r.start),dayCell(end.last),counts.get(r.child)||0,pill(status(r))+(ended(r)?'<small>'+esc(end.reason)+'</small>':''),actionMenu(r.child,r.id,[['View','student'],can&&['Edit','enrol'],can&&['End enrolment','end']])]
+ return [btn(r.child,'student',r.id,'link',RAW)+'<small>'+k.code+'</small>',own(k.home),dayCell(r.start),dayCell(end.last),counts.get(r.child)||0,pill(status(r))+(ended(r)?'<small>'+esc(end.reason)+'</small>':''),...createdCells(r.log),actionMenu(r.child,r.id,[['View','student'],can&&['Edit','enrol'],can&&['End enrolment','end']])]
  });
  return '<div class="bar"><h2 class="grow"><span>Students</span> ('+countStudents(t)+' / '+(t.capacity||12)+')</h2>'+(edit?btn('Import','import')+primary('＋ Add child','enrol'):'')+'</div>'+
- list('All enrolments',['Child name','Main class','Start date','End date','Sessions attended in class','Status','Actions'],rows,filter('status',['Not start','Inprocess','Temporary withdrawal','Withdrawn','Finished'],'All statuses'))
+ list('All enrolments',['Child name','Main class','Start date','End date','Sessions attended in class','Status','Created by','Created on','Actions'],rows,filter('status',['Not start','Inprocess','Temporary withdrawal','Withdrawn','Finished'],'All statuses'))
 }

@@ -109,9 +109,9 @@ main>header+nav{margin-top:4px;border-top:1px solid var(--line)}
 .pick-options small:not([hidden]){padding:10px}
 .pick-options [hidden]{display:none}
 
-.class-info table{table-layout:fixed;min-width:900px}
-.class-info :is(th,td),.class-info td *{white-space:normal}.class-info :is(th,td):nth-child(8){width:18%;white-space:normal}
-.class-info td{overflow-wrap:anywhere}
+.class-info table{min-width:900px}.class-info [data-order]{white-space:nowrap!important}
+.class-info :is(th,td),.class-info td *{white-space:normal}.class-info :is(th,td):nth-child(9){width:16%}
+.class-info td{overflow-wrap:break-word;max-width:240px}
 .class-schedule td{white-space:nowrap}
 .session-picker select{max-width:100%}
 .session-picker input{max-width:100%}
@@ -217,3 +217,4 @@ dialog.wide{width:min(1280px,96vw)}[data-area][hidden]{display:none}.mark-tools{
 .time-set{margin-top:12px;padding:10px 12px;background:#f6f7fa;border-radius:6px;align-items:flex-end;gap:10px}.time-set[hidden],.time-tools[hidden]{display:none}.time-set>strong{align-self:center;margin-right:auto}.time-set .field{margin:0;flex:0 1 130px}
 .session-hours tr.picked{background:#f6f7fa}.session-hours input[type=checkbox]{width:16px;height:16px;accent-color:#e83350}.own-time{display:inline-flex;align-items:center;gap:4px}.own-time .link{font-size:16px;padding:2px 6px}
 .menu-link{display:none}@media(max-width:870px){.menu-link{display:inline-block}}
+.about{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.programme-about{margin-bottom:14px}.programme-about h2{margin:0 0 6px}.programme-about p{margin:0;overflow-wrap:anywhere}.field>small{color:#737373;font-weight:400}

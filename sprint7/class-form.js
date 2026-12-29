@@ -232,7 +232,6 @@ function classForm(t){
  inp('level',t?classLevel(t):'','hidden')+pickField('Level *','level','findLevel','Search levels',[],[])+
  lookupField('Trainer *','trainer',trainers,t?.trainer)+
  lookupField('Classroom','classroom',[],t?.classroom,'maxlength="100" data-create placeholder="Type or select a classroom"')+
- '<div class="wide" id="programme-info" hidden></div>'+
  field('Term *',sel('term',[],null,fixed?'disabled':'required'))+field('Capacity *',inp('capacity',t?.capacity||12,'number','min="1" step="1" required'))+
  weekdayLookup(t?.days)+
  field('Start time *',inp('from',from,'time','required'))+field('End time *',inp('to',to,'time','required'))+
@@ -278,7 +277,7 @@ function classForm(t){
   if(item.programmeId!==chosen.id)delete item.description;
   if(!t){
    db.rooms.push(item);
-   db.courses.push({id:item.course,name:programName,levels:[],status:'Active',provider:chosen.provider,description:chosen.description})
+   db.courses.push({id:item.course,name:programName,levels:[],status:'Active',provider:'',description:chosen.description})
   }else if(t.custom)Object.assign(c,{name:programName});
   if(!locked){applyCourseFee(item,fee);item.model=modelFor(fee)}
   Object.assign(item,next);audit(item,t?'Edited':'Created',diff);
@@ -495,7 +494,6 @@ function classForm(t){
   const open=levelsOf(e.centre.value),known=open.length>0;
   const programmes=programmeChoices();
   e.programme.innerHTML=opts([['',!known?'Select a centre first':programmes.length?'Choose':'No active programme at this centre'],...programmes.map(x=>[x.id,x.name+(x.status==='Active'?'':' · Inactive'),1])],t?.centre===e.centre.value?programmeOf(t).id:'');
-  showProgramme();
   e.programme.disabled=!known;
   const values=[ALL,...open],picks=e.level.value.split(', ').filter(v=>values.includes(v));
   e.level.value=picks.join(', ');
@@ -518,16 +516,6 @@ function classForm(t){
  }
  // Active programmes of the centre. A saved class also keeps its own programme when it is inactive.
  function programmeChoices(){const mine=t&&programmeOf(t).id;return programmesOf().filter(x=>x.centre===e.centre.value&&(x.status==='Active'||x.id===mine))}
- function showProgramme(){
-  const x=programmeChoices().find(x=>x.id===e.programme.value),box=f.querySelector('#programme-info');
-  box.hidden=!x;box.innerHTML=x?facts([['Provider',x.provider],['Description',t&&programmeOf(t).id===x.id?describe(t):x.description]]):''
- }
- // The fee item of the programme is filled in and can still be changed.
- e.programme.oninput=()=>{
-  showProgramme();if(locked)return;
-  const key=programmeChoices().find(x=>x.id===e.programme.value)?.fee,keys=Enrichment7.feeChoices(e.centre.value,bookOf());
-  e.fee.value=keys.includes(key)?itemLabel(key,keys):'';e.fee.oninput()
- };
  e.centre.oninput=syncCentre;
  e.term.oninput=syncDates;
  e.startDate.oninput=e.endDate.oninput=e.skip.oninput=refresh;

@@ -71,7 +71,7 @@ function enrolForm(t,r){
 }
 function learningAction(a,id){
  if(a==='newProgramme'&&canManage())return programmeForm();
- if(['programme','editProgramme','dropProgramme'].includes(a))return programmeAction(a,id);
+ if(/programme/i.test(a))return programmeAction(a,id);
  if(page==='enrichment'&&testAction(a,id))return;
  const selected=room(openedRoom),t=['course','edit','shut'].includes(a)?room(id):selected;
  if(a==='back')return enterClass('','courses');

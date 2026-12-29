@@ -17,7 +17,9 @@ function attendanceTotals(t){
 }
 // Attendance is marked in the table itself. Children can be saved one at a time; the others stay Not Marked.
 const openSession=t=>{
- const month=filters.month||today.slice(0,7),dates=sessions(t,month+'-01',monthEnd(month));
+ // Without a chosen month the tab opens on the latest session held, so a closed or ended class still shows its sessions.
+ const all=filters.month?[]:classSessions(t),last=all.filter(day=>day<=today).at(-1)||all[0],now_=today.slice(0,7);
+ const month=filters.month||(all.some(day=>day.startsWith(now_))?now_:(last||today).slice(0,7)),dates=sessions(t,month+'-01',monthEnd(month));
  return {month,dates,d:dates.includes(filters.session)?filters.session:dates.filter(day=>day<=today).at(-1)||dates[0]}
 };
 const savedMark=(t,d,k)=>db.registers[t.id+':'+d]?.marks[k.id]||'';

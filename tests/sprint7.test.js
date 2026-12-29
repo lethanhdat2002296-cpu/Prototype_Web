@@ -103,15 +103,14 @@ test('Upcoming departure warns but allows enrolment until the child leaves',()=>
  assert.equal(stopInfo({child:k.name,room:t.id,start:today}).last,k.left);
  assert.doesNotMatch(studentsTab(t),/Pending registrations/);
 `));
-test('Class overview has two summary tables and a session list and leaves charges to the billing screen',()=>run(`
+test('Class overview lists every session and leaves charges to the billing screen',()=>run(`
  const html=overviewTab(room('M1'));
- assert.equal(html.split('<table>').length-1,3);assert.match(html,/Session times/);assert.doesNotMatch(html,/Charges by child/);
+ assert.equal(html.split('<table>').length-1,2);assert.doesNotMatch(html,/<details|Session times/);assert.equal((html.match(/<tr><td>\\d+<.td>/g)||[]).length,classSessions(room('M1')).length);assert.doesNotMatch(html,/Charges by child/);
  assert.doesNotMatch(html,/Fee item|Provider|Levels/);
  assert.match(html,/<th>From<.th><th>To<.th>/);
- assert.ok(html.includes('<th>Term</th><th>Start date</th><th>End date</th><th>Weekdays</th>'));
+ assert.ok(html.includes('<th>Session</th><th>Date</th><th>Weekdays</th>'));
  assert.doesNotMatch(html,/Next session|Term dates/);
- const extended=overviewTab({...room('M1'),lastSession:'2026-12-28'});
- assert.ok(extended.includes('<td>14/09/2026</td><td>18/12/2026</td>'));
+ assert.doesNotMatch(html,/<dl|<dt/);
 `));
 test('Attendance is session-specific, counts only Present and does not change fees',()=>run(`
  const t=room('M1'),fee=()=>feeLines(db,{centre:centreSG,from:'2026-12-01',to:'2026-12-31',type:'Per session'},[]).find(x=>x.ref==='en0').amount;
@@ -479,7 +478,7 @@ test('Lists show who created a class or a report',()=>run(`
 test('The test date moves only Enrichment courses, and opens or closes attendance',()=>{
  const code=`
  const store={};localStorage.getItem=k=>store[k]??null;localStorage.setItem=(k,v)=>{store[k]=v};localStorage.removeItem=k=>delete store[k];
- store['bba-s7-test-clock-v1']=JSON.stringify({date:'2027-01-05',time:'14:10'});if(page==='enrichment'){applyClock();assert.equal(today,'2026-12-23');assert.equal(testBar(),'')}demoTools=true;if(page==='enrichment')applyClock();db=createData();role='hq';
+ store['bba-s7-test-clock-v1']=JSON.stringify({date:'2027-01-05',time:'14:10'});if(page==='enrichment'){assert.ok(demoTools);demoTools=false;applyClock();assert.equal(today,'2026-12-23');assert.equal(testBar(),'')}demoTools=true;if(page==='enrichment')applyClock();db=createData();role='hq';
  const t=room('T7'),marks=s=>{filters={month:s.slice(0,7),session:s};return (sessionList(t).match(/data-mark/g)||[]).length};`;
  run(code+`
  assert.equal(today,'2027-01-05');assert.equal(Enrichment7.today,today);assert.equal(clock(),'14:10');assert.equal(now(),'05/01/2027, 14:10:00');assert.equal(now(),'05/01/2027, 14:10:01');

@@ -2,8 +2,8 @@
 // Demo controls of Enrichment courses. They are for trying the prototype and are not part of BBA-210/207/208:
 // a test date and time, a ready-made class, and a reset of the sample data. No other screen uses the test date.
 const CLOCK_KEY='bba-s7-test-clock-v1',CLOCK={date:today,time:'09:30'},CLOCK_RANGE=['2026-01-01','2027-12-31'];
-// Hidden unless the address has demo=1, for example index.html?sprint=7&tab=enrichment&demo=1. While hidden, the screen works on the default date.
-let demoTools=(()=>{try{return new URLSearchParams(parent.location.search).get('demo')==='1'}catch{return false}})();
+// Shown on the site. The downloaded copy of the screen, used for documents, leaves them out and works on the default date.
+let demoTools=(()=>{try{return !parent.prototypeExport}catch{return true}})();
 const validTime=t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t||'');
 const testDay=d=>Academic.validDate(d)&&d>=CLOCK_RANGE[0]&&d<=CLOCK_RANGE[1];
 function testClock(){const c=read(CLOCK_KEY,null);return demoTools&&c&&testDay(c.date)&&validTime(c.time)?c:{...CLOCK,last:c?.last}}

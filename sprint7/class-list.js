@@ -244,15 +244,12 @@ function classSessions(t){
  return sessions(t,t.first||classTerm(t)?.from||today,classEnd(t))
 }
 function overviewTab(t){
- const term=classTerm(t);
- const [from,to]=t.time.split('–'),held=classSessions(t);
+ const held=classSessions(t);
  const info=grid(['Class name','Programme name','Course type','Brand','Centre','Level','Classroom','Trainer','Description','Created by','Created on'],[
   [own(t.name),own(programme(t)),'Enrichment',own(brandOf(t)),own(t.centre),'<span '+RAW+'>'+classLevel(t)+'</span>',own(t.classroom),own(t.trainer),own(describe(t)),...createdCells(createdLog(t))]
  ]);
- const schedule=grid(['Term','Start date','End date','Weekdays','From','To','Sessions','Students'],[
-  [esc(termName(term)),date(t.startDate||term?.from),date(t.closed||t.endDate||term?.to),weekdays(t),from,to,held.length+(held.at(-1)>(t.endDate||term?.to)?'<small><span>Last session</span> '+date(held.at(-1))+'</small>':''),countStudents(t)+' / '+(t.capacity||12)]
- ]);
- return '<section class="panel class-info"><h2>Class details</h2>'+info+'</section><section class="panel class-schedule"><h2>Class schedule</h2>'+schedule+(held.length?'<details class="session-hours" '+(Object.keys(t.sessionTimes||{}).length?'open':'')+'><summary>Session times</summary>'+grid(['Session','Date','Weekdays','From','To'],held.map((d,i)=>[i+1,date(d),days7[new Date(d+'T00:00Z').getUTCDay()],...sessionTime(t,d).split('–')]))+'</details>':'')+'</section>'
+ return '<section class="panel class-info"><h2>Class details</h2>'+info+'</section><section class="panel class-schedule"><h2>Class schedule</h2>'+
+  (held.length?grid(['Session','Date','Weekdays','From','To'],held.map((d,i)=>[i+1,date(d),days7[new Date(d+'T00:00Z').getUTCDay()],...sessionTime(t,d).split('–')])):note('There are no sessions in this date range.'))+'</section>'
 }
 function studentsTab(t){
  const edit=canManage()&&!isShut(t),counts=attendanceTotals(t);

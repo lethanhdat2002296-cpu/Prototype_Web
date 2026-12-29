@@ -6,22 +6,39 @@ const noConsent=(d,n)=>d.denied.includes(n)||d.removed.includes(n);
 const newestFirst=(a,b)=>stamp(b.at).localeCompare(stamp(a.at));
 const processed=q=>{closeAll();render();toast('This update has already been processed. · '+(q?.status||''))};
 const postAudit=(p,action,info='')=>p.log.unshift({at:now(),by:teacherName()||roleName(),action,info});
+window.openUpdateView=view=>{
+ if(page!=='moderation')return;
+ tab=view==='gallery'&&!teacherName()?'gallery':'all';filters={};pageNo=1;sorted={i:-1,dir:1};render()
+};
 function reviewPage(){
  const P=posts7,d=P.read(),teacher=teacherName();
  if(role==='expired'){act=()=>{};main.innerHTML=title('Class updates',centreSG)+note('Your permission to review class updates has expired.',true);return}
  if(!localStorage.getItem(P.key))P.write(d);
- tab||=teacher?'all':'queue';
- const waiting=d.posts.filter(p=>p.status===WAITING);
- const nav=teacher?'':tabs([['queue',WAITING+' ('+waiting.length+')'],['all','Class updates'],['gallery','Gallery'],['archive','Photo removal history']]);
+ tab=teacher?'all':tab==='gallery'||tab==='archive'?tab:'all';
+ if(window!==parent&&parent.document?.querySelectorAll)for(const button of parent.document.querySelectorAll('[data-s6nav="moderation"]')){
+  const gallery=button.hasAttribute('data-gallery');
+  if(gallery)button.hidden=!!teacher;
+  button.classList.toggle('active',gallery===(tab!=='all'))
+ }
+ const nav=tab==='all'?'':tabs([['gallery','Gallery'],['archive','Photo removal history']]);
  const names={gallery:'Gallery',archive:'Photo retention'};
  const top=nav+title(names[tab]||'Class updates',centreSG,'<a target="_blank" rel="noopener" href="/parents.html?doc=mobi-235">Open Teacher App ↗</a>');
- // The oldest submission is reviewed first; every other list starts with the newest.
- const rows=(tab==='queue'?waiting.sort((a,b)=>-newestFirst(a,b)):d.posts.slice().sort(newestFirst)).filter(p=>(!teacher||teacherClasses().includes(p.cls))&&match('cls',p.cls)&&match('author',p.author)&&match('status',p.status)&&search(p.caption+' '+p.author+' '+P.all(p).join(' ')));
+ const visible=d.posts.filter(p=>!teacher||teacherClasses().includes(p.cls));
+ const rows=visible.slice().sort(newestFirst).filter(p=>
+  match('cls',p.cls)&&match('author',p.author)&&match('status',p.status)&&
+  (!filters.child||P.all(p).includes(filters.child))&&
+  (!filters.day||stamp(p.at).slice(0,8)===filters.day.replaceAll('-',''))&&
+  search([p.caption,p.content,p.author,...P.all(p)].join(' ')));
  const mine=p=>teacher&&p.author===teacher&&p.status==='Sent back';
- const updates=()=>list(tab==='queue'?WAITING:'All updates',['Preview','Caption','Class','Posted by',tab==='queue'?'Sent at':'Updated','Media','Children',...(tab==='queue'?[]:['Status']),'Actions'],
-  rows.map(p=>[P.media(P.live(p)[0],'thumb'),btn(p.caption||'View update','show',p.id,'link',p.caption?RAW:''),esc(p.cls),esc(p.author),timeCell(p.at),P.live(p).length,P.all(p).length,...(tab==='queue'?[]:[pill(p.status)]),actionMenu(p.caption||p.at,p.id,[['View','show'],mine(p)&&['Edit','rework']])]),
-  filter('cls',teacher?teacherClasses():P.fans,'All classes')+filter('author',[P.teacher,P.co],'All teachers')+(tab==='all'?filter('status',[WAITING,'Posted','Sent back'],'All statuses'):''));
- main.innerHTML=top+(d.review||tab!=='queue'?'':note('Photo review is off for this centre. New updates are posted straight away.'))+(tab==='archive'?retention(d):tab==='gallery'?gallery(d):updates())+
+ const updates=()=>list('All updates',['Post content','Class','Posted by','Updated','Media','Children','Status','Actions'],
+  rows.map(p=>[btn(p.caption||'View update','show',p.id,'link',RAW)+(p.content?'<div style="max-width:44ch;white-space:normal;overflow-wrap:anywhere">'+own(p.content)+'</div>':''),esc(p.cls),esc(p.author),timeCell(p.at),P.live(p).length,P.all(p).length,pill(p.status),
+   actionMenu(p.caption||p.at,p.id,[['View','show'],reviewer()&&p.status===WAITING&&['Approve','approve'],mine(p)&&['Edit','rework']])]),
+  filter('cls',teacher?teacherClasses():P.fans,'All classes')+
+  inp('day',filters.day||'','date','aria-label="Updated" data-filter')+
+  filter('child',[...new Set(visible.flatMap(p=>P.all(p)))].sort(),'All tagged children')+
+  filter('author',[...new Set(visible.map(p=>p.author))],'All teachers')+
+  filter('status',[WAITING,'Posted','Sent back'],'All statuses')+btn('Clear filters','clear'));
+ main.innerHTML=top+(!d.review&&tab==='all'?note('Photo review is off for this centre. New updates are posted straight away.'):'')+(tab==='archive'?retention(d):tab==='gallery'?gallery(d):updates())+
   (reviewer()?demo((tab==='archive'?btn('Simulate daily run','retention'):'')+'<label>'+inp('review','1','checkbox',d.review?'checked':'')+' <span>Photo review before posting</span></label>'):'');
  main.onchange=e=>{if(e.target.name!=='review')return;const fresh=P.read();fresh.review=e.target.checked;P.write(fresh);render()};
  P.hydrate();
@@ -29,6 +46,7 @@ function reviewPage(){
   if(a==='retention')return reviewer()&&simulateRemoval();
   if(a==='album')return albumOf(P.read(),id);
   const p=P.read().posts.find(p=>p.id===id);if(!p)return;
+  if(a==='approve'&&reviewer()&&p.status===WAITING)return reviewPost(p,false);
   if(a==='show')reviewPost(p,mine(p));
   if(a==='rework'&&mine(p))reworkPost(p)
  }
@@ -36,12 +54,19 @@ function reviewPage(){
 const figure=(p,x,i,extra='')=>'<figure class="tile">'+posts7.media(x)+'<b>'+esc(posts7.kids(p,x).join(', ')||'—')+'</b><small>'+esc(posts7.tags(p,x).join(' · '))+'</small><div class="bar">'+btn('Full screen','full',i,'link')+extra+'</div></figure>';
 const fullScreen=b=>b.closest('figure').querySelector('img,video').requestFullscreen();
 function reviewPost(p,editable){
- const P=posts7,can=reviewer()&&p.status===WAITING,drop=new Set(),id=p.id;
+ const P=posts7,can=reviewer()&&p.status===WAITING,posted=reviewer()&&p.status==='Posted',drop=new Set(),id=p.id;
  const back=p.status==='Sent back'&&p.log.find(l=>l.action==='Sent back');
  // Reads the update again before saving: another reviewer may have finished first.
  function finish(sendBack,comment){
   const fresh=P.read(),q=fresh.posts.find(x=>x.id===id);
-  if(!q||q.status!==WAITING||p.at!==q.at)return processed(q);
+  if(!reviewer()||!q||q.status!==p.status||p.at!==q.at||JSON.stringify(q.assets)!==JSON.stringify(p.assets))return processed(q);
+  if(posted){
+   if(!drop.size)return closeAll();
+   for(const i of drop){q.assets[i].removed=true;postAudit(q,'Removed','Media '+(i+1))}
+   if(!P.live(q).length||q.audience!=='Whole class'&&!P.all(q).length)return fail('Keep at least one tagged child.');
+   q.at=P.when();P.write(fresh);closeAll();render();toast('Saved');return
+  }
+  if(!can)return;
   for(const i of drop)q.assets[i].removed=!sendBack;
   if(!sendBack){
    const bad=P.all(q).find(k=>noConsent(fresh,k));
@@ -53,15 +78,15 @@ function reviewPost(p,editable){
   if(sendBack)notify('moderation',[q.author===P.teacher?'priya':'mei'],'Update sent back',(q.caption||q.cls)+' · '+comment,q.id);
   closeAll();render();toast(q.status)
  }
- const f=openForm(can?'Review update':'Class update',(back?'<div class="note warn"><b>'+own(back.info)+'</b><small>'+esc(back.by+' · '+back.at)+'</small></div>':'')+facts([['Class',p.cls],['Posted by',p.author+' · '+p.at],['Status',p.status],['Audience',p.audience],['Caption',p.caption],['Album',p.album],...Object.entries(p.notes).filter(([k,v])=>v&&P.all(p).includes(k)).map(([k,v])=>['Private line · '+k,v])])+
- '<div class="shots">'+p.assets.map((x,i)=>figure(p,x,i,x.removed?pill('Removed'):can?btn('Remove','drop',i):'')).join('')+'</div>',can?'Approve':'',()=>finish(false,''),true,can?btn('Send back','back','','danger'):editable?primary('Edit','rework',id):'');
+ const f=openForm(can?'Review update':'Class update',(back?'<div class="note warn"><b>'+own(back.info)+'</b><small>'+esc(back.by+' · '+back.at)+'</small></div>':'')+facts([['Class',p.cls],['Posted by',p.author+' · '+p.at],['Status',p.status],['Audience',p.audience],...(p.content&&p.caption?[['Caption',p.caption]]:[]),['Post content',p.content||p.caption],['Album',p.album],...Object.entries(p.notes).filter(([k,v])=>v&&P.all(p).includes(k)).map(([k,v])=>['Private line · '+k,v])])+
+ '<div class="shots">'+p.assets.map((x,i)=>figure(p,x,i,x.removed?pill('Removed'):(can||posted)?btn('Remove photo','drop',i):'')).join('')+'</div>',can?'Approve':posted?'Save':'',()=>finish(false,''),true,can?btn('Send back','back','','danger'):editable?primary('Edit','rework',id):'');
  P.hydrate();
  f.onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const i=+b.dataset.id,kind=b.dataset.act;
   if(kind==='full')fullScreen(b);
   if(kind==='drop'){
    f.querySelector('.error').textContent='';
-   if(drop.has(i))drop.delete(i);else if(drop.size===P.live(p).length-1)return fail('An update needs at least one photo or video. Send it back if none is suitable.');else drop.add(i);
-   b.textContent=drop.has(i)?'Undo':'Remove';b.closest('figure').style.opacity=drop.has(i)?.5:1}
+   if(drop.has(i))drop.delete(i);else if(drop.size===P.live(p).length-1)return fail(posted?'Keep at least one photo or video.':'An update needs at least one photo or video. Send it back if none is suitable.');else drop.add(i);
+   b.textContent=drop.has(i)?'Undo':'Remove photo';b.closest('figure').style.opacity=drop.has(i)?.5:1}
   if(kind==='back'){e.stopPropagation();ask('Send back',field('Comment *',area('reason','','required data-required="Enter a comment so the teacher knows what to change."')),'Send back',v=>finish(true,v.reason.trim()))}
  }
 }
@@ -70,7 +95,7 @@ function reworkPost(p){
  const P=posts7,d=P.read(),draft=structuredClone(p),class7=P.classes[p.cls],back=p.log.find(l=>l.action==='Sent back');
  const tagsUsed=[...new Set([...DOMAINS,...ACTIVITIES,...d.posts.flatMap(x=>P.live(x).flatMap(y=>P.tags(x,y)))])];
  const box=(kind,i,value,on,off=false)=>'<label><input type="checkbox" data-'+kind+'="'+i+'" value="'+esc(value)+'"'+(on?' checked':'')+(off&&!on?' disabled':'')+'> '+esc(value)+(off?' <small>No media consent.</small>':'')+'</label>';
- const f=openForm('Edit update',(back?'<div class="note warn"><b>'+own(back.info)+'</b><small>'+esc(back.by+' · '+back.at)+'</small></div>':'')+facts([['Class',p.cls],['Audience',p.audience],['Album',p.album]])+'<div style="margin-top:14px">'+field('Caption',area('caption',p.caption))+'</div><div class="shots"></div><div class="bar"><label class="upload">＋ Add photos or videos<input type="file" name="file" multiple accept="image/*,video/*"></label>'+btn('＋ Sample photo','sample')+'</div><div class="lines"></div>'+historyBox(p),
+ const f=openForm('Edit update',(back?'<div class="note warn"><b>'+own(back.info)+'</b><small>'+esc(back.by+' · '+back.at)+'</small></div>':'')+facts([['Class',p.cls],['Audience',p.audience],['Album',p.album]])+'<div style="margin-top:14px">'+field('Caption',area('caption',p.caption))+field('Post content',area('content',p.content||''))+'</div><div class="shots"></div><div class="bar"><label class="upload">＋ Add photos or videos<input type="file" name="file" multiple accept="image/*,video/*"></label>'+btn('＋ Sample photo','sample')+'</div><div class="lines"></div>'+historyBox(p),
  d.review?'Resubmit':'Post',()=>{
   const fresh=P.read(),q=fresh.posts.find(x=>x.id===p.id);
   if(!q||q.status!=='Sent back'||q.author!==teacherName()||q.at!==p.at)return processed(q);
@@ -79,7 +104,7 @@ function reworkPost(p){
   if(bad)return fail(bad+' no longer has media consent. Remove this child to send.');
   if(draft.audience!=='Whole class'&&!kids.length)return fail('Tag at least one child.');
   const tagList=x=>[...new Set(P.live(x).flatMap(y=>P.tags(x,y)))].join(', '),same=JSON.stringify(P.live(p))===JSON.stringify(P.live(draft));
-  const diff=[...(p.caption!==draft.caption?[change('Caption',p.caption,draft.caption)]:[]),...(same?[]:[change('Media',P.live(p).length,P.live(draft).length)]),...(P.all(p).join()!==kids.join()?[change('Children',P.all(p).join(', '),kids.join(', '))]:[]),...(tagList(p)!==tagList(draft)?[change('Tags',tagList(p),tagList(draft))]:[]),...kids.filter(k=>(p.notes[k]||'')!==(draft.notes[k]||'')).map(k=>change('Private line · '+k,p.notes[k],draft.notes[k]))];
+  const diff=[...(p.content!==draft.content?[change('Post content',p.content,draft.content)]:[]),...(p.caption!==draft.caption?[change('Caption',p.caption,draft.caption)]:[]),...(same?[]:[change('Media',P.live(p).length,P.live(draft).length)]),...(P.all(p).join()!==kids.join()?[change('Children',P.all(p).join(', '),kids.join(', '))]:[]),...(tagList(p)!==tagList(draft)?[change('Tags',tagList(p),tagList(draft))]:[]),...kids.filter(k=>(p.notes[k]||'')!==(draft.notes[k]||'')).map(k=>change('Private line · '+k,p.notes[k],draft.notes[k]))];
   draft.notes=Object.fromEntries(Object.entries(draft.notes).filter(([k,v])=>v&&kids.includes(k)));
   draft.status=fresh.review?WAITING:'Posted';draft.at=P.when();postAudit(draft,fresh.review?'Resubmitted':'Posted',diff.join(' / '));
   fresh.posts=fresh.posts.map(x=>x.id===p.id?draft:x);P.write(fresh);
@@ -93,7 +118,7 @@ function reworkPost(p){
  }
  shots();
  f.onclick=e=>{const b=e.target.closest('[data-act]');if(b?.dataset.act==='sample'){draft.assets.push(P.sample(draft.assets.length));shots()}if(b?.dataset.act==='cut'){draft.assets.splice(+b.dataset.id,1);shots()}};
- f.oninput=e=>{const t=e.target;if(t.name==='caption')draft.caption=t.value;if(t.dataset.line)draft.notes[t.dataset.line]=t.value};
+ f.oninput=e=>{const t=e.target;if(t.name==='caption')draft.caption=t.value;if(t.name==='content')draft.content=t.value;if(t.dataset.line)draft.notes[t.dataset.line]=t.value};
  f.onchange=async e=>{
   const t=e.target;f.querySelector('.error').textContent='';
   if(t.type==='file'){

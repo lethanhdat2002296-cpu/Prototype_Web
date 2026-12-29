@@ -17,7 +17,7 @@ function reportingPeriods(cls,calendar,year=thisYear()){
  return result
 }
 const MIN_MONTHS=3,LEAD='Priya Raman',ASSISTANT='Mei Lin';
-const DIRECTORS={'Small Wonder Tampines':'Ms Wong','Small Wonder Mountbatten':'Mr Edmund Goh','Small Wonder Bukit Timah':'Ms Felicia Tan','Agape Little Uni':'Mdm Ruth Lim','Odyssey Orchard':'Ms Karen Ong'},directorOf=cls=>DIRECTORS[centreOf(cls)];
+const DIRECTORS={'Small Wonder Tampines':'Ms Wong','Small Wonder Mountbatten':'Mr Edmund Goh','Small Wonder Bukit Timah':'Ms Felicia Tan','Agape Little Uni':'Mdm Ruth Lim','Odyssey Orchard':'Ms Karen Ong'},directorOf=cls=>DIRECTORS[centreOf(cls)]||'Centre Director · '+centreOf(cls);
 const JOINED={'Ryan Lim':'2026-10-01','Toby Seah':'2026-11-02','Ruby Foo':'2026-10-12','Finn Lee':'2026-10-05','Sofia Lee':'2026-03-01','Noah Tan':'2026-02-02'};
 const reportUser=()=>({lead:LEAD,teacher:ASSISTANT,hqadmin:'HQ Admin',cd:'Centre Director'})[role]||'';
 // The release calendar of the centre for an academic year decides the periods: terms, half-years or months.
@@ -25,7 +25,7 @@ const reportUser=()=>({lead:LEAD,teacher:ASSISTANT,hqadmin:'HQ Admin',cd:'Centre
 function releaseCalendar(cls,year){
  const saved=read('bba117-release-calendar-v1',null),years=Academic.yearsOf(cls.brand,cls.centre);
  return ReportSamples.addCalendars(saved?.calendars?saved:{calendars:[]}).calendars.find(c=>{
-  if(c.brand!==cls.brandId||c.centre!==cls.centre)return false;
+  if(c.brand!==cls.brandId||(c.centre!==cls.centre&&c.centre!==centreOf(cls)))return false;
   const y=Academic.pickYear(years,c.yearId,c.year);return !!y&&yearNumber(y)===year
  })
 }
@@ -285,7 +285,7 @@ function reportSetupError(book){
 }
 function createReportForm(){
  data=setup();
- const sites=[...Enrichment7.centres,...Object.entries(ACADEMIC_CENTRES).map(([name,c])=>({name,brand:c.brand}))];
+ const sites=Object.entries(ReportSamples.checklistSites).flatMap(([brand,list])=>list.map(name=>({brand,name})));
  const mine=myClasses(),entries=classReports(),has=(cls,g,p,list=entries)=>list.some(e=>e.id===groupKey(cls,g)&&e.months.includes(p.id));
  // The Held periods of the release calendar. A released period is not offered, and one with a report cannot be chosen again.
  const choices=(cls,year,list)=>releaseCalendar(cls,year)?reportGroups(cls,year).flatMap(g=>g.parts.map(p=>({g,p,why:has(cls,g,p,list)?'Already created':''}))).filter(x=>!reportBook(cls,x.p.id,year).released):[];

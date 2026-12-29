@@ -10,7 +10,7 @@ const ALL='All levels',allLevels=['Infant Care','Playgroup','Pre-Nursery','Nurse
 const offered={[centreSG]:['Nursery','K1','K2'],[bukit]:['Nursery','K1','K2'],[centreMY]:['K1','K2']};
 const centres=[
  [centreSG,'Small Wonder'],[bukit,'Small Wonder'],[centreMY,'Small Wonder','Malaysia'],['Small Wonder Mountbatten','Small Wonder'],
- ['Agape Little Uni','Agape'],['Agape Clementi','Agape'],['Odyssey Orchard','Odyssey'],['Brighton Campus','Brighton Montessori'],['Learning Vision Woodlands','Learning Vision']
+ ['Agape Little Uni','Agape'],['Agape Clementi','Agape'],['Odyssey Orchard','Odyssey'],['Brighton Campus','Brighton Montessori'],['Learning Vision Woodlands','Learning Vision'],['Bright Path Centre','Bright Path'],['The Schoolhouse East','The Schoolhouse'],['Agape Petaling Jaya','Agape','Malaysia']
 ].map(([name,brand,nation='Singapore'])=>{country[name]=nation;return {name,brand,country:nation,levels:offered[name]||allLevels}});
 const shift=(d,n)=>new Date(Date.parse(d+'T00:00Z')+n*864e5).toISOString().slice(0,10),weekday=d=>new Date(d+'T00:00Z').getUTCDay();
 // How a class is charged. It follows from the unit of its fee item (BBA-84).
@@ -25,6 +25,18 @@ const children=[
  ['Sophia Chen','K1',centreSG,'2027-01-31'],
  ...Object.entries(EnrichmentSamples.kids).flatMap(([centre,groups])=>Object.entries(groups).flatMap(([level,names])=>names.map(n=>[n,level,centre,EnrichmentSamples.left[n],EnrichmentSamples.pauses[n]])))
 ].map(([name,level,centre,left='',pauses=[]],i)=>({name,level,centre,left,pauses,leaves:EnrichmentSamples.leaves[name]||(i>25&&i%3===0?[[shift('2026-10-05',i*7%70),shift('2026-10-05',i*7%70+2)]]:[]),code:'s'+(i+1),home:level+' · '+({K1:'Sunflowers',K2:'Daisies',Nursery:'Tulips'}[level]||'Stars'),allergy:name==='Ethan Tan'?'Milk allergy':EnrichmentSamples.allergy[name]||''}));
+// Share student identity and home class with progress reports. N1/N2 are the report codes.
+for(const cls of ReportSamples.classes){
+ const centre=ReportSamples.full(cls.brand,cls.centre),level=({N1:'Pre-Nursery',N2:'Nursery'})[cls.level]||cls.level;
+ for(const name of cls.children){
+  const found=children.find(k=>k.name===name);
+  if(found){
+   if(found.centre===centre&&found.level===level)found.home=level+' · '+cls.name;
+   continue
+  }
+  children.push({name,level,centre,home:level+' · '+cls.name,code:'s'+(children.length+1),left:'',leaves:[],pauses:[],allergy:''});
+ }
+}
 // Class days from the start date, by weekday, moving on when a day is a public holiday (BR-006, BR-007).
 const holidays={Singapore:['2026-11-08','2026-11-09','2026-12-25','2027-02-06','2027-02-07','2027-02-08','2027-03-26'],Malaysia:['2026-12-25','2027-02-06','2027-02-07']};
 function classDates(t,until='9999'){
@@ -53,6 +65,16 @@ const classes=[
  const term=EnrichmentSamples.terms[centre===centreMY?'sem':'t4'],[first,lastSession]=RUNS[id];
  return {id,name,course,centre,trainer,days,time,closed,classroom,level,term,created:shift(first,-21),startDate:first,endDate:term.to,first,lastSession,schedule:days.map(n=>['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][n]).join(' / ')+' · '+time}});
 classes.push(...EnrichmentSamples.classes.map(planned));
+// A course with a real academic term and a matching roster for each uncovered centre.
+for(const site of centres){
+ if(classes.some(t=>t.centre===site.name))continue;
+ const cls=ReportSamples.classes.find(c=>ReportSamples.full(c.brand,c.centre)===site.name&&c.level==='K1');
+ const y=Academic.forCentre(Academic.seed().years,site.name,site).find(y=>y.name==='2026');
+ const term={...y.terms.at(-1),year:y.name},id='ART'+site.name.replaceAll(' ','');
+ const child=children.find(k=>k.centre===site.name&&k.level===cls.level);
+ EnrichmentSamples.extra[id]=[child.name];
+ classes.push(planned({id,name:'Creative arts · '+site.name,centre:site.name,level:cls.level,trainer:cls.leads[0],classroom:'Art room',days:[3],time:'14:00–15:00',fee:'Creative arts',model:'Per session',term,startDate:'2026-10-07',count:12,places:1,capacity:12,description:'Drawing and painting.'}))
+}
 // BBA-84 demo price book. Existing registration keys stay stable across price versions.
 const price=(centre,amount,from='2026-01-01',to='',criteria={})=>({
  country:country[centre],brand:centres.find(c=>c.name===centre).brand,centre,amount,from,to,...criteria

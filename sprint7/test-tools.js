@@ -23,7 +23,7 @@ function testBar(t){
  return '<form class="demo test-bar" novalidate><small>Demo controls</small><div class="bar">'+
   field('Test date',inp('testDate',c.date,'date','min="'+CLOCK_RANGE[0]+'" max="'+CLOCK_RANGE[1]+'"'))+field('Test time',inp('testTime',c.time,'time'))+'<button type="submit">Apply</button>'+
   (picked?btn('During this session','testDuring',picked)+btn('After this session','testAfter',picked):'')+(next?btn('Next session','testNext',next):'')+(moved?btn('Default date','testDefault'):'')+
-  (t?'':'<span class="grow"></span>'+btn('＋ Sample class','testClass')+btn('Reset data','testReset'))+'</div></form>'
+  (t?'':'<span class="grow"></span>'+btn('＋ Sample class','testClass')+(window.parent===window?btn('Reset data','testReset'):''))+'</div></form>'
 }
 function bindTestBar(){
  const f=$('.test-bar');if(!f)return;

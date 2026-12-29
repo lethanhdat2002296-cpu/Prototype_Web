@@ -3,6 +3,8 @@
 const ACADEMIC_KEY = 'academic-years-v1';
 // Centres used by the Learning screens but not by the visit calendar.
 const ACADEMIC_CENTRES = {
+  'Agape Clementi':{country:'Singapore',brand:'Agape'}, 'Agape Petaling Jaya':{country:'Malaysia',brand:'Agape'},
+  'The Schoolhouse East':{country:'Singapore',brand:'The Schoolhouse'},
   'Small Wonder Mountbatten': { country: 'Singapore', brand: 'Small Wonder' }, 'Odyssey Orchard': { country: 'Singapore', brand: 'Odyssey' },
   'Brighton Campus': { country: 'Singapore', brand: 'Brighton Montessori' }, 'Bright Path Centre': { country: 'Singapore', brand: 'Bright Path' }
 };
@@ -117,7 +119,7 @@ const Academic = (() => {
     try { const db = JSON.parse(localStorage.getItem(ACADEMIC_KEY)); if (Array.isArray(db?.years)) return db; } catch { /* use the samples */ }
     return seed();
   }
-  const yearsOf = (brand, centre, country = 'Singapore') => forCentre(read().years, centreName(brand, centre), { country, brand });
+  const yearsOf = (brand, centre, country = /Kuala Lumpur|Petaling Jaya/.test(centre)?'Malaysia':'Singapore') => forCentre(read().years, centreName(brand, centre), { country, brand });
   // The year chosen earlier. If the centre has since moved to its own year, that year takes over.
   function pickYear(years, id, name) {
     const found = years.find(y => y.id === id) || (!id && (years.find(y => y.name === name) || years.find(y => y.from.startsWith(name + '-'))));
@@ -157,8 +159,8 @@ const Academic = (() => {
     const school = [['-01-02', '-03-13'], ['-03-23', '-05-29'], ['-06-29', '-09-04'], ['-09-14', '-12-18']];
     const next = [['-01-04', '-03-12'], ['-03-22', '-05-28'], ['-06-28', '-09-03'], ['-09-13', '-12-17']];
     const SG = 'Singapore', MY = 'Malaysia', n = year + 1;
-    const vision = Y(n, SG, 'Learning Vision', '', [['-01-04', '-12-17']], () => []);
-    vision.terms = [];
+    const vision = Y(n, SG, 'Learning Vision', '', [['-01-04', '-12-17']], () => all('07:00','17:00'));
+
     const years = [
       Y(year, SG, 'Agape', 'Agape Little Uni', quarters, i => i === 3 ? all('08:00', '17:00') : halves('07:30', '12:30', '18:00')),
       Y(year, SG, 'Odyssey', '', [['-01-01', '-03-01'], ['-03-02', '-05-31'], ['-06-01', '-09-01'], ['-09-02', '-12-31']], () => all('07:00', '19:00')),
@@ -169,6 +171,12 @@ const Academic = (() => {
       Y(n, SG, 'Small Wonder', 'Small Wonder Bukit Timah', next, () => [...halves('07:30', '12:30', '18:30'), { name: 'Saturday', days: [6], start: '08:00', end: '12:00' }]),
       vision
     ];
+    for(const [brand,country] of [['Agape',SG],['Agape',MY],['Bright Path',SG],['Brighton Montessori',SG],['The Schoolhouse',SG],['Learning Vision',SG],['Odyssey',SG],['Small Wonder',MY]]){
+      for(const y of [year,n]){
+        if(!years.some(x=>x.name===String(y)&&x.country===country&&x.brand===brand&&!x.centre))
+          years.push(Y(y,country,brand,'',quarters,()=>all('07:00','17:00')))
+      }
+    }
     return { years, next: 100, history: years.map(y => ({ year: y.id, name: y.name, country: y.country, brand: y.brand, centre: y.centre, item: 'Academic year', action: 'Created', by: y.createdBy, at: y.createdAt })) };
   }
   return { addDays, daysBetween, validDate, byDate, status, locked, split, yearErrors, fitTerms, termErrors, hourErrors, gap, schoolDays, forCentre, inYear, yearsOf, pickYear, byTermId, savedFor, read, currentTerm, seed };

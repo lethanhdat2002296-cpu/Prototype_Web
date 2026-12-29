@@ -3,7 +3,7 @@ const page=window.s7Screen||new URLSearchParams(location.search).get('screen')||
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=x=>String(x??'').replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Names and text people typed: the VN switch must not translate them.
-const RAW='data-no-i18n',own=x=>'<span '+RAW+'>'+esc(x||'—')+'</span>',OWN=/^(Reason for ending enrolment|Programme name|Fee item|Fee name|Teacher|Rating scale|Classroom|Level|Course name|Provider|Course|Class|Description|Caption|Album|Child|Private line|Summary|Domain comment|Remarks)( |$)/;
+const RAW='data-no-i18n',own=x=>'<span '+RAW+'>'+esc(x||'—')+'</span>',OWN=/^(Reason for ending enrolment|Programme name|Fee item|Fee name|Teacher|Rating scale|Classroom|Level|Course name|Provider|Course|Class|Description|Post content|Caption|Album|Child|Private line|Summary|Domain comment|Remarks)( |$)/;
 const uid=()=>crypto.randomUUID(),date=x=>x?x.split('-').reverse().join('/'):'—',now=()=>page==='enrichment'?testNow():new Date().toLocaleString('en-GB',{timeZone:'Asia/Singapore'}),read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 // The day the prototype works on. Only Enrichment courses can change it (test-tools.js).
 let today=Enrichment7.today;
@@ -152,7 +152,7 @@ function start(){
  if(page==='enrichment')applyClock();
  db=read(storageKey,null)||createData();
  const roles=ROLES[page];
- roleBox.innerHTML=opts(roles,roles[0][0]);roleBox.hidden=window!==parent;
+ roleBox.innerHTML=opts(roles,page==='reports7'?'hqadmin':roles[0][0]);roleBox.hidden=window!==parent;
  roleBox.onchange=()=>{if(role===roleBox.value)return;role=roleBox.value;if(['enrichment','charges'].includes(page)){openedRoom='';previousList=null;markDraft={}}if(page==='reports7'){openedBook='';openedPart='';listBefore=null}tab='';filters={};pageNo=1;sorted={i:-1,dir:1};closeAll();render()};roleBox.onchange();
  const reload=()=>{
   if(modal.open||askBox.open){

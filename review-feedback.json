@@ -2413,9 +2413,11 @@
       "author": "Đạt",
       "text": "Không tạo thêm tab duyệt. Duyệt ở bản tin",
       "at": "2026-12-29T08:53:41.870Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T09:16:02.411Z"
     },
     {
       "id": "595f4eb8-2a67-48ad-bf90-1863a93b4600",
@@ -2437,8 +2439,8 @@
       "author": "Đạt",
       "text": "Nội dung của bài viết.\nCho phép xóa từng ảnh",
       "at": "2026-12-29T08:55:08.801Z",
-      "status": "open",
-      "version": 1,
+      "status": "resolved",
+      "version": 2,
       "replies": [],
       "history": [
         {
@@ -2448,7 +2450,9 @@
         }
       ],
       "editedBy": "Đạt",
-      "editedAt": "2026-12-29T08:56:10.154Z"
+      "editedAt": "2026-12-29T08:56:10.154Z",
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T09:16:02.412Z"
     },
     {
       "id": "f580c24b-e648-44eb-8cf2-ceedaec6f212",
@@ -2470,9 +2474,11 @@
       "author": "Đạt",
       "text": "Bổ sung quyền duyệt ở đây nữa nha",
       "at": "2026-12-29T08:56:35.740Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T09:16:02.412Z"
     },
     {
       "id": "f2f5c03f-e6eb-414d-96f2-6e3b122bb415",
@@ -2494,9 +2500,11 @@
       "author": "Đạt",
       "text": "Tách ra thành 1 cái bên task bar",
       "at": "2026-12-29T08:56:52.741Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T09:16:02.412Z"
     },
     {
       "id": "79b477af-ffe3-4725-8b4b-dd71a55d3c30",
@@ -2518,9 +2526,11 @@
       "author": "Đạt",
       "text": "Ẩn cái này",
       "at": "2026-12-29T08:57:47.176Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T09:16:02.412Z"
     },
     {
       "id": "f9cdb726-a1d0-45e2-a940-3b97f1bdaf85",
@@ -2542,9 +2552,11 @@
       "author": "Đạt",
       "text": "Bổ sung thêm là nội dung của bài viết",
       "at": "2026-12-29T08:58:13.985Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T09:16:02.412Z"
     },
     {
       "id": "20319fa7-3f34-487c-9010-6428956e3953",
@@ -2566,9 +2578,11 @@
       "author": "Đạt",
       "text": "https://bba-sms-crm.lovable.app/learning/updates tham khảo để bổ sung thêm điều kiện lọc",
       "at": "2026-12-29T08:58:50.919Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T09:16:02.412Z"
     }
   ]
 }

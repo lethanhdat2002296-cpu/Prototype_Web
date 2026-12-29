@@ -660,6 +660,10 @@ Search|Tìm kiếm
 What Curriculum sets once and every centre works from.|Thiết lập chương trình học dùng chung cho tất cả cơ sở.
 Academic year & terms|Năm học và học kỳ
 Rating scales|Thang đánh giá
+Post content|Nội dung bài viết
+Keep at least one photo or video.|Cần giữ lại ít nhất một ảnh hoặc video.
+Remove photo|Xóa ảnh
+All tagged children|Tất cả trẻ được gắn thẻ
 Rating scale|Thang đánh giá
 Checklist templates|Mẫu bảng kiểm
 Release calendar|Lịch phát hành

@@ -57,7 +57,7 @@ tr[data-action="go"],.todo:has(button){cursor:pointer}
 <dialog id="record-detail" aria-labelledby="detail-title"></dialog>
 <dialog id="child-editor" aria-labelledby="editor-title"></dialog>
 <dialog id="child-discard" aria-labelledby="discard-title"><form method="dialog"><div class="dialog-head"><h2 id="discard-title">Unsaved changes</h2></div><div class="dialog-body">Leave without saving your changes?</div><div class="dialog-foot"><button class="btn" value="keep">Keep editing</button><button class="btn primary" value="discard">Leave without saving</button></div></form></dialog>
-<script src="s6.js"></script><script src="../sprint7/enrichment-samples.js"></script><script src="../sprint7/enrichment-data.js"></script><script src="../s5-grid.js"></script><script src="pickup-data.js"></script><script src="pickup-form.js"></script><script src="crm-data.js"></script><script src="class-status.js"></script><script src="pickup-contacts.js"></script><script src="pickup-staff.js"></script><script>
+<script src="s6.js"></script><script src="academic-data.js"></script><script src="../sprint7/report-samples.js"></script><script src="../sprint7/enrichment-samples.js"></script><script src="../sprint7/enrichment-data.js"></script><script src="../s5-grid.js"></script><script src="pickup-data.js"></script><script src="pickup-form.js"></script><script src="crm-data.js"></script><script src="class-status.js"></script><script src="pickup-contacts.js"></script><script src="pickup-staff.js"></script><script>
 'use strict';
 const TODAY = new Date(new Date().toDateString());
 const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -415,7 +415,7 @@ function updateRelationshipCounts(db){
     window.parent.updatePickupCounts(requests.filter(r=>r.status==='Pending').length,(db.alerts||[]).filter(a=>a.recipient==='centre'&&requests.some(r=>r.id===a.req)).length,['cd','admin','kl','cdbt'].includes(role));
   }
 }
-</script><script src="child-overview.js"></script><script src="bill-to.js"></script><script src="academic-data.js"></script><script src="child-attendance.js"></script><script>
+</script><script src="child-overview.js"></script><script src="bill-to.js"></script><script src="child-attendance.js"></script><script>
 'use strict';
 // ---- Page ---------------------------------------------------------------
 window.addEventListener('storage',e=>{

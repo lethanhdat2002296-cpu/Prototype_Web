@@ -12,7 +12,7 @@ const PICKUP_CHILDREN = [
   { id: 'ethan', name: 'Ethan Tan', centre: 'Small Wonder Tampines', klass: 'N2 · Sunbeams', parent: 'Serena Lim' },
   { id: 'mia', name: 'Mia Wong', centre: 'Small Wonder Tampines', klass: 'K1 · Sunflowers', parent: 'Daniel Wong' },
   { id: 'noah', name: 'Noah Lee', centre: 'Small Wonder Tampines', klass: 'K1 · Sunflowers', parent: 'Grace Lee' },
-  { id: 'liam', name: 'Liam Ng', centre: 'Small Wonder Tampines', klass: 'N2 · Sunbeams', parent: 'Kelvin Ng' },
+  { id: 'liam', name: 'Liam Ng', centre: 'Small Wonder Tampines', klass: 'K1 · Sunflowers', parent: 'Kelvin Ng' },
   { id: 'chloe', name: 'Chloe Lim', centre: 'Small Wonder Tampines', klass: 'N1 · Bumblebees', parent: 'Joanne Lim' },
   { id: 'ava', name: 'Ava Koh', centre: 'Small Wonder Bukit Timah', klass: 'K2 · Explorers', parent: 'Melissa Koh' },
   { id: 'ben', name: 'Ben Ong', centre: 'Small Wonder Bukit Timah', klass: 'K2 · Explorers', parent: 'Jason Ong' },

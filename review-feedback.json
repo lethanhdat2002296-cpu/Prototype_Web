@@ -2110,9 +2110,11 @@
       "author": "Đạt",
       "text": "Chỗ này thiết kế lại giao diện nha. Chứ danh mục chương trình ngoại khóa sao sơ xài quá đi vẫn phải có rules đầy đủ luôn giúp tao. Và nó cũng là 1 CRUD luôn",
       "at": "2026-12-29T04:51:11.305Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T06:56:35.768Z"
     },
     {
       "id": "1291c273-80c0-4a2c-a34c-1824a5a85c67",

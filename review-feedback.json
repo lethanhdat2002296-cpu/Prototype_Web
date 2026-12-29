@@ -2113,6 +2113,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "1291c273-80c0-4a2c-a34c-1824a5a85c67",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 40,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(6)",
+        "x": 0.17391304347826086,
+        "y": 0.37409065472859543,
+        "state": {
+          "steps": []
+        },
+        "role": "hq",
+        "label": "Khoản phí mặc định — Mandarin tuition Drama term Creative arts Robotics kit Mont"
+      },
+      "author": "Đạt",
+      "text": "Khoản phí không nằm ở chương trình ngoại khóa nha. mà nằm ở lớp ngoại khóa",
+      "at": "2026-12-29T04:53:10.685Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

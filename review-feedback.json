@@ -2352,11 +2352,20 @@
         "label": "Chọn Học kỳ 1 · 01/01/2027 – 22/01/2027 Học kỳ 2 · 23/01/2027 – 14/02/2027 Học k"
       },
       "author": "Đạt",
-      "text": "Chỗ này check lại logic nè. Tao nhập Lịch phát hành theo tháng mà ở đây lại hiển thị Học kỳ là sao ?",
+      "text": "Chỗ này check lại logic nè. Tao nhập Lịch phát hành theo tháng mà ở đây lại hiển thị Học kỳ là sao ?\n\nLogic ở đây là\n\"Lịch phát hành\" của centre nào áp dụng theo hình thức nào \"Theo kỳ\" \"Theo tháng\" v..v...\n\n=> ở báo cáo tiến độ khi chọn đúng centre sẽ hiển thị các Lịch cần để làm báo cáo. Và chỉ hiển thị các lịch khi chưa được release còn đã release rồi thì sẽ khong hiện nữa.",
       "at": "2026-12-29T07:32:35.468Z",
       "status": "open",
-      "version": 0,
-      "replies": []
+      "version": 1,
+      "replies": [],
+      "history": [
+        {
+          "text": "Chỗ này check lại logic nè. Tao nhập Lịch phát hành theo tháng mà ở đây lại hiển thị Học kỳ là sao ?",
+          "by": "Đạt",
+          "at": "2026-12-29T07:32:35.468Z"
+        }
+      ],
+      "editedBy": "Đạt",
+      "editedAt": "2026-12-29T07:34:34.403Z"
     }
   ]
 }

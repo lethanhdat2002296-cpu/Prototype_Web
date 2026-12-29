@@ -2604,9 +2604,11 @@
       "author": "Đạt",
       "text": "Các thông này thể hiện dưới dạng bảng giúp tao",
       "at": "2026-12-29T09:28:42.506Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T10:26:37.064Z"
     },
     {
       "id": "4f6ce50a-4c5f-4e30-8c49-1cbe2a2eceeb",

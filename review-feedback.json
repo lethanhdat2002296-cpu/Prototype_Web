@@ -2278,9 +2278,11 @@
       "author": "Đạt",
       "text": "Bỏ cái này",
       "at": "2026-12-29T04:56:05.763Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T06:56:46.442Z"
     },
     {
       "id": "973c002a-e1fb-43de-9daf-f0fc861f3e0f",

@@ -1805,6 +1805,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "ec9a294c-c5ce-457a-9244-4ef9c4af897e",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 29,
+      "anchor": {
+        "path": "#lookup-level",
+        "x": 0.882602826353623,
+        "y": 0.3581840954215846,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "Một hoặc nhiều",
+      "at": "2026-12-29T02:02:34.352Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

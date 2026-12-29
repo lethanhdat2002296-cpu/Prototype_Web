@@ -121,9 +121,9 @@ test('Attendance is session-specific, counts only Present and does not change fe
  assert.equal(count('Emma Tan'),old+1);assert.equal(count('Ethan Tan'),1);
  assert.equal(count('Grace Ho'),3);assert.equal(count('Ava Koh'),2);
  assert.equal(attendanceTotals(room('M2')).size,0);
- role='team';assert.match(sessionList(t),/data-mark/);assert.match(sessionList(t),/type="submit"/);
+ role='team';assert.match(sessionList(t),/data-edit-mark/);assert.match(sessionList(t),/data-all/);assert.match(sessionList(t),/data-pick/);assert.match(sessionList(t),/type="submit"/);
  assert.doesNotMatch(sessionList(t),/Mei Ling Chua/);
- filters.session='2026-12-21';assert.doesNotMatch(sessionList(t),/selected>On leave/);
+ filters.session='2026-12-21';assert.doesNotMatch(sessionList(t).split("<tbody>")[1],/>On leave</);
  filters.session='2026-12-28';assert.doesNotMatch(sessionList(t),/data-mark|type="submit"/);
  filters.session=today;role='view';assert.doesNotMatch(sessionList(t),/data-mark|type="submit"/);
  db.registers['M1:'+today].marks.en0='Absent';assert.equal(count('Emma Tan'),old);
@@ -505,7 +505,7 @@ test('A sample class follows the class rules on any test date, and shows every s
  assert.ok(made>70,made);
  today='2026-12-23';Enrichment7.setToday(today);
  const {t,kids,registers}=makeSampleClass({centre:centreSG,trainer:trainers[0],state:'In progress',count:6});db.rooms=[...rooms(),t];db.students.push(...kids);Object.assign(db.registers,registers);
- assert.equal([...new Set(kids.map(r=>status(r)))].sort().join(),'Inprocess,Not start,Temporary withdrawal,Withdrawn');filters={month:'2026-12',session:today};const html=sessionList(t);assert.match(html,/selected>On leave/);assert.match(html,/type="submit"/);
+ assert.equal([...new Set(kids.map(r=>status(r)))].sort().join(),'Inprocess,Not start,Temporary withdrawal,Withdrawn');filters={month:'2026-12',session:today};const html=sessionList(t);assert.match(html.split("<tbody>")[1],/>On leave</);assert.match(html,/type="submit"/);
  const last=classSessions(t).filter(d=>d<today).at(-1);assert.equal(db.registers[t.id+':'+last],undefined);
 `));
 test('Reset removes what was added on this screen and keeps fee items, invoices and reports',()=>run(`

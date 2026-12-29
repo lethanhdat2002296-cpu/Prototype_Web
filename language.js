@@ -1527,6 +1527,7 @@ Keep all sessions with recorded attendance.|Phải giữ mọi buổi đã đi�
 The last session cannot be before a student’s start date.|Buổi cuối không được trước ngày bắt đầu của trẻ trong lớp.
 Take attendance|Điểm danh
 Edit attendance|Sửa điểm danh
+Mark selected as|Điểm danh đã chọn
 Mark all as|Điểm danh hàng loạt
 Absent|Vắng mặt
 Make-up|Học bù
@@ -1900,4 +1901,3 @@ Album|Album ảnh`.split('\n').map(row=>row.split('|')));
   if(!calendar)observe(document);
   apply(language);
 })();
-

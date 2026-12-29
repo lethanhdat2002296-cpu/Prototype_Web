@@ -1853,6 +1853,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "407b19d0-1ab2-439b-b162-92ae24340779",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 31,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"students\"]",
+        "x": 0.018521198090001446,
+        "y": 0.2928843710292249,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"students\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Học sinh"
+      },
+      "author": "Đạt",
+      "text": "Cho quay lại cái tap tổng hợp nha. Và bỏ đi phần phí giúp tao với",
+      "at": "2026-12-29T03:08:28.052Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

@@ -2449,6 +2449,30 @@
       ],
       "editedBy": "Đạt",
       "editedAt": "2026-12-29T08:56:10.154Z"
+    },
+    {
+      "id": "f580c24b-e648-44eb-8cf2-ceedaec6f212",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 4,
+      "anchor": {
+        "path": "#menu > button[data-id=\"s3\"]",
+        "x": 0.4203330592105263,
+        "y": 0.7377842283502661,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "cd",
+        "label": "Xem"
+      },
+      "author": "Đạt",
+      "text": "Bổ sung quyền duyệt ở đây nữa nha",
+      "at": "2026-12-29T08:56:35.740Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

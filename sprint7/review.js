@@ -54,7 +54,7 @@ function reviewPost(p,editable){
   closeAll();render();toast(q.status)
  }
  const f=openForm(can?'Review update':'Class update',(back?'<div class="note warn"><b>'+own(back.info)+'</b><small>'+esc(back.by+' · '+back.at)+'</small></div>':'')+facts([['Class',p.cls],['Posted by',p.author+' · '+p.at],['Status',p.status],['Audience',p.audience],['Caption',p.caption],['Album',p.album],...Object.entries(p.notes).filter(([k,v])=>v&&P.all(p).includes(k)).map(([k,v])=>['Private line · '+k,v])])+
- '<div class="shots">'+p.assets.map((x,i)=>figure(p,x,i,x.removed?pill('Removed'):can?btn('Remove','drop',i):'')).join('')+'</div>'+historyBox(p),can?'Approve':'',()=>finish(false,''),true,can?btn('Send back','back','','danger'):editable?primary('Edit','rework',id):'');
+ '<div class="shots">'+p.assets.map((x,i)=>figure(p,x,i,x.removed?pill('Removed'):can?btn('Remove','drop',i):'')).join('')+'</div>',can?'Approve':'',()=>finish(false,''),true,can?btn('Send back','back','','danger'):editable?primary('Edit','rework',id):'');
  P.hydrate();
  f.onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const i=+b.dataset.id,kind=b.dataset.act;
   if(kind==='full')fullScreen(b);

@@ -257,6 +257,7 @@ function reportAction(all,a,id){
 }
 // Brand, centre, class and the teacher in charge. Each choice narrows the next one.
 function createReportForm(){
+ const sites=[...Enrichment7.centres,...Object.entries(ACADEMIC_CENTRES).map(([name,c])=>({name,brand:c.brand}))];
  const mine=myClasses(),taken=new Set(classReports().map(e=>e.id));
  const f=openForm('Create report','<div class="two">'+field('Brand *',sel('brand',[],'','required'))+field('Centre *',sel('centre',[],'','required'))+field('Class *',sel('cls',[],'','required'))+field('Teacher in charge *',sel('teacher',[],'','required'))+field('Period *',sel('period',[],'','required'))+'</div>','Save',v=>{
   const cls=mine.find(c=>c.id===v.cls),group=reportGroups(cls).find(g=>g.id===v.period),book=reportBook(cls,group.parts.at(-1).id),id=groupKey(cls,group);
@@ -268,13 +269,14 @@ function createReportForm(){
  const e=f.elements,fill=(name,rows,empty)=>{const keep=e[name].value,ids=rows.map(x=>Array.isArray(x)?x[0]:x);e[name].innerHTML=opts([['',rows.length?'Choose':empty||'—'],...rows],ids.includes(keep)?keep:rows.length===1?ids[0]:'')};
  function refresh(){
   const raw=x=>distinct(x).map(n=>[n,n,1]);
-  fill('brand',raw(mine.map(c=>c.brand)));
-  const inBrand=mine.filter(c=>c.brand===e.brand.value);fill('centre',raw(inBrand.map(centreOf)));
-  fill('cls',inBrand.filter(c=>centreOf(c)===e.centre.value).map(c=>[c.id,c.name+' · '+c.level,1]));
+  fill('brand',raw(sites.map(c=>c.brand)));
+  const inBrand=mine.filter(c=>c.brand===e.brand.value);fill('centre',raw(sites.filter(c=>c.brand===e.brand.value).map(c=>c.name)));
+  fill('cls',inBrand.filter(c=>centreOf(c)===e.centre.value).map(c=>[c.id,c.name+' · '+c.level,1]),e.centre.value?'No assigned class at this centre':'—');
   const cls=mine.find(c=>c.id===e.cls.value);
   fill('teacher',cls?raw(cls.leads):[]);if(cls&&!e.teacher.value)e.teacher.value=cls.leads[0];
-  const free=(cls?reportGroups(cls):[]).filter(g=>!taken.has(groupKey(cls,g))).reverse();
-  fill('period',free.map(g=>[g.id,g.label+' · '+periodDates(g)]),cls?'Every period already has a report':'—');if(free.length&&!e.period.value)e.period.value=free[0].id
+  const periods=cls?reportGroups(cls):[];
+  const free=periods.filter(g=>!taken.has(groupKey(cls,g))).reverse();
+  fill('period',free.map(g=>[g.id,g.label+' · '+periodDates(g)]),cls?(periods.length?'Every period already has a report':'No active reporting period'):'—');if(free.length&&!e.period.value)e.period.value=free[0].id
  }
  const names=['brand','centre','cls','teacher','period'];
  // A field filled by an earlier choice no longer needs its message.

@@ -1527,6 +1527,8 @@ Keep all sessions with recorded attendance.|Phải giữ mọi buổi đã đi�
 The last session cannot be before a student’s start date.|Buổi cuối không được trước ngày bắt đầu của trẻ trong lớp.
 Take attendance|Điểm danh
 Edit attendance|Sửa điểm danh
+No assigned class at this centre|Chưa có lớp được phân công tại cơ sở này
+No active reporting period|Chưa có kỳ báo cáo khả dụng
 Mark selected as|Điểm danh đã chọn
 Mark all as|Điểm danh hàng loạt
 Absent|Vắng mặt

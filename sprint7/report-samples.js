@@ -51,6 +51,13 @@ const classes=[
  c('explorers','Explorers','K1','Odyssey','Orchard',['Jason Goh'],'','sent',['Mabel Low','Nico Santos','Orla Keane','Pierre Tan','Rhea Kapoor','Silas Koh']),
  c('voyagers','Voyagers','K2','Odyssey','Orchard',['Tara Menon'],'','none',['Tessa Yeo','Uri Lim','Vivian Cho','Wesley Ng','Yara Said'])
 ];
+// Additional demo assignments let the lead test cross-centre setup without granting access to other teachers' classes.
+for(const [id,name,brand,centre,child] of [
+ ['mount','Foxes',SW,'Mountbatten','Luna Tay'],
+ ['bukit','Poppies',SW,'Bukit Timah','Ruby Ho'],
+ ['little','Fireflies','Agape','Agape Little Uni','Amy Koh'],
+ ['orchard','Comets','Odyssey','Orchard','Ben Lim'],
+])classes.push(c('demo-'+id,name,'K1',brand,centre,['Priya Raman'],'','fresh',[child]));
 // Which class reports already exist, as [class, periods before the current one, created on].
 // Odyssey releases every month, so its report of a term holds one report per child for each month.
 const books=[['sunbeams',0,'2026-12-07'],['sunbeams',1,'2026-08-24'],['sunbeams',2,'2026-05-18'],['daisies',0,'2026-12-07'],['daisies',1,'2026-08-24'],['honeycombs',0,'2026-12-08'],['honeycombs',1,'2026-08-25'],['blossoms',0,'2026-12-04'],['blossoms',1,'2026-08-25'],['willows',0,'2026-12-09'],['maples',0,'2026-12-09'],['maples',1,'2026-08-26'],['frangipani',0,'2026-12-10'],['stars',0,'2026-12-08'],['stars',1,'2026-09-14'],['rainbows',0,'2026-12-14'],['explorers',0,'2026-09-07'],['explorers',1,'2026-06-05']];

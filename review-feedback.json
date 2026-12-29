@@ -2134,9 +2134,11 @@
       "author": "Đạt",
       "text": "Khoản phí không nằm ở chương trình ngoại khóa nha. mà nằm ở lớp ngoại khóa",
       "at": "2026-12-29T04:53:10.685Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T06:56:37.225Z"
     },
     {
       "id": "1c40adee-d6f4-4d94-867a-c8b6e438cbdb",

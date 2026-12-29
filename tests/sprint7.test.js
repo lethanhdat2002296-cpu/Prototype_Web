@@ -622,3 +622,10 @@ test('Attendance of a closed or ended class opens on its last session held',()=>
  assert.equal(at('2027-03-01','M1').d,'2026-12-30');assert.equal(at('2026-12-23','M1').d,'2026-12-23');assert.equal(at('2026-12-23','T7').d,'2027-01-05');
  filters={month:'2026-10'};assert.ok(openSession(room('A1')).d.startsWith('2026-10'));filters={month:'2027-05'};assert.equal(openSession(room('A1')).d,undefined);
 `));
+test('The release calendar of the centre decides the periods, whatever the year is called',()=>run(`
+ const store={};localStorage.getItem=k=>store[k]??null;const c=classes.find(c=>c.id==='daisies'),y={id:'yx',name:'School year A',country:'Singapore',brand:'Small Wonder',centre:'Small Wonder Tampines',from:'2027-01-01',to:'2027-04-30',terms:[{id:'tx1',name:'Term 1',from:'2027-01-01',to:'2027-01-22',hours:[]},{id:'tx2',name:'Term 2',from:'2027-01-23',to:'2027-04-30',hours:[]}]};
+ const s=Academic.seed();s.years=[...s.years.filter(x=>x.name==='2026'),y];store['academic-years-v1']=JSON.stringify(s);
+ data=setup();assert.equal(releaseCalendar(c,2027),undefined);
+ const put=type=>{store['bba117-release-calendar-v1']=JSON.stringify({nextId:9,reportSamples:1,calendars:[{id:8,brand:'small-wonder',centre:'Tampines',yearId:'yx',year:'School year A',type,periods:{}}]});return reportGroups(c,2027).flatMap(g=>g.parts.map(partName)).join()};
+ assert.equal(put('Monthly'),'Month 1 report,Month 2 report,Month 3 report,Month 4 report');assert.equal(put('Termly'),'Term 1,Term 2');assert.equal(put('Semesterly'),'Half-year 1');
+`));

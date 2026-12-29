@@ -20,11 +20,20 @@ const MIN_MONTHS=3,LEAD='Priya Raman',ASSISTANT='Mei Lin';
 const DIRECTORS={'Small Wonder Tampines':'Ms Wong','Small Wonder Mountbatten':'Mr Edmund Goh','Small Wonder Bukit Timah':'Ms Felicia Tan','Agape Little Uni':'Mdm Ruth Lim','Odyssey Orchard':'Ms Karen Ong'},directorOf=cls=>DIRECTORS[centreOf(cls)];
 const JOINED={'Ryan Lim':'2026-10-01','Toby Seah':'2026-11-02','Ruby Foo':'2026-10-12','Finn Lee':'2026-10-05','Sofia Lee':'2026-03-01','Noah Tan':'2026-02-02'};
 const reportUser=()=>({lead:LEAD,teacher:ASSISTANT,hqadmin:'HQ Admin',cd:'Centre Director'})[role]||'';
+// The release calendar of the centre for an academic year decides the periods: terms, half-years or months.
+// It is found the way the Release calendar screen finds its year, by id, so the name of the year does not matter.
+function releaseCalendar(cls,year){
+ const saved=read('bba117-release-calendar-v1',null),years=Academic.yearsOf(cls.brand,cls.centre);
+ return ReportSamples.addCalendars(saved?.calendars?saved:{calendars:[]}).calendars.find(c=>{
+  if(c.brand!==cls.brandId||c.centre!==cls.centre)return false;
+  const y=Academic.pickYear(years,c.yearId,c.year);return !!y&&yearNumber(y)===year
+ })
+}
 // One class in one reporting period: its goals, rating scale, release state and one record per child.
 // terms: the periods that have started. periods: every period of the academic year.
 function reportBook(cls,periodId,year=thisYear()){
- // A centre without a release calendar reports by term, and its periods are Held.
- const saved=read('bba117-release-calendar-v1',null),cal=ReportSamples.addCalendars(saved?.calendars?saved:{calendars:[]}).calendars.find(c=>c.brand===cls.brandId&&c.centre===cls.centre&&+String(c.year).match(/\d{4}/)?.[0]===year);
+ // Without a calendar a saved report is still read by term, but no new one can be created.
+ const cal=releaseCalendar(cls,year);
  const periods=reportingPeriods(cls,cal,year),terms=periods.filter(t=>t.from<=today),term=periods.find(t=>t.id===periodId)||terms.at(-1)||periods[0];
  if(!term)return null;
  const release=Academic.savedFor(cal?.periods||{},term.id,term.label.split(' · ')[0],periods.map(t=>t.id)),released=!!release?.released;
@@ -271,12 +280,15 @@ function reportAction(all,a,id){
 function createReportForm(){
  const sites=[...Enrichment7.centres,...Object.entries(ACADEMIC_CENTRES).map(([name,c])=>({name,brand:c.brand}))];
  const mine=myClasses(),entries=classReports(),has=(cls,g,p,list=entries)=>list.some(e=>e.id===groupKey(cls,g)&&e.months.includes(p.id));
- // Each term, half-year or month of the chosen year, and why it cannot be chosen.
- const choices=(cls,year,list)=>reportGroups(cls,year).flatMap(g=>g.parts.map(p=>({g,p,why:has(cls,g,p,list)?'Already created':reportBook(cls,p.id,year).released?'Released':''})));
+ // The Held periods of the release calendar. A released period is not offered, and one with a report cannot be chosen again.
+ const choices=(cls,year,list)=>releaseCalendar(cls,year)?reportGroups(cls,year).flatMap(g=>g.parts.map(p=>({g,p,why:has(cls,g,p,list)?'Already created':''}))).filter(x=>!reportBook(cls,x.p.id,year).released):[];
  const f=openForm('Create report','<div class="two">'+field('Brand *',sel('brand',[],'','required'))+field('Centre *',sel('centre',[],'','required'))+field('Class *',sel('cls',[],'','required'))+field('Teacher in charge *',sel('teacher',[],'','required'))+field('Academic year *',sel('year',[],'','required'))+field('Term / Month *',sel('period',[],'','required'))+'</div>','Save',v=>{
   db=read(storageKey,null)||db;
-  const cls=mine.find(c=>c.id===v.cls),year=+v.year,{g,p,why}=choices(cls,year,classReports()).find(x=>x.p.id===v.period),book=reportBook(cls,p.id,year),id=groupKey(cls,g);
-  if(why)return fieldError(f,'period',why==='Released'?'This period is released. Its reports can only be viewed.':'This class already has a report for this period.');
+  const cls=mine.find(c=>c.id===v.cls),year=+v.year,found=choices(cls,year,classReports()).find(x=>x.p.id===v.period);
+  // The calendar may have changed while the form was open.
+  if(!found)return fieldError(f,'period','This period is released. Its reports can only be viewed.');
+  const {g,p,why}=found,book=reportBook(cls,p.id,year),id=groupKey(cls,g);
+  if(why)return fieldError(f,'period','This class already has a report for this period.');
   if(!book.languages.length||!book.scale.length)return fieldError(f,'cls','No published checklist or rating scale is available for this class.');
   const list=classReports(),old=list.find(e=>e.id===id),entry=old||{id,cls:cls.id,year,period:g.id,months:[],teacher:v.teacher};
   entry.months=[...entry.months,p.id];entry.made=[...(entry.made||[]),year+'|'+p.id];audit(entry,'Created',p.label);entry.log[0].by=reportUser();
@@ -292,9 +304,8 @@ function createReportForm(){
   fill('teacher',cls?raw(cls.leads):[]);if(cls&&!e.teacher.value)e.teacher.value=cls.leads[0];
   const years=cls?distinct(termsFor(cls).map(t=>t.year)).sort():[];
   fill('year',years.map(String),cls?'No academic year set up':'—');if(years.includes(thisYear())&&!e.year.value)e.year.value=thisYear();
-  // Only a Held period without a report can be chosen. The others stay visible with the reason.
   const all=cls&&e.year.value?choices(cls,+e.year.value):[],free=all.filter(x=>!x.why),keep=e.period.value,now_=free.filter(x=>x.p.from<=today).at(-1)||free[0];
-  e.period.innerHTML='<option value="">'+(free.length?'Choose':all.length?'No period can be selected':'—')+'</option>'+all.map(({p,why})=>'<option value="'+esc(p.id)+'"'+(why?' disabled':'')+'>'+esc(partName(p)+' · '+periodDates(p)+(why?' · '+why:''))+'</option>').join('');
+  e.period.innerHTML='<option value="">'+(free.length?'Choose':!cls||!e.year.value?'—':releaseCalendar(cls,+e.year.value)?'No period can be selected':'No release calendar for this academic year')+'</option>'+all.map(({p,why})=>'<option value="'+esc(p.id)+'"'+(why?' disabled':'')+'>'+esc(partName(p)+' · '+periodDates(p)+(why?' · '+why:''))+'</option>').join('');
   e.period.value=free.some(x=>x.p.id===keep)?keep:now_?.p.id||''
  }
  const names=['brand','centre','cls','teacher','year','period'];

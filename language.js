@@ -1327,6 +1327,7 @@ Term / Month *|Kỳ / Tháng *
 Academic year *|Năm học *
 All terms / months|Tất cả kỳ / tháng
 Already created|Đã có báo cáo
+No release calendar for this academic year|Năm học này chưa có lịch phát hành
 No period can be selected|Không có kỳ nào tạo được báo cáo
 No academic year set up|Chưa thiết lập năm học
 This period is released. Its reports can only be viewed.|Kỳ này đã phát hành. Báo cáo chỉ được xem.

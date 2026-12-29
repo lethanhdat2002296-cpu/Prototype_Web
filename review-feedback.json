@@ -2654,7 +2654,14 @@
       "at": "2026-12-29T09:34:50.769Z",
       "status": "open",
       "version": 0,
-      "replies": []
+      "replies": [
+        {
+          "id": "5c18cf30-5cab-4588-9911-dcfbdb0716b0",
+          "author": "Đạt",
+          "text": "Centre Director xem và duyệt báo cáo đã gửi. Nếu chưa đến ngày phát hành, hệ thống lên lịch công bố. Nếu đã đến hoặc qua ngày phát hành, công bố cho phụ huynh theo luồng của báo cáo. (BBA-214, SRS Learning, mục 5.1) \n\nCentre Director trả báo cáo để chỉnh sửa và nhập nhận xét. Cập nhật trạng thái đã trả lại. Giáo viên xem nhận xét, sửa báo cáo và gửi lại để duyệt. (BBA-214, SRS Learning, mục 5.1)\n\nPhần 215 và 216 của tao đâu",
+          "at": "2026-12-29T09:35:31.496Z"
+        }
+      ]
     }
   ]
 }

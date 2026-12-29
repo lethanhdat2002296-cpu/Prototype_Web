@@ -1698,9 +1698,11 @@
       "author": "Đạt",
       "text": "Các thương hiệu và cơ sở hiển thị đủ giúp tao di. Chứ hiện có mỗi small sao tao test được",
       "at": "2026-12-29T01:46:53.425Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T01:49:53.937Z"
     },
     {
       "id": "e05acdcb-ac30-4466-b2aa-793614213ec5",

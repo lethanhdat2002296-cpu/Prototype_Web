@@ -2267,6 +2267,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "973c002a-e1fb-43de-9daf-f0fc861f3e0f",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 47,
+      "anchor": {
+        "path": "#programme-info > div:nth-of-type(1)",
+        "x": 0.31633714880332986,
+        "y": 0.910934393638171,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Đơn vị cung cấp —"
+      },
+      "author": "Đạt",
+      "text": "ẩn 2 thông tin này giúp tao",
+      "at": "2026-12-29T04:57:06.622Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

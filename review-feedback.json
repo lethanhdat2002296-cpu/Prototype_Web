@@ -1776,9 +1776,11 @@
       "author": "Đạt",
       "text": "Không có xóa lớp",
       "at": "2026-12-29T01:54:13.669Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T01:57:49.093Z"
     }
   ]
 }

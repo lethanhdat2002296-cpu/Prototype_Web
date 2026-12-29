@@ -1958,9 +1958,11 @@
       "author": "Đạt",
       "text": "Chỗ này cho đóng lớp thoải mái.\nNhưng sẽ có rules là khi đóng lớp thì trẻ sẽ kết thúc vào thời gian đóng lớp. Và khi đóng lớp nhập lí do",
       "at": "2026-12-29T03:28:08.404Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T03:42:34.011Z"
     },
     {
       "id": "4f904f1f-d19c-4cba-aa06-b106a755bfbb",

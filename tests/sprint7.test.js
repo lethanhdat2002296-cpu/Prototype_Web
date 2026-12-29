@@ -479,7 +479,7 @@ test('Lists show who created a class or a report',()=>run(`
 test('The test date moves only Enrichment courses, and opens or closes attendance',()=>{
  const code=`
  const store={};localStorage.getItem=k=>store[k]??null;localStorage.setItem=(k,v)=>{store[k]=v};localStorage.removeItem=k=>delete store[k];
- store['bba-s7-test-clock-v1']=JSON.stringify({date:'2027-01-05',time:'14:10'});if(page==='enrichment')applyClock();db=createData();role='hq';
+ store['bba-s7-test-clock-v1']=JSON.stringify({date:'2027-01-05',time:'14:10'});if(page==='enrichment'){applyClock();assert.equal(today,'2026-12-23');assert.equal(testBar(),'')}demoTools=true;if(page==='enrichment')applyClock();db=createData();role='hq';
  const t=room('T7'),marks=s=>{filters={month:s.slice(0,7),session:s};return (sessionList(t).match(/data-mark/g)||[]).length};`;
  run(code+`
  assert.equal(today,'2027-01-05');assert.equal(Enrichment7.today,today);assert.equal(clock(),'14:10');assert.equal(now(),'05/01/2027, 14:10:00');assert.equal(now(),'05/01/2027, 14:10:01');

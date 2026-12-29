@@ -2,9 +2,11 @@
 // Demo controls of Enrichment courses. They are for trying the prototype and are not part of BBA-210/207/208:
 // a test date and time, a ready-made class, and a reset of the sample data. No other screen uses the test date.
 const CLOCK_KEY='bba-s7-test-clock-v1',CLOCK={date:today,time:'09:30'},CLOCK_RANGE=['2026-01-01','2027-12-31'];
+// Hidden unless the address has demo=1, for example index.html?sprint=7&tab=enrichment&demo=1. While hidden, the screen works on the default date.
+let demoTools=(()=>{try{return new URLSearchParams(parent.location.search).get('demo')==='1'}catch{return false}})();
 const validTime=t=>/^([01]\d|2[0-3]):[0-5]\d$/.test(t||'');
 const testDay=d=>Academic.validDate(d)&&d>=CLOCK_RANGE[0]&&d<=CLOCK_RANGE[1];
-function testClock(){const c=read(CLOCK_KEY,null);return c&&testDay(c.date)&&validTime(c.time)?c:{...CLOCK}}
+function testClock(){const c=read(CLOCK_KEY,null);return demoTools&&c&&testDay(c.date)&&validTime(c.time)?c:{...CLOCK,last:c?.last}}
 function applyClock(){today=testClock().date;Enrichment7.setToday(today)}
 function setClock(day,time){localStorage.setItem(CLOCK_KEY,JSON.stringify({date:day,time}));applyClock()}
 const resetClock=()=>{localStorage.removeItem(CLOCK_KEY);applyClock()};
@@ -16,7 +18,7 @@ function testNow(){
 const addMinutes=(time,n)=>{const [h,m]=time.split(':').map(Number),at=Math.min(1439,h*60+m+n);return [Math.floor(at/60),at%60].map(x=>String(x).padStart(2,'0')).join(':')};
 const nextSession=t=>sessions(t,Academic.addDays(today,1),t.lastSession||t.term?.to||Academic.addDays(today,60))[0];
 function testBar(t){
- if(page!=='enrichment')return '';
+ if(page!=='enrichment'||!demoTools)return '';
  const c=testClock(),picked=t&&tab==='sessions'&&openSession(t).d,next=t&&nextSession(t),moved=c.date!==CLOCK.date||c.time!==CLOCK.time;
  return '<form class="demo test-bar" novalidate><small>Demo controls</small><div class="bar">'+
   field('Test date',inp('testDate',c.date,'date','min="'+CLOCK_RANGE[0]+'" max="'+CLOCK_RANGE[1]+'"'))+field('Test time',inp('testTime',c.time,'time'))+'<button type="submit">Apply</button>'+

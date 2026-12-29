@@ -761,6 +761,7 @@ Enrolled|Đã nhập học
 Open record|Mở hồ sơ
 Enrolment|Tuyển sinh
 Enrichment|Ngoại khóa
+Enrichment classes|Lớp ngoại khóa
 Attendance|Điểm danh
 Finance|Tài chính
 Communication|Liên lạc

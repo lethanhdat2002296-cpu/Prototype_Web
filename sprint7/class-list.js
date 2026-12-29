@@ -170,7 +170,7 @@ function programmePage(){
    list('Classes',['Class name','Term','Level','Trainer','Weekdays','Time','Students','Status','Created by','Created on'],rows,filter('state',CLASS_STATES,'All statuses'));return
  }
  openedProgramme='';
- const top=programmeTabs('Programmes')+title('Internal enrichment programmes','Learning · Enrichment',menuLink('Enrichment courses','courses')+(canManage()&&tab==='programmes'?primary('＋ Add programme','newProgramme'):''));
+ const top=programmeTabs('Programmes')+title('Internal enrichment programmes','Learning · Enrichment',menuLink('Enrichment classes','courses')+(canManage()&&tab==='programmes'?primary('＋ Add programme','newProgramme'):''));
  if(tab==='programmeHistory'){main.innerHTML=top+programmeHistory([...items,...(trainerName()?[]:db.deletedPrograms||[])],filter('centre',all,'All centres'));return}
  const brands=distinct(items.map(brandOf)),sites=distinct(items.filter(x=>match('brand',brandOf(x))).map(x=>x.centre));
  const rows=items.filter(x=>match('brand',brandOf(x))&&match('centre',x.centre)&&match('state',x.status)&&search([x.name,x.centre,x.description].join(' '))).sort((a,b)=>a.name.localeCompare(b.name)||a.centre.localeCompare(b.centre)).map(x=>{
@@ -212,7 +212,7 @@ function learningPage(){
   const loc=group.filter(t=>match('centre',t.centre));
   const extra=filter('brand',brands,'All brands')+filter('centre',distinct(group.map(t=>t.centre)),'All centres')+filter('term',distinct(loc.map(t=>termName(classTerm(t)))),'All terms');
   const subset=loc.filter(t=>match('term',termName(classTerm(t))));
-  const head=courseTabs()+title('Enrichment courses','Learning · Enrichment',menuLink('Internal enrichment programmes','programmes')+(canManage()&&tab==='courses'?primary('＋ Create course','create'):''))+testBar();
+  const head=courseTabs()+title('Enrichment classes','Learning · Enrichment',menuLink('Internal enrichment programmes','programmes')+(canManage()&&tab==='courses'?primary('＋ Create course','create'):''))+testBar();
   if(tab==='history'){main.innerHTML=head+historyList(subset,extra);return bindTestBar()}
   const rows=subset.filter(t=>search([t.name,t.trainer,t.centre,brandOf(t),t.classroom].join(' '))&&match('state',classState(t))&&(!filters.level||classLevel(t).split(', ').includes(filters.level))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
    const open=!isShut(t),[from,to]=t.time.split('–');

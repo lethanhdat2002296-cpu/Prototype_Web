@@ -1877,6 +1877,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "9b7a7536-e49d-40dd-b7f1-b0fad9e0e289",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 32,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.44400939702427566,
+        "y": 0.5135782747603834,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"sessions\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Tháng Buổi học 04/01/2027 · 19:00–20:00 06/01/2027 · 19:00–20:00 11/01/2027 · 19"
+      },
+      "author": "Đạt",
+      "text": "Suy nghĩ thiết kế thông tin overview theo mỗi buổi. Tổng số học sinh trong lớp đó. bao nhiêu đã điểm danh, bao nhiêu chưa điểm danh . Có thể tham khảo thêm trong này \"https://prodems.dotb.cloud/#bwc/index.php?module=J_Class&action=DetailView&record=84ecd32e-f8fa-11f1-b40c-0242d7a5a788&bwcRedirect=1\"",
+      "at": "2026-12-29T03:20:18.106Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

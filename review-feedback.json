@@ -2158,9 +2158,11 @@
       "author": "Đạt",
       "text": "Đơn vị này nó đang là chỗ giáo viên bên Lớp rồi. Tạm thời ẩn đi nha không hiện bên chương trình ngoạii khóa",
       "at": "2026-12-29T04:54:24.846Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T06:56:38.639Z"
     },
     {
       "id": "f05709e7-76a4-4ccd-b08b-1bbca1a55415",

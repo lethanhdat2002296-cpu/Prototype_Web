@@ -1925,6 +1925,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "4e6e043e-8f5a-4e17-91bc-c46be8f6fd52",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 34,
+      "anchor": {
+        "path": "#menu > button:nth-of-type(2)",
+        "x": 0.45394736842105265,
+        "y": 0.45234639574262214,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Đóng lớp"
+      },
+      "author": "Đạt",
+      "text": "Chỗ này cho đóng lớp thoải mái.\nNhưng sẽ có rules là khi đóng lớp thì trẻ sẽ kết thúc vào thời gian đóng lớp. Và khi đóng lớp nhập lí do",
+      "at": "2026-12-29T03:28:08.404Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

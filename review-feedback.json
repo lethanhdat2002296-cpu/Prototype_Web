@@ -2304,9 +2304,11 @@
       "author": "Đạt",
       "text": "ẩn 2 thông tin này giúp tao",
       "at": "2026-12-29T04:57:06.622Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T06:56:47.856Z"
     },
     {
       "id": "a416d210-eb18-4ecc-942f-f8453b0546b9",

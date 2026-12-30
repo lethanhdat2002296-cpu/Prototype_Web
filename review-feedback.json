@@ -2850,8 +2850,8 @@
       "author": "Đạt",
       "text": "Chỗ này nên để lọc là từ ngày đến ngày \nNgày ở đây sẽ theo ngày tạo của bài viết -> bổ sung thêm ở dưới là thêm cột ngày tạo",
       "at": "2026-12-30T01:53:25.166Z",
-      "status": "open",
-      "version": 0,
+      "status": "resolved",
+      "version": 1,
       "replies": [
         {
           "id": "fbe4e2d2-f6c1-4d65-b069-1e6786fd7e53",
@@ -2859,7 +2859,9 @@
           "text": "Chỗ này bỏ luôn nha (Theo cái mới nhất tao cmt)",
           "at": "2026-12-30T01:59:27.744Z"
         }
-      ]
+      ],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T05:08:17.715Z"
     },
     {
       "id": "50e6baa6-4417-476c-b406-819461193d52",

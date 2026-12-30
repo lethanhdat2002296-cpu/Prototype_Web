@@ -3186,9 +3186,11 @@
       "author": "Đạt",
       "text": "Suy nghĩa xây dựng thử release report thưuỉ nha",
       "at": "2026-12-30T05:00:17.042Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T05:08:33.724Z"
     }
   ]
 }

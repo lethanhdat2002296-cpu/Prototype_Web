@@ -2716,6 +2716,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "805ebba4-55db-433b-91d3-99e999519c6c",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 25,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(1) > input[name=\"on\"]",
+        "x": 0.4032258064516129,
+        "y": 0.6600896860986547,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "Ngày phát hành này nó đang theo ngày phát hành cuối cùng của lịch phát hành\n\nVí dụ:\nCentre Odyssey phát hành báo cáo theo tháng. Tháng 1 từ 01/01 đến 31/01 -> 31/01 sẽ là ngày phát hành  \n\n=> Không cần set ở đây nữa bỏ cái này đi",
+      "at": "2026-12-30T01:35:03.389Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

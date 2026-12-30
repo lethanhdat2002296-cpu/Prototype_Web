@@ -2741,8 +2741,8 @@
       "author": "Đạt",
       "text": "Ngày phát hành này nó đang theo ngày phát hành cuối cùng của lịch phát hành\n\nVí dụ:\nCentre Odyssey phát hành báo cáo theo tháng. Tháng 1 từ 01/01 đến 31/01 -> 31/01 sẽ là ngày phát hành  \n\n=> Không cần set ở đây nữa bỏ cái này đi",
       "at": "2026-12-30T01:35:03.389Z",
-      "status": "open",
-      "version": 0,
+      "status": "resolved",
+      "version": 1,
       "replies": [
         {
           "id": "7c111fee-8515-414a-9868-2c57da3855e1",
@@ -2750,7 +2750,9 @@
           "text": "Bỏ luôn tính năng ngày phát hành ở đây",
           "at": "2026-12-30T01:35:20.046Z"
         }
-      ]
+      ],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T01:54:13.304Z"
     },
     {
       "id": "fe48b48c-27d4-49fe-a541-23c2126cf6b0",

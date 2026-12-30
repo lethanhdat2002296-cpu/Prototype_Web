@@ -2800,9 +2800,11 @@
       "author": "Đạt",
       "text": "Chỗ này thiết kế dấu 3 chấm bấm vào hiển thị các chức năng nha chứ còn bấm xong mất đi sẽ không có đúng logic do thụt ra thụt vào với nhiều khi họ muốn chấm lại hàng loạt nữa.\n\nNgoài ra, còn cần phải bổ sung thêm là cho ghi đánh tổng kế trong này luôn",
       "at": "2026-12-30T01:45:36.727Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T01:54:16.423Z"
     },
     {
       "id": "9085feee-9599-4e77-b61c-ea193878a1d2",

@@ -3334,6 +3334,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "b3df5939-bfa2-4693-9b1e-dd907646ce09",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 15,
+      "anchor": {
+        "path": "#post-domains > label:nth-of-type(1) > span:nth-of-type(1)",
+        "x": 0.6050632911392405,
+        "y": 0.564453125,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": "Khám phá"
+      },
+      "author": "Đạt",
+      "text": "Dạng value nha và Domain lấy từ checklist template của cơ sở",
+      "at": "2026-12-30T08:18:00.198Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

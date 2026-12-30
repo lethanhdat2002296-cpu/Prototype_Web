@@ -3237,6 +3237,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "14d5f1bb-72a1-4bcc-b8b9-e5f45e385f32",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 40,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > header:nth-of-type(1)",
+        "x": 0.18627450980392157,
+        "y": 0.4889555494955004,
+        "state": {
+          "steps": []
+        },
+        "role": "hqadmin",
+        "label": "Phát hành báo cáo ×"
+      },
+      "author": "Đạt",
+      "text": "Mô tả tính năng của phát hành báo cáo \nTham khảo: \"https://bba-sms-crm.lovable.app/learning/reports\"  ở khúc \"Thời điểm phụ huynh thấy báo cáo\" \n. Và tính năng này sẽ xây mới. có thể là 1 tap ở kế bên tất cả báo cáo",
+      "at": "2026-12-30T07:48:49.447Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

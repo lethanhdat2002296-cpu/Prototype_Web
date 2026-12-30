@@ -223,3 +223,4 @@ dialog.wide{width:min(1280px,96vw)}[data-area][hidden]{display:none}.mark-tools{
 .release-text{color:#58677c;font-weight:400}
 .post-fields{display:grid;gap:14px;margin:14px 0}.post-fields .field,.post-fields .two{margin:0}.post-heading{font-size:14px;margin:18px 0 8px}.new-tag input{max-width:220px}
 .field[role=group]{margin-bottom:12px}.post-fields .field[role=group]{margin:0}
+dialog .weekday-field+.weekday-field,dialog .weekday-field+.two,.kv+.weekday-field{margin-top:14px}#plan-reach .note{margin-bottom:0}

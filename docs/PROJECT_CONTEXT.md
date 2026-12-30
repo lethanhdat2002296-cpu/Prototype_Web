@@ -9,6 +9,7 @@ Bản Web BeeHive dùng HTML, CSS và JavaScript. [index.html](../index.html) đ
 | S7 · Lớp, ghi danh, điểm danh | [BBA-210/207/208](S7/BBA-210-207-208.md) | enrichment, feeitems |
 | S7 · Bản tin và thư viện | [BBA-211/212](S7/BBA-211-212.md) | moderation |
 | S7 · Tạo, sửa, xóa bản tin | [Chưa có mã BBA](S7/class-updates-crud.md) | moderation |
+| S7 · Phát hành báo cáo | [Chưa có mã BBA](S7/release-reports.md) | reports7 |
 | S7 · Báo cáo tiến bộ | [BBA-213–216](S7/BBA-213-214-215-216.md) | reports7 |
 | S8 · Tạo học phí | [BBA-209](S8/BBA-209.md) | charges |
 

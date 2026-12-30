@@ -95,7 +95,6 @@ With the director|Chờ giám đốc duyệt
 Ready to send|Sẵn sàng gửi
 Part-way|Đang chấm
 Waiting for you|Chờ bạn duyệt
-Review report|Kiểm tra báo cáo
 Approve report|Phê duyệt báo cáo
 Mark report|Chấm báo cáo
 Submit report|Gửi báo cáo
@@ -1300,12 +1299,30 @@ A task leaves this list only when it is done, not when it is read.|Việc đã �
 Read only. Replies, new messages and changes are made in Communication.|Chỉ xem. Trả lời, gửi tin nhắn và chỉnh sửa tại mục Liên lạc.
 Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
   const s7Page=!!window.s7Screen||/\/sprint7(\/|$)/.test(location.pathname);
-  if(s7Page)entries.push(...`Release reports|Phát hành báo cáo
-Not approved yet|Chưa duyệt
-Choose at least one class with approved reports.|Chọn ít nhất một lớp có báo cáo đã duyệt.
-No approved report to release.|Không có báo cáo đã duyệt để phát hành.
-Approved reports of the chosen classes go to parents now, before the release date. The other reports are not affected.|Báo cáo đã duyệt của các lớp được chọn đến phụ huynh ngay, trước ngày phát hành. Các báo cáo khác không bị ảnh hưởng.
-No approved report is waiting in this period.|Kỳ này không có báo cáo đã duyệt nào đang chờ.
+  if(s7Page)entries.push(...`Set release date|Đặt ngày phát hành
+＋ Set release date|＋ Đặt ngày phát hành
+Edit release date|Sửa ngày phát hành
+Release setups|Cấu hình phát hành
+Release setup|Cấu hình phát hành
+Release setup deleted.|Đã xóa cấu hình phát hành.
+Delete release setup|Xóa cấu hình phát hành
+Release date saved.|Đã lưu ngày phát hành.
+Classes without a setup here follow the release calendar: parents see approved reports on the last day of the period.|Lớp không có cấu hình ở đây thì theo Lịch phát hành: phụ huynh thấy báo cáo đã duyệt vào ngày cuối kỳ.
+These classes follow the release calendar again. Reports already published stay with parents.|Các lớp này theo lại Lịch phát hành. Báo cáo đã xuất bản thì phụ huynh vẫn thấy.
+Centres|Cơ sở
+Centres *|Cơ sở *
+Classes *|Lớp *
+Search centres|Tìm cơ sở
+Search classes|Tìm lớp
+Search terms / months|Tìm kỳ / tháng
+Term or Month|Kỳ / Tháng
+Release date *|Ngày phát hành *
+Time *|Giờ *
+Scheduled|Đã lên lịch
+Released|Đã phát hành
+No report has been created for this choice yet.|Chưa có báo cáo nào được tạo cho lựa chọn này.
+Save changes|Lưu chỉnh sửa
+Release reports|Phát hành báo cáo
 Story time|Giờ kể chuyện
 Child status|Trạng thái trẻ
 Remark required|Bắt buộc ghi chú
@@ -1896,7 +1913,7 @@ Published|Đã xuất bản`.split('\n').map(row=>row.split('|')));
       [/^(.+) is leaving the centre on (\d{4})-(\d{2})-(\d{2})\. Add them only if the family still wants the programme until then\.$/,'$1 sẽ rời centre ngày $4/$3/$2. Chỉ thêm trẻ nếu gia đình vẫn muốn cho trẻ học tới ngày đó.'],
       [/^Showing (\d+) to (\d+) of (\d+)$/,'Hiển thị $1 đến $2 trong $3'],[/^(\d+) children have no attendance yet\.$/,'Còn $1 trẻ chưa điểm danh.'],[/^(\d+) objectives not marked yet\.$/,'Còn $1 mục tiêu chưa chấm.'],
       [/^(.+) has no media consent\. Send the update back for the teacher to fix\.$/,'$1 không có media consent. Trả lại bài để giáo viên sửa.'],[/^(.+) no longer has media consent\. Remove this child to send\.$/,'$1 không còn media consent. Bỏ trẻ khỏi bài để gửi.'],
-      [/^([\d,]+) characters$/,'$1 ký tự'],[/^Release \((\d+)\)$/,'Phát hành ($1)'],[/^(\d+) reports? released to parents\.$/,'Đã phát hành $1 báo cáo cho phụ huynh.'],[/^(\d+) required remarks are missing\.$/,'Còn thiếu $1 ghi chú bắt buộc.'],[/^These levels need a remark in the report of each child: (.+)$/,'Các mức này cần ghi chú trong báo cáo của từng trẻ: $1'],[/^Mark (?:whole class|selected \((\d+)\)) · (.+)$/,(m,n,x)=>'Đánh giá '+(n?n+' trẻ đã chọn':'cả lớp')+' · '+({English:'Tiếng Anh',Chinese:'Tiếng Trung',Malay:'Tiếng Mã Lai'}[x]||x)],[/^Summary for the class \((.+)\)$/,(m,x)=>'Tổng kết cho cả lớp ('+({English:'Tiếng Anh',Chinese:'Tiếng Trung',Malay:'Tiếng Mã Lai'}[x]||x)+')'],[/^Approve whole class$/,'Duyệt cả lớp'],[/^Release date · (\S+)$/,'Ngày phát hành · $1'],[/^Approve selected \((\d+)\)$/,'Duyệt $1 báo cáo đã chọn'],[/^Approve \((\d+)\)$/,'Duyệt ($1)'],[/^(\d+) reports? approved\.$/,'Đã duyệt $1 báo cáo.'],[/^Parents see it on (\S+)$/,'Phụ huynh xem từ $1'],[/^After approval, parents see this report on (\S+)\.$/,'Duyệt xong, phụ huynh xem báo cáo từ $1.'],[/^Released · (\S+)$/,'Đã phát hành · $1'],[/^Mark the class · (.+)$/,(m,x)=>'Đánh giá cả lớp · '+({English:'Tiếng Anh',Chinese:'Tiếng Trung',Malay:'Tiếng Mã Lai'}[x]||x)],[/^Waiting for you \((\d+)\)$/,'Chờ bạn duyệt ($1)'],[/^Waiting for review \((\d+)\)$/,'Chờ duyệt ($1)']].find(([r])=>r.test(text));
+      [/^([\d,]+) characters$/,'$1 ký tự'],[/^Half-year (\d+)( · \d{4})?$/,(m,n,y)=>'Nửa năm '+n+(y||'')],[/^Semester (\d+)( · \d{4})?$/,(m,n,y)=>'Học kỳ dài '+n+(y||'')],[/^(\d+) class reports? in this setup\.$/,'$1 báo cáo lớp thuộc cấu hình này.'],[/^(\d+) approved go to parents now\.$/,'$1 báo cáo đã duyệt gửi đến phụ huynh ngay.'],[/^(\d+) approved go to parents on (.+)\.$/,'$1 báo cáo đã duyệt gửi đến phụ huynh ngày $2.'],[/^(\d+) not approved yet\. They follow this date once approved\.$/,'$1 báo cáo chưa duyệt. Duyệt xong sẽ theo ngày này.'],[/^(\d+) already published\. They do not change\.$/,'$1 báo cáo đã xuất bản, không thay đổi.'],[/^(.+) already has a release date for (.+)\. Edit that setup instead\.$/,'$1 đã có ngày phát hành cho $2. Hãy sửa cấu hình đó.'],[/^(\d+) required remarks are missing\.$/,'Còn thiếu $1 ghi chú bắt buộc.'],[/^These levels need a remark in the report of each child: (.+)$/,'Các mức này cần ghi chú trong báo cáo của từng trẻ: $1'],[/^Mark (?:whole class|selected \((\d+)\)) · (.+)$/,(m,n,x)=>'Đánh giá '+(n?n+' trẻ đã chọn':'cả lớp')+' · '+({English:'Tiếng Anh',Chinese:'Tiếng Trung',Malay:'Tiếng Mã Lai'}[x]||x)],[/^Summary for the class \((.+)\)$/,(m,x)=>'Tổng kết cho cả lớp ('+({English:'Tiếng Anh',Chinese:'Tiếng Trung',Malay:'Tiếng Mã Lai'}[x]||x)+')'],[/^Approve whole class$/,'Duyệt cả lớp'],[/^Release date · (.+)$/,'Ngày phát hành · $1'],[/^Approve selected \((\d+)\)$/,'Duyệt $1 báo cáo đã chọn'],[/^Approve \((\d+)\)$/,'Duyệt ($1)'],[/^(\d+) reports? approved\.$/,'Đã duyệt $1 báo cáo.'],[/^Parents see it on (.+)$/,'Phụ huynh xem từ $1'],[/^After approval, parents see this report on (.+)\.$/,'Duyệt xong, phụ huynh xem báo cáo từ $1.'],[/^Released · (\S+)$/,'Đã phát hành · $1'],[/^Mark the class · (.+)$/,(m,x)=>'Đánh giá cả lớp · '+({English:'Tiếng Anh',Chinese:'Tiếng Trung',Malay:'Tiếng Mã Lai'}[x]||x)],[/^Waiting for you \((\d+)\)$/,'Chờ bạn duyệt ($1)'],[/^Waiting for review \((\d+)\)$/,'Chờ duyệt ($1)']].find(([r])=>r.test(text));
     if(s7)return value.replace(text,text.replace(...s7));
     const already=text.match(/^This (report|update) has already been processed\. · (.*)$/);
     if(already)return (already[1]==='report'?'Báo cáo này đã được xử lý.':'Bài này đã được xử lý.')+' · '+(vi.get(already[2].toLowerCase())||already[2]);

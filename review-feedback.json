@@ -3110,6 +3110,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "94405d86-840d-471a-9d31-ee61499f9179",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 36,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"waiting\"]",
+        "x": 0.5167935512763099,
+        "y": 0.34561626429479037,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Duyệt báo cáo (21)"
+      },
+      "author": "Đạt",
+      "text": "cái duyệt này đưa vào trong báo cáo tiến độ luôn nha. Nó sẽ nằm trong dấu 3 chấm của mỗi trẻ",
+      "at": "2026-12-30T04:47:46.642Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

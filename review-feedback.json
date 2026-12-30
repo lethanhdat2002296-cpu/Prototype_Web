@@ -2689,9 +2689,11 @@
       "author": "Đạt",
       "text": "Chỗ giáo viên phụ trách này tao nhớ có cmt là có thể 1 lớp có nhiều giáo viên chấm    nên sẽ có nhiều hơn 1 giáo viên ở đây",
       "at": "2026-12-30T01:23:26.520Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T01:54:09.889Z"
     },
     {
       "id": "9ab5708e-150a-458b-8d50-36f27e0294c6",

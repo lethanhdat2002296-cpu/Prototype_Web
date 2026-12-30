@@ -2938,8 +2938,8 @@
       "author": "Đạt",
       "text": "Như này sẽ không có liệt kê vào trong danh sách (OQ)",
       "at": "2026-12-30T02:07:27.085Z",
-      "status": "open",
-      "version": 1,
+      "status": "resolved",
+      "version": 2,
       "replies": [],
       "history": [
         {
@@ -2949,7 +2949,9 @@
         }
       ],
       "editedBy": "Đạt",
-      "editedAt": "2026-12-30T04:21:11.033Z"
+      "editedAt": "2026-12-30T04:21:11.033Z",
+      "statusBy": "Đạt",
+      "statusAt": "2026-12-30T08:39:10.499Z"
     },
     {
       "id": "05627968-b39b-4765-a255-8d6426bda0a9",

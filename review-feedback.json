@@ -2930,11 +2930,20 @@
         "label": "Trẻ học ở centre chưa đủ 3 tháng."
       },
       "author": "Đạt",
-      "text": "Như này sẽ không có liệt kê vào trong danh sách",
+      "text": "Như này sẽ không có liệt kê vào trong danh sách (OQ)",
       "at": "2026-12-30T02:07:27.085Z",
       "status": "open",
-      "version": 0,
-      "replies": []
+      "version": 1,
+      "replies": [],
+      "history": [
+        {
+          "text": "Như này sẽ không có liệt kê vào trong danh sách",
+          "by": "Đạt",
+          "at": "2026-12-30T02:07:27.085Z"
+        }
+      ],
+      "editedBy": "Đạt",
+      "editedAt": "2026-12-30T04:21:11.033Z"
     },
     {
       "id": "05627968-b39b-4765-a255-8d6426bda0a9",
@@ -3004,6 +3013,133 @@
       "author": "Đạt",
       "text": "Ẩn đống panel này luôn",
       "at": "2026-12-30T03:05:24.506Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
+    },
+    {
+      "id": "7940acdd-409d-46fa-8bf0-4501ad31e0d2",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 12,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.8640699523052464,
+        "y": 0.17755681818181818,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": "Total 5 Filter ⋯"
+      },
+      "author": "Đạt",
+      "text": "CRUD (Nội bộ) làm tài liệu riêng và cũng như thiết kế riêng cho nội bộ https://bba-sms-crm.lovable.app/learning/updates tham khảo các thông tin trong này để dựng chức năng tạo xóa sửa nha",
+      "at": "2026-12-30T03:53:44.899Z",
+      "status": "open",
+      "version": 1,
+      "replies": [],
+      "history": [
+        {
+          "text": "CRUD (Nội bộk)",
+          "by": "Đạt",
+          "at": "2026-12-30T03:53:44.899Z"
+        }
+      ],
+      "editedBy": "Đạt",
+      "editedAt": "2026-12-30T04:49:58.043Z"
+    },
+    {
+      "id": "b216ea9b-c324-4d4f-94fd-6be1c6047ea9",
+      "module": "reports7",
+      "pane": "scales",
+      "number": 33,
+      "anchor": {
+        "path": "#app > div:nth-of-type(2) > section:nth-of-type(1) > div:nth-of-type(2) > section:nth-of-type(1) > div:nth-of-type(4) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(1) > td:nth-of-type(6)",
+        "x": 0.861339889366933,
+        "y": 0.10998258850841555,
+        "state": {
+          "steps": [
+            "#app > div:nth-of-type(1) > nav:nth-of-type(1) > button[data-action=\"tab\"][data-id=\"scales\"]"
+          ]
+        },
+        "role": "hq",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "Bắt buộc remark hay không",
+      "at": "2026-12-30T04:04:44.087Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
+    },
+    {
+      "id": "738d8d24-3913-4856-8aed-0fbed4f511ab",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 34,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(1) > td:nth-of-type(7) > button[data-id=\"stars\\|2027\\|month-2027-1\\|Abigail\\ Yong\"]",
+        "x": 0.43408203125,
+        "y": 0.457347275729224,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "⋯"
+      },
+      "author": "Đạt",
+      "text": "DUyệt từng trẻ",
+      "at": "2026-12-30T04:06:33.278Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
+    },
+    {
+      "id": "1c9fbc03-5eb0-4a41-9fc9-88d26eb4c419",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 35,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(2)",
+        "x": 0.8101844160159495,
+        "y": 0.4105902777777778,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Trẻ"
+      },
+      "author": "Đạt",
+      "text": "Thêm 1 trạng thái trẻ nữa giúp tao nha (là các trạng thái trẻ đang đi học  hay gì đó nhớ không)",
+      "at": "2026-12-30T04:43:37.434Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
+    },
+    {
+      "id": "94405d86-840d-471a-9d31-ee61499f9179",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 36,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"waiting\"]",
+        "x": 0.5167935512763099,
+        "y": 0.34561626429479037,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Duyệt báo cáo (21)"
+      },
+      "author": "Đạt",
+      "text": "cái duyệt này đưa vào trong báo cáo tiến độ luôn nha. Nó sẽ nằm trong dấu 3 chấm của mỗi trẻ",
+      "at": "2026-12-30T04:47:46.642Z",
       "status": "open",
       "version": 0,
       "replies": []

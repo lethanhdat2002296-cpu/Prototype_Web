@@ -1,0 +1,3435 @@
+{
+  "comments": [
+    {
+      "id": "032beb56-c3d6-468f-9732-0705b06fbe46",
+      "module": "scales",
+      "story": "6.3 BBA-115: US-003 - Cấu hình hiển thị tiêu đề báo cáo phụ huynh",
+      "author": "Toàn",
+      "text": "Thay đổi thông tin BAC",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-10T05:01:12.233Z"
+    },
+    {
+      "id": "6e284c71-a50f-42ae-befc-12057a314729",
+      "module": "scales",
+      "story": "6.2 BBA-115: US-002 - Chi tiết thang chấm và lịch sử thao tác",
+      "author": "chưa đúng ý nghĩa",
+      "text": "mục này thể hiện: What a parent sees\nchỉ có 3 trường hợp:\n- Đã dạy nhưng chưa đạt\n- Chưa dạy\n- Dạy nhưng chưa đánh giá\n\nChỗ này là cấu hình phụ huynh sẽ nhìn thấy câu gì khi rơi vào 3 trường hợp này.\n\n=> nếu em đưa vào scale brand thì bắt buộc giáo viên phải chọn. Nhưng trường hợp đã dạy nhưng chưa đánh giá thì nó xét là domain đó - object đó không được đánh dấu là chưa dạy mà cũng chưa được đánh giá (chọn mức đánh giá) => hiểu là đã daỵ mà chưa đánh giá.\n=> đến thời điểm báo cáo những cái đó sẽ tự hiển thị theo cấu hình chứ không cần phải vào từng cái chọn là đã dạy nhưng chưa đánh giá.",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-11T15:00:59.456Z",
+      "anchor": {
+        "start": 3104,
+        "quote": "BR-010"
+      }
+    },
+    {
+      "id": "432944e3-7663-4d85-99f1-5df19c3e69f9",
+      "module": "finance",
+      "story": "6.3 BBA-187: US-003 - Đổi cơ sở tính bằng Apply New Logic",
+      "author": "Đạt",
+      "text": "Chỗ này mày xem lại giúp tao thử ? Cái Apply New Logic này setup ở đâu ? và nếu setup thì sẽ phải setup như nào , cần các thông tin gì v..v..",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-14T02:22:34.035Z",
+      "anchor": {
+        "start": 4770,
+        "quote": "Đổi cơ sở tính bằng Apply New Logic"
+      }
+    },
+    {
+      "id": "dad2dcc0-059a-4519-a98c-ff30ea00c911",
+      "module": "scales",
+      "story": "6.1 BBA-115: US-001 - Danh sách thang chấm theo Brand và Centre",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Xem danh sách và tạo mới thang chấm",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-16T16:30:08.974Z",
+      "anchor": {
+        "start": 1199,
+        "quote": "Danh sách thang chấm theo Brand và Centre"
+      }
+    },
+    {
+      "id": "2553707d-5ae3-4579-a65f-62ad8b359f1d",
+      "module": "scales",
+      "story": "6.1 BBA-115: US-001 - Danh sách thang chấm theo Brand và Centre",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Thiếu quy định về mặc định chọn show parents",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-16T16:30:48.603Z",
+      "anchor": {
+        "start": 1752,
+        "quote": "BR"
+      }
+    },
+    {
+      "id": "8cf12a11-3043-4951-8afe-1919322bdefc",
+      "module": "scales",
+      "story": "6.2 BBA-115: US-002 - Chi tiết thang chấm và lịch sử thao tác",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Xem chi tiết, chỉnh sửa và xem lịch sử thao tác",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-16T16:31:50.273Z",
+      "anchor": {
+        "start": 3002,
+        "quote": "Chi tiết thang chấm và lịch sử thao tác"
+      }
+    },
+    {
+      "id": "92334623-8212-42be-8db2-ac33144c2fe1",
+      "module": "scales",
+      "story": "6.1 BBA-115: US-001 - Danh sách thang chấm theo Brand và Centre",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Nên tách thành:\n- Xem danh sách\n- Tạo mới, chỉnh sửa, xem log\n\nVới xem danh sách: xem những thông tin nào ngoài danh sách, lọc theo tiêu chí nào.\nVới tạo mới, chỉnh sửa: đi vào chi tiết các rule về tạo mới, edit.\nVới xem log thì xem theo từng raing scale chứ không xem tổng ==> Đưa tab history ở ngoài vào trong từng rating scale",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-16T16:35:27.626Z",
+      "anchor": {
+        "start": 1324,
+        "quote": "và thêm thang chấm mới, để mỗi Centre có thang dùng khi chấm báo cáo."
+      }
+    },
+    {
+      "id": "5063582b-c4c3-4dc3-bfff-4f17ef5812f7",
+      "module": "comms",
+      "story": "purpose",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Đổi thuật ngữ thành Hệ thống",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T10:39:11.903Z",
+      "anchor": {
+        "start": 364,
+        "quote": "SMS"
+      }
+    },
+    {
+      "id": "f6164398-3f34-4645-bc9a-0109dbc71cba",
+      "module": "comms",
+      "story": "purpose",
+      "author": "chưa đúng ý nghĩa",
+      "text": "bỏ",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T10:39:24.772Z",
+      "anchor": {
+        "start": 401,
+        "quote": "cluster"
+      }
+    },
+    {
+      "id": "eeb6b17f-53cb-4c0b-bbb0-d1311ddf893e",
+      "module": "comms",
+      "story": "scope",
+      "author": "chưa đúng ý nghĩa",
+      "text": "bỏ => cái này thuộc phân quyền",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T10:40:11.186Z",
+      "anchor": {
+        "start": 820,
+        "quote": "Cài đặt người được đăng class update và announcement."
+      }
+    },
+    {
+      "id": "b8054cb9-ea2b-4d64-adca-3974c2f5eea6",
+      "module": "comms",
+      "story": "scope",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Cái này không cài đặt => nếu cần duyệt thì dùng quy trình BPMN để kích hoạt, không dùng cấu hình",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T10:41:10.732Z",
+      "anchor": {
+        "start": 973,
+        "quote": "duyệt class update trước khi đăng"
+      }
+    },
+    {
+      "id": "ffe580ae-bbc8-436f-9503-a5e7e66b3b99",
+      "module": "comms",
+      "story": "6.1 BBA-180: US-001 - Xem và chỉnh cài đặt truyền thông theo cấp",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Nếu tất cả hệ thống chung một cài đặt thì làm như thế nào? Hiện tại đang chỉ làm cho từng country",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T10:42:01.667Z",
+      "anchor": {
+        "start": 1499,
+        "quote": "Xem và chỉnh cài đặt truyền thông theo cấp"
+      }
+    },
+    {
+      "id": "a0892cde-9a0c-45b4-9216-e741fac750f0",
+      "module": "comms",
+      "story": "6.2 BBA-180: US-002 - Cài đặt người được đăng bài",
+      "author": "chưa đúng ý nghĩa",
+      "text": "thuộc phân quyền",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T10:42:34.877Z",
+      "anchor": {
+        "start": 2909,
+        "quote": "US-002 - Cài đặt người được đăng bài"
+      }
+    },
+    {
+      "id": "f1eee679-054e-423f-aafd-9a134e62c95d",
+      "module": "comms",
+      "story": "6.2 BBA-180: US-002 - Cài đặt người được đăng bài",
+      "author": "chưa đúng ý nghĩa",
+      "text": "dùng quy trình BPMN",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T10:43:01.586Z",
+      "anchor": {
+        "start": 3037,
+        "quote": "duyệt class update"
+      }
+    },
+    {
+      "id": "c7187ac2-96d1-4bce-94c0-07e12ee22e58",
+      "module": "comms",
+      "story": "6.3 BBA-180: US-003 - Cài đặt chia sẻ media",
+      "author": "chưa đúng ý nghĩa",
+      "text": "ở đây 2p, ở dưới 3p => xem lại",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T10:44:01.350Z",
+      "anchor": {
+        "start": 5018,
+        "quote": "mặc định 2 phút"
+      }
+    },
+    {
+      "id": "fd640356-5410-4f32-bbc8-bc509aea6acc",
+      "module": "comms",
+      "story": "6.4 BBA-180: US-004 - Cài đặt reaction, danh mục và giờ yên lặng",
+      "author": "chưa đúng ý nghĩa",
+      "text": "cài đặt reaction trên hệ thống. \n\nCòn tin nào sẽ push và gửi thông báo vào trung tâm thông báo thì sẽ được nhắc đến trong từng chức năng và cấu hình theo BPMN.\n\nCòn push notification danh mục nào (bật, tắt) hoặc khung giờ im lặng là phụ huynh cấu hình trên mobile app của phụ huynh, lưu vào hồ sơ contact (phụ huynh)",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T10:49:25.596Z",
+      "anchor": {
+        "start": 5493,
+        "quote": "Cài đặt reaction, danh mục và giờ yên lặng"
+      }
+    },
+    {
+      "id": "46b8eb8b-09b9-4790-bf8d-ba7261a06912",
+      "module": "holidays",
+      "story": "purpose",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Đặt tên là Public holiday => chỉ cấu hình ở cấp country. Có thể apply cho nhiều country.",
+      "proposal": "",
+      "action": "comment",
+      "status": "confirmed",
+      "at": "2026-12-20T10:51:33.994Z",
+      "anchor": {
+        "start": 0,
+        "quote": "Mục đích và bối cảnh"
+      },
+      "confirmedBy": "Đạt",
+      "confirmedAt": "2026-12-21T03:31:08.883Z",
+      "version": 1
+    },
+    {
+      "id": "51df3a0f-83d9-4a4e-bfd8-9af24fc90d46",
+      "module": "holidays",
+      "story": "purpose",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Các ngày khác đưa về event. Event thì phạm vi từ brand => centre => class",
+      "proposal": "",
+      "action": "comment",
+      "status": "confirmed",
+      "at": "2026-12-20T10:52:42.100Z",
+      "anchor": {
+        "start": 14,
+        "quote": "i cảnh"
+      },
+      "confirmedBy": "Đạt",
+      "confirmedAt": "2026-12-21T03:31:05.186Z",
+      "version": 1
+    },
+    {
+      "id": "d4e280be-635f-428b-a9b2-a745d527c709",
+      "module": "visits",
+      "story": "6.2 BBA-156: US-002 - Quản lý sự kiện của centre",
+      "author": "chưa đúng ý nghĩa",
+      "text": "hiển thị các lịch khác trùng sự kiện thuộc cùng phạm vi trong danh sách ảnh hưởng => thông báo không được trùng, nhập lại thời gian",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T11:06:03.641Z",
+      "anchor": {
+        "start": 4585,
+        "quote": "Quản lý sự kiện của centre"
+      }
+    },
+    {
+      "id": "36c1aa8d-1b75-426b-b4d5-a782ad76d056",
+      "module": "visits",
+      "story": "6.2 BBA-156: US-002 - Quản lý sự kiện của centre",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Cho phép tạo sự kiện trùng nhau, trùng holiday => mở ra không giới hạn chỗ này em nhé (Đây là cmt chốt, chị ko xoá được cmt trước)",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T11:09:37.014Z",
+      "anchor": {
+        "start": 4585,
+        "quote": "Quản lý sự kiện của centre"
+      }
+    },
+    {
+      "id": "d110b2c2-3556-47ba-b9e4-934ad3d7b7aa",
+      "module": "visits",
+      "story": "purpose",
+      "author": "chưa đúng ý nghĩa",
+      "text": "bỏ chức năng chờ dời",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-20T11:10:02.041Z",
+      "anchor": {
+        "start": 0,
+        "quote": "Mục đích và bối cảnh"
+      }
+    },
+    {
+      "id": "c656f6b4-dcc7-41b7-9fc2-80f5d5a4dad0",
+      "module": "holidays",
+      "story": "purpose",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Public Holiday cấu hình ở cấp Country. Mọi ngày khác tạo event",
+      "proposal": "",
+      "action": "comment",
+      "status": "confirmed",
+      "at": "2026-12-21T03:23:15.075Z",
+      "anchor": {
+        "start": 310,
+        "quote": "Holiday có cấu hình riêng: một danh mục chứa Holiday của Country, Brand và Centre,"
+      },
+      "confirmedBy": "Đạt",
+      "confirmedAt": "2026-12-21T03:30:59.260Z",
+      "version": 1
+    },
+    {
+      "id": "7b3e711d-a9d3-44c8-ab79-57ae830aee71",
+      "module": "events",
+      "story": "purpose",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Không dùng từ danh mục, vì danh mục là chung và có thể dùng chung cho nhiều => Sự kiện là 1 đối tượng độc lập tạo ra tại 1 thời điểm, không tái sử dụng",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-22T04:10:53.516Z",
+      "anchor": {
+        "start": 168,
+        "quote": "Danh mục sự kiện"
+      }
+    },
+    {
+      "id": "79e68f33-82f9-4a87-93d4-fb3466eaaf6c",
+      "module": "child",
+      "story": "scope",
+      "author": "chưa đúng ý nghĩa",
+      "text": "Mỗi lần ghi danh Ở một lớp mới là một dòng, không phải mỗi lần tạm nghỉ, thôi học, chuyển là 1 dòng.",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-22T09:20:18.678Z",
+      "anchor": {
+        "start": 480,
+        "quote": "và mỗi thay đổi sau ghi danh (tạm nghỉ, thôi học, chuyển Centre, chuyển lớp, tốt nghiệp)"
+      }
+    },
+    {
+      "id": "377688a3-f20d-4da4-aaee-f405a8099b3b",
+      "module": "enrichment",
+      "story": "6.1 BBA-210: US-001 - Xem danh mục khóa Enrichment",
+      "author": "Đạt",
+      "text": "Bổ sung cho US-001 như sau:\n1. Filter: Cần bổ sung thêm Centre, brand\n2. Thông tin hiển thị bổ sung thêm nếu thiếu: Class name, programme, centre, weekdays, time, trainer, fee per session, number of students, status (Active / Closed) \n3. History tap",
+      "proposal": "",
+      "action": "comment",
+      "status": "confirmed",
+      "at": "2026-12-23T13:51:13.878Z",
+      "anchor": {
+        "start": 3910,
+        "quote": "Xem danh mục khóa Enrichment"
+      },
+      "confirmedBy": "Đạt",
+      "confirmedAt": "2026-12-23T14:07:37.866Z",
+      "version": 1
+    },
+    {
+      "id": "22207e04-8cb3-43af-b73f-3c2db9761d20",
+      "module": "enrichment",
+      "story": "6.2 BBA-210: US-002 - Tạo, sửa, xóa khóa Enrichment",
+      "author": "Đạt",
+      "text": "Bổ sung và chỉnh sửa US-002:\n1. Create Courses đã đủ thông tin chưa: nếu chưa thì bổ sung: Name, programme, centre, weekdays, start and end time, trainer, fee per, Brand, session.\n2. Level ở đâu ? Tham khảo ở đâu để có được ? \n3. Tham khảo thêm trên Prototype https://bba-sms-crm.lovable.app/learning/enrichment để điều chỉnh thêm.\n\nLưu ý: trên prototype tao vừa gửi để tham khảo không phải lúc nào cũng đưa vào tài liệu.",
+      "proposal": "",
+      "action": "comment",
+      "status": "pending",
+      "at": "2026-12-23T13:56:43.457Z",
+      "anchor": {
+        "start": 7118,
+        "quote": "Tạo, sửa, xóa khóa Enrichment"
+      },
+      "history": [
+        {
+          "text": "Bổ sung và chỉnh sửa US-002:\n1. Create Courses đã đủ thông tin chưa: nếu chưa thì bổ sung: Name, programme, centre, weekdays, start and end time, trainer, fee per session.\n2. Level ở đâu ? Tham khảo ở đâu để có được ? \n3. Tham khảo thêm trên Prototype https://bba-sms-crm.lovable.app/learning/enrichment để điều chỉnh thêm.\n\nLưu ý: trên prototype tao vừa gửi để tham khảo không phải lúc nào cũng đưa vào tài liệu.",
+          "by": "Đạt",
+          "at": "2026-12-23T13:56:43.457Z"
+        }
+      ],
+      "editedBy": "Đạt",
+      "editedAt": "2026-12-23T13:57:10.740Z",
+      "version": 1
+    }
+  ],
+  "overrides": {},
+  "order": {},
+  "statuses": {
+    "checklists": {
+      "status": "done",
+      "by": "Theo Plane",
+      "at": "2026-12-14T09:00:00.000Z",
+      "history": []
+    },
+    "scales": {
+      "status": "done",
+      "by": "Theo Plane",
+      "at": "2026-12-17T09:00:00.000Z",
+      "history": []
+    },
+    "calendar": {
+      "status": "done",
+      "by": "Theo Plane",
+      "at": "2026-12-13T09:00:00.000Z",
+      "history": []
+    },
+    "child": {
+      "status": "review",
+      "by": "Đạt",
+      "at": "2026-12-23T03:34:16.099Z",
+      "history": [
+        {
+          "status": "review",
+          "by": "Theo Plane",
+          "at": "2026-12-22T09:00:00.000Z"
+        },
+        {
+          "status": "done",
+          "by": "Đạt",
+          "at": "2026-12-23T02:17:19.395Z"
+        }
+      ]
+    },
+    "pickup": {
+      "status": "review",
+      "by": "Theo Plane",
+      "at": "2026-12-22T09:00:00.000Z",
+      "history": []
+    },
+    "visits": {
+      "status": "review",
+      "by": "Theo Plane",
+      "at": "2026-12-22T09:00:00.000Z",
+      "history": []
+    },
+    "comms": {
+      "status": "review",
+      "by": "Theo Plane",
+      "at": "2026-12-22T09:00:00.000Z",
+      "history": []
+    }
+  },
+  "prototypes": {
+    "child": {
+      "done": true,
+      "by": "Đạt",
+      "at": "2026-12-23T07:31:46.937Z",
+      "history": [
+        {
+          "done": true,
+          "by": "Đạt",
+          "at": "2026-12-23T02:34:40.116Z"
+        },
+        {
+          "done": false,
+          "by": "Đạt",
+          "at": "2026-12-23T03:32:17.260Z"
+        }
+      ]
+    },
+    "visits": {
+      "done": true,
+      "by": "Đạt",
+      "at": "2026-12-23T06:50:00.623Z",
+      "history": []
+    },
+    "pickup": {
+      "done": true,
+      "by": "Đạt",
+      "at": "2026-12-23T07:31:50.497Z",
+      "history": []
+    }
+  },
+  "pins": [
+    {
+      "id": "98b14f57-f5c5-4d1f-916c-f5225bdaba5e",
+      "module": "comms",
+      "pane": "comms",
+      "number": 1,
+      "anchor": {
+        "path": "#app",
+        "x": 0.5261952255211968,
+        "y": 0.06264743980035696,
+        "state": {
+          "steps": [
+            "#app > nav:nth-of-type(1) > button[data-action=\"comm-tab\"][data-id=\"expiry\"]"
+          ],
+          "screen": {
+            "page": "media",
+            "kind": ""
+          }
+        },
+        "role": "hq",
+        "label": "Tải ảnh Hình mờ Lượt thích bài đăng Thời hạn liên kết Cài đặt liên lạc Áp dụng c"
+      },
+      "author": "Đạt",
+      "text": "Download ảnh trên bài post kể từ ngày đăng",
+      "at": "2026-12-23T05:13:48.071Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Đạt",
+      "statusAt": "2026-12-23T08:34:00.283Z"
+    },
+    {
+      "id": "13620e3d-9b55-468b-b7da-a7d3be8b0709",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 1,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.997904066350077,
+        "y": 0.08198518428951448,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Tên lớp * Loại khóa * Lớp năng khiếu Thương hiệu * Cơ sở * Giáo viên ngoại khóa "
+      },
+      "author": "Đạt",
+      "text": "Danh mục",
+      "at": "2026-12-24T08:13:51.232Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Đạt",
+      "statusAt": "2026-12-28T01:22:06.466Z"
+    },
+    {
+      "id": "e3d39822-0450-4fcb-ab8e-b8cafb41e1ae",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 2,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(3) > input[name=\"brand\"]",
+        "x": 0.558712129285294,
+        "y": 0.24191034391875554,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "Bỏ thương hiệu",
+      "at": "2026-12-24T08:14:27.964Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Đạt",
+      "statusAt": "2026-12-28T01:22:00.915Z"
+    },
+    {
+      "id": "a27ff91d-3de7-4607-8ea4-9d9009a8fd66",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 3,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(9) > span:nth-of-type(1)",
+        "x": 0.8972538008437562,
+        "y": 0.5225459228324197,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Giờ bắt đầu *"
+      },
+      "author": "Đạt",
+      "text": "Loại trừ Public",
+      "at": "2026-12-24T08:16:05.378Z",
+      "status": "resolved",
+      "version": 2,
+      "replies": [],
+      "history": [
+        {
+          "text": "Loại trừ Public và Event",
+          "by": "Đạt",
+          "at": "2026-12-24T08:16:05.378Z"
+        }
+      ],
+      "editedBy": "Đạt",
+      "editedAt": "2026-12-24T08:16:16.236Z",
+      "statusBy": "Đạt",
+      "statusAt": "2026-12-28T01:22:03.936Z"
+    },
+    {
+      "id": "c5faf883-8c0a-4d63-86e0-75421ce93103",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 4,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.19562180063805476,
+        "y": 0.8214970892406922,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Tên lớp * Loại khóa * Lớp năng khiếu Thương hiệu * Cơ sở * Giáo viên ngoại khóa "
+      },
+      "author": "Đạt",
+      "text": "Ngày bắt đầu và kết thúc",
+      "at": "2026-12-24T08:19:14.797Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Đạt",
+      "statusAt": "2026-12-28T01:21:57.417Z"
+    },
+    {
+      "id": "3a8bddf9-74e1-4a1e-9d52-213c6be388d8",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 5,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.49953424091503273,
+        "y": 0.6766483950768726,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Tên lớp * Loại khóa * Lớp năng khiếu Cơ sở * Giáo viên ngoại khóa * Mô tả Học kỳ"
+      },
+      "author": "Đạt",
+      "text": "Ràng buộc ngày bắt đầu và ngày kết thúc phải trong cùng học kỳ. Tuy nhiên, sẽ có trường hợp số buổi học sẽ lố khỏi khỏi trong khoảng thời gian từ ngày bắt đầu đến ngày kết thúc vẫn cho lưu bình thường. \nVí dụ: cho trường hợp trên cho mày dễ hiểu đó là. Ở VN có ngày 2/9 là được nghỉ 2 ngày. khi học thêm 2-4-6 sẽ có 1 ngày rời vào 2/9 -> sẽ học bù vào 1 ngày khác. Thì logic nó sẽ là như vậy. Thay vì học bù thì lịch nó tự động đẩy sang ngày khác",
+      "at": "2026-12-28T01:27:04.646Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T02:42:25.659Z"
+    },
+    {
+      "id": "37bc4dfb-5fdc-4c83-99b6-11a280c03994",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 6,
+      "anchor": {
+        "path": "#fee-model",
+        "x": 0.7447948787637886,
+        "y": 0.42857076359448454,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Theo buổi"
+      },
+      "author": "Đạt",
+      "text": "Chỗ cách tính phí này tao đã đủ các khoản phí và bảng giá theo như tài liệu BBA-84 chưa ? Vì tao thấy còn thiếu về theo tháng nữa (Check kỹ tài liệu không tự ý bịa)",
+      "at": "2026-12-28T01:29:24.448Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T02:42:26.983Z"
+    },
+    {
+      "id": "90e434df-23d1-4ae1-bf25-02830a6370f8",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 7,
+      "anchor": {
+        "path": "#month-quotes > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(3)",
+        "x": 0.7440223796149046,
+        "y": 0.5708334181043837,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Nguồn đơn giá"
+      },
+      "author": "Đạt",
+      "text": "Các thông tin này ẩn đi nguyên cái bảng này luôn không hiện lên",
+      "at": "2026-12-28T01:31:32.705Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T02:42:28.295Z"
+    },
+    {
+      "id": "c7a90ec1-5929-40ca-a149-0c8b8d73915b",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 8,
+      "anchor": {
+        "path": "#price-info > span:nth-of-type(2) > span:nth-of-type(1)",
+        "x": 0.7545371368102669,
+        "y": 0.4078945411869669,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Đầu tháng tính phí đầu tiên"
+      },
+      "author": "Đạt",
+      "text": "Dòng này luôn ẩn luôn nhé",
+      "at": "2026-12-28T01:31:45.004Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T02:42:29.559Z"
+    },
+    {
+      "id": "8f5ecc78-74da-408f-8ce3-356630ba731e",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 9,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(5) > span:nth-of-type(1)",
+        "x": 0.9268747220707833,
+        "y": 0.22281150468150365,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Mô tả"
+      },
+      "author": "Đạt",
+      "text": "Xem thử bổ sung thêm phòng học nữa nha. Cho gõ text hoặc lookup",
+      "at": "2026-12-28T01:32:38.116Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T02:42:30.899Z"
+    },
+    {
+      "id": "8d065d3d-4ef0-40b8-bec8-f9c3fae3c319",
+      "module": "charges",
+      "pane": "charges",
+      "number": 1,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > header:nth-of-type(1)",
+        "x": 0.15019157088122606,
+        "y": 0.5214557305812059,
+        "state": {
+          "steps": []
+        },
+        "role": "hq",
+        "label": "Tính phí ngoại khóa Học tập · Ngoại khóa"
+      },
+      "author": "Đạt",
+      "text": "Phần tính phí này sẽ liên quan đến tài liệu\nBBA-84 / BBA-125, BBA-128 / BBA-129/130/134, BBA-131, BBA-172 / BBA-137 đến 141, BBA-142 \n\nVà màn hình này nó nằm cùng với màn hình BBA-210/207/208. và nó nằm trong 1 khóa học. Nhưng không đồng nghĩa với việc là gộp 2 cái này là mà vẫn phải tách ra 2 tài liệu và 2 màn hình nhé. Đơn giản sẽ là \nBBA-210/207/208 sẽ không có tap tính phí\n\nBBA-209 sẽ bao gồm các màn hình của BBA-210/207/208",
+      "at": "2026-12-28T01:43:37.103Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T02:42:32.270Z"
+    },
+    {
+      "id": "b45d0698-005a-4383-a45d-609103e5b7ee",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 10,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(6) > span:nth-of-type(1)",
+        "x": 0.186264308012487,
+        "y": 0.29933665008291876,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Mô tả"
+      },
+      "author": "Đạt",
+      "text": "Bổ xung thêm Level nữa (Và bảng giá được lấy theo đúng level nha)",
+      "at": "2026-12-28T02:18:38.232Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T02:42:33.592Z"
+    },
+    {
+      "id": "7f6667a7-67c2-44b8-b0c0-62f7d64c598a",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 11,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > label:nth-of-type(3) > select[name=\"fee\"]",
+        "x": 0.6501650165016502,
+        "y": 0.533203125,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"students\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Mandarin tuition Creative arts New tariff Music & movement Junior science"
+      },
+      "author": "Đạt",
+      "text": "Chỗ màn hình này mày lấy tham khảo từ tài liệu nào để ghi là mỗi trẻ mỗi khoản phí dị ?",
+      "at": "2026-12-28T02:29:30.683Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [
+        {
+          "id": "c9306f48-a4d0-4d51-96b1-16ad820c3d98",
+          "author": "Claude",
+          "text": "Trường này lấy từ FRS v0.1 của BBA-207 (UI US-003: \"Fee item: khoản phí áp cho đăng ký\"). FRS v0.4 đã bỏ: trẻ giữ khoản phí của lớp lúc được thêm vào (BR-010), form sửa chỉ có Start date và End date (AC-046). Đã gỡ khỏi form, khoản phí chỉ còn hiển thị ở chi tiết đăng ký.",
+          "at": "2026-12-28T02:42:23.494Z"
+        }
+      ],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T02:42:34.818Z"
+    },
+    {
+      "id": "95b3a94e-dad1-4270-8407-7f2e29d9a389",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 12,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.5681581685744017,
+        "y": 0.5816761363636364,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Infant Care Playgroup Pre-Nursery Nursery K1 K2"
+      },
+      "author": "Đạt",
+      "text": "Chuyển sang Lookup nha.",
+      "at": "2026-12-28T03:08:27.859Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T03:20:57.050Z"
+    },
+    {
+      "id": "c19c2585-9b1e-4e5d-95a3-92edbbc019cf",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 13,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(5) > input[name=\"classroom\"]",
+        "x": 0.24141519250780438,
+        "y": 0.7150333016175071,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "Chỗ này chắc cho thành dạng lookup đi. Và thêm điều kiện ràng buộc là. Trong khoảng thời gian và Trong khoảng ngày bắt đầu đến kết thúc nếu đã có lớp ở phòng đó thì sẽ không cho tạo\nVí dụ cho dể hiểu:\nTừ ngày 01/01 đến 25/01. Học các buổi 3-5 từ 9h00-AM đến 10h00-AM ở phòng A. Tạo mới khóa học Từ ngày 01/01 đến 25/01. Học các buổi 3-5 từ 9h30-AM đến 10h30-AM ở phòng A sẽ báo chùng. còn Từ ngày 01/01 đến 25/01. Học các buổi 3-5 từ 10h30-AM đến 11h30-AM ở phòng A sẽ tạo bình thường hoặc đổi phòng A sang B vẫn cho lưu bình thường",
+      "at": "2026-12-28T03:12:33.228Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T03:20:58.342Z"
+    },
+    {
+      "id": "09ff8cc4-b8b2-426e-bfdf-d618e32ddf47",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 1,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > header:nth-of-type(1)",
+        "x": 0.3498602933842926,
+        "y": 0.5901891647749364,
+        "state": {
+          "steps": []
+        },
+        "role": "lead",
+        "label": "Báo cáo tiến bộ Small Wonder Tampines · N2 · Học kỳ 4 · 2026 Lịch phát hành ↗"
+      },
+      "author": "Đạt",
+      "text": "Báo cáo này bổ sung màn hình của tài liệu Sprint 5 qua đây. Là Rating Scales và Checlist template",
+      "at": "2026-12-28T03:20:31.428Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T03:44:32.976Z"
+    },
+    {
+      "id": "1d6afbb0-2206-4325-aec9-f3489c7b8703",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 14,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(1) > td:nth-of-type(10)",
+        "x": 0.9376660819955398,
+        "y": 0.11279745695948894,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "⋯"
+      },
+      "author": "Đạt",
+      "text": "Do có thêm phòng học. Có gì mày cho nó hiển thị ra ngoài này luôn nha. Với số buổi học luôn nha",
+      "at": "2026-12-28T03:35:41.118Z",
+      "status": "resolved",
+      "version": 2,
+      "replies": [],
+      "history": [
+        {
+          "text": "Do có thêm phòng học. Có gì mày cho nó hiển thị ra ngoài này luôn nha.",
+          "by": "Đạt",
+          "at": "2026-12-28T03:35:41.118Z"
+        }
+      ],
+      "editedBy": "Đạt",
+      "editedAt": "2026-12-28T03:36:19.651Z",
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T03:44:34.324Z"
+    },
+    {
+      "id": "58bdace6-6627-4df3-991b-191d4bdb1a00",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 15,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > section:nth-of-type(1) > label:nth-of-type(1) > select[name=\"model\"]",
+        "x": 0.4754811631194871,
+        "y": 0.3633825543186063,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Theo buổi Theo học kỳ Theo gói Theo tháng"
+      },
+      "author": "Đạt",
+      "text": "Cái chỗ này không cần nữa. nha bỏ đi. Do khoản phí đã có đơn vị rồi. Nên cách tính phí bỏ qua",
+      "at": "2026-12-28T04:51:42.963Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T07:55:27.484Z"
+    },
+    {
+      "id": "3d1ceb85-9753-4590-9140-bc93e8a4de30",
+      "module": "charges",
+      "pane": "charges",
+      "number": 2,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > header:nth-of-type(1)",
+        "x": 0.8280600176546833,
+        "y": 0.5442650277942199,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Khóa ngoại khóa Học tập · Ngoại khóa ＋ Tạo khóa học"
+      },
+      "author": "Đạt",
+      "text": "Tình hình cái chỗ màn hình 209 này sẽ phải sửa như sau:\n1. Giờ chỗ này không còn là màn hình tab tính phí nữa. Mà sẽ chuyển thành 1 cái tính năng  \"Tạo phí ngoại khóa\"\n2. Trong tab Invoice sẽ có 1 buttong ghi là \"Tạo học phí ngoại khóa\". Khi bấm vào. Cần điền thông tin như: tên khoản phí - Centre - khoảng thời gian - Type: Theo tháng hoặc theo buổi.\n3. Bấm tạo \n-> Nếu theo tháng, sẽ lấy các danh sách trẻ có đăng ký học theo khoản phí tính theo tháng.  \n-> Nếu theo buổi, sẽ lấy các danh sách các trẻ đăng ký học theo buổi\n4. Với BBA-209 này dời sang s8 nhé",
+      "at": "2026-12-28T04:55:15.708Z",
+      "status": "resolved",
+      "version": 3,
+      "replies": [],
+      "history": [
+        {
+          "text": "Tình hình cái chỗ màn hình 209 này sẽ phải sửa như sau:\n1. Giờ chỗ này không còn là màn hình tab tính phí nữa. Mà sẽ chuyển thành 1 cái tính năng  \"Tạo phí ngoại khóa\"",
+          "by": "Đạt",
+          "at": "2026-12-28T04:55:15.708Z"
+        },
+        {
+          "text": "Tình hình cái chỗ màn hình 209 này sẽ phải sửa như sau:\n1. Giờ chỗ này không còn là màn hình tab tính phí nữa. Mà sẽ chuyển thành 1 cái tính năng  \"Tạo phí ngoại khóa\"\n2. Trong tab Invoice sẽ có 1 buttong ghi là \"Tạo học phí ngoại khóa\". Khi bấm vào. Cần điền thông tin như: tên khoản phí - Centre - khoảng thời gian - Type: Theo tháng hoặc theo buổi.\n3. Bấm tạo \n-> Nếu theo tháng, sẽ lấy các danh sách trẻ có đăng ký học theo khoản phí tính theo tháng.  \n-> Nếu theo buổi, sẽ lấy các danh sách các trẻ đăng ký học theo buổi",
+          "by": "Đạt",
+          "at": "2026-12-28T05:03:34.349Z"
+        }
+      ],
+      "editedBy": "Đạt",
+      "editedAt": "2026-12-28T07:36:54.240Z",
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T07:55:28.747Z"
+    },
+    {
+      "id": "bf266538-2881-4ac0-ad22-5a9ef6d10db0",
+      "module": "charges",
+      "pane": "charges",
+      "number": 3,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > nav:nth-of-type(1)",
+        "x": 0.16531960000336343,
+        "y": 0.46486470687120246,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Khóa học Lịch sử"
+      },
+      "author": "Đạt",
+      "text": "bổ sung tap phí invoice trên này để xem dữ liệu tạo ra",
+      "at": "2026-12-28T04:55:49.521Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T07:55:30.144Z"
+    },
+    {
+      "id": "a0b277b0-1978-4787-a209-0342bfdba020",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 2,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > header:nth-of-type(1)",
+        "x": 0.3554468850868366,
+        "y": 0.4395518583984425,
+        "state": {
+          "steps": []
+        },
+        "role": "lead",
+        "label": "Báo cáo tiến bộ Small Wonder Tampines · N2 · Học kỳ 4 · 2026 Lịch phát hành ↗"
+      },
+      "author": "Đạt",
+      "text": "Update cho màn hình Báo cáo tiến độ\n1. Màn hình này đầu tiên phải có danh sách báo cáo cho Brand -> Centre -> Class -> Giáo viên đảm nhiệm lớp đó.\n2. Khi lưu xuống. Bấm vào báo cáo -> Sẽ hiển thị các trẻ ở lớp đó.\n3. Khi bấm vào trẻ -> popup mẫu bảng kiểm và thanh đánh giá tương ứng \n4. Sẽ có chức năng đánh giá hàng loạt và đánh giá từng trẻ. Và cũng như nộp báo cáo hàng loạt và nộp báo cáo từng trẻ.\n\ntrước mắt là xây dựng lại như dị trước đã vì cách xử lý đang để như dị đang không ổn cho lắm không quản lý được",
+      "at": "2026-12-28T08:17:22.599Z",
+      "status": "resolved",
+      "version": 2,
+      "replies": [],
+      "history": [
+        {
+          "text": "Update cho màn hình Báo cáo tiến độ\n1. Màn hình này đầu tiên phải có tạo báo cáo cho học kỳ nào",
+          "by": "Đạt",
+          "at": "2026-12-28T08:17:22.599Z"
+        }
+      ],
+      "editedBy": "Đạt",
+      "editedAt": "2026-12-28T08:26:46.017Z",
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T09:25:39.885Z"
+    },
+    {
+      "id": "70c29b13-e0d9-418e-ab53-1601950bf6c3",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 16,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(2) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(4) > td:nth-of-type(4) > select[name=\"M1-2\"]",
+        "x": 0.5087496272325871,
+        "y": 0.4417724990411294,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"sessions\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Chưa điểm danh Có mặt Vắng mặt Nghỉ có phép"
+      },
+      "author": "Đạt",
+      "text": "Khi ở giáo viên, chưa có điểm danh cho từng trẻ được. Nhớ update",
+      "at": "2026-12-28T09:21:20.155Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T09:28:22.432Z"
+    },
+    {
+      "id": "513e85b9-21cf-4165-a0cb-21603296ec5c",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 3,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > h2:nth-of-type(1)",
+        "x": 0.8837603588907812,
+        "y": 0.6724130475138616,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "lead",
+        "label": "Thông tin báo cáo"
+      },
+      "author": "Đạt",
+      "text": "Bỏ cái này",
+      "at": "2026-12-28T09:37:26.509Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:04:48.125Z"
+    },
+    {
+      "id": "b6ecdbb8-5c38-472c-91f1-a903d98d84e8",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 4,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]",
+        "x": 0.7172992884597638,
+        "y": 0.45580075521516233,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "lead",
+        "label": "Trẻ"
+      },
+      "author": "Đạt",
+      "text": "Đổi tên thành danh sách trẻ",
+      "at": "2026-12-28T09:37:37.810Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:04:49.551Z"
+    },
+    {
+      "id": "d9ec1ace-5840-4871-a292-a3628c677e4d",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 5,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(2) > div:nth-of-type(3) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(1) > td:nth-of-type(4)",
+        "x": 0.18673859197380857,
+        "y": 0.5026780194774342,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "lead",
+        "label": "EN ✓ · 中文 ✓"
+      },
+      "author": "Đạt",
+      "text": "Chỗ này sẽ là ngôn ngữ report của trẻ. trẻ sẽ áp dụng ngôn ngữ gì thì template sẽ theo ngôn ngữ đó (Nhớ là checklist template không có translate mà nó là 1 reoport riêng)",
+      "at": "2026-12-28T09:41:42.720Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:04:50.983Z"
+    },
+    {
+      "id": "e83102b6-eaf5-4ca4-ac29-52f7c899c605",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 6,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.8683648081959351,
+        "y": 0.013040665202878374,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "lead",
+        "label": "Đã trả lại Please include a recent example of group work. Giám đốc cơ sở · Ms Wo"
+      },
+      "author": "Đạt",
+      "text": "Tách riêng ngôn ngữ ra riêng nha. không hộp chung như vậy sẽ là sai so với tài liệu Checklist template rồi",
+      "at": "2026-12-28T09:42:37.939Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:04:52.346Z"
+    },
+    {
+      "id": "4a70d38f-be6c-49c7-86ce-9b7b88c69c70",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 7,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.7583354742035718,
+        "y": 0.008296207329488565,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "lead",
+        "label": "Đã trả lại Please include a recent example of group work. Giám đốc cơ sở · Ms Wo"
+      },
+      "author": "Đạt",
+      "text": "Ở đây sẽ thêm 1 nút edit đi . bấm thao tác xem -> Vào trong này muốn điều chỉnh thì sẽ điều chỉnh. trong này cho phép chọn ngôn ngữ trong này để áp dụng template cho đúng",
+      "at": "2026-12-28T09:44:03.000Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:04:54.043Z"
+    },
+    {
+      "id": "d63af5cf-2e1d-430a-8c88-9046df47f338",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 8,
+      "anchor": {
+        "path": "#report-preview > div:nth-of-type(1) > span:nth-of-type(1)",
+        "x": 0.02520138101263749,
+        "y": 0.5402276246642527,
+        "state": {
+          "steps": []
+        },
+        "role": "lead",
+        "label": "Trẻ"
+      },
+      "author": "Đạt",
+      "text": "bỏ",
+      "at": "2026-12-28T09:53:41.965Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:04:55.426Z"
+    },
+    {
+      "id": "4aa79f21-ed7c-49bd-bbe1-1ee60e233baa",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 9,
+      "anchor": {
+        "path": "#report-preview > div:nth-of-type(2) > span:nth-of-type(1)",
+        "x": 0.32762072189604596,
+        "y": 0.3349741854940601,
+        "state": {
+          "steps": []
+        },
+        "role": "lead",
+        "label": "Mẫu bảng kiểm"
+      },
+      "author": "Đạt",
+      "text": "Bỏ",
+      "at": "2026-12-28T09:53:47.488Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:04:56.802Z"
+    },
+    {
+      "id": "5e200c0d-ecff-4063-aecf-ab40529e690b",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 10,
+      "anchor": {
+        "path": "#report-preview > div:nth-of-type(3) > span:nth-of-type(1)",
+        "x": 0.5292336158183183,
+        "y": 0.8341539786491594,
+        "state": {
+          "steps": []
+        },
+        "role": "lead",
+        "label": "Thang đánh giá"
+      },
+      "author": "Đạt",
+      "text": "Bỏ",
+      "at": "2026-12-28T09:53:53.759Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:04:58.107Z"
+    },
+    {
+      "id": "2b51a4de-e6c3-433f-89a4-d11bc07e8c82",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 11,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(2) > div:nth-of-type(3) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(1) > td:nth-of-type(2) > button[data-id=\"sunbeams\\|2026\\|t19\\|Chloe\\ Tan\"]",
+        "x": 0.6889673484917935,
+        "y": 0.46978617583628984,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "lead",
+        "label": "Chloe Tan"
+      },
+      "author": "Đạt",
+      "text": "Chỗ này sẽ còn 1 vấn đề đó là khi trong 1 kỳ 3 tháng -> hiển thị data như nào ?  \nhttps://drive.google.com/drive/folders/1hLBitIq7G-ux-IleaxkKnXT2Bow8YadR \n\nĐọc tài liệu của s5 để có thêm thông tin để cấu hình cho chuẩn nhé",
+      "at": "2026-12-28T09:58:19.873Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:31:28.302Z"
+    },
+    {
+      "id": "96ad1b18-a145-433e-94c2-5ae86aa8207d",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 17,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(10)",
+        "x": 0.9207738462220395,
+        "y": 0.6168974661491983,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Học sinh"
+      },
+      "author": "Đạt",
+      "text": "Thêm người tạo - ngày tạo",
+      "at": "2026-12-28T10:18:33.520Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:31:29.653Z"
+    },
+    {
+      "id": "4cd82125-1237-4038-8420-0808e4540920",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 18,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(1) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(8)",
+        "x": 0.7106249177468176,
+        "y": 0.5518512725830078,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"overview\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Mô tả"
+      },
+      "author": "Đạt",
+      "text": "Ngày tạo - người tạo",
+      "at": "2026-12-28T10:18:54.296Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:31:31.050Z"
+    },
+    {
+      "id": "49ae1abc-0b20-4caa-a62e-6078b5412b52",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 19,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(1) > span:nth-of-type(2)",
+        "x": 0.7065902600410464,
+        "y": 0.35469998386089724,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"sessions\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Chưa điểm danh"
+      },
+      "author": "Đạt",
+      "text": "bỏ cái mark này",
+      "at": "2026-12-28T10:19:11.628Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:31:32.434Z"
+    },
+    {
+      "id": "c5694131-0fd9-491f-8cb0-dd9cdeb7630d",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 20,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1)",
+        "x": 0.006983227640654696,
+        "y": 0.24717695186947308,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"sessions\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Tháng Buổi học 02/12/2026 · 10:30–11:30 04/12/2026 · 10:30–11:30 09/12/2026 · 10"
+      },
+      "author": "Đạt",
+      "text": "Chỗ này sẽ bắt trước theo nàn hình điểm danh khi sửa",
+      "at": "2026-12-28T10:19:40.986Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:31:33.853Z"
+    },
+    {
+      "id": "6b0ba98e-8bbf-42a8-a5f1-301fca92fec3",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 12,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(8)",
+        "x": 0.8604387583930109,
+        "y": 0.3648534129911426,
+        "state": {
+          "steps": []
+        },
+        "role": "lead",
+        "label": "Đã gửi"
+      },
+      "author": "Đạt",
+      "text": "thêm người tạo - ngày tạo",
+      "at": "2026-12-28T10:20:09.398Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:31:35.162Z"
+    },
+    {
+      "id": "39e9333a-7fa9-4f7f-abea-c2b7ad4efceb",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 13,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > details:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.7862752852801789,
+        "y": 0.9808808923546786,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "lead",
+        "label": "Nghe · Mei Lin 听懂简单的指令 Chọn mức điểm Beginning Developing Proficient Chưa muốn d"
+      },
+      "author": "Đạt",
+      "text": "Thông tin trong báo cáo sao tao không được sửa ? khi đã bấm chỉnh sửa ?",
+      "at": "2026-12-28T10:20:42.609Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:31:36.662Z"
+    },
+    {
+      "id": "c9c5946f-9b34-43f2-ba42-697ec34cb484",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 14,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > details:nth-of-type(2) > summary:nth-of-type(1)",
+        "x": 0.21643811825796413,
+        "y": 0,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "lead",
+        "label": "Báo cáo các kỳ trước"
+      },
+      "author": "Đạt",
+      "text": "Ẩn đi cái này tao nghĩa không cần",
+      "at": "2026-12-28T10:20:57.977Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:31:38.185Z"
+    },
+    {
+      "id": "48dd0117-42c2-4e07-a70c-a33b26fb200a",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 15,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > details:nth-of-type(3) > summary:nth-of-type(1)",
+        "x": 0.3513995525526992,
+        "y": 0.7865345328269244,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "lead",
+        "label": "Nhật ký thay đổi"
+      },
+      "author": "Đạt",
+      "text": "Ẩn đi luôn",
+      "at": "2026-12-28T10:21:07.045Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-28T10:31:39.501Z"
+    },
+    {
+      "id": "63bdbf98-5da8-42d3-96e4-bd155157251f",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 21,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(8) > input[name=\"startDate\"]",
+        "x": 0.09646452655351813,
+        "y": 0.5419170503581905,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "DD/MM/YYYY nha",
+      "at": "2026-12-29T01:40:01.776Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T01:42:56.146Z"
+    },
+    {
+      "id": "f19c665c-ab26-40a6-98fd-1317646fbb38",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 22,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(9) > input[name=\"endDate\"]",
+        "x": 0.21540623464452663,
+        "y": 0.42639358465421934,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "DD/MM/YYYY nha",
+      "at": "2026-12-29T01:40:06.003Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T01:42:58.148Z"
+    },
+    {
+      "id": "4e21e112-c4e1-47b1-9f69-f44384ac6a8c",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 23,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"overview\"]",
+        "x": 0.7739251204010543,
+        "y": 0.43051606921885366,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"overview\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Tổng quan"
+      },
+      "author": "Đạt",
+      "text": "Tap này ẩn đi do không còn trong scope",
+      "at": "2026-12-29T01:45:21.602Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T01:49:40.665Z"
+    },
+    {
+      "id": "8df88baa-cdaa-4807-8d12-9d095568ad16",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 24,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(2) > button[data-id=\"\\31 \"]",
+        "x": 0.6241805513315122,
+        "y": 0.5246004444568625,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"history\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Cơ sở"
+      },
+      "author": "Đạt",
+      "text": "Ẩn đi",
+      "at": "2026-12-29T01:45:37.268Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T01:49:42.221Z"
+    },
+    {
+      "id": "cdcce334-d0e5-489e-82ef-dbdfebfdaa4b",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 25,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(3) > button[data-id=\"\\32 \"]",
+        "x": 0.3241177674565777,
+        "y": 0.5246004444568625,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"history\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Tên lớp"
+      },
+      "author": "Đạt",
+      "text": "Ẩn đi",
+      "at": "2026-12-29T01:45:47.077Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T01:49:44.165Z"
+    },
+    {
+      "id": "97627a26-49d1-4c7b-9ae4-5c793c53f716",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 16,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(1) > select[name=\"brand\"]",
+        "x": 0.7046204620462047,
+        "y": 0.60693359375,
+        "state": {
+          "steps": []
+        },
+        "role": "lead",
+        "label": "Chọn Small Wonder"
+      },
+      "author": "Đạt",
+      "text": "Các thương hiệu và cơ sở hiển thị đủ giúp tao di. Chứ hiện có mỗi small sao tao test được",
+      "at": "2026-12-29T01:46:53.425Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T01:49:53.937Z"
+    },
+    {
+      "id": "e05acdcb-ac30-4466-b2aa-793614213ec5",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 1,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > details:nth-of-type(1) > summary:nth-of-type(1)",
+        "x": 0.2796791443850267,
+        "y": 0.7159353348729792,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"queue\"]"
+          ]
+        },
+        "role": "cd",
+        "label": "Nhật ký thay đổi"
+      },
+      "author": "Đạt",
+      "text": "Bỏ",
+      "at": "2026-12-29T01:48:43.361Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T01:49:56.026Z"
+    },
+    {
+      "id": "b15963f2-d217-41de-a73b-2cb6f16f0190",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 26,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(12) > button[data-id=\"\\31 1\"]",
+        "x": 0.5448527209984505,
+        "y": 0.6572871570586447,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Người tạo · ngày tạo"
+      },
+      "author": "Đạt",
+      "text": "Tách 2 cột này ra nha",
+      "at": "2026-12-29T01:53:39.152Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T01:57:47.590Z"
+    },
+    {
+      "id": "4a222429-c7ce-4226-9028-048121098540",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 27,
+      "anchor": {
+        "path": "#menu > button:nth-of-type(3)",
+        "x": 0.2475853368531702,
+        "y": 0.40711886217629994,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Xóa"
+      },
+      "author": "Đạt",
+      "text": "Không có xóa lớp",
+      "at": "2026-12-29T01:54:13.669Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T01:57:49.093Z"
+    },
+    {
+      "id": "22a660a3-eb68-44f0-8235-5504f7f767e6",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 28,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > header:nth-of-type(1)",
+        "x": 0.8420244575702311,
+        "y": 0.7878258887365001,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Tạo khóa học ×"
+      },
+      "author": "Đạt",
+      "text": "Module chương trình ngoại khóa (nội bộ)",
+      "at": "2026-12-29T02:00:35.136Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T03:42:23.369Z"
+    },
+    {
+      "id": "ec9a294c-c5ce-457a-9244-4ef9c4af897e",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 29,
+      "anchor": {
+        "path": "#lookup-level",
+        "x": 0.882602826353623,
+        "y": 0.3581840954215846,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "Một hoặc nhiều",
+      "at": "2026-12-29T02:02:34.352Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T03:42:24.945Z"
+    },
+    {
+      "id": "79894b84-6b04-4146-b01e-f71b1aeea3fb",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 30,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(1)",
+        "x": 0.756661387078687,
+        "y": 0.10433166454665967,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Cơ sở *"
+      },
+      "author": "Đạt",
+      "text": "Ở đây, cho thêm trường chọn lớp ngoại  ngoại khóa. -> Mày xây dựng giúp tao thêm danh mục ngoại khóa (Tên ngoại khóa - Cơ sở)",
+      "at": "2026-12-29T03:05:00.582Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T03:42:26.605Z"
+    },
+    {
+      "id": "407b19d0-1ab2-439b-b162-92ae24340779",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 31,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"students\"]",
+        "x": 0.018521198090001446,
+        "y": 0.2928843710292249,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"students\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Học sinh"
+      },
+      "author": "Đạt",
+      "text": "Cho quay lại cái tap tổng hợp nha. Và bỏ đi phần phí giúp tao với",
+      "at": "2026-12-29T03:08:28.052Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T03:42:28.131Z"
+    },
+    {
+      "id": "9b7a7536-e49d-40dd-b7f1-b0fad9e0e289",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 32,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.44400939702427566,
+        "y": 0.5135782747603834,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"sessions\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Tháng Buổi học 04/01/2027 · 19:00–20:00 06/01/2027 · 19:00–20:00 11/01/2027 · 19"
+      },
+      "author": "Đạt",
+      "text": "Suy nghĩ thiết kế thông tin overview theo mỗi buổi. Tổng số học sinh trong lớp đó. bao nhiêu đã điểm danh, bao nhiêu chưa điểm danh . Có thể tham khảo thêm trong này \"https://prodems.dotb.cloud/#bwc/index.php?module=J_Class&action=DetailView&record=84ecd32e-f8fa-11f1-b40c-0242d7a5a788&bwcRedirect=1\"",
+      "at": "2026-12-29T03:20:18.106Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T03:42:30.112Z"
+    },
+    {
+      "id": "71480e17-c2d5-4b87-8e60-e5ef30c1409d",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 33,
+      "anchor": {
+        "path": "#session-form > div:nth-of-type(2) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(1) > td:nth-of-type(8) > button:nth-of-type(1)",
+        "x": 0.30997304582210244,
+        "y": 0.1957720588235294,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"sessions\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Chỉnh sửa"
+      },
+      "author": "Đạt",
+      "text": "Điểm danh chỗ này bỏ đi roles điểm danh cho điểm danh thoải mái đi. Và mỗi lần cập nhật sẽ phải ghi lí do",
+      "at": "2026-12-29T03:21:39.079Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T03:42:32.065Z"
+    },
+    {
+      "id": "4e6e043e-8f5a-4e17-91bc-c46be8f6fd52",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 34,
+      "anchor": {
+        "path": "#menu > button:nth-of-type(2)",
+        "x": 0.45394736842105265,
+        "y": 0.45234639574262214,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Đóng lớp"
+      },
+      "author": "Đạt",
+      "text": "Chỗ này cho đóng lớp thoải mái.\nNhưng sẽ có rules là khi đóng lớp thì trẻ sẽ kết thúc vào thời gian đóng lớp. Và khi đóng lớp nhập lí do",
+      "at": "2026-12-29T03:28:08.404Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T03:42:34.011Z"
+    },
+    {
+      "id": "4f904f1f-d19c-4cba-aa06-b106a755bfbb",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 35,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.3829344432882414,
+        "y": 0.7754252067048275,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Tên lớp * Loại khóa * Lớp năng khiếu Cơ sở * Cấp độ * Giáo viên ngoại khóa * Phò"
+      },
+      "author": "Đạt",
+      "text": "Suy nghĩ giúp tao chỗ này\n1. Ngày bắt đầu và ngày kế thúc. Hệ thống gợi ý theo học kỳ đã chọn.\n2. Số buổi cũng được gợi ý trong khoản thời gian trên. \n3. Khi nhập số buổi nhiều hơn số buổi gợi ý mà vượt khỏi ngày kế thúc của 1 kỳ -> Ngày kế thúc sẽ tự động tính lại \n(Có thể tham khảo thêm https://prodems.dotb.cloud/#bwc/index.php?module=J_Class&action=DetailView&record=84ecd32e-f8fa-11f1-b40c-0242d7a5a788&bwcRedirect=1 để làm cho đúng yêu cầu)",
+      "at": "2026-12-29T03:32:10.090Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T03:42:35.793Z"
+    },
+    {
+      "id": "8095d6fc-d245-4df9-820d-d96350a5df78",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 17,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(5) > select[name=\"period\"]",
+        "x": 0.6270627062706271,
+        "y": 0.27294921875,
+        "state": {
+          "steps": []
+        },
+        "role": "lead",
+        "label": "—"
+      },
+      "author": "Đạt",
+      "text": "Big update\n1. Mang màn hình Relaese calendar qua đây\n2. Chỗ kỳ này đổi tên thành Kỳ / Month \n3. Bổ sung thêm 1 trường năm học năm học rồi các kỳ hoặc Month của năm học đó\n4. Rules chọn Kỳ sẽ update như sau: Chỉ các kỳ hiện đang ở trạng thái Held (Mới được tạo - chỉnh sửa điều chỉnh báo cáo) | Còn các kỳ  đã release thì sẽ chỉ được xem (Nghĩa là tạo rồi không cso được vào sửa gì hết) và không được tạo trùng lại.",
+      "at": "2026-12-29T03:37:57.801Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T04:03:15.998Z"
+    },
+    {
+      "id": "1fcb4a89-50a4-4be2-b325-b6c2bac872cc",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 36,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"programmes\"]",
+        "x": 0.5627796176863634,
+        "y": 0.4675984752223634,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Chương trình ngoại khóa (nội bộ)"
+      },
+      "author": "Đạt",
+      "text": "Đưa cái này ra bên thanh Taskbar giúp tao nhé",
+      "at": "2026-12-29T03:45:01.045Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T04:10:22.608Z"
+    },
+    {
+      "id": "f68279a6-c418-411d-a463-3de4a503d5b4",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 37,
+      "anchor": {
+        "path": "#lookup-level > label:nth-of-type(7) > input:nth-of-type(1)",
+        "x": 0.4354166666666667,
+        "y": 0.22708333333333333,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "Cái này vẫn là dạng lookup giúp tao nhé. Chọn dạng 1 nhiều",
+      "at": "2026-12-29T03:46:06.271Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T04:10:24.050Z"
+    },
+    {
+      "id": "a160a95e-b9f3-4611-b096-88069628aa7d",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 38,
+      "anchor": {
+        "path": "#session-hours > div:nth-of-type(1) > div:nth-of-type(1) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(6)",
+        "x": 0.31520703554415536,
+        "y": 0.8526182432432432,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Thao tác"
+      },
+      "author": "Đạt",
+      "text": "Thiết kế áp dụng chung cho nó ngôn ngôn tí nào. Này nó bị ngu quá",
+      "at": "2026-12-29T04:01:21.162Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T04:10:25.535Z"
+    },
+    {
+      "id": "f3269e34-5206-46fa-a1e8-75eae142dacf",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 39,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1)",
+        "x": 0.4537037037037037,
+        "y": 0.053071661646586346,
+        "state": {
+          "steps": []
+        },
+        "role": "hq",
+        "label": "Tổng cộng 14 Lọc ⋯ Tất cả cơ sở Small Wonder Tampines Small Wonder Bukit Timah S"
+      },
+      "author": "Đạt",
+      "text": "Chỗ này thiết kế lại giao diện nha. Chứ danh mục chương trình ngoại khóa sao sơ xài quá đi vẫn phải có rules đầy đủ luôn giúp tao. Và nó cũng là 1 CRUD luôn",
+      "at": "2026-12-29T04:51:11.305Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T06:56:35.768Z"
+    },
+    {
+      "id": "1291c273-80c0-4a2c-a34c-1824a5a85c67",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 40,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(6)",
+        "x": 0.17391304347826086,
+        "y": 0.37409065472859543,
+        "state": {
+          "steps": []
+        },
+        "role": "hq",
+        "label": "Khoản phí mặc định — Mandarin tuition Drama term Creative arts Robotics kit Mont"
+      },
+      "author": "Đạt",
+      "text": "Khoản phí không nằm ở chương trình ngoại khóa nha. mà nằm ở lớp ngoại khóa",
+      "at": "2026-12-29T04:53:10.685Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T06:56:37.225Z"
+    },
+    {
+      "id": "1c40adee-d6f4-4d94-867a-c8b6e438cbdb",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 41,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(3) > button[data-id=\"\\32 \"]",
+        "x": 0.37069075181274647,
+        "y": 0.6123511904761905,
+        "state": {
+          "steps": []
+        },
+        "role": "hq",
+        "label": "Đơn vị cung cấp"
+      },
+      "author": "Đạt",
+      "text": "Đơn vị này nó đang là chỗ giáo viên bên Lớp rồi. Tạm thời ẩn đi nha không hiện bên chương trình ngoạii khóa",
+      "at": "2026-12-29T04:54:24.846Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T06:56:38.639Z"
+    },
+    {
+      "id": "f05709e7-76a4-4ccd-b08b-1bbca1a55415",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 42,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(5) > button[data-id=\"\\34 \"]",
+        "x": 0.7691648822269808,
+        "y": 0.32663690476190477,
+        "state": {
+          "steps": []
+        },
+        "role": "hq",
+        "label": "Khoản phí mặc định"
+      },
+      "author": "Đạt",
+      "text": "Ẩn đi luôn",
+      "at": "2026-12-29T04:54:33.444Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T06:56:39.967Z"
+    },
+    {
+      "id": "79390f10-6cc6-4100-8696-b29132183fd5",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 43,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(4) > button[data-id=\"\\33 \"]",
+        "x": 0.595164730978905,
+        "y": 0,
+        "state": {
+          "steps": []
+        },
+        "role": "hq",
+        "label": "Cấp độ"
+      },
+      "author": "Đạt",
+      "text": "ẩn cấp độ luôn. Cấp độ sẽ do bên lớp tự ophân chia",
+      "at": "2026-12-29T04:54:54.994Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T06:56:41.961Z"
+    },
+    {
+      "id": "ed256f46-168c-4741-abbe-ec003d333ef8",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 44,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(6)",
+        "x": 0.7873557451078775,
+        "y": 0.62109375,
+        "state": {
+          "steps": []
+        },
+        "role": "hq",
+        "label": "Trạng thái"
+      },
+      "author": "Đạt",
+      "text": "Thêm người tạo | Ngày tạo nha. Tách ra 2 cột giúp tao (Cho toàn bộ màn hình)",
+      "at": "2026-12-29T04:55:16.768Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T06:56:43.412Z"
+    },
+    {
+      "id": "c637de7e-1e21-4756-819c-07602bafde24",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 45,
+      "anchor": {
+        "path": "body > main:nth-of-type(1)",
+        "x": 0.19386227544910178,
+        "y": 0.09598800149981253,
+        "state": {
+          "steps": []
+        },
+        "role": "hq",
+        "label": "Chương trình ngoại khóa (nội bộ) Học tập · Ngoại khóa ＋ Thêm ngoại khóa Danh mục"
+      },
+      "author": "Đạt",
+      "text": "Thêm tap lịch sử",
+      "at": "2026-12-29T04:55:48.722Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T06:56:44.959Z"
+    },
+    {
+      "id": "e511ab36-1f39-4ad8-b525-fcba5911052c",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 46,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > details:nth-of-type(1) > summary:nth-of-type(1)",
+        "x": 0.7946127946127947,
+        "y": 0.023094688221709007,
+        "state": {
+          "steps": []
+        },
+        "role": "hq",
+        "label": "Nhật ký thay đổi"
+      },
+      "author": "Đạt",
+      "text": "Bỏ cái này",
+      "at": "2026-12-29T04:56:05.763Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T06:56:46.442Z"
+    },
+    {
+      "id": "973c002a-e1fb-43de-9daf-f0fc861f3e0f",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 47,
+      "anchor": {
+        "path": "#programme-info > div:nth-of-type(1)",
+        "x": 0.31633714880332986,
+        "y": 0.910934393638171,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"courses\"]"
+          ]
+        },
+        "role": "hq",
+        "label": "Đơn vị cung cấp —"
+      },
+      "author": "Đạt",
+      "text": "ẩn 2 thông tin này giúp tao",
+      "at": "2026-12-29T04:57:06.622Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T06:56:47.856Z"
+    },
+    {
+      "id": "a416d210-eb18-4ecc-942f-f8453b0546b9",
+      "module": "enrichment",
+      "pane": "enrichment",
+      "number": 48,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(2) > select[name=\"session\"]",
+        "x": 0.29315774405954764,
+        "y": 0.54541015625,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"sessions\"]"
+          ]
+        },
+        "role": "hq",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "Cần cho xem nha. Dù đã đóng rồi  nhưng vẫn phải show các buổi đã học kên",
+      "at": "2026-12-29T05:01:52.146Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T06:56:49.287Z"
+    },
+    {
+      "id": "f21f23cd-2a25-4184-afca-ba746ce606ab",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 18,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(6) > select[name=\"period\"]",
+        "x": 0.33993399339933994,
+        "y": 0.49169921875,
+        "state": {
+          "steps": []
+        },
+        "role": "lead",
+        "label": "Chọn Học kỳ 1 · 01/01/2027 – 22/01/2027 Học kỳ 2 · 23/01/2027 – 14/02/2027 Học k"
+      },
+      "author": "Đạt",
+      "text": "Chỗ này check lại logic nè. Tao nhập Lịch phát hành theo tháng mà ở đây lại hiển thị Học kỳ là sao ?\n\nLogic ở đây là\n\"Lịch phát hành\" của centre nào áp dụng theo hình thức nào \"Theo kỳ\" \"Theo tháng\" v..v...\n\n=> ở báo cáo tiến độ khi chọn đúng centre sẽ hiển thị các Lịch cần để làm báo cáo. Và chỉ hiển thị các lịch khi chưa được release còn đã release rồi thì sẽ khong hiện nữa.",
+      "at": "2026-12-29T07:32:35.468Z",
+      "status": "resolved",
+      "version": 2,
+      "replies": [],
+      "history": [
+        {
+          "text": "Chỗ này check lại logic nè. Tao nhập Lịch phát hành theo tháng mà ở đây lại hiển thị Học kỳ là sao ?",
+          "by": "Đạt",
+          "at": "2026-12-29T07:32:35.468Z"
+        }
+      ],
+      "editedBy": "Đạt",
+      "editedAt": "2026-12-29T07:34:34.403Z",
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T07:59:55.897Z"
+    },
+    {
+      "id": "fbf171dc-0c97-45e3-b8b8-254adb1edd13",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 19,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(3) > small:nth-of-type(1)",
+        "x": 0.5511551155115512,
+        "y": 0.3297394429469901,
+        "state": {
+          "steps": []
+        },
+        "role": "lead",
+        "label": "Lớp chưa có bảng kiểm đã phát hành hoặc thang điểm."
+      },
+      "author": "Đạt",
+      "text": "Check xem sao không tạo được ? Tao có tạo mẫu bảng kiểm + Thang đánh giá rồi mà ?",
+      "at": "2026-12-29T08:29:10.692Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T08:33:16.534Z"
+    },
+    {
+      "id": "023081af-9e1e-47f8-9d24-769846bd9e1c",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 2,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"queue\"]",
+        "x": 0.7394653375623018,
+        "y": 0.6526694661067787,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "cd",
+        "label": "Chờ duyệt (1)"
+      },
+      "author": "Đạt",
+      "text": "Không tạo thêm tab duyệt. Duyệt ở bản tin",
+      "at": "2026-12-29T08:53:41.870Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T09:16:02.411Z"
+    },
+    {
+      "id": "595f4eb8-2a67-48ad-bf90-1863a93b4600",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 3,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.08941058941058941,
+        "y": 0.5342000890793018,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "cd",
+        "label": "Đổi nội dung hình ảnh Giám đốc cơ sở · Tampines · 29/12/2026, 09:49:30 Lớp K1 · "
+      },
+      "author": "Đạt",
+      "text": "Nội dung của bài viết.\nCho phép xóa từng ảnh",
+      "at": "2026-12-29T08:55:08.801Z",
+      "status": "resolved",
+      "version": 2,
+      "replies": [],
+      "history": [
+        {
+          "text": "Nội dung của bài viết",
+          "by": "Đạt",
+          "at": "2026-12-29T08:55:08.801Z"
+        }
+      ],
+      "editedBy": "Đạt",
+      "editedAt": "2026-12-29T08:56:10.154Z",
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T09:16:02.412Z"
+    },
+    {
+      "id": "f580c24b-e648-44eb-8cf2-ceedaec6f212",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 4,
+      "anchor": {
+        "path": "#menu > button[data-id=\"s3\"]",
+        "x": 0.4203330592105263,
+        "y": 0.7377842283502661,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "cd",
+        "label": "Xem"
+      },
+      "author": "Đạt",
+      "text": "Bổ sung quyền duyệt ở đây nữa nha",
+      "at": "2026-12-29T08:56:35.740Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T09:16:02.412Z"
+    },
+    {
+      "id": "f2f5c03f-e6eb-414d-96f2-6e3b122bb415",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 5,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"gallery\"]",
+        "x": 0.47936253152946573,
+        "y": 0.42231553689262147,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "cd",
+        "label": "Thư viện ảnh"
+      },
+      "author": "Đạt",
+      "text": "Tách ra thành 1 cái bên task bar",
+      "at": "2026-12-29T08:56:52.741Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T09:16:02.412Z"
+    },
+    {
+      "id": "79b477af-ffe3-4725-8b4b-dd71a55d3c30",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 6,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(1) > td:nth-of-type(1) > img:nth-of-type(1)",
+        "x": 0.5147058823529411,
+        "y": 0.27683823529411766,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "cd",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "Ẩn cái này",
+      "at": "2026-12-29T08:57:47.176Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T09:16:02.412Z"
+    },
+    {
+      "id": "f9cdb726-a1d0-45e2-a940-3b97f1bdaf85",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 7,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(2)",
+        "x": 0.7491243143215914,
+        "y": 0.53515625,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "cd",
+        "label": "Chú thích"
+      },
+      "author": "Đạt",
+      "text": "Bổ sung thêm là nội dung của bài viết",
+      "at": "2026-12-29T08:58:13.985Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T09:16:02.412Z"
+    },
+    {
+      "id": "20319fa7-3f34-487c-9010-6428956e3953",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 8,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(2)",
+        "x": 0.523884103367267,
+        "y": 0.6292613636363636,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "cd",
+        "label": "Tất cả lớp K1 · Sunflowers K2 · Daisies Tất cả giáo viên Priya Nair Mei Chen Tất"
+      },
+      "author": "Đạt",
+      "text": "https://bba-sms-crm.lovable.app/learning/updates tham khảo để bổ sung thêm điều kiện lọc",
+      "at": "2026-12-29T08:58:50.919Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Codex",
+      "statusAt": "2026-12-29T09:16:02.412Z"
+    },
+    {
+      "id": "236b913b-e2c6-40e8-9c2f-7c55ec307346",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 20,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > details:nth-of-type(1) > div:nth-of-type(3)",
+        "x": 0.06256684491978609,
+        "y": 0.15478564307078763,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Đọc · Priya Raman Identifies the first sound of a word Chọn mức điểm Beginning D"
+      },
+      "author": "Đạt",
+      "text": "Các thông này thể hiện dưới dạng bảng giúp tao",
+      "at": "2026-12-29T09:28:42.506Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T10:26:37.064Z"
+    },
+    {
+      "id": "4f6ce50a-4c5f-4e30-8c49-1cbe2a2eceeb",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 21,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > details:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(2) > select[name=\"s403_0\"]",
+        "x": 0.5055555555555555,
+        "y": 0.09327651515151515,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Chọn mức điểm Beginning Developing Proficient Gà Chưa dạy đã không học Bỏ qua"
+      },
+      "author": "Đạt",
+      "text": "Không có trạng thái này. Chỉ hiển thị các trạng thái ở trong thang đánh giá",
+      "at": "2026-12-29T09:31:11.746Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T10:26:38.657Z"
+    },
+    {
+      "id": "8885e5c8-f37d-4991-a99a-2315967e51b3",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 22,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(1) > td:nth-of-type(4) > span:nth-of-type(1)",
+        "x": 0.4039201539201539,
+        "y": 0.5570913461538461,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Chờ giám đốc duyệt"
+      },
+      "author": "Đạt",
+      "text": "Rồi tao duyệt ở đâu ?",
+      "at": "2026-12-29T09:34:50.769Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [
+        {
+          "id": "5c18cf30-5cab-4588-9911-dcfbdb0716b0",
+          "author": "Đạt",
+          "text": "Centre Director xem và duyệt báo cáo đã gửi. Nếu chưa đến ngày phát hành, hệ thống lên lịch công bố. Nếu đã đến hoặc qua ngày phát hành, công bố cho phụ huynh theo luồng của báo cáo. (BBA-214, SRS Learning, mục 5.1) \n\nCentre Director trả báo cáo để chỉnh sửa và nhập nhận xét. Cập nhật trạng thái đã trả lại. Giáo viên xem nhận xét, sửa báo cáo và gửi lại để duyệt. (BBA-214, SRS Learning, mục 5.1)\n\nPhần 215 và 216 của tao đâu",
+          "at": "2026-12-29T09:35:31.496Z"
+        }
+      ],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-29T10:26:40.030Z"
+    },
+    {
+      "id": "249a2dbe-6593-4d89-ab96-2a87ed807cae",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 23,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(4) > select[name=\"teacher\"]",
+        "x": 0.3696369636963696,
+        "y": 0.48681640625,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Chọn Elaine Foo"
+      },
+      "author": "Đạt",
+      "text": "Chỗ giáo viên phụ trách này tao nhớ có cmt là có thể 1 lớp có nhiều giáo viên chấm    nên sẽ có nhiều hơn 1 giáo viên ở đây",
+      "at": "2026-12-30T01:23:26.520Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T01:54:09.889Z"
+    },
+    {
+      "id": "9ab5708e-150a-458b-8d50-36f27e0294c6",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 24,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(1) > button[data-id=\"month-2026-11\"] > span:nth-of-type(1)",
+        "x": 0.20740322124894037,
+        "y": 0.552732871439569,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Báo cáo tháng 11"
+      },
+      "author": "Đạt",
+      "text": "Mỗi tháng là mỗi báo cáo chứ không có gộp vô như vậy nha\n\nNghĩa là mỗi báo cáo sẽ là 1 dòng ở người kia không có gộp vào trong này",
+      "at": "2026-12-30T01:24:50.611Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T01:54:11.878Z"
+    },
+    {
+      "id": "805ebba4-55db-433b-91d3-99e999519c6c",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 25,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(1) > input[name=\"on\"]",
+        "x": 0.4032258064516129,
+        "y": 0.6600896860986547,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "Ngày phát hành này nó đang theo ngày phát hành cuối cùng của lịch phát hành\n\nVí dụ:\nCentre Odyssey phát hành báo cáo theo tháng. Tháng 1 từ 01/01 đến 31/01 -> 31/01 sẽ là ngày phát hành  \n\n=> Không cần set ở đây nữa bỏ cái này đi",
+      "at": "2026-12-30T01:35:03.389Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [
+        {
+          "id": "7c111fee-8515-414a-9868-2c57da3855e1",
+          "author": "Đạt",
+          "text": "Bỏ luôn tính năng ngày phát hành ở đây",
+          "at": "2026-12-30T01:35:20.046Z"
+        }
+      ],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T01:54:13.304Z"
+    },
+    {
+      "id": "fe48b48c-27d4-49fe-a541-23c2126cf6b0",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 26,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(1) > td:nth-of-type(5) > span:nth-of-type(1)",
+        "x": 0.5309584393553859,
+        "y": 0.43028846153846156,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Chưa bắt đầu"
+      },
+      "author": "Đạt",
+      "text": "- Chưa bắt đầu: Là chưa làm gì cả\n- Nháp: Đã chấm nhưng chưa nộp \n- Chờ giám đốc xử lý (Chỗ này ghi là chờ duyệt): Là đã gửi đi duyệt\n- Đã gửi trả (Chỗ này ghi là Trả về): Là từ trối trả về chấm lại \n- Đã duyệt: \n- Đã xuất bản: (Chỗ Đã duyệt và Đã xuất bản nó sẽ chuyển trạng thái như sau)\nVí dụ: 31/01 là ngày release ra cho phụ huynh xem báo cáo.\n1. Báo cáo được duyệt ngày 29/01 -> Đã duyệt\n2. Báo cáo được duyệt đúng ngày 31/01 -> Đã xuất bản (Nghĩa là duyệt xong là báo cáo gửi đến phụ huynh luôn)",
+      "at": "2026-12-30T01:42:15.152Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T01:54:14.822Z"
+    },
+    {
+      "id": "eb216503-c068-4da1-90b7-200c37c162d8",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 27,
+      "anchor": {
+        "path": "body > main:nth-of-type(1)",
+        "x": 0.9865269461077845,
+        "y": 0.07486983457457326,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "‹ Tất cả báo cáo Voyagers · Học kỳ 4 · 2026 Odyssey Orchard · K2 · Hằng tháng · "
+      },
+      "author": "Đạt",
+      "text": "Chỗ này thiết kế dấu 3 chấm bấm vào hiển thị các chức năng nha chứ còn bấm xong mất đi sẽ không có đúng logic do thụt ra thụt vào với nhiều khi họ muốn chấm lại hàng loạt nữa.\n\nNgoài ra, còn cần phải bổ sung thêm là cho ghi đánh tổng kế trong này luôn",
+      "at": "2026-12-30T01:45:36.727Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T01:54:16.423Z"
+    },
+    {
+      "id": "9085feee-9599-4e77-b61c-ea193878a1d2",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 28,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(2) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(1) > td:nth-of-type(4) > small:nth-of-type(1)",
+        "x": 0.12023370233702337,
+        "y": 0.6640625,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "01/01/2027 – 31/03/2027"
+      },
+      "author": "Đạt",
+      "text": "Mấy thông tin ở dưới dòng này bỏ đi gúp tao nhé không cần hiển thị lên.",
+      "at": "2026-12-30T01:46:39.287Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T01:54:17.816Z"
+    },
+    {
+      "id": "23376135-b4d5-4060-9775-7bcde7b5ebb4",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 9,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(2) > input[name=\"day\"]",
+        "x": 0.2152777777777778,
+        "y": 0.4551569506726457,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "Chỗ này nên để lọc là từ ngày đến ngày \nNgày ở đây sẽ theo ngày tạo của bài viết -> bổ sung thêm ở dưới là thêm cột ngày tạo",
+      "at": "2026-12-30T01:53:25.166Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [
+        {
+          "id": "fbe4e2d2-f6c1-4d65-b069-1e6786fd7e53",
+          "author": "Đạt",
+          "text": "Chỗ này bỏ luôn nha (Theo cái mới nhất tao cmt)",
+          "at": "2026-12-30T01:59:27.744Z"
+        }
+      ],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T05:08:17.715Z"
+    },
+    {
+      "id": "50e6baa6-4417-476c-b406-819461193d52",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 10,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(2) > select[name=\"child\"]",
+        "x": 0.7115384615384616,
+        "y": 0.5738636363636364,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": "Tất cả trẻ được gắn thẻ Ava Ong Emma Tan Leo Lim Liam Ng Mia Wong Noah Lee"
+      },
+      "author": "Đạt",
+      "text": "Bỏ cái này",
+      "at": "2026-12-30T01:55:20.653Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T05:08:19.214Z"
+    },
+    {
+      "id": "ffefa0f9-447e-4775-bcfe-bc25f928a611",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 11,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > strong:nth-of-type(1)",
+        "x": 0.4407300718936845,
+        "y": 0.5396458814472671,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": "Chờ duyệt"
+      },
+      "author": "Đạt",
+      "text": "Thêm 1 dòng trong này nữa là loại bài viết (Class Udpate hay Even Update)",
+      "at": "2026-12-30T02:01:02.647Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [
+        {
+          "id": "0bce6b1b-9008-4017-a63a-60bee2acf7ad",
+          "author": "Đạt",
+          "text": "Ngoài ra, hiển thị thêm thông tin là các trẻ được tag trong bài viết nữa nha.\n=> List các trẻ được tag kể cả trong ảnh lẫn bài viết. Nếu trẻ có ở cả 2 thì chỉ cần tên trẻ là được",
+          "at": "2026-12-30T02:04:59.673Z"
+        }
+      ],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T05:08:20.553Z"
+    },
+    {
+      "id": "36c15c35-cfc5-4d46-a4db-717fc606c66c",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 29,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(6) > td:nth-of-type(5) > small:nth-of-type(1)",
+        "x": 0.4716990684487647,
+        "y": 0.4890625,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Trẻ học ở centre chưa đủ 3 tháng."
+      },
+      "author": "Đạt",
+      "text": "Như này sẽ không có liệt kê vào trong danh sách (OQ)",
+      "at": "2026-12-30T02:07:27.085Z",
+      "status": "open",
+      "version": 1,
+      "replies": [],
+      "history": [
+        {
+          "text": "Như này sẽ không có liệt kê vào trong danh sách",
+          "by": "Đạt",
+          "at": "2026-12-30T02:07:27.085Z"
+        }
+      ],
+      "editedBy": "Đạt",
+      "editedAt": "2026-12-30T04:21:11.033Z"
+    },
+    {
+      "id": "05627968-b39b-4765-a255-8d6426bda0a9",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 30,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(2) > section:nth-of-type(1) > div:nth-of-type(2) > select[name=\"status\"]",
+        "x": 0.3701923076923077,
+        "y": 0.7054924242424242,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Tất cả trạng thái Chưa bắt đầu Nháp Chờ duyệt Trả về Đã duyệt Đã xuất bản"
+      },
+      "author": "Đạt",
+      "text": "bỏ cái này đi",
+      "at": "2026-12-30T03:04:46.758Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T05:08:21.816Z"
+    },
+    {
+      "id": "96186952-c8c7-4c45-9abb-0921a18b4d6e",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 31,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(2) > section:nth-of-type(1) > div:nth-of-type(2) > select[name=\"period\"]",
+        "x": 0.5865384615384616,
+        "y": 0.4630681818181818,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Tất cả kỳ / tháng Học kỳ 4 · 2026 Học kỳ 3 · 2026 Học kỳ 2 · 2026 Báo cáo tháng "
+      },
+      "author": "Đạt",
+      "text": "Bỏ cái này luôn",
+      "at": "2026-12-30T03:04:53.823Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T05:08:23.353Z"
+    },
+    {
+      "id": "70824946-c515-471a-b3fc-33dc315af44d",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 32,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(6) > div:nth-of-type(1)",
+        "x": 0.3953488372093023,
+        "y": 0.4870689655172414,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "105"
+      },
+      "author": "Đạt",
+      "text": "Ẩn đống panel này luôn",
+      "at": "2026-12-30T03:05:24.506Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T05:08:24.791Z"
+    },
+    {
+      "id": "7940acdd-409d-46fa-8bf0-4501ad31e0d2",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 12,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.8640699523052464,
+        "y": 0.17755681818181818,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": "Total 5 Filter ⋯"
+      },
+      "author": "Đạt",
+      "text": "CRUD (Nội bộ) làm tài liệu riêng và cũng như thiết kế riêng cho nội bộ https://bba-sms-crm.lovable.app/learning/updates tham khảo các thông tin trong này để dựng chức năng tạo xóa sửa nha",
+      "at": "2026-12-30T03:53:44.899Z",
+      "status": "resolved",
+      "version": 2,
+      "replies": [],
+      "history": [
+        {
+          "text": "CRUD (Nội bộk)",
+          "by": "Đạt",
+          "at": "2026-12-30T03:53:44.899Z"
+        }
+      ],
+      "editedBy": "Đạt",
+      "editedAt": "2026-12-30T04:49:58.043Z",
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T05:08:26.252Z"
+    },
+    {
+      "id": "b216ea9b-c324-4d4f-94fd-6be1c6047ea9",
+      "module": "reports7",
+      "pane": "scales",
+      "number": 33,
+      "anchor": {
+        "path": "#app > div:nth-of-type(2) > section:nth-of-type(1) > div:nth-of-type(2) > section:nth-of-type(1) > div:nth-of-type(4) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(1) > td:nth-of-type(6)",
+        "x": 0.861339889366933,
+        "y": 0.10998258850841555,
+        "state": {
+          "steps": [
+            "#app > div:nth-of-type(1) > nav:nth-of-type(1) > button[data-action=\"tab\"][data-id=\"scales\"]"
+          ]
+        },
+        "role": "hq",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "Bắt buộc remark hay không",
+      "at": "2026-12-30T04:04:44.087Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T05:08:27.804Z"
+    },
+    {
+      "id": "738d8d24-3913-4856-8aed-0fbed4f511ab",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 34,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(1) > td:nth-of-type(7) > button[data-id=\"stars\\|2027\\|month-2027-1\\|Abigail\\ Yong\"]",
+        "x": 0.43408203125,
+        "y": 0.457347275729224,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "⋯"
+      },
+      "author": "Đạt",
+      "text": "DUyệt từng trẻ",
+      "at": "2026-12-30T04:06:33.278Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T05:08:29.465Z"
+    },
+    {
+      "id": "1c9fbc03-5eb0-4a41-9fc9-88d26eb4c419",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 35,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(2)",
+        "x": 0.8101844160159495,
+        "y": 0.4105902777777778,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Trẻ"
+      },
+      "author": "Đạt",
+      "text": "Thêm 1 trạng thái trẻ nữa giúp tao nha (là các trạng thái trẻ đang đi học  hay gì đó nhớ không)",
+      "at": "2026-12-30T04:43:37.434Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T05:08:30.784Z"
+    },
+    {
+      "id": "94405d86-840d-471a-9d31-ee61499f9179",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 36,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"waiting\"]",
+        "x": 0.5167935512763099,
+        "y": 0.34561626429479037,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Duyệt báo cáo (21)"
+      },
+      "author": "Đạt",
+      "text": "cái duyệt này đưa vào trong báo cáo tiến độ luôn nha. Nó sẽ nằm trong dấu 3 chấm của mỗi trẻ",
+      "at": "2026-12-30T04:47:46.642Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T05:08:32.240Z"
+    },
+    {
+      "id": "e6f005d8-c4f8-4a8c-888b-64937938d3a5",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 37,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > header:nth-of-type(1)",
+        "x": 0.2013888888888889,
+        "y": 0.4693835756706942,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Báo cáo tiến bộ Học tập · Báo cáo tiến bộ ＋ Tạo báo cáo"
+      },
+      "author": "Đạt",
+      "text": "Suy nghĩa xây dựng thử release report thưuỉ nha",
+      "at": "2026-12-30T05:00:17.042Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T05:08:33.724Z"
+    },
+    {
+      "id": "e7b3b185-ce5b-4a4a-8ebb-be0f4dbaec0a",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 38,
+      "anchor": {
+        "path": "#menu > button:nth-of-type(2)",
+        "x": 0.5453330592105263,
+        "y": 0.10836961780358007,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "cd",
+        "label": "Kiểm tra báo cáo"
+      },
+      "author": "Đạt",
+      "text": "Chỉ có các chức năng như sau:\n1. Chỉnh sửa (Là mở lên xem và có thể chỉnh sửa ngay lập tức)\n2. Duyêt\n3. Trả lại",
+      "at": "2026-12-30T06:49:29.945Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T08:20:06.487Z"
+    },
+    {
+      "id": "808f0b75-a158-4b9c-b3b9-51ea587f29eb",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 39,
+      "anchor": {
+        "path": "#release-list > div:nth-of-type(2) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(1) > td:nth-of-type(4)",
+        "x": 0.7005206368369425,
+        "y": 0.47904829545454547,
+        "state": {
+          "steps": []
+        },
+        "role": "hqadmin",
+        "label": "0"
+      },
+      "author": "Đạt",
+      "text": "bỏ cái này",
+      "at": "2026-12-30T07:42:41.258Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T08:20:08.115Z"
+    },
+    {
+      "id": "14d5f1bb-72a1-4bcc-b8b9-e5f45e385f32",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 40,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > header:nth-of-type(1)",
+        "x": 0.18627450980392157,
+        "y": 0.4889555494955004,
+        "state": {
+          "steps": []
+        },
+        "role": "hqadmin",
+        "label": "Phát hành báo cáo ×"
+      },
+      "author": "Đạt",
+      "text": "Mô tả tính năng của phát hành báo cáo \nTham khảo: \"https://bba-sms-crm.lovable.app/learning/reports\"  ở khúc \"Thời điểm phụ huynh thấy báo cáo\" \n. Và tính năng này sẽ xây mới. có thể là 1 tap ở kế bên tất cả báo cáo",
+      "at": "2026-12-30T07:48:49.447Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T08:20:09.834Z"
+    },
+    {
+      "id": "dd61cad3-d3b7-4d46-bdea-9fc3113ed77c",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 41,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(1) > select[name=\"centre\"]",
+        "x": 0.4720496894409938,
+        "y": 0.46484375,
+        "state": {
+          "steps": []
+        },
+        "role": "hqadmin",
+        "label": "Agape Clementi Agape Little Uni Agape Petaling Jaya Bright Path Centre Brighton "
+      },
+      "author": "Đạt",
+      "text": "Hiện tại tao đang xem trên Prototype mẫu thì có áp dụng cho đến từng lớp nữa.\n\nLưu ý:\n- Lịch phát hành: Nếu không cấu hình phát hành báo cáo thì mọi báo cáo sẽ vẫn theo Lịch phát hành \n- Chức năng \"Phát hành báo cáo\": Cấu hình theo: Cơ sở (Chọn nhiều hoặc tất cả) - Lớp (Chọn nhiều hoặc tất cả) - có thể tham khảo thêm trong https://bba-sms-crm.lovable.app/learning/reports \n- Các cơ sở hoặc lớp đã theo cấu hình của chức năng \"Phát hành báo cáo\" thì sẽ tuân theo. Còn các cơ sở hay lớp không vào cấu hình này sẽ theo lịch phát hành đã setup trước đó.",
+      "at": "2026-12-30T07:54:38.503Z",
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T08:20:11.388Z"
+    },
+    {
+      "id": "5658441f-e74e-4f4c-9bf2-3c0b9e1a0928",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 13,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(2) > span:nth-of-type(1)",
+        "x": 0.09820752335268872,
+        "y": 0.6689453125,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": "Bài cập nhật sự kiện"
+      },
+      "author": "Đạt",
+      "text": "Lookup value nha (Chọn 1 trong 2)",
+      "at": "2026-12-30T08:16:37.038Z",
+      "status": "open",
+      "version": 1,
+      "replies": [],
+      "history": [
+        {
+          "text": "Lookup value nha",
+          "by": "Đạt",
+          "at": "2026-12-30T08:16:37.038Z"
+        }
+      ],
+      "editedBy": "Đạt",
+      "editedAt": "2026-12-30T08:16:45.094Z"
+    },
+    {
+      "id": "e51fb1dc-c6b9-4500-8071-03f42dd3936c",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 14,
+      "anchor": {
+        "path": "#post-rooms",
+        "x": 0.441207075962539,
+        "y": 0.5967110415035238,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": "K1 · Sunflowers K2 · Blossoms N2 · Sunbeams"
+      },
+      "author": "Đạt",
+      "text": "Dạng chọn Value luôn nha (nhưng riêng sự kiện thì cho phép chọn nhiều",
+      "at": "2026-12-30T08:17:09.801Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
+    },
+    {
+      "id": "b3df5939-bfa2-4693-9b1e-dd907646ce09",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 15,
+      "anchor": {
+        "path": "#post-domains > label:nth-of-type(1) > span:nth-of-type(1)",
+        "x": 0.6050632911392405,
+        "y": 0.564453125,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": "Khám phá"
+      },
+      "author": "Đạt",
+      "text": "Dạng value nha và Domain lấy từ checklist template của cơ sở",
+      "at": "2026-12-30T08:18:00.198Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
+    },
+    {
+      "id": "d441e346-892e-4355-bb42-134a96ff24d9",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 16,
+      "anchor": {
+        "path": "#post-tags > label:nth-of-type(1) > span:nth-of-type(1)",
+        "x": 0.35237888333695416,
+        "y": 0.51171875,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": "Thiên nhiên"
+      },
+      "author": "Đạt",
+      "text": "Cũng dạng Value luôn nha",
+      "at": "2026-12-30T08:18:12.524Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
+    },
+    {
+      "id": "283a4555-3d51-4248-8c6f-00db72d4f211",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 17,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > div:nth-of-type(5) > input[name=\"newTag\"]",
+        "x": 0.8681818181818182,
+        "y": 0.5753986332574031,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "Suy nghĩ giúp tao là chỗ các hoạt động Activity này sẽ lưu trữ ở đâu nha. và sẽ lưu trữ theo gì . Thinking giải pháp giúp tao. Vì cần để có nơi có người kiểm soát thẻ activity này",
+      "at": "2026-12-30T08:20:20.379Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
+    },
+    {
+      "id": "83661ca6-fa4e-45cf-9025-2210a6d707de",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 18,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(4) > label:nth-of-type(1)",
+        "x": 0.6953033595186361,
+        "y": 0.5266514806378132,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": "＋ Thêm ảnh hoặc video"
+      },
+      "author": "Đạt",
+      "text": "Ở trên máy tính thì sẽ không có quay video được . Thành ra chỉ có chọn ảnh trên máy thôi nha",
+      "at": "2026-12-30T08:21:03.564Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
+    }
+  ]
+}

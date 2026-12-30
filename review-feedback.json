@@ -3312,6 +3312,28 @@
       ],
       "editedBy": "Đạt",
       "editedAt": "2026-12-30T08:16:45.094Z"
+    },
+    {
+      "id": "e51fb1dc-c6b9-4500-8071-03f42dd3936c",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 14,
+      "anchor": {
+        "path": "#post-rooms",
+        "x": 0.441207075962539,
+        "y": 0.5967110415035238,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": "K1 · Sunflowers K2 · Blossoms N2 · Sunbeams"
+      },
+      "author": "Đạt",
+      "text": "Dạng chọn Value luôn nha (nhưng riêng sự kiện thì cho phép chọn nhiều",
+      "at": "2026-12-30T08:17:09.801Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

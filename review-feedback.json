@@ -3437,9 +3437,11 @@
       "author": "Đạt",
       "text": "Ở trên máy tính thì sẽ không có quay video được . Thành ra chỉ có chọn ảnh trên máy thôi nha",
       "at": "2026-12-30T08:21:03.564Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T08:37:42.957Z"
     }
   ]
 }

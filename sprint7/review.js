@@ -1,5 +1,8 @@
 'use strict';
-const posts7=window.ClassPosts,WAITING='Waiting for review',DOMAINS=['Discovery','Language','Motor skills','Numeracy','Creative expression'],ACTIVITIES=['Nature','Painting','Story time','Movement'];
+const posts7=window.ClassPosts,WAITING='Waiting for review';
+// The learning domains are those of the published checklist templates of the centre, for the current year.
+const centreDomains=()=>[...new Set(setup().templates.filter(t=>t.status!=='Draft'&&t.brand==='Small Wonder'&&+t.year===+today.slice(0,4)&&effective(t.publication)&&effective(t.publication)<=today&&(t.centreScope?.all||(t.centreScope?.selected||[]).includes(centreSG))).flatMap(t=>t.goals.map(g=>g[0])))];
+const managesTags=()=>['hqadmin','curriculum'].includes(role),seesTags=()=>managesTags()||role==='view';
 const reviewer=()=>['cd','delegate'].includes(role),teacherName=()=>({priya:posts7.teacher,mei:posts7.co})[role]||'';
 const teacherClasses=()=>role==='priya'?posts7.fans:[posts7.fans[0]];
 const noConsent=(d,n)=>d.denied.includes(n)||d.removed.includes(n);
@@ -16,18 +19,20 @@ const canDeletePost=p=>teacherName()?p.author===teacherName():role==='cd';
 const postAudit=(p,action,info='')=>p.log.unshift({at:now(),by:teacherName()||roleName(),action,info});
 window.openUpdateView=view=>{
  if(page!=='moderation')return;
- tab=view==='gallery'&&!teacherName()?'gallery':'all';filters={};pageNo=1;sorted={i:-1,dir:1};render()
+ tab=view==='gallery'&&!teacherName()?'gallery':view==='tags'&&seesTags()?'tags':'all';filters={};pageNo=1;sorted={i:-1,dir:1};render()
 };
 function reviewPage(){
  const P=posts7,d=P.read(),teacher=teacherName();
  if(role==='expired'){act=()=>{};main.innerHTML=title('Class updates',centreSG)+note('Your permission to review class updates has expired.',true);return}
  if(!localStorage.getItem(P.key))P.write(d);
- tab=teacher?'all':tab==='gallery'||tab==='archive'?tab:'all';
+ tab=teacher?'all':tab==='gallery'||tab==='archive'||tab==='tags'&&seesTags()?tab:'all';
  if(window!==parent&&parent.document?.querySelectorAll)for(const button of parent.document.querySelectorAll('[data-s6nav="moderation"]')){
-  const gallery=button.hasAttribute('data-gallery');
-  if(gallery)button.hidden=!!teacher;
-  button.classList.toggle('active',gallery===(tab!=='all'))
+  const view=button.hasAttribute('data-gallery')?'gallery':button.hasAttribute('data-tags')?'tags':'all';
+  // The sidebar sets hidden for every screen, so the role uses its own switch.
+  button.style.display=view==='gallery'&&teacher||view==='tags'&&!seesTags()?'none':'';
+  button.classList.toggle('active',view===(tab==='archive'?'gallery':tab))
  }
+ if(tab==='tags')return tagPage(d);
  const nav=tab==='all'?'':tabs([['gallery','Gallery'],['archive','Photo removal history']]);
  const names={gallery:'Gallery',archive:'Photo retention'};
  const top=nav+title(names[tab]||'Class updates',centreSG,'<a target="_blank" rel="noopener" href="/parents.html?doc=mobi-235">Open Teacher App ↗</a>'+(tab==='all'&&canWrite()?primary('＋ New update','new'):''));
@@ -112,26 +117,26 @@ function postForm(p){
  const back=p?.status==='Sent back'&&p.log.find(l=>l.action==='Sent back'),first=JSON.stringify(draft);
  // A teacher's update goes to the reviewer while photo review is on. The Centre Director posts straight away.
  const review=!!teacher&&d.review,next=isNew||teacher?(review?WAITING:'Posted'):p.status;
- const custom=[...new Set([...ACTIVITIES,...d.posts.flatMap(x=>[...x.tags,...P.live(x).flatMap(y=>P.tags(x,y))])])].filter(t=>!DOMAINS.includes(t));
+ // A tag that is not in use any more stays on the updates that already have it.
+ const known=d.activities.map(t=>t.name),used=[...new Set([...draft.tags,...P.live(draft).flatMap(y=>P.tags(draft,y))])];
+ const activityTags=[...new Set([...d.activities.filter(t=>t.status==='Active'&&(!t.brand||t.brand==='Small Wonder')).map(t=>t.name),...used.filter(t=>known.includes(t))])].sort(),domains=[...new Set([...centreDomains(),...used.filter(t=>!known.includes(t))])];
  const kidsHere=()=>P.rooms(draft).flatMap(c=>P.classes[c]||[]);
  const albums=()=>[...new Set(d.posts.filter(x=>P.rooms(x).some(c=>P.rooms(draft).includes(c))).map(x=>x.album).filter(Boolean).concat(draft.album||[]))];
- const box=(kind,i,value,on,off=false)=>'<label><input type="checkbox" data-'+kind+'="'+i+'" value="'+esc(value)+'"'+(on?' checked':'')+(off&&!on?' disabled':'')+'> <span '+(kind==='tag'||kind==='ptag'?'':RAW)+'>'+esc(value)+'</span>'+(off?' <small>No media consent.</small>':'')+'</label>';
+ const box=(kind,i,value,on,off=false)=>'<label><input type="checkbox" data-'+kind+'="'+i+'" value="'+esc(value)+'"'+(on?' checked':'')+(off&&!on?' disabled':'')+'> <span '+(kind==='tag'?'':RAW)+'>'+esc(value)+'</span>'+(off?' <small>No media consent.</small>':'')+'</label>';
  const group=(name,id,cls='')=>'<div class="field '+cls+'" role="group" aria-label="'+esc(name)+'"><span>'+esc(name)+'</span><div class="checks" id="'+id+'"></div></div>';
  const f=openForm(isNew?'New update':'Edit update',(back?'<div class="note warn"><b>'+own(back.info)+'</b><small>'+esc(back.by+' · '+back.at)+'</small></div>':'')+
-  (isNew?'<div class="field" role="group" aria-label="Post type"><span>Post type *</span><div class="checks">'+['Class update','Event update'].map(t=>'<label><input type="radio" name="type" value="'+t+'"'+(t===draft.type?' checked':'')+'> <span>'+t+'</span></label>').join('')+'</div></div>'+group('Class *','post-rooms'):facts([['Class',roomsText(p)],['Post type',p.type],['Posted by',p.author]]))+
-  '<div class="post-fields">'+field('Caption *',inp('caption',draft.caption,'text','maxlength="120"'))+'<div class="two">'+field('Audience',sel('audience',['Whole class','Tagged children only'],draft.audience))+field('Album',sel('album',[],''))+'</div><div id="new-album" hidden>'+field('New album name *',inp('newAlbum','','text','maxlength="60"'))+'</div>'+
-  group('Learning domain','post-domains')+group('Activity','post-tags')+'<div class="bar new-tag">'+inp('newTag','','text','placeholder="New tag" aria-label="New tag" maxlength="30"')+btn('Add tag','addTag')+'</div>'+
+  (isNew?field('Post type *',sel('type',['Class update','Event update'],draft.type))+pickField('Class *','rooms','findRoom','Search classes',mayUse.map(c=>[c,c]),draft.classes):facts([['Class',roomsText(p)],['Post type',p.type],['Posted by',p.author]]))+
+  '<div class="post-fields">'+field('Caption *',inp('caption',draft.caption,'text','required data-required="Enter a caption." maxlength="120"'))+'<div class="two">'+field('Audience',sel('audience',['Whole class','Tagged children only'],draft.audience))+field('Album',sel('album',[],''))+'</div><div id="new-album" hidden>'+field('New album name *',inp('newAlbum','','text','maxlength="60"'))+'</div>'+
+  pickField('Learning domain','domains','findDomain','Search domains',domains.map(t=>[t,t]),draft.tags)+pickField('Activity','activities','findActivity','Search activities',activityTags.map(t=>[t,t]),draft.tags)+
   field('Post content',area('content',draft.content||''))+group('Children tagged in the post','post-kids')+'</div>'+
-  '<h3 class="post-heading">Photos and videos *</h3><div class="bar"><label class="upload">＋ Add photos or videos<input type="file" name="file" multiple accept="image/*,video/*"></label>'+btn('＋ Sample photo','sample')+'</div><div class="shots"></div><div class="lines"></div>'+
+  '<h3 class="post-heading">Photos *</h3><div class="bar"><label class="upload">＋ Choose photos<input type="file" name="file" multiple accept="image/*"></label></div><div class="shots"></div><div class="lines"></div>'+
   (p?.status==='Posted'&&review?note('Parents will not see this update again until it is approved.'):'')+(isNew?'':historyBox(p)),
  review?(back?'Resubmit':'Send for review'):isNew||back?'Post':'Save',v=>{
   const fresh=P.read(),q=fresh.posts.find(x=>x.id===draft.id);
   if(!isNew&&(!q||!canEditPost(q)||q.at!==p.at))return processed(q);
   draft.caption=draft.caption.trim();draft.content=(draft.content||'').trim();draft.audience=v.audience;draft.album=v.album==='+'?v.newAlbum.trim():v.album;
-  if(isNew&&!draft.classes.length)return fail('Choose a class.');
-  if(!draft.caption)return showErrors(f,[['caption','Enter a caption.']]);
   if(v.album==='+'&&!draft.album)return showErrors(f,[['newAlbum','Enter a name for the album.']]);
-  if(!P.live(draft).length)return fail('Add at least one photo or video.');
+  if(!P.live(draft).length)return fail('Add at least one photo.');
   const kids=P.tagged(draft),bad=kids.find(n=>noConsent(fresh,n));
   if(bad)return fail(bad+' no longer has media consent. Remove this child to send.');
   if(draft.audience!=='Whole class'&&!P.all(draft).length)return fail('Tag at least one child.');
@@ -149,45 +154,89 @@ function postForm(p){
  const put=(id,html)=>{const el=f.querySelector(id);if(el)el.innerHTML=html};
  function lines(){put('.lines',P.tagged(draft).map(n=>field('Private line · '+n,'<input data-line="'+esc(n)+'" value="'+esc(draft.notes[n]||'')+'">')).join(''))}
  function shots(){
-  const here=kidsHere(),tagsUsed=[...new Set([...DOMAINS,...custom])];
-  put('.shots',draft.assets.map((x,i)=>x.removed?'':'<figure class="tile">'+P.media(x)+'<div class="checks">'+(here.map(n=>box('kid',i,n,P.kids(draft,x).includes(n),noConsent(d,n))).join('')||'<small>Choose a class to tag children.</small>')+'</div><details><summary>Tags</summary><div class="checks">'+tagsUsed.map(t=>box('tag',i,t,P.tags(draft,x).includes(t))).join('')+'</div></details><div class="bar"><label class="upload">Replace<input type="file" data-swap="'+i+'" accept="image/*,video/*"></label>'+btn('Remove','cut',i,'danger')+'</div></figure>').join(''));
+  const here=kidsHere(),tagsUsed=[...domains,...activityTags];
+  put('.shots',draft.assets.map((x,i)=>x.removed?'':'<figure class="tile">'+P.media(x)+'<div class="checks">'+(here.map(n=>box('kid',i,n,P.kids(draft,x).includes(n),noConsent(d,n))).join('')||'<small>Choose a class to tag children.</small>')+'</div><details><summary>Tags</summary><div class="checks">'+tagsUsed.map(t=>box('tag',i,t,P.tags(draft,x).includes(t))).join('')+'</div></details><div class="bar"><label class="upload">Replace<input type="file" data-swap="'+i+'" accept="image/*"></label>'+btn('Remove','cut',i,'danger')+'</div></figure>').join(''));
   lines();P.hydrate()
  }
  function draw(){
-  put('#post-rooms',mayUse.map(c=>'<label><input type="'+(draft.type==='Event update'?'checkbox':'radio')+'" name="room" value="'+esc(c)+'"'+(draft.classes?.includes(c)?' checked':'')+'> <span '+RAW+'>'+esc(c)+'</span></label>').join(''));
-  put('#post-domains',DOMAINS.map(t=>box('ptag',0,t,draft.tags.includes(t))).join(''));put('#post-tags',custom.map(t=>box('ptag',0,t,draft.tags.includes(t))).join(''));
   put('#post-kids',kidsHere().map(n=>box('pkid',0,n,draft.children.includes(n),noConsent(d,n))).join('')||'<small>Choose a class to tag children.</small>');
   const album=f.elements.album,keep=album.value||draft.album;album.innerHTML=opts([['','No album'],...albums().map(a=>[a,a,1]),['+','＋ New album']],keep);if(album.selectedIndex<0)album.value='';
   f.querySelector('#new-album').hidden=album.value!=='+';shots()
  }
+ if(isNew){
+  f.checks=()=>picksOf(f,'rooms').length?[]:[['findRoom',REQUIRED]];
+  // A class update is for one class, so choosing another one replaces it.
+  const rooms=bindPicks(f,'rooms',()=>{
+   let now_=picksOf(f,'rooms');
+   if(draft.type==='Class update'&&now_.length>1){now_=now_.filter(c=>!draft.classes.includes(c));rooms.fill(mayUse.map(c=>[c,c]),now_)}
+   moved(now_)
+  });
+  f.elements.type.addEventListener('change',()=>{draft.type=f.elements.type.value;if(draft.type==='Class update'&&draft.classes.length>1){rooms.fill(mayUse.map(c=>[c,c]),draft.classes.slice(0,1));moved(draft.classes.slice(0,1))}})
+ }
+ // Children of a class that is no longer chosen lose their tags.
+ function moved(list){
+  draft.classes=list;const here=kidsHere(),keep=x=>x.filter(n=>here.includes(n));draft.children=keep(draft.children);for(const x of draft.assets)if(x.children)x.children=keep(x.children);draw()
+ }
+ const retag=()=>{draft.tags=[...picksOf(f,'domains'),...picksOf(f,'activities')];shots()};
+ bindPicks(f,'domains',retag);bindPicks(f,'activities',retag);
  draw();
  f.onclick=e=>{const b=e.target.closest('[data-act]'),a=b?.dataset.act;
-  if(a==='sample'){draft.assets.push(P.sample(draft.assets.length));shots()}
   if(a==='cut'){draft.assets.splice(+b.dataset.id,1);shots()}
-  if(a==='addTag'){const t=f.elements.newTag.value.trim(),same=[...DOMAINS,...custom].find(x=>x.toLowerCase()===t.toLowerCase());if(!t)return;if(!same)custom.push(t);if(!draft.tags.includes(same||t))draft.tags.push(same||t);f.elements.newTag.value='';draw()}
  };
  f.oninput=e=>{const t=e.target;if(t.name==='caption')draft.caption=t.value;if(t.name==='content')draft.content=t.value;if(t.dataset.line)draft.notes[t.dataset.line]=t.value};
  f.onchange=async e=>{
   const t=e.target,flip=list=>t.checked?[...new Set([...list,t.value])]:list.filter(x=>x!==t.value);f.querySelector('.error').textContent='';
   if(t.type==='file'){
    const files=[...t.files],save=f.querySelector('[type=submit]');save.disabled=true;
-   for(const file of files)try{const x=await P.upload(file);if(t.dataset.swap===undefined)draft.assets.push(x);else{const old=draft.assets[+t.dataset.swap];draft.assets[+t.dataset.swap]={...x,...(old.children&&{children:old.children}),...(old.tags&&{tags:old.tags})}}}catch(err){fail(err.message)}
+   // A computer only chooses photos. Videos come from the Teacher App.
+   for(const file of files)try{if(!file.type.startsWith('image/'))throw Error('Only photos can be added here.');const x=await P.upload(file);if(t.dataset.swap===undefined)draft.assets.push(x);else{const old=draft.assets[+t.dataset.swap];draft.assets[+t.dataset.swap]={...x,...(old.children&&{children:old.children}),...(old.tags&&{tags:old.tags})}}}catch(err){fail(err.message)}
    save.disabled=false;return shots()
   }
   if(t.name==='album'){f.querySelector('#new-album').hidden=t.value!=='+';return}
-  if(t.name==='type'||t.name==='room'){
-   if(t.name==='type'){draft.type=t.value;if(t.value==='Class update')draft.classes=draft.classes.slice(0,1)}
-   else draft.classes=draft.type==='Event update'?mayUse.filter(c=>flip(draft.classes).includes(c)):[t.value];
-   // Children of a class that is no longer chosen lose their tags.
-   const here=kidsHere(),keep=list=>list.filter(n=>here.includes(n));draft.children=keep(draft.children);for(const x of draft.assets)if(x.children)x.children=keep(x.children);
-   return draw()
-  }
-  if(t.dataset.ptag!==undefined){draft.tags=flip(draft.tags);return shots()}
   if(t.dataset.pkid!==undefined){draft.children=flip(draft.children);return shots()}
   for(const [kind,key,of] of [['kid','children',P.kids],['tag','tags',P.tags]])if(t.dataset[kind]!==undefined){
    const x=draft.assets[+t.dataset[kind]];x[key]=flip(of(draft,x));if(kind==='kid')lines()
   }
  }
+}
+// ---- Activity tags -----------------------------------------------------------
+// HQ keeps the list. Teachers and the Centre Director only choose from it when they write an update.
+const tagUse=(d,name)=>d.posts.filter(p=>p.tags.includes(name)||posts7.live(p).some(x=>posts7.tags(p,x).includes(name))).length;
+function tagPage(d){
+ const P=posts7,brandOf=t=>t.brand||'All brands',brands=Object.values(ReportSamples.names);
+ main.innerHTML=title('Activity tags','Learning · Class updates',managesTags()?primary('＋ Add tag','tag-new'):'')+list('Activity tags',['Tag','Brand','Updates','Status','Created by','Created on','Actions'],
+  d.activities.filter(t=>(!filters.brand||(t.brand||'All brands')===filters.brand)&&match('status',t.status)&&search(t.name)).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>[btn(t.name,'tag-view',t.id,'link'),t.brand?own(t.brand):'<span>All brands</span>',tagUse(d,t.name),pill(t.status),...createdCells(t.log),
+   actionMenu(t.name,t.id,[['View','tag-view'],...(managesTags()?[['Edit','tag-edit'],[t.status==='Active'?'Stop using':'Use again','tag-toggle'],!tagUse(d,t.name)&&['Delete','tag-delete']]:[])])]),
+  sel('brand',[['','Any brand'],...['All brands',...brands].map(b=>[b,b])],filters.brand||'','aria-label="Any brand" data-filter')+filter('status',['Active','Inactive'],'All statuses'));
+ main.onchange=null;
+ act=(a,id)=>{
+  const fresh=P.read(),t=fresh.activities.find(t=>t.id===id),keep=text=>{P.write(fresh);closeAll();render();toast(text)};
+  if(a==='tag-view'&&t)return openForm(t.name,facts([['Brand',brandOf(t)],['Updates',tagUse(fresh,t.name)],['Status',t.status]])+historyBox(t));
+  if(!managesTags())return;
+  if(a==='tag-new'||a==='tag-edit'&&t)return tagForm(t);
+  if(a==='tag-toggle'&&t){
+   const stop=t.status==='Active';
+   return ask(stop?'Stop using tag':'Use tag again',facts([['Tag',t.name],['Updates',tagUse(fresh,t.name)]])+note(stop?'New updates cannot choose this tag. Updates that already have it keep it.':'New updates can choose this tag again.'),stop?'Stop using':'Use again',()=>{t.status=stop?'Inactive':'Active';postAudit(t,stop?'Stopped':'Used again');keep('Tag saved.')})
+  }
+  if(a==='tag-delete'&&t&&!tagUse(fresh,t.name))ask('Delete tag',facts([['Tag',t.name],['Brand',brandOf(t)]])+note('This cannot be undone.',true),'Delete',()=>{fresh.activities=fresh.activities.filter(x=>x!==t);keep('Tag deleted.')})
+ }
+}
+function tagForm(old){
+ const P=posts7,brands=Object.values(ReportSamples.names),brandText=b=>b||'All brands';
+ openForm(old?'Edit tag':'Add tag',field('Tag name *',inp('name',old?.name||'','text','required maxlength="30"'))+field('Brand',sel('brand',[['','All brands'],...brands.map(b=>[b,b,1])],old?.brand||''))+(old?note('A new name also changes on the updates that have this tag.'):''),'Save',(v,fd,f)=>{
+  const d=P.read(),t=old&&d.activities.find(t=>t.id===old.id),name=v.name.trim();if(old&&!t)return processed();
+  if(!name)return showErrors(f,[['name',REQUIRED]]);
+  // The same word must not be offered twice to one brand.
+  if(d.activities.some(x=>x!==t&&x.name.toLowerCase()===name.toLowerCase()&&(!x.brand||!v.brand||x.brand===v.brand))||centreDomains().some(x=>x.toLowerCase()===name.toLowerCase()))return showErrors(f,[['name','This tag already exists.']]);
+  const diff=t?[t.name!==name&&change('Tag',t.name,name),t.brand!==v.brand&&change('Brand',brandText(t.brand),brandText(v.brand))].filter(Boolean):[];
+  if(t&&!diff.length)return nothingChanged();
+  if(t){
+   const swap=list=>list.map(x=>x===t.name?name:x);
+   if(t.name!==name)for(const p of d.posts){p.tags=swap(p.tags);for(const x of p.assets)if(x.tags)x.tags=swap(x.tags)}
+   Object.assign(t,{name,brand:v.brand});postAudit(t,'Edited',diff.join(' / '))
+  }else{const item={id:'tag-'+Date.now().toString(36),name,brand:v.brand,status:'Active',log:[]};postAudit(item,'Created');d.activities.push(item)}
+  P.write(d);closeAll();render();toast('Tag saved.')
+ })
 }
 // ---- Internal gallery ------------------------------------------------------
 const leftRecord=(d,child)=>d.history.find(h=>h.child===child&&['Withdrawn','Graduated'].includes(h.reason)&&h.result!=='Failed'&&!h.returned);

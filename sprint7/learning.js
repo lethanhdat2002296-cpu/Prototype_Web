@@ -12,7 +12,7 @@ const ROLES={
  feeitems:[['hq','HQ Admin'],['finance','Finance'],['view','Read only']],
  enrichment:[['hq','HQ Admin'],['team','HQ Enrichment team'],...[...new Set(Enrichment7.classes.map(t=>t.trainer))].map((name,i)=>[i?'trainer-'+i:'trainer','Enrichment Trainer · '+name]),['view','Read only']],
  charges:[['hq','HQ Admin'],['team','HQ Enrichment team'],['finance','Finance'],['view','Read only']],
- moderation:[['cd','Centre Director · Tampines'],['delegate','Photo reviewer · Tampines'],['priya','Teacher · Priya Nair'],['mei','Teacher · Mei Chen'],['expired','Delegate · Expired'],['view','HQ · Read only']],
+ moderation:[['cd','Centre Director · Tampines'],['delegate','Photo reviewer · Tampines'],['priya','Teacher · Priya Nair'],['mei','Teacher · Mei Chen'],['expired','Delegate · Expired'],['hqadmin','HQ Admin'],['curriculum','HQ Curriculum'],['view','HQ · Read only']],
  reports7:[['lead','Homeroom Teacher · Priya'],['teacher','Co-teacher · Mei'],['cd','Centre Director'],['hqadmin','HQ Admin'],['view','HQ Curriculum · Read only']]
 };
 // BBA-209 shows the same course screens, so it has the same trainers.

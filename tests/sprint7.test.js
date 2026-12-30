@@ -766,3 +766,9 @@ test('Every sample release setup points at existing centres and periods, and no 
  for(const c of classes)for(const t of periodsOf(c))assert.ok(plans.filter(p=>planCovers(p,c,t.label)).length<2);assert.equal(plans.map(planState).join(),'Scheduled,Released');
  filters={};tab='releases';reportPage();assert.match(main.innerHTML,/Release setups/);assert.match(main.innerHTML,/plan-new/);role='lead';tab='releases';reportPage();assert.doesNotMatch(main.innerHTML,/Release setups/);role='view';tab='releases';reportPage();assert.doesNotMatch(main.innerHTML,/plan-new|plan-edit/);
 `));
+test('Learning domains come from the checklist templates of the centre, activities from the list of HQ',()=>run(`
+ const domains=centreDomains();assert.ok(domains.includes('Literacy')&&domains.includes('Numeracy'),domains.join());assert.ok(!domains.includes('Discovery'));
+ const P=ClassPosts,d=P.seed(),names=d.activities.map(t=>t.name);assert.ok(names.includes('Nature'));for(const p of d.posts)for(const x of p.tags)assert.ok(domains.includes(x)||names.includes(x),x);
+ assert.equal(tagUse(d,'Cooking'),0);assert.ok(tagUse(d,'Nature')>0);for(const [r,manage,see] of [['hqadmin',1,1],['curriculum',1,1],['view',0,1],['cd',0,0],['priya',0,0]]){role=r;assert.equal(managesTags(),!!manage);assert.equal(seesTags(),!!see)}
+ const old=P.seed();delete old.activities;old.posts[0].tags=['Nature','Discovery'];localStorage.getItem=()=>JSON.stringify(old);assert.equal(P.read().posts[0].tags.join(),'Nature,Social-Emotional');assert.equal(P.read().activities.length,6);
+`));

@@ -12,26 +12,32 @@ function seed(){
   s3:'Today we looked for leaves with different shapes. Each child chose a leaf and described it to the group.',
   s4:'We read a story outside and took turns guessing what would happen next.',
   s5:'We shared our favourite memories and said goodbye to our friends.'
- })[id],author,cls:fans[0],children,album:'Our garden',audience:'Whole class',tags:['Nature','Discovery'],notes:{},assets:[sample(i),{...sample(i+1),children:['Emma Tan','Liam Ng']}],at:'22/12/2026, 11:0'+i,log:[{action:status,by:status==='Sent back'?'Centre Director':author,info:status==='Sent back'?'Please check the tags on the second photo.':'',at:'22/12/2026, 11:0'+i}]});
+ })[id],author,cls:fans[0],children,album:'Our garden',audience:'Whole class',tags:['Nature','Social-Emotional'],notes:{},assets:[sample(i),{...sample(i+1),children:['Emma Tan','Liam Ng']}],at:'22/12/2026, 11:0'+i,log:[{action:status,by:status==='Sent back'?'Centre Director':author,info:status==='Sent back'?'Please check the tags on the second photo.':'',at:'22/12/2026, 11:0'+i}]});
  // Two photos of a child who has graduated: one shows only Leo, the other shows Leo and Ava.
  const leo={...make('s5','Posted','Our last week together',teacher,['Leo Lim'],0),cls:fans[1],album:'Graduation',at:'16/12/2026, 15:20:00'};
  leo.assets=[sample(2),{...sample(0),children:['Ava Ong','Leo Lim']}];leo.log=[{action:'Posted',by:'Centre Director',info:'',at:leo.at},{action:'Waiting for review',by:teacher,info:'',at:'16/12/2026, 14:05:00'}];
  // Noah's media consent was withdrawn after this update was sent.
- const noah={...make('s4','Waiting for review','Story time under the tree',teacher,['Noah Lee'],0),audience:'Tagged children only',tags:['Language','Story time'],album:'',notes:{'Noah Lee':'Noah chose the book today.'},at:'22/12/2026, 09:15:00'};
+ const noah={...make('s4','Waiting for review','Story time under the tree',teacher,['Noah Lee'],0),audience:'Tagged children only',tags:['Literacy','Story time'],album:'',notes:{'Noah Lee':'Noah chose the book today.'},at:'22/12/2026, 09:15:00'};
  noah.log[0].at=noah.at;
  const art=make('s1','Posted','Painting outdoors',teacher,['Mia Wong'],1);art.at=art.log[0].at='12/06/2026, 11:01:00';
  const back=make('s2','Sent back','Growing our first flowers',teacher,['Emma Tan'],2);back.log.push({action:'Waiting for review',by:teacher,info:'',at:'21/12/2026, 16:20:00'});
- return {review:true,denied:['Noah Lee'],removed:['Leo Lim'],history:[{at:'19/12/2026, 00:05:00',child:'Leo Lim',reason:'Graduated',leave:'2026-12-18',cut:'2026-12-19',months:0,tags:1,hidden:1,result:'Completed'}],
+ return {review:true,activities:activities(),denied:['Noah Lee'],removed:['Leo Lim'],history:[{at:'19/12/2026, 00:05:00',child:'Leo Lim',reason:'Graduated',leave:'2026-12-18',cut:'2026-12-19',months:0,tags:1,hidden:1,result:'Completed'}],
   posts:[make('s3','Waiting for review','A walk in the garden',co,['Liam Ng'],3),back,art,noah,leo]}
 }
+// Activity tags are kept by HQ in one list for each brand, so every class uses the same words. An empty brand means all brands.
+const activities=()=>[['Nature',''],['Painting',''],['Story time',''],['Movement',''],['Music and dance','Small Wonder'],['Cooking','Agape']].map(([name,brand],i)=>({id:'tag-'+(i+1),name,brand,status:'Active',log:[{action:'Created',by:'HQ Curriculum',info:'',at:'0'+(i+1)+'/12/2026, 09:00:00'}]}));
+const OLD_DOMAINS={Discovery:'Social-Emotional',Language:'Literacy'};
 function read(){
  const d=JSON.parse(localStorage.getItem(key));
  if(!d)return seed();
+ d.activities??=activities();
  const examples=seed().posts;
  for(const p of d.posts){
   const sample=examples.find(x=>x.id===p.id&&x.caption===p.caption);
   if(sample&&p.content===undefined)p.content=sample.content;
-  p.type??=sample?.type||'Class update'
+  p.type??=sample?.type||'Class update';
+  // The samples used other words for the learning domains before they came from the checklist templates.
+  if(sample)p.tags=[...new Set(p.tags.map(t=>OLD_DOMAINS[t]||t))]
  }
  return d
 }

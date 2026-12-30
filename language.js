@@ -888,6 +888,7 @@ Confirm changes|Xác nhận thay đổi
 Changes saved|Đã lưu thay đổi
 Override removed|Đã gỡ thiết lập riêng
 Restore inherited values|Khôi phục giá trị kế thừa
+Activity tags|Thẻ hoạt động
 Class updates|Bản tin lớp
 Message attachments|Tệp đính kèm tin nhắn
 Maximum video length|Thời lượng video tối đa
@@ -1299,7 +1300,36 @@ A task leaves this list only when it is done, not when it is read.|Việc đã �
 Read only. Replies, new messages and changes are made in Communication.|Chỉ xem. Trả lời, gửi tin nhắn và chỉnh sửa tại mục Liên lạc.
 Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
   const s7Page=!!window.s7Screen||/\/sprint7(\/|$)/.test(location.pathname);
-  if(s7Page)entries.push(...`Set release date|Đặt ngày phát hành
+  if(s7Page)entries.push(...`Activity tags|Thẻ hoạt động
+Tag|Thẻ
+＋ Add tag|＋ Thêm thẻ
+Edit tag|Sửa thẻ
+Tag name *|Tên thẻ *
+Updates|Số bài viết
+Any brand|Mọi thương hiệu
+Stop using|Ngừng dùng
+Use again|Dùng lại
+Stop using tag|Ngừng dùng thẻ
+Use tag again|Dùng lại thẻ
+Stopped|Ngừng dùng
+Used again|Dùng lại
+Delete tag|Xóa thẻ
+Tag saved.|Đã lưu thẻ.
+Tag deleted.|Đã xóa thẻ.
+This tag already exists.|Thẻ này đã có.
+New updates cannot choose this tag. Updates that already have it keep it.|Bài mới không chọn được thẻ này. Bài đã có thẻ thì vẫn giữ.
+New updates can choose this tag again.|Bài mới chọn lại được thẻ này.
+A new name also changes on the updates that have this tag.|Đổi tên thì các bài đang có thẻ này cũng đổi theo.
+Search domains|Tìm lĩnh vực
+Search activities|Tìm hoạt động
+Photos *|Ảnh *
+＋ Choose photos|＋ Chọn ảnh
+Add at least one photo.|Thêm ít nhất một ảnh.
+Only photos can be added here.|Ở đây chỉ thêm được ảnh.
+Music and dance|Âm nhạc và múa
+Cooking|Nấu ăn
+Inactive|Ngừng dùng
+Set release date|Đặt ngày phát hành
 ＋ Set release date|＋ Đặt ngày phát hành
 Edit release date|Sửa ngày phát hành
 Release setups|Cấu hình phát hành
@@ -1338,15 +1368,12 @@ No album|Không có album
 New album name *|Tên album mới *
 Learning domain|Lĩnh vực học tập
 Activity|Hoạt động
-New tag|Thẻ mới
 Add tag|Thêm thẻ
 Children tagged in the post|Trẻ được gắn thẻ trong bài viết
 Choose a class to tag children.|Chọn lớp để gắn thẻ trẻ.
-Photos and videos *|Ảnh và video *
 Send for review|Gửi duyệt
 Sent for review|Đã gửi duyệt
 Parents will not see this update again until it is approved.|Phụ huynh sẽ không thấy bài này cho đến khi được duyệt lại.
-Choose a class.|Chọn lớp.
 Enter a caption.|Nhập chú thích.
 Enter a name for the album.|Nhập tên album.
 Delete update|Xóa bài cập nhật

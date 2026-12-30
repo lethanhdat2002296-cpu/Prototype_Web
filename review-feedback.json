@@ -2819,6 +2819,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "23376135-b4d5-4060-9775-7bcde7b5ebb4",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 9,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(2) > input[name=\"day\"]",
+        "x": 0.2152777777777778,
+        "y": 0.4551569506726457,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "Chỗ này nên để lọc là từ ngày đến ngày \nNgày ở đây sẽ theo ngày tạo của bài viết -> bổ sung thêm ở dưới là thêm cột ngày tạo",
+      "at": "2026-12-30T01:53:25.166Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

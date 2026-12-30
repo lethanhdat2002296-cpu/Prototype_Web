@@ -3047,8 +3047,8 @@
       "author": "Đạt",
       "text": "CRUD (Nội bộ) làm tài liệu riêng và cũng như thiết kế riêng cho nội bộ https://bba-sms-crm.lovable.app/learning/updates tham khảo các thông tin trong này để dựng chức năng tạo xóa sửa nha",
       "at": "2026-12-30T03:53:44.899Z",
-      "status": "open",
-      "version": 1,
+      "status": "resolved",
+      "version": 2,
       "replies": [],
       "history": [
         {
@@ -3058,7 +3058,9 @@
         }
       ],
       "editedBy": "Đạt",
-      "editedAt": "2026-12-30T04:49:58.043Z"
+      "editedAt": "2026-12-30T04:49:58.043Z",
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T05:08:26.252Z"
     },
     {
       "id": "b216ea9b-c324-4d4f-94fd-6be1c6047ea9",

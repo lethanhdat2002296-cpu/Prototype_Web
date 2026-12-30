@@ -2795,6 +2795,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "9085feee-9599-4e77-b61c-ea193878a1d2",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 28,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(2) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(1) > td:nth-of-type(4) > small:nth-of-type(1)",
+        "x": 0.12023370233702337,
+        "y": 0.6640625,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "01/01/2027 – 31/03/2027"
+      },
+      "author": "Đạt",
+      "text": "Mấy thông tin ở dưới dòng này bỏ đi gúp tao nhé không cần hiển thị lên.",
+      "at": "2026-12-30T01:46:39.287Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

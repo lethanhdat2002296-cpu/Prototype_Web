@@ -660,6 +660,11 @@ Search|Tìm kiếm
 What Curriculum sets once and every centre works from.|Thiết lập chương trình học dùng chung cho tất cả cơ sở.
 Academic year & terms|Năm học và học kỳ
 Rating scales|Thang đánh giá
+Albums by class|Album theo lớp
+Albums by domain|Album theo lĩnh vực
+Class albums|Album đã chọn
+Albums after posting|Album sau khi đăng
+Album type|Loại album
 Post content|Nội dung bài viết
 Keep at least one photo or video.|Cần giữ lại ít nhất một ảnh hoặc video.
 Remove photo|Xóa ảnh

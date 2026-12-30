@@ -772,3 +772,17 @@ test('Learning domains come from the checklist templates of the centre, activiti
  assert.equal(tagUse(d,'Cooking'),0);assert.ok(tagUse(d,'Nature')>0);for(const [r,manage,see] of [['hqadmin',1,1],['curriculum',1,1],['view',0,1],['cd',0,0],['priya',0,0]]){role=r;assert.equal(managesTags(),!!manage);assert.equal(seesTags(),!!see)}
  const old=P.seed();delete old.activities;old.posts[0].tags=['Nature','Discovery'];localStorage.getItem=()=>JSON.stringify(old);assert.equal(P.read().posts[0].tags.join(),'Nature,Social-Emotional');assert.equal(P.read().activities.length,6);
 `));
+
+test('Pin 13 groups approved media without duplicating files',()=>run(`const P=ClassPosts;
+const d0=P.seed(),room0=P.fans[0],names=P.classes[room0].filter(n=>!d0.denied.includes(n)).slice(0,10),domains=P.domainsFor([room0]).slice(0,5);
+ assert.equal(names.length,10);assert.equal(domains.length,5);
+ const post={...d0.posts[0],cls:room0,classes:[room0],type:'Class update',children:names,tags:[...domains,'Activity only'],album:'Art',assets:Array.from({length:5},(_,i)=>({...P.sample(i),children:null,tags:null})),status:'Waiting for review'};
+ P.snapshotDomains(post);assert.equal(P.collections([post]).length,0);
+ post.status='Posted';const groups=P.collections([post]);assert.equal(groups.length,17);
+ assert.ok(groups.every(g=>g.items.length===5&&g.items[0].x===post.assets[0]));
+ post.assets[0].children=[names[0]];post.assets[0].tags=[domains[0]];
+ post.assets[1].removed=true;
+ assert.equal(P.collections([post]).find(g=>g.kind==='Child'&&g.name===names[1]).items.length,3);
+ assert.equal(P.collections([post]).find(g=>g.kind==='Domain'&&g.name===domains[1]).items.length,3);
+ assert.equal(P.destinations(post,post.assets[2],names[0]).filter(g=>g.kind==='Child').length,1);
+`));

@@ -1,5 +1,5 @@
 window.ClassPosts=(()=>{
-const key='bba-s7-posts-v1',classes={'K1 · Sunflowers':['Emma Tan','Liam Ng','Mia Wong','Noah Lee'],'K2 · Blossoms':['Ava Ong','Leo Lim'],'N2 · Sunbeams':['Ethan Tan','Ava Koh']},fans=Object.keys(classes),teacher='Priya Nair',co='Mei Chen';
+const key='bba-s7-posts-v1',classes={'K1 · Sunflowers':['Emma Tan','Liam Ng','Mia Wong','Noah Lee','Sofia Ng','Grace Ho','Ella Lim','Oliver Ong','Sophia Chen','Ari Tan','Kay Ng'],'K2 · Blossoms':['Ava Ong','Leo Lim'],'N2 · Sunbeams':['Ethan Tan','Ava Koh']},fans=Object.keys(classes),teacher='Priya Nair',co='Mei Chen';
 const when=()=>new Date().toLocaleString('en-GB',{timeZone:'Asia/Singapore'});
 function sample(i=0){
  const sun=['#ffd657','#fff7bc','#ffc8bb'][i%3],sky=['#bde6ff','#e0d9ff','#fff1c2'][i%3];
@@ -35,20 +35,83 @@ function read(){
  for(const p of d.posts){
   const sample=examples.find(x=>x.id===p.id&&x.caption===p.caption);
   if(sample&&p.content===undefined)p.content=sample.content;
-  p.type??=sample?.type||'Class update';
+  p.type??=sample?.type;normalize(p);
   // The samples used other words for the learning domains before they came from the checklist templates.
   if(sample)p.tags=[...new Set(p.tags.map(t=>OLD_DOMAINS[t]||t))]
  }
  return d
 }
-function write(d){localStorage.setItem(key,JSON.stringify(d))}
+function write(d){localStorage.setItem(key,JSON.stringify({...d,posts:d.posts.map(p=>normalize({...p}))}))}
 const live=p=>p.assets.filter(x=>!x.removed),kids=(p,x)=>x.children??p.children,tags=(p,x)=>x.tags??p.tags,all=p=>[...new Set(live(p).flatMap(x=>kids(p,x)))];
 // Every child tagged in the post or in one of its photos, once each.
 const tagged=p=>[...new Set([...p.children,...all(p)])].sort((a,b)=>a.localeCompare(b));
 // An event update can be for several classes. A class update is for one.
-const rooms=p=>p.classes?.length?p.classes:[p.cls];
+// Media are stored once. The membership index is derived only from live assets.
+const metadata=Object.fromEntries(fans.map(name=>[name,{brand:'Small Wonder',centre:'Small Wonder Tampines',level:name.split(' · ')[0]}]));
+const unique=values=>[...new Set(values.filter(Boolean))];
+const isEvent=p=>['Event','Event update'].includes(p.type)||(p.classes?.length>1);
+const rooms=p=>unique(isEvent(p)?(p.classes??[p.cls]):[p.classes?.[0]||p.cls]);
+const normalize=p=>{
+ const rename=c=>c==='K2 · Daisies'?'K2 · Blossoms':c;
+ if(p.classes)p.classes=unique(p.classes.map(rename));
+ p.cls=rename(p.cls);
+ p.type=isEvent(p)?'Event update':'Class update';
+ p.cls=rooms(p)[0]||p.cls;
+ return p
+};
+const samples={N2:{English:['Literacy','Numeracy','Motor Skills','Social-Emotional'],Chinese:['Chinese Language']},K1:{English:['Literacy','Numeracy','Motor Skills','Social-Emotional'],Chinese:['Listening and Speaking','Reading','Culture']},K2:{English:['Literacy','Numeracy','Discovery of the World','Motor Skills','Social-Emotional'],Chinese:['Listening and Speaking','Reading','Culture']}};
+function domainsFor(names){
+ let db;
+ try{db=JSON.parse(localStorage.getItem('bba114-checklists-v03-demo'))}catch{}
+ const day=[new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Singapore'}).format(new Date()),db?.demoDate||''].sort().at(-1);
+ return unique(names.flatMap(name=>{
+  const info=metadata[name];if(!info)return [];
+  const {brand,centre,level}=info;
+  const best=new Map();
+  for(const t of db?.templates||[]){
+   const date=t.publication?.effective||t.publication?.day?.split('/').reverse().join('-');
+   if(t.brand!==brand||level!==t.level||t.status!=='Published'||!date||date>day||+t.year!==+day.slice(0,4))continue;
+   const scope=t.centreScope||db.assignments?.[t.family];
+   const selected=scope?.selected||t.publication?.locations;
+   if(!scope?.all&&selected&&!selected.some(n=>n===centre||centre==='Agape Little Uni'&&n==='Agape Little Uni · Centre A'))continue;
+   const prior=best.get(t.language);
+   if(!prior||date>prior.date||date===prior.date&&+t.version>+prior.t.version)best.set(t.language,{date,t});
+  }
+  if(!db?.templates)return brand==='Small Wonder'&&centre==='Small Wonder Tampines'?Object.values(samples[level]||{}).flat():[];
+  return [...best.values()].flatMap(({t})=>(t.domains?.length?t.domains:t.goals||[]).map(g=>g[0]));
+ }))
+}
+function activeTags(d,names){
+ return unique((d.activities??activities()).filter(t=>t.status==='Active'&&names.some(c=>metadata[c]&&(!t.brand||metadata[c].brand===t.brand))).map(t=>t.name))
+}
+function snapshotDomains(p){
+ const available=domainsFor(rooms(p));
+ p.domainNames=unique([...available,...(p.domainNames||[])]).filter(n=>live(p).some(x=>tags(p,x).includes(n)));
+ return p
+}
+function destinations(p,x,child){
+ const result=[],add=(kind,names)=>unique(names).forEach(name=>result.push({kind,name,key:kind+' · '+name}));
+ add('Class',rooms(p).filter(c=>!child||classes[c]?.includes(child)));
+ add('Album',[p.album]);
+ add('Child',kids(p,x).filter(n=>!child||n===child));
+ const domains=p.domainNames??domainsFor(rooms(p));
+ add('Domain',tags(p,x).filter(n=>domains.includes(n)));
+ return result
+}
+function collections(posts,preview=false){
+ const groups=new Map();
+ for(const p of posts){
+  if(!preview&&p.status!=='Posted')continue;
+  for(const x of live(p))for(const dest of destinations(p,x)){
+   if(!groups.has(dest.key))groups.set(dest.key,{...dest,items:[]});
+   groups.get(dest.key).items.push({p,x})
+  }
+ }
+ return [...groups.values()]
+}
+
 function visible(d,p,child){
- if(p.status!=='Posted'||!rooms(p).some(c=>classes[c].includes(child))||d.removed.includes(child))return [];
+ if(p.status!=='Posted'||!rooms(p).some(c=>classes[c]?.includes(child))||d.removed.includes(child))return [];
  return live(p).filter(x=>{const k=kids(p,x);return (!k.length||k.some(c=>!d.removed.includes(c)))&&(p.audience==='Whole class'||k.includes(child))})
 }
 function removalDate(leave,months){
@@ -74,5 +137,5 @@ function media(x,cls=''){
  return '<'+tag+' class="'+cls+'" '+(x.ref?'data-file="'+x.ref+'"':'src="'+x.src+'"')+'>'+(x.kind==='video'?'</video>':'')
 }
 function hydrate(){document.querySelectorAll('[data-file]').forEach(async el=>{const id=el.dataset.file;if(!urls.has(id)){const file=await persistAsset(id);if(!file)return;urls.set(id,URL.createObjectURL(file))}el.src=urls.get(id)})}
-return {read,write,seed,classes,fans,teacher,co,when,sample,live,kids,tags,all,tagged,rooms,visible,removalDate,upload,media,hydrate,key}
+return {domainsFor,activeTags,metadata,collections,destinations,snapshotDomains,isEvent,read,write,seed,classes,fans,teacher,co,when,sample,live,kids,tags,all,tagged,rooms,visible,removalDate,upload,media,hydrate,key}
 })();

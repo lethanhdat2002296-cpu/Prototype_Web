@@ -3281,6 +3281,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "5658441f-e74e-4f4c-9bf2-3c0b9e1a0928",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 13,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(2) > span:nth-of-type(1)",
+        "x": 0.09820752335268872,
+        "y": 0.6689453125,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": "Bài cập nhật sự kiện"
+      },
+      "author": "Đạt",
+      "text": "Lookup value nha",
+      "at": "2026-12-30T08:16:37.038Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

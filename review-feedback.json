@@ -2935,6 +2935,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "05627968-b39b-4765-a255-8d6426bda0a9",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 30,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(2) > section:nth-of-type(1) > div:nth-of-type(2) > select[name=\"status\"]",
+        "x": 0.3701923076923077,
+        "y": 0.7054924242424242,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Tất cả trạng thái Chưa bắt đầu Nháp Chờ duyệt Trả về Đã duyệt Đã xuất bản"
+      },
+      "author": "Đạt",
+      "text": "bỏ cái này đi",
+      "at": "2026-12-30T03:04:46.758Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

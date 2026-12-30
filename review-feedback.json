@@ -3259,6 +3259,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "dd61cad3-d3b7-4d46-bdea-9fc3113ed77c",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 41,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(1) > select[name=\"centre\"]",
+        "x": 0.4720496894409938,
+        "y": 0.46484375,
+        "state": {
+          "steps": []
+        },
+        "role": "hqadmin",
+        "label": "Agape Clementi Agape Little Uni Agape Petaling Jaya Bright Path Centre Brighton "
+      },
+      "author": "Đạt",
+      "text": "Hiện tại tao đang xem trên Prototype mẫu thì có áp dụng cho đến từng lớp nữa.\n\nLưu ý:\n- Lịch phát hành: Nếu không cấu hình phát hành báo cáo thì mọi báo cáo sẽ vẫn theo Lịch phát hành \n- Chức năng \"Phát hành báo cáo\": Cấu hình theo: Cơ sở (Chọn nhiều hoặc tất cả) - Lớp (Chọn nhiều hoặc tất cả) - có thể tham khảo thêm trong https://bba-sms-crm.lovable.app/learning/reports \n- Các cơ sở hoặc lớp đã theo cấu hình của chức năng \"Phát hành báo cáo\" thì sẽ tuân theo. Còn các cơ sở hay lớp không vào cấu hình này sẽ theo lịch phát hành đã setup trước đó.",
+      "at": "2026-12-30T07:54:38.503Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

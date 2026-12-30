@@ -2771,6 +2771,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "eb216503-c068-4da1-90b7-200c37c162d8",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 27,
+      "anchor": {
+        "path": "body > main:nth-of-type(1)",
+        "x": 0.9865269461077845,
+        "y": 0.07486983457457326,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "‹ Tất cả báo cáo Voyagers · Học kỳ 4 · 2026 Odyssey Orchard · K2 · Hằng tháng · "
+      },
+      "author": "Đạt",
+      "text": "Chỗ này thiết kế dấu 3 chấm bấm vào hiển thị các chức năng nha chứ còn bấm xong mất đi sẽ không có đúng logic do thụt ra thụt vào với nhiều khi họ muốn chấm lại hàng loạt nữa.\n\nNgoài ra, còn cần phải bổ sung thêm là cho ghi đánh tổng kế trong này luôn",
+      "at": "2026-12-30T01:45:36.727Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

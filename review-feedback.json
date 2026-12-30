@@ -3023,9 +3023,11 @@
       "author": "Đạt",
       "text": "Ẩn đống panel này luôn",
       "at": "2026-12-30T03:05:24.506Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T05:08:24.791Z"
     },
     {
       "id": "7940acdd-409d-46fa-8bf0-4501ad31e0d2",

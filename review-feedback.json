@@ -3086,6 +3086,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "1c9fbc03-5eb0-4a41-9fc9-88d26eb4c419",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 35,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > thead:nth-of-type(1) > tr:nth-of-type(1) > th:nth-of-type(2)",
+        "x": 0.8101844160159495,
+        "y": 0.4105902777777778,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Trẻ"
+      },
+      "author": "Đạt",
+      "text": "Thêm 1 trạng thái trẻ nữa giúp tao nha (là các trạng thái trẻ đang đi học  hay gì đó nhớ không)",
+      "at": "2026-12-30T04:43:37.434Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

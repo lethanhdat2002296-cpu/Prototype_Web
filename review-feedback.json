@@ -2774,9 +2774,11 @@
       "author": "Đạt",
       "text": "- Chưa bắt đầu: Là chưa làm gì cả\n- Nháp: Đã chấm nhưng chưa nộp \n- Chờ giám đốc xử lý (Chỗ này ghi là chờ duyệt): Là đã gửi đi duyệt\n- Đã gửi trả (Chỗ này ghi là Trả về): Là từ trối trả về chấm lại \n- Đã duyệt: \n- Đã xuất bản: (Chỗ Đã duyệt và Đã xuất bản nó sẽ chuyển trạng thái như sau)\nVí dụ: 31/01 là ngày release ra cho phụ huynh xem báo cáo.\n1. Báo cáo được duyệt ngày 29/01 -> Đã duyệt\n2. Báo cáo được duyệt đúng ngày 31/01 -> Đã xuất bản (Nghĩa là duyệt xong là báo cáo gửi đến phụ huynh luôn)",
       "at": "2026-12-30T01:42:15.152Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T01:54:14.822Z"
     },
     {
       "id": "eb216503-c068-4da1-90b7-200c37c162d8",

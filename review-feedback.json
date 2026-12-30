@@ -2739,7 +2739,14 @@
       "at": "2026-12-30T01:35:03.389Z",
       "status": "open",
       "version": 0,
-      "replies": []
+      "replies": [
+        {
+          "id": "7c111fee-8515-414a-9868-2c57da3855e1",
+          "author": "Đạt",
+          "text": "Bỏ luôn tính năng ngày phát hành ở đây",
+          "at": "2026-12-30T01:35:20.046Z"
+        }
+      ]
     }
   ]
 }

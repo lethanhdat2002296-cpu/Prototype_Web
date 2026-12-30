@@ -2692,6 +2692,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "9ab5708e-150a-458b-8d50-36f27e0294c6",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 24,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(1) > button[data-id=\"month-2026-11\"] > span:nth-of-type(1)",
+        "x": 0.20740322124894037,
+        "y": 0.552732871439569,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Báo cáo tháng 11"
+      },
+      "author": "Đạt",
+      "text": "Mỗi tháng là mỗi báo cáo chứ không có gộp vô như vậy nha\n\nNghĩa là mỗi báo cáo sẽ là 1 dòng ở người kia không có gộp vào trong này",
+      "at": "2026-12-30T01:24:50.611Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

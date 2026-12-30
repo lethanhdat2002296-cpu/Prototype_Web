@@ -3160,9 +3160,11 @@
       "author": "Đạt",
       "text": "cái duyệt này đưa vào trong báo cáo tiến độ luôn nha. Nó sẽ nằm trong dấu 3 chấm của mỗi trẻ",
       "at": "2026-12-30T04:47:46.642Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T05:08:32.240Z"
     },
     {
       "id": "e6f005d8-c4f8-4a8c-888b-64937938d3a5",

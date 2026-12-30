@@ -2826,9 +2826,11 @@
       "author": "Đạt",
       "text": "Mấy thông tin ở dưới dòng này bỏ đi gúp tao nhé không cần hiển thị lên.",
       "at": "2026-12-30T01:46:39.287Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T01:54:17.816Z"
     },
     {
       "id": "23376135-b4d5-4060-9775-7bcde7b5ebb4",

@@ -3260,9 +3260,11 @@
       "author": "Đạt",
       "text": "Mô tả tính năng của phát hành báo cáo \nTham khảo: \"https://bba-sms-crm.lovable.app/learning/reports\"  ở khúc \"Thời điểm phụ huynh thấy báo cáo\" \n. Và tính năng này sẽ xây mới. có thể là 1 tap ở kế bên tất cả báo cáo",
       "at": "2026-12-30T07:48:49.447Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T08:20:09.834Z"
     },
     {
       "id": "dd61cad3-d3b7-4d46-bdea-9fc3113ed77c",

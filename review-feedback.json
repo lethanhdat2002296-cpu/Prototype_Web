@@ -2853,6 +2853,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "50e6baa6-4417-476c-b406-819461193d52",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 10,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(2) > select[name=\"child\"]",
+        "x": 0.7115384615384616,
+        "y": 0.5738636363636364,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": "Tất cả trẻ được gắn thẻ Ava Ong Emma Tan Leo Lim Liam Ng Mia Wong Noah Lee"
+      },
+      "author": "Đạt",
+      "text": "Bỏ cái này",
+      "at": "2026-12-30T01:55:20.653Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

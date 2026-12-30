@@ -3356,6 +3356,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "d441e346-892e-4355-bb42-134a96ff24d9",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 16,
+      "anchor": {
+        "path": "#post-tags > label:nth-of-type(1) > span:nth-of-type(1)",
+        "x": 0.35237888333695416,
+        "y": 0.51171875,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": "Thiên nhiên"
+      },
+      "author": "Đạt",
+      "text": "Cũng dạng Value luôn nha",
+      "at": "2026-12-30T08:18:12.524Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

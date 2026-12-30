@@ -3029,6 +3029,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "b216ea9b-c324-4d4f-94fd-6be1c6047ea9",
+      "module": "reports7",
+      "pane": "scales",
+      "number": 33,
+      "anchor": {
+        "path": "#app > div:nth-of-type(2) > section:nth-of-type(1) > div:nth-of-type(2) > section:nth-of-type(1) > div:nth-of-type(4) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(1) > td:nth-of-type(6)",
+        "x": 0.861339889366933,
+        "y": 0.10998258850841555,
+        "state": {
+          "steps": [
+            "#app > div:nth-of-type(1) > nav:nth-of-type(1) > button[data-action=\"tab\"][data-id=\"scales\"]"
+          ]
+        },
+        "role": "hq",
+        "label": ""
+      },
+      "author": "Đạt",
+      "text": "Bắt buộc remark hay không",
+      "at": "2026-12-30T04:04:44.087Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

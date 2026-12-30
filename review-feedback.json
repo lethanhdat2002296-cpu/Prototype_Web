@@ -2747,6 +2747,30 @@
           "at": "2026-12-30T01:35:20.046Z"
         }
       ]
+    },
+    {
+      "id": "fe48b48c-27d4-49fe-a541-23c2126cf6b0",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 26,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(1) > td:nth-of-type(5) > span:nth-of-type(1)",
+        "x": 0.5309584393553859,
+        "y": 0.43028846153846156,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Chưa bắt đầu"
+      },
+      "author": "Đạt",
+      "text": "- Chưa bắt đầu: Là chưa làm gì cả\n- Nháp: Đã chấm nhưng chưa nộp \n- Chờ giám đốc xử lý (Chỗ này ghi là chờ duyệt): Là đã gửi đi duyệt\n- Đã gửi trả (Chỗ này ghi là Trả về): Là từ trối trả về chấm lại \n- Đã duyệt: \n- Đã xuất bản: (Chỗ Đã duyệt và Đã xuất bản nó sẽ chuyển trạng thái như sau)\nVí dụ: 31/01 là ngày release ra cho phụ huynh xem báo cáo.\n1. Báo cáo được duyệt ngày 29/01 -> Đã duyệt\n2. Báo cáo được duyệt đúng ngày 31/01 -> Đã xuất bản (Nghĩa là duyệt xong là báo cáo gửi đến phụ huynh luôn)",
+      "at": "2026-12-30T01:42:15.152Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

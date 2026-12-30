@@ -3212,9 +3212,11 @@
       "author": "Đạt",
       "text": "Chỉ có các chức năng như sau:\n1. Chỉnh sửa (Là mở lên xem và có thể chỉnh sửa ngay lập tức)\n2. Duyêt\n3. Trả lại",
       "at": "2026-12-30T06:49:29.945Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T08:20:06.487Z"
     },
     {
       "id": "808f0b75-a158-4b9c-b3b9-51ea587f29eb",

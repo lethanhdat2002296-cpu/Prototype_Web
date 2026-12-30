@@ -3308,8 +3308,8 @@
       "author": "Đạt",
       "text": "Lookup value nha (Chọn 1 trong 2)",
       "at": "2026-12-30T08:16:37.038Z",
-      "status": "open",
-      "version": 1,
+      "status": "resolved",
+      "version": 2,
       "replies": [],
       "history": [
         {
@@ -3319,7 +3319,9 @@
         }
       ],
       "editedBy": "Đạt",
-      "editedAt": "2026-12-30T08:16:45.094Z"
+      "editedAt": "2026-12-30T08:16:45.094Z",
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T08:37:36.000Z"
     },
     {
       "id": "e51fb1dc-c6b9-4500-8071-03f42dd3936c",

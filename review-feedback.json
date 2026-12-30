@@ -2905,8 +2905,8 @@
       "author": "Đạt",
       "text": "Thêm 1 dòng trong này nữa là loại bài viết (Class Udpate hay Even Update)",
       "at": "2026-12-30T02:01:02.647Z",
-      "status": "open",
-      "version": 0,
+      "status": "resolved",
+      "version": 1,
       "replies": [
         {
           "id": "0bce6b1b-9008-4017-a63a-60bee2acf7ad",
@@ -2914,7 +2914,9 @@
           "text": "Ngoài ra, hiển thị thêm thông tin là các trẻ được tag trong bài viết nữa nha.\n=> List các trẻ được tag kể cả trong ảnh lẫn bài viết. Nếu trẻ có ở cả 2 thì chỉ cần tên trẻ là được",
           "at": "2026-12-30T02:04:59.673Z"
         }
-      ]
+      ],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T05:08:20.553Z"
     },
     {
       "id": "36c15c35-cfc5-4d46-a4db-717fc606c66c",

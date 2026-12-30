@@ -2959,6 +2959,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "96186952-c8c7-4c45-9abb-0921a18b4d6e",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 31,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > div:nth-of-type(2) > section:nth-of-type(1) > div:nth-of-type(2) > select[name=\"period\"]",
+        "x": 0.5865384615384616,
+        "y": 0.4630681818181818,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Tất cả kỳ / tháng Học kỳ 4 · 2026 Học kỳ 3 · 2026 Học kỳ 2 · 2026 Báo cáo tháng "
+      },
+      "author": "Đạt",
+      "text": "Bỏ cái này luôn",
+      "at": "2026-12-30T03:04:53.823Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

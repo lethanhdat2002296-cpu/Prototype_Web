@@ -2903,7 +2903,14 @@
       "at": "2026-12-30T02:01:02.647Z",
       "status": "open",
       "version": 0,
-      "replies": []
+      "replies": [
+        {
+          "id": "0bce6b1b-9008-4017-a63a-60bee2acf7ad",
+          "author": "Đạt",
+          "text": "Ngoài ra, hiển thị thêm thông tin là các trẻ được tag trong bài viết nữa nha.\n=> List các trẻ được tag kể cả trong ảnh lẫn bài viết. Nếu trẻ có ở cả 2 thì chỉ cần tên trẻ là được",
+          "at": "2026-12-30T02:04:59.673Z"
+        }
+      ]
     }
   ]
 }

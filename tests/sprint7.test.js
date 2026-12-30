@@ -748,3 +748,9 @@ test('Teachers manage their own updates, the Centre Director every update except
  role='cd';assert.equal(can('s1'),'true,true');assert.equal(can('s2'),'false,true');for(const r of ['delegate','view','expired']){role=r;assert.equal(can('s1'),'false,false');assert.ok(!canWrite())}
  const both={...structuredClone(by('s1')),classes:P.fans.slice(0,2),children:[],assets:[{src:'x'}]};assert.equal(roomsText(both),P.fans.slice(0,2).join(', '));assert.equal(P.visible(d,both,'Ava Ong').length,1);assert.equal(P.visible(d,both,'Ethan Tan').length,0);assert.equal(roomsText(by('s1')),P.fans[0]);
 `));
+test('HQ releases the approved reports of the chosen classes before the release date',()=>run(`
+ const store={};localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;
+ data=setup();role='hqadmin';const find=()=>openReports().find(x=>x.entry.cls==='explorers'&&x.records.some(r=>r.state==='Approved')||x.entry.id===id);let id='';id=find().entry.id;
+ const n=()=>progressOf(find().records).n,was=n();assert.ok(was.Approved>0);assert.ok(!find().book.due);assert.equal(releaseNow([]),0);assert.equal(releaseNow([id]),was.Approved);
+ assert.equal(n().Approved,0);assert.equal(n().Published,was.Published+was.Approved);assert.equal(n().Submitted,was.Submitted);assert.equal(find().records.find(r=>r.state==='Published').log[0].by,'HQ Admin');assert.equal(releaseNow([id]),0);
+`));

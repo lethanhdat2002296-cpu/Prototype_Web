@@ -2911,6 +2911,30 @@
           "at": "2026-12-30T02:04:59.673Z"
         }
       ]
+    },
+    {
+      "id": "36c15c35-cfc5-4d46-a4db-717fc606c66c",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 29,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(6) > td:nth-of-type(5) > small:nth-of-type(1)",
+        "x": 0.4716990684487647,
+        "y": 0.4890625,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Trẻ học ở centre chưa đủ 3 tháng."
+      },
+      "author": "Đạt",
+      "text": "Như này sẽ không có liệt kê vào trong danh sách",
+      "at": "2026-12-30T02:07:27.085Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

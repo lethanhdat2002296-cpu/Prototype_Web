@@ -3,7 +3,10 @@ const crypto = require('node:crypto');
 const OWNER = 'lethanhdat2002296-cpu';
 const REPO = 'Prototype_Web';
 const PATH = 'review-feedback.json';
+// Feedback of this site lives on a branch of its own that Vercel never builds, so a comment does not use up a deployment.
+const FEEDBACK_BRANCH = 'feedback';
 const MOBILE_REPO = 'Prototype_Mobi';
+const branchOf = repo => repo === MOBILE_REPO ? 'main' : FEEDBACK_BRANCH;
 const MODULES = new Set(['enrichment','feeitems','charges','moderation','reports7','checklists', 'scales', 'calendar', 'academic', 'portfolio', 'pickup', 'child', 'visits', 'events', 'visitapi', 'comms', 'finance', 'holidays']);
 const MOBILE_MODULES = new Set(['145', '146', '148', '149', '150', '151'].map(id => 'mobi-' + id));
 const DOCUMENTS = new Set(['enrichment','charges','moderation','reports7','checklists', 'scales', 'calendar', 'academic', 'child', 'pickup', 'visits', 'comms']);
@@ -87,7 +90,7 @@ function sameSecret(actual, supplied) {
 }
 
 async function github(repo, method, body) {
-  const response = await fetch(`https://api.github.com/repos/${OWNER}/${repo}/contents/${PATH}`, {
+  const response = await fetch(`https://api.github.com/repos/${OWNER}/${repo}/contents/${PATH}${method === 'GET' ? `?ref=${branchOf(repo)}` : ''}`, {
     method,
     headers: {
       Accept: 'application/vnd.github+json',
@@ -114,7 +117,7 @@ async function commit(repo, change, message) {
     try {
       await github(repo, 'PUT', {
         message,
-        branch: 'main',
+        branch: branchOf(repo),
         content: Buffer.from(JSON.stringify(data, null, 2) + '\n').toString('base64'),
         sha
       });

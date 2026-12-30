@@ -55,3 +55,22 @@ test('Confirm a prototype, reopen it, and keep pinned comments with replies', as
   assert.deepEqual(data.comments, [{ id: '1' }]);
   assert.equal(data.statuses.child.status, 'review');
 });
+
+test('Feedback is read from and saved to a branch that Vercel does not build, mobile feedback stays where it was', async t => {
+  const seen = [], file = JSON.stringify({ comments: [], overrides: {}, order: {}, pins: [] });
+  t.mock.method(global, 'fetch', async (url, opts) => {
+    seen.push([opts.method, String(url), opts.body && JSON.parse(opts.body).branch]);
+    return { ok: true, json: async () => ({ sha: 'x', content: Buffer.from(file).toString('base64') }) };
+  });
+  const res = { setHeader() {}, status() { return this; }, json(x) { this.body = x; return this; } }, handler = require('../api/feedback.js');
+  await handler({ method: 'GET', query: {} }, res);
+  await handler({ method: 'GET', query: { site: 'mobi' } }, res);
+  await handler({ method: 'POST', query: {}, body: { operation: 'pinAdd', module: 'reports7', pane: 'reports7', reviewer: 'Test', text: 'Hello', anchor: { path: 'main', x: .5, y: .5 } } }, res);
+  assert.match(seen[0][1], /Prototype_Web\/contents\/review-feedback\.json\?ref=feedback$/);
+  assert.match(seen[1][1], /Prototype_Mobi\/contents\/review-feedback\.json\?ref=main$/);
+  assert.deepEqual(seen.filter(x => x[0] === 'PUT').map(x => x[2]), ['feedback']);
+  const { git, ignoreCommand } = require('../vercel.json');
+  assert.equal(git.deploymentEnabled.feedback, false);
+  assert.equal(git.deploymentEnabled.main, undefined);
+  assert.ok(ignoreCommand.length <= 256);
+});

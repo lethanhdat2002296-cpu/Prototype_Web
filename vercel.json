@@ -1,4 +1,12 @@
 {
+  "git": {
+    "deploymentEnabled": {
+      "feedback": false,
+      "claude/**": false,
+      "codex/**": false,
+      "backup/**": false
+    }
+  },
   "rewrites": [
     {
       "source": "/mobile-feedback",

@@ -8,4 +8,11 @@ Repo [Prototype_Web](https://github.com/lethanhdat2002296-cpu/Prototype_Web) · 
 4. Khi có yêu cầu chưa deploy, giữ thay đổi ứng dụng ở local. Nếu chỉ đẩy tài liệu Markdown, dùng tiền tố commit `[docs only]` và kiểm tra điều kiện ignoreCommand trong [vercel.json](../vercel.json). Kiểm tra toàn bộ khoảng commit định đẩy. Không dùng tiền tố này cho code.  `ignoreCommand` dài tối đa 256 ký tự, dài hơn thì mọi lần deploy đều lỗi.
 5. Sau push, đối chiếu SHA trên Git. Với tài liệu, kiểm tra production vẫn giữ bản trước. Với code, chờ đúng bản sẵn sàng rồi kiểm tra màn đã sửa trên Web.
 
+## Nhánh feedback và lượt deploy
+
+- Gói miễn phí của Vercel có 100 lượt deploy trong 24 giờ, tính chung mọi dự án của tài khoản.
+- Góp ý ghim trên Web lưu ở nhánh `feedback` (`FEEDBACK_BRANCH` trong [api/feedback.js](../api/feedback.js)). Nhánh này chỉ có file góp ý và `vercel.json` tắt deploy. Không merge nhánh `feedback` vào `main` và không xóa nhánh này.
+- `git.deploymentEnabled` trong [vercel.json](../vercel.json) tắt deploy cho `feedback`, `claude/**`, `codex/**`, `backup/**`. Chỉ `main` và nhánh khác các mẫu trên mới tốn lượt.
+- Cấu hình lấy từ commit được push, nên nhánh tách từ bản `main` cũ vẫn deploy một lần khi push.
+
 Không đưa khóa truy cập, thông tin đăng nhập hoặc dữ liệu cá nhân thật vào tài liệu. Web và Mobi có quy trình riêng.

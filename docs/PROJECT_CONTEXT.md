@@ -17,10 +17,10 @@ Khi gặp lỗi liên màn hình, xem [dữ liệu dùng chung](DATA_MAPPING.md)
 
 ## Đọc comment đúng phạm vi
 
-Lấy phản hồi mới từ `/api/feedback` trên Web hoặc [review-feedback.json](../review-feedback.json) sau khi cập nhật Git. Ví dụ đọc các ghim chưa xử lý của Bản tin tại thư mục gốc
+Lấy phản hồi mới từ `/api/feedback` trên Web hoặc `review-feedback.json` trên nhánh `feedback` sau `git fetch origin feedback`. File cùng tên trên `main` là bản cũ, không cập nhật nữa. Ví dụ đọc các ghim chưa xử lý của Bản tin tại thư mục gốc
 
 ```sh
-node -e "require('./review-feedback.json').pins.filter(p=>p.module==='moderation'&&p.status==='open').forEach(p=>console.log(p.number,p.anchor.role,p.anchor.label,p.text))"
+git show origin/feedback:review-feedback.json | node -e "JSON.parse(require('fs').readFileSync(0,'utf8')).pins.filter(p=>p.module==='moderation'&&p.status==='open').forEach(p=>console.log(p.number,p.anchor.role,p.anchor.label,p.text))"
 ```
 
 Khi cần tái hiện, đọc thêm anchor.state.steps, replies và version của đúng ghim. Phân biệt ghim UI với bình luận trong Panel US. [doc-progress.js](../sprint6/doc-progress.js) ánh xạ tài liệu và màn hình. Tránh nạp toàn bộ HTML có ảnh, font nhúng hoặc nội dung FRS khi chỉ cần một hàm.

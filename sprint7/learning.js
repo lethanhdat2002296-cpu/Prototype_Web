@@ -3,7 +3,7 @@ const page=window.s7Screen||new URLSearchParams(location.search).get('screen')||
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const esc=x=>String(x??'').replace(/[<>&"']/g,c=>'&#'+c.charCodeAt(0)+';');
 // Names and text people typed: the VN switch must not translate them.
-const RAW='data-no-i18n',own=x=>'<span '+RAW+'>'+esc(x||'—')+'</span>',OWN=/^(Reason for ending enrolment|Programme name|Fee item|Fee name|Teacher|Rating scale|Classroom|Level|Course name|Provider|Course|Class|Description|Post content|Caption|Album|Child|Private line|Summary|Domain comment|Remarks)( |$)/;
+const RAW='data-no-i18n',own=x=>'<span '+RAW+'>'+esc(x||'—')+'</span>',OWN=/^(Reason for ending enrolment|Programme name|Fee item|Fee name|Teacher|Rating scale|Classroom|Level|Course name|Provider|Course|Class|Description|Post content|Caption|Album|Child|Tagged children|Private line|Summary|Domain comment|Remarks)( |$)/;
 const uid=()=>crypto.randomUUID(),date=x=>x?x.split('-').reverse().join('/'):'—',now=()=>page==='enrichment'?testNow():new Date().toLocaleString('en-GB',{timeZone:'Asia/Singapore'}),read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
 // The day the prototype works on. Only Enrichment courses can change it (test-tools.js).
 let today=Enrichment7.today;

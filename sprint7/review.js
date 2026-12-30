@@ -5,6 +5,8 @@ const teacherClasses=()=>role==='priya'?posts7.fans:[posts7.fans[0]];
 const noConsent=(d,n)=>d.denied.includes(n)||d.removed.includes(n);
 const newestFirst=(a,b)=>stamp(b.at).localeCompare(stamp(a.at));
 const processed=q=>{closeAll();render();toast('This update has already been processed. · '+(q?.status||''))};
+// The first step in the history is the moment the teacher sent the post.
+const createdAt=p=>p.log.at(-1)?.at||p.at;
 const postAudit=(p,action,info='')=>p.log.unshift({at:now(),by:teacherName()||roleName(),action,info});
 window.openUpdateView=view=>{
  if(page!=='moderation')return;
@@ -26,16 +28,12 @@ function reviewPage(){
  const visible=d.posts.filter(p=>!teacher||teacherClasses().includes(p.cls));
  const rows=visible.slice().sort(newestFirst).filter(p=>
   match('cls',p.cls)&&match('author',p.author)&&match('status',p.status)&&
-  (!filters.child||P.all(p).includes(filters.child))&&
-  (!filters.day||stamp(p.at).slice(0,8)===filters.day.replaceAll('-',''))&&
-  search([p.caption,p.content,p.author,...P.all(p)].join(' ')));
+  search([p.caption,p.content,p.author,...P.tagged(p)].join(' ')));
  const mine=p=>teacher&&p.author===teacher&&p.status==='Sent back';
- const updates=()=>list('All updates',['Post content','Class','Posted by','Updated','Media','Children','Status','Actions'],
-  rows.map(p=>[btn(p.caption||'View update','show',p.id,'link',RAW)+(p.content?'<div style="max-width:44ch;white-space:normal;overflow-wrap:anywhere">'+own(p.content)+'</div>':''),esc(p.cls),esc(p.author),timeCell(p.at),P.live(p).length,P.all(p).length,pill(p.status),
+ const updates=()=>list('All updates',['Post content','Class','Posted by','Created on','Updated','Media','Children','Status','Actions'],
+  rows.map(p=>[btn(p.caption||'View update','show',p.id,'link',RAW)+(p.content?'<div style="max-width:44ch;white-space:normal;overflow-wrap:anywhere">'+own(p.content)+'</div>':''),esc(p.cls),esc(p.author),timeCell(createdAt(p)),timeCell(p.at),P.live(p).length,P.tagged(p).length,pill(p.status),
    actionMenu(p.caption||p.at,p.id,[['View','show'],reviewer()&&p.status===WAITING&&['Approve','approve'],mine(p)&&['Edit','rework']])]),
   filter('cls',teacher?teacherClasses():P.fans,'All classes')+
-  inp('day',filters.day||'','date','aria-label="Updated" data-filter')+
-  filter('child',[...new Set(visible.flatMap(p=>P.all(p)))].sort(),'All tagged children')+
   filter('author',[...new Set(visible.map(p=>p.author))],'All teachers')+
   filter('status',[WAITING,'Posted','Sent back'],'All statuses')+btn('Clear filters','clear'));
  main.innerHTML=top+(!d.review&&tab==='all'?note('Photo review is off for this centre. New updates are posted straight away.'):'')+(tab==='archive'?retention(d):tab==='gallery'?gallery(d):updates())+
@@ -78,7 +76,7 @@ function reviewPost(p,editable){
   if(sendBack)notify('moderation',[q.author===P.teacher?'priya':'mei'],'Update sent back',(q.caption||q.cls)+' · '+comment,q.id);
   closeAll();render();toast(q.status)
  }
- const f=openForm(can?'Review update':'Class update',(back?'<div class="note warn"><b>'+own(back.info)+'</b><small>'+esc(back.by+' · '+back.at)+'</small></div>':'')+facts([['Class',p.cls],['Posted by',p.author+' · '+p.at],['Status',p.status],['Audience',p.audience],...(p.content&&p.caption?[['Caption',p.caption]]:[]),['Post content',p.content||p.caption],['Album',p.album],...Object.entries(p.notes).filter(([k,v])=>v&&P.all(p).includes(k)).map(([k,v])=>['Private line · '+k,v])])+
+ const f=openForm(can?'Review update':'Class update',(back?'<div class="note warn"><b>'+own(back.info)+'</b><small>'+esc(back.by+' · '+back.at)+'</small></div>':'')+facts([['Class',p.cls],['Posted by',p.author+' · '+p.at],['Status',p.status],['Post type',p.type],['Audience',p.audience],['Tagged children',P.tagged(p).join(', ')],...(p.content&&p.caption?[['Caption',p.caption]]:[]),['Post content',p.content||p.caption],['Album',p.album],...Object.entries(p.notes).filter(([k,v])=>v&&P.all(p).includes(k)).map(([k,v])=>['Private line · '+k,v])])+
  '<div class="shots">'+p.assets.map((x,i)=>figure(p,x,i,x.removed?pill('Removed'):(can||posted)?btn('Remove photo','drop',i):'')).join('')+'</div>',can?'Approve':posted?'Save':'',()=>finish(false,''),true,can?btn('Send back','back','','danger'):editable?primary('Edit','rework',id):'');
  P.hydrate();
  f.onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const i=+b.dataset.id,kind=b.dataset.act;
@@ -95,7 +93,7 @@ function reworkPost(p){
  const P=posts7,d=P.read(),draft=structuredClone(p),class7=P.classes[p.cls],back=p.log.find(l=>l.action==='Sent back');
  const tagsUsed=[...new Set([...DOMAINS,...ACTIVITIES,...d.posts.flatMap(x=>P.live(x).flatMap(y=>P.tags(x,y)))])];
  const box=(kind,i,value,on,off=false)=>'<label><input type="checkbox" data-'+kind+'="'+i+'" value="'+esc(value)+'"'+(on?' checked':'')+(off&&!on?' disabled':'')+'> '+esc(value)+(off?' <small>No media consent.</small>':'')+'</label>';
- const f=openForm('Edit update',(back?'<div class="note warn"><b>'+own(back.info)+'</b><small>'+esc(back.by+' · '+back.at)+'</small></div>':'')+facts([['Class',p.cls],['Audience',p.audience],['Album',p.album]])+'<div style="margin-top:14px">'+field('Caption',area('caption',p.caption))+field('Post content',area('content',p.content||''))+'</div><div class="shots"></div><div class="bar"><label class="upload">＋ Add photos or videos<input type="file" name="file" multiple accept="image/*,video/*"></label>'+btn('＋ Sample photo','sample')+'</div><div class="lines"></div>'+historyBox(p),
+ const f=openForm('Edit update',(back?'<div class="note warn"><b>'+own(back.info)+'</b><small>'+esc(back.by+' · '+back.at)+'</small></div>':'')+facts([['Class',p.cls],['Post type',p.type],['Audience',p.audience],['Album',p.album]])+'<div style="margin-top:14px">'+field('Caption',area('caption',p.caption))+field('Post content',area('content',p.content||''))+'</div><div class="shots"></div><div class="bar"><label class="upload">＋ Add photos or videos<input type="file" name="file" multiple accept="image/*,video/*"></label>'+btn('＋ Sample photo','sample')+'</div><div class="lines"></div>'+historyBox(p),
  d.review?'Resubmit':'Post',()=>{
   const fresh=P.read(),q=fresh.posts.find(x=>x.id===p.id);
   if(!q||q.status!=='Sent back'||q.author!==teacherName()||q.at!==p.at)return processed(q);
@@ -127,7 +125,9 @@ function reworkPost(p){
    save.disabled=false;return shots()
   }
   for(const [kind,key,of] of [['kid','children',P.kids],['tag','tags',P.tags]])if(t.dataset[kind]!==undefined){
-   const x=draft.assets[+t.dataset[kind]],set=new Set(of(draft,x));t.checked?set.add(t.value):set.delete(t.value);x[key]=[...set];if(kind==='kid')lines()
+   const x=draft.assets[+t.dataset[kind]],set=new Set(of(draft,x));t.checked?set.add(t.value):set.delete(t.value);x[key]=[...set];
+   // A child taken off the last photo is no longer tagged in the post either.
+   if(kind==='kid'){if(!t.checked&&!P.all(draft).includes(t.value))draft.children=draft.children.filter(n=>n!==t.value);lines()}
   }
  }
 }

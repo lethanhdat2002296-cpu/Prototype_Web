@@ -663,7 +663,6 @@ Rating scales|Thang đánh giá
 Post content|Nội dung bài viết
 Keep at least one photo or video.|Cần giữ lại ít nhất một ảnh hoặc video.
 Remove photo|Xóa ảnh
-All tagged children|Tất cả trẻ được gắn thẻ
 Rating scale|Thang đánh giá
 Checklist templates|Mẫu bảng kiểm
 Release calendar|Lịch phát hành
@@ -1300,7 +1299,10 @@ A task leaves this list only when it is done, not when it is read.|Việc đã �
 Read only. Replies, new messages and changes are made in Communication.|Chỉ xem. Trả lời, gửi tin nhắn và chỉnh sửa tại mục Liên lạc.
 Teachers see their class threads, group chats they are in and inquiries assigned to them.|Giáo viên xem nhóm lớp, nhóm trò chuyện mình tham gia và yêu cầu được giao.`.split('\n').map(row=>row.split('|')));
   const s7Page=!!window.s7Screen||/\/sprint7(\/|$)/.test(location.pathname);
-  if(s7Page)entries.push(...`Teachers|Giáo viên
+  if(s7Page)entries.push(...`Post type|Loại bài viết
+Event update|Bài cập nhật sự kiện
+Tagged children|Trẻ được gắn thẻ
+Teachers|Giáo viên
 Teachers *|Giáo viên *
 Search teachers|Tìm giáo viên
 Select a class first|Chọn lớp trước
@@ -1791,7 +1793,6 @@ Report sent back|Báo cáo bị trả lại
 Update sent back|Bài bị trả lại
 Update waiting for review|Bài chờ duyệt
 Joined|Ngày vào học
-Period starts|Kỳ báo cáo bắt đầu
 Past reports|Báo cáo các kỳ trước
 Objective|Mục tiêu
 Parents notified|Đã thông báo phụ huynh
@@ -1860,7 +1861,7 @@ Published|Đã xuất bản`.split('\n').map(row=>row.split('|')));
       [/^(.+) is leaving the centre on (\d{4})-(\d{2})-(\d{2})\. Add them only if the family still wants the programme until then\.$/,'$1 sẽ rời centre ngày $4/$3/$2. Chỉ thêm trẻ nếu gia đình vẫn muốn cho trẻ học tới ngày đó.'],
       [/^Showing (\d+) to (\d+) of (\d+)$/,'Hiển thị $1 đến $2 trong $3'],[/^(\d+) children have no attendance yet\.$/,'Còn $1 trẻ chưa điểm danh.'],[/^(\d+) objectives not marked yet\.$/,'Còn $1 mục tiêu chưa chấm.'],
       [/^(.+) has no media consent\. Send the update back for the teacher to fix\.$/,'$1 không có media consent. Trả lại bài để giáo viên sửa.'],[/^(.+) no longer has media consent\. Remove this child to send\.$/,'$1 không còn media consent. Bỏ trẻ khỏi bài để gửi.'],
-      [/^This child has been at the centre for less than (\d+) months\.$/,'Trẻ học ở centre chưa đủ $1 tháng.'],[/^([\d,]+) characters$/,'$1 ký tự'],[/^Mark (?:whole class|selected \((\d+)\)) · (.+)$/,(m,n,x)=>'Đánh giá '+(n?n+' trẻ đã chọn':'cả lớp')+' · '+({English:'Tiếng Anh',Chinese:'Tiếng Trung',Malay:'Tiếng Mã Lai'}[x]||x)],[/^Summary for the class \((.+)\)$/,(m,x)=>'Tổng kết cho cả lớp ('+({English:'Tiếng Anh',Chinese:'Tiếng Trung',Malay:'Tiếng Mã Lai'}[x]||x)+')'],[/^Approve whole class$/,'Duyệt cả lớp'],[/^Release date · (\S+)$/,'Ngày phát hành · $1'],[/^Approve selected \((\d+)\)$/,'Duyệt $1 báo cáo đã chọn'],[/^Approve all \((\d+)\)$/,'Duyệt tất cả ($1)'],[/^Approve \((\d+)\)$/,'Duyệt ($1)'],[/^(\d+) reports? approved\.$/,'Đã duyệt $1 báo cáo.'],[/^(\d+) under 3 months$/,'$1 trẻ chưa đủ 3 tháng'],[/^Parents see it on (\S+)$/,'Phụ huynh xem từ $1'],[/^After approval, parents see this report on (\S+)\.$/,'Duyệt xong, phụ huynh xem báo cáo từ $1.'],[/^Released · (\S+)$/,'Đã phát hành · $1'],[/^Mark the class · (.+)$/,(m,x)=>'Đánh giá cả lớp · '+({English:'Tiếng Anh',Chinese:'Tiếng Trung',Malay:'Tiếng Mã Lai'}[x]||x)],[/^Report approvals \((\d+)\)$/,'Duyệt báo cáo ($1)'],[/^Waiting for you \((\d+)\)$/,'Chờ bạn duyệt ($1)'],[/^Waiting for review \((\d+)\)$/,'Chờ duyệt ($1)']].find(([r])=>r.test(text));
+      [/^([\d,]+) characters$/,'$1 ký tự'],[/^Mark (?:whole class|selected \((\d+)\)) · (.+)$/,(m,n,x)=>'Đánh giá '+(n?n+' trẻ đã chọn':'cả lớp')+' · '+({English:'Tiếng Anh',Chinese:'Tiếng Trung',Malay:'Tiếng Mã Lai'}[x]||x)],[/^Summary for the class \((.+)\)$/,(m,x)=>'Tổng kết cho cả lớp ('+({English:'Tiếng Anh',Chinese:'Tiếng Trung',Malay:'Tiếng Mã Lai'}[x]||x)+')'],[/^Approve whole class$/,'Duyệt cả lớp'],[/^Release date · (\S+)$/,'Ngày phát hành · $1'],[/^Approve selected \((\d+)\)$/,'Duyệt $1 báo cáo đã chọn'],[/^Approve all \((\d+)\)$/,'Duyệt tất cả ($1)'],[/^Approve \((\d+)\)$/,'Duyệt ($1)'],[/^(\d+) reports? approved\.$/,'Đã duyệt $1 báo cáo.'],[/^Parents see it on (\S+)$/,'Phụ huynh xem từ $1'],[/^After approval, parents see this report on (\S+)\.$/,'Duyệt xong, phụ huynh xem báo cáo từ $1.'],[/^Released · (\S+)$/,'Đã phát hành · $1'],[/^Mark the class · (.+)$/,(m,x)=>'Đánh giá cả lớp · '+({English:'Tiếng Anh',Chinese:'Tiếng Trung',Malay:'Tiếng Mã Lai'}[x]||x)],[/^Report approvals \((\d+)\)$/,'Duyệt báo cáo ($1)'],[/^Waiting for you \((\d+)\)$/,'Chờ bạn duyệt ($1)'],[/^Waiting for review \((\d+)\)$/,'Chờ duyệt ($1)']].find(([r])=>r.test(text));
     if(s7)return value.replace(text,text.replace(...s7));
     const already=text.match(/^This (report|update) has already been processed\. · (.*)$/);
     if(already)return (already[1]==='report'?'Báo cáo này đã được xử lý.':'Bài này đã được xử lý.')+' · '+(vi.get(already[2].toLowerCase())||already[2]);

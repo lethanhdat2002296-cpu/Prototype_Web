@@ -6,7 +6,7 @@ function sample(i=0){
  return {src:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 280"><rect width="480" height="280" fill="'+sky+'"/><circle cx="'+(380-i%3*125)+'" cy="64" r="35" fill="'+sun+'"/><path fill="#76ab91" d="M0 170Q95 107 220 176T480 145V280H0"/><path fill="#428875" d="M0 202Q80 233 220 198T480 220V280H0"/>'+[75,152,248,345,410].map((x,j)=>'<g transform="translate('+x+' '+(145+(j+i)%3*27)+')"><path stroke="#236350" stroke-width="6" d="M0 0V78"/>'+Array.from({length:6},(_,n)=>'<ellipse cy="-18" rx="10" ry="17" fill="'+['#fc7758','#fff','#ffca47'][(j+i)%3]+'" transform="rotate('+n*60+')"/>').join('')+'<circle r="11" fill="#824d2e"/></g>').join('')+'</svg>'),kind:'image'}
 }
 function seed(){
- const make=(id,status,caption,author,children,i)=>({id,status,caption,content:({
+ const make=(id,status,caption,author,children,i)=>({id,type:['s3','s5'].includes(id)?'Event update':'Class update',status,caption,content:({
   s1:'The children mixed colours and painted the shapes they found outside.',
   s2:'We planted seeds together. The children will check the soil each morning and draw the first leaves.',
   s3:'Today we looked for leaves with different shapes. Each child chose a leaf and described it to the group.',
@@ -20,8 +20,9 @@ function seed(){
  const noah={...make('s4','Waiting for review','Story time under the tree',teacher,['Noah Lee'],0),audience:'Tagged children only',tags:['Language','Story time'],album:'',notes:{'Noah Lee':'Noah chose the book today.'},at:'22/12/2026, 09:15:00'};
  noah.log[0].at=noah.at;
  const art=make('s1','Posted','Painting outdoors',teacher,['Mia Wong'],1);art.at=art.log[0].at='12/06/2026, 11:01:00';
+ const back=make('s2','Sent back','Growing our first flowers',teacher,['Emma Tan'],2);back.log.push({action:'Waiting for review',by:teacher,info:'',at:'21/12/2026, 16:20:00'});
  return {review:true,denied:['Noah Lee'],removed:['Leo Lim'],history:[{at:'19/12/2026, 00:05:00',child:'Leo Lim',reason:'Graduated',leave:'2026-12-18',cut:'2026-12-19',months:0,tags:1,hidden:1,result:'Completed'}],
-  posts:[make('s3','Waiting for review','A walk in the garden',co,['Liam Ng'],3),make('s2','Sent back','Growing our first flowers',teacher,['Emma Tan'],2),art,noah,leo]}
+  posts:[make('s3','Waiting for review','A walk in the garden',co,['Liam Ng'],3),back,art,noah,leo]}
 }
 function read(){
  const d=JSON.parse(localStorage.getItem(key));
@@ -29,12 +30,15 @@ function read(){
  const examples=seed().posts;
  for(const p of d.posts){
   const sample=examples.find(x=>x.id===p.id&&x.caption===p.caption);
-  if(sample&&p.content===undefined)p.content=sample.content
+  if(sample&&p.content===undefined)p.content=sample.content;
+  p.type??=sample?.type||'Class update'
  }
  return d
 }
 function write(d){localStorage.setItem(key,JSON.stringify(d))}
 const live=p=>p.assets.filter(x=>!x.removed),kids=(p,x)=>x.children??p.children,tags=(p,x)=>x.tags??p.tags,all=p=>[...new Set(live(p).flatMap(x=>kids(p,x)))];
+// Every child tagged in the post or in one of its photos, once each.
+const tagged=p=>[...new Set([...p.children,...all(p)])].sort((a,b)=>a.localeCompare(b));
 function visible(d,p,child){
  if(p.status!=='Posted'||!classes[p.cls].includes(child)||d.removed.includes(child))return [];
  return live(p).filter(x=>{const k=kids(p,x);return (!k.length||k.some(c=>!d.removed.includes(c)))&&(p.audience==='Whole class'||k.includes(child))})
@@ -62,5 +66,5 @@ function media(x,cls=''){
  return '<'+tag+' class="'+cls+'" '+(x.ref?'data-file="'+x.ref+'"':'src="'+x.src+'"')+'>'+(x.kind==='video'?'</video>':'')
 }
 function hydrate(){document.querySelectorAll('[data-file]').forEach(async el=>{const id=el.dataset.file;if(!urls.has(id)){const file=await persistAsset(id);if(!file)return;urls.set(id,URL.createObjectURL(file))}el.src=urls.get(id)})}
-return {read,write,seed,classes,fans,teacher,co,when,sample,live,kids,tags,all,visible,removalDate,upload,media,hydrate,key}
+return {read,write,seed,classes,fans,teacher,co,when,sample,live,kids,tags,all,tagged,visible,removalDate,upload,media,hydrate,key}
 })();

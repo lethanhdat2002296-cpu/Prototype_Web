@@ -132,7 +132,6 @@ const canBulk=()=>['lead','teacher','hqadmin'].includes(role);
 const maySummarise=(book,r)=>['cd','hqadmin','lead'].includes(role)||!book.group||r.lang!=='English';
 // When parents see an approved report.
 const releaseText=book=>'Parents see it on '+date(book.term.to);
-const LOCKED='This child has been at the centre for less than '+MIN_MONTHS+' months.';
 const summaryLabel=r=>'Summary ('+r.lang+')';
 // Copies what this user typed onto a record. Only fields that differ from the opened version count, so another teacher's saved part stays.
 function applyReport(r,v,opened){
@@ -184,18 +183,19 @@ function classReports(){
  }
  return [...out.values()]
 }
+// A child under the minimum time at the centre has no report and is not listed.
 // A teacher works on the reports of the own classes, and on every report they were chosen for.
 const mayOpen=(entry,cls)=>myClasses().includes(cls)||{lead:LEAD,teacher:ASSISTANT}[role]&&entry.teachers.includes({lead:LEAD,teacher:ASSISTANT}[role]);
 const openReports=()=>classReports().flatMap(entry=>{
  const cls=classes.find(c=>c.id===entry.cls);if(!cls||!mayOpen(entry,cls))return [];
  const book=reportBook(cls,entry.period,entry.year);
- return book?.term.id===entry.period?[{entry,book,records:cls.children.map(n=>reportRecord(book,n))}]:[]
+ return book?.term.id===entry.period?[{entry,book,records:cls.children.map(n=>reportRecord(book,n)).filter(r=>!r.locked)}]:[]
 });
 const REPORT_STATES=['Not started','Draft','Submitted','Returned','Approved','Published'];
-// How many reports are in each status. Children under the minimum time at the centre have none.
+// How many reports are in each status.
 function progressOf(records){
- const states=records.filter(r=>!r.locked).map(reportState),n=Object.fromEntries(REPORT_STATES.map(s=>[s,states.filter(x=>x===s).length]));
- return {n,all:states.length,locked:records.length-states.length,sent:n.Submitted+n.Approved+n.Published,untouched:n['Not started']===states.length}
+ const states=records.map(reportState),n=Object.fromEntries(REPORT_STATES.map(s=>[s,states.filter(x=>x===s).length]));
+ return {n,all:states.length,sent:n.Submitted+n.Approved+n.Published,untouched:n['Not started']===states.length}
 }
 const countCell=n=>'<span class="count'+(n?'':' none')+'" data-order="'+n+'">'+n+'</span>';
 const stateTiles=p=>'<div class="grid state-tiles">'+REPORT_STATES.map(s=>'<div class="tile"><small>'+s+'</small><div class="stat">'+p.n[s]+'</div></div>').join('')+'</div>';
@@ -226,15 +226,14 @@ function reportPage(){
   return
  }
  const raw=x=>distinct(x).map(n=>[n,n,1]),brand=all.filter(x=>match('brand',x.book.cls.brand)),centre=brand.filter(x=>match('centre',centreOf(x.book.cls)));
- const inYear=centre.filter(x=>match('year',String(x.entry.year)));
- const rows=centre.map(x=>({...x,p:progressOf(x.records)})).filter(({entry,book,p})=>match('cls',book.cls.name)&&(!filters.teacher||entry.teachers.includes(filters.teacher))&&match('year',String(entry.year))&&match('period',book.term.label)&&(!filters.status||p.n[filters.status]>0)&&search([book.cls.brand,centreOf(book.cls),book.cls.name,...entry.teachers].join(' ')))
+ const rows=centre.map(x=>({...x,p:progressOf(x.records)})).filter(({entry,book})=>match('cls',book.cls.name)&&(!filters.teacher||entry.teachers.includes(filters.teacher))&&match('year',String(entry.year))&&search([book.cls.brand,centreOf(book.cls),book.cls.name,...entry.teachers].join(' ')))
   .sort((a,b)=>stamp(b.entry.log.at(-1).at).localeCompare(stamp(a.entry.log.at(-1).at)));
- main.innerHTML=top+title('Progress reports',info,setupLinks+(canCreateReport()?primary('＋ Create report','create'):''))+stateTiles(progressOf(rows.flatMap(x=>x.records)))+'<div class="course-list report-list">'+
- list('All reports',['Centre','Class','Teacher',PERIOD,'Children',...REPORT_STATES,'Created by','Created on','Actions'],rows.map(({entry,book:{cls,term,released},p})=>[
+ main.innerHTML=top+title('Progress reports',info,setupLinks+(canCreateReport()?primary('＋ Create report','create'):''))+'<div class="course-list report-list">'+
+ list('All reports',['Centre','Class','Teacher',PERIOD,'Children',...REPORT_STATES,'Created by','Created on','Actions'],rows.map(({entry,records,book:{cls,term,released},p})=>[
   own(centreOf(cls))+'<small>'+own(cls.brand)+'</small>',btn(cls.name,'report',entry.id,'link',RAW)+'<small>'+esc(cls.level)+'</small>',teacherCell(entry.teachers),'<span data-order="'+term.to+'">'+esc(term.label)+'</span>',
-  '<span data-order="'+cls.children.length+'">'+cls.children.length+'</span>'+(p.locked?'<small>'+p.locked+' under 3 months</small>':''),...REPORT_STATES.map(x=>countCell(p.n[x])),...createdCells(entry.log),
+  '<span data-order="'+records.length+'">'+records.length+'</span>',...REPORT_STATES.map(x=>countCell(p.n[x])),...createdCells(entry.log),
   actionMenu(cls.name+' '+term.label,entry.id,[['View','report'],canCreateReport()&&p.untouched&&!released&&['Delete','delete']])]),
-  filter('brand',raw(all.map(x=>x.book.cls.brand)),'All brands')+filter('centre',raw(brand.map(x=>centreOf(x.book.cls))),'All centres')+filter('cls',raw(centre.map(x=>x.book.cls.name)),'All classes')+filter('teacher',raw(centre.flatMap(x=>x.entry.teachers)).sort(),'All teachers')+filter('year',distinct(centre.map(x=>String(x.entry.year))).sort(),'All academic years')+filter('period',distinct(inYear.map(x=>x.book.term.label)),'All terms / months')+filter('status',REPORT_STATES,'All statuses'))+'</div>'
+  filter('brand',raw(all.map(x=>x.book.cls.brand)),'All brands')+filter('centre',raw(brand.map(x=>centreOf(x.book.cls))),'All centres')+filter('cls',raw(centre.map(x=>x.book.cls.name)),'All classes')+filter('teacher',raw(centre.flatMap(x=>x.entry.teachers)).sort(),'All teachers')+filter('year',distinct(centre.map(x=>String(x.entry.year))).sort(),'All academic years'))+'</div>'
 }
 // BBA-215 and BBA-216: what was sent, who decides, and what came back with a comment. The oldest one comes first.
 const APPROVAL=['Submitted','Returned','Approved','Published'];
@@ -297,8 +296,7 @@ function classReportPage({entry,book,records}){
  (!languages.length||!scale.length?note(reportSetupError(book),true):'')+
  list('Child list',[...(works?[tickAll()]:[]),'Child','Report language','Objectives','Status','Last edited by','Actions'],rows.map(r=>{
   const id=reportKey(book,r.name),box=works?[tick(r.name,r.name,!editableIn(book)(r))]:[];
-  return r.locked?[...box,btn(r.name,'open',id,'link',RAW),'—','—','<small>'+LOCKED+'</small>','—',actionMenu(r.name,id,[['View','view']])]:
-  [...box,btn(r.name,'open',id,'link',RAW),'<span>'+esc(r.lang)+'</span><small>'+own(r.template)+'</small>','<span data-order="'+markedCount(r)+'">'+markedCount(r)+' / '+r.goals.length+'</span>',pill(reportState(r))+(r.state==='Submitted'?'<small>'+own(directorOf(cls))+'</small>':r.state==='Approved'?'<small>'+esc(releaseText(book))+'</small>':''),own(r.by),actionMenu(r.name,id,childActions(book,r))]
+  return [...box,btn(r.name,'open',id,'link',RAW),'<span>'+esc(r.lang)+'</span><small>'+own(r.template)+'</small>','<span data-order="'+markedCount(r)+'">'+markedCount(r)+' / '+r.goals.length+'</span>',pill(reportState(r))+(r.state==='Submitted'?'<small>'+own(directorOf(cls))+'</small>':r.state==='Approved'?'<small>'+esc(releaseText(book))+'</small>':''),own(r.by),actionMenu(r.name,id,childActions(book,r))]
  }),filter('lang',distinct(records.map(r=>r.lang)).filter(Boolean),'All languages')+filter('status',REPORT_STATES,'All statuses'));
  if(works)bindTicks(()=>{$('.class-menu').dataset.items=JSON.stringify(classCommands(book,records))})
 }
@@ -488,7 +486,6 @@ function submitReport(book,opened,typed){
 }
 function openReport(book,r,edit){
  const id=reportKey(book,r.name),director=role==='cd'&&edit,{term,released}=book;
- if(r.locked)return openForm(r.name+' · '+term.label,note(LOCKED,true)+facts([['Joined',date(r.joined)],['Period starts',date(term.from)]]));
  // The language decides the checklist, so the teacher in charge can still change it while the report is open for edits.
  const changeable=edit&&canSubmit()&&book.languages.length>1,domains=[...new Set(r.goals.map(g=>g.domain))];
  const card=domains.map((domain,j)=>{

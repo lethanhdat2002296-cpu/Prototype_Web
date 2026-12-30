@@ -402,7 +402,7 @@ test('Data kept in the browser before the new samples is upgraded, not lost',()=
 test('Every sample report class has a checklist, a scale and a teacher, and one report per period',()=>run(`
  data=setup();role='hqadmin';const all=openReports();assert.ok(all.length>=15);assert.equal(new Set(all.map(x=>x.entry.id)).size,all.length);
  for(const c of classes){const b=reportBook(c);assert.ok(b.languages.length&&b.scale.length&&c.leads.length,c.name)}
- assert.ok(new Set(all.map(x=>x.book.cls.brand)).size>=3);const seen_=progressOf(all.flatMap(x=>x.records));assert.ok(REPORT_STATES.every(s=>seen_.n[s]>0),JSON.stringify(seen_.n));assert.ok(seen_.locked>0);assert.equal(Object.values(seen_.n).reduce((a,b)=>a+b),seen_.all);
+ assert.ok(new Set(all.map(x=>x.book.cls.brand)).size>=3);const seen_=progressOf(all.flatMap(x=>x.records));assert.ok(REPORT_STATES.every(s=>seen_.n[s]>0),JSON.stringify(seen_.n));assert.ok(all.every(x=>x.records.length&&x.records.every(r=>!r.locked)));assert.ok(!all.find(x=>x.entry.cls==='daisies').records.some(r=>r.name==='Ryan Lim'));assert.equal(Object.values(seen_.n).reduce((a,b)=>a+b),seen_.all);
  assert.ok(reportBook(classes.find(c=>c.id==='explorers')).term.label.startsWith('Month 12'));
  const names=classes.flatMap(c=>c.children);assert.equal(new Set(names).size,names.length);
 `));
@@ -458,7 +458,7 @@ test('Reports saved with both languages together are split, not lost',()=>run(`
 test('A monthly centre has one report for each month, and months saved together are split',()=>run(`
  data=setup();role='hqadmin';const list_=openReports().filter(x=>x.book.cls.id==='explorers');
  assert.equal(list_.map(x=>partName(x.book.term)).join(),'Month 12 report,Month 11 report,Month 10 report');assert.equal(new Set(list_.map(x=>x.entry.id)).size,3);
- for(const x of openReports())assert.equal(x.records.length,x.book.cls.children.length);
+ for(const x of openReports())assert.equal(x.records.length,x.book.cls.children.filter(n=>!reportRecord(x.book,n).locked).length);
  const term=termsFor(classes.find(c=>c.id==='explorers')).find(t=>t.year===2026&&t.from<='2026-12-01'&&t.to>='2026-12-01'),months=['month-2026-10','month-2026-11'];
  const log=[{action:'Created',info:list_[1].book.term.label,at:'01/11/2026, 09:00:00',by:'x'},{action:'Created',info:list_[2].book.term.label,at:'01/10/2026, 09:00:00',by:'x'}];
  db.classReports=[{id:'explorers|2026|'+term.id,cls:'explorers',year:2026,period:term.id,months,teacher:'Jason Goh',log}];
@@ -722,4 +722,14 @@ test('A report can have several teachers, and each one opens it and rates the as
  role='teacher';const x=openReports().find(x=>x.entry.id===e.id);assert.ok(x);assert.ok(x.book.group);const g=x.book.languages[0].goals;assert.ok(!g.some(g=>mayMark(x.book,g)));
  db.reportDuties={daisies:{['English|'+g[0].domain]:ASSISTANT}};assert.ok(mayMark(x.book,g[0]));role='lead';assert.ok(!mayMark(x.book,g[0]));assert.ok(mayMark(x.book,g.find(y=>y.domain!==g[0].domain)));
  e.teachers=[LEAD];db.classReports=list_;const alone=reportBook(c,e.period);assert.equal(ownerOf(alone,g[0]),LEAD);role='teacher';assert.ok(!openReports().some(x=>x.entry.id===e.id));
+`));
+test('The report list has no status or period filter and no totals above it',()=>run(`
+ data=setup();role='hqadmin';tab='all';filters={};reportPage();const html=main.innerHTML;
+ assert.ok(!/state-tiles|name="status"|name="period"/.test(html));assert.match(html,/name="year"/);assert.match(html,/Not started/);assert.ok(!/under 3 months/.test(html));
+`));
+test('A class update shows its type, the day it was created and every tagged child once',()=>run(`
+ const P=ClassPosts,d=P.seed(),walk=d.posts.find(p=>p.id==='s3');assert.equal(walk.type,'Event update');assert.equal(d.posts.find(p=>p.id==='s4').type,'Class update');
+ assert.equal(P.tagged(walk).join(),'Emma Tan,Liam Ng');walk.children=['Noah Lee','Liam Ng'];walk.assets.forEach(x=>x.children=['Liam Ng']);assert.equal(P.all(walk).join(),'Liam Ng');assert.equal(P.tagged(walk).join(),'Liam Ng,Noah Lee');
+ const back=d.posts.find(p=>p.id==='s2');assert.equal(createdAt(back),'21/12/2026, 16:20:00');assert.equal(back.at,'22/12/2026, 11:02');
+ const old=P.seed();for(const p of old.posts)delete p.type;old.posts.push({...structuredClone(old.posts[0]),id:'mine'});localStorage.getItem=()=>JSON.stringify(old);assert.equal(P.read().posts.find(p=>p.id==='s3').type,'Event update');assert.equal(P.read().posts.at(-1).type,'Class update');
 `));

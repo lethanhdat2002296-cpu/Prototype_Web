@@ -3082,9 +3082,11 @@
       "author": "Đạt",
       "text": "Bắt buộc remark hay không",
       "at": "2026-12-30T04:04:44.087Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T05:08:27.804Z"
     },
     {
       "id": "738d8d24-3913-4856-8aed-0fbed4f511ab",

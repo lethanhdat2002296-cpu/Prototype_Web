@@ -3413,9 +3413,11 @@
       "author": "Đạt",
       "text": "Suy nghĩ giúp tao là chỗ các hoạt động Activity này sẽ lưu trữ ở đâu nha. và sẽ lưu trữ theo gì . Thinking giải pháp giúp tao. Vì cần để có nơi có người kiểm soát thẻ activity này",
       "at": "2026-12-30T08:20:20.379Z",
-      "status": "open",
-      "version": 0,
-      "replies": []
+      "status": "resolved",
+      "version": 1,
+      "replies": [],
+      "statusBy": "Claude",
+      "statusAt": "2026-12-30T08:37:41.585Z"
     },
     {
       "id": "83661ca6-fa4e-45cf-9025-2210a6d707de",

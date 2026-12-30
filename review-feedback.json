@@ -3408,6 +3408,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "83661ca6-fa4e-45cf-9025-2210a6d707de",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 18,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(4) > label:nth-of-type(1)",
+        "x": 0.6953033595186361,
+        "y": 0.5266514806378132,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": "＋ Thêm ảnh hoặc video"
+      },
+      "author": "Đạt",
+      "text": "Ở trên máy tính thì sẽ không có quay video được . Thành ra chỉ có chọn ảnh trên máy thôi nha",
+      "at": "2026-12-30T08:21:03.564Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

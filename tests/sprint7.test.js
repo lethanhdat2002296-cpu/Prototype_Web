@@ -402,7 +402,7 @@ test('Data kept in the browser before the new samples is upgraded, not lost',()=
 test('Every sample report class has a checklist, a scale and a teacher, and one report per period',()=>run(`
  data=setup();role='hqadmin';const all=openReports();assert.ok(all.length>=15);assert.equal(new Set(all.map(x=>x.entry.id)).size,all.length);
  for(const c of classes){const b=reportBook(c);assert.ok(b.languages.length&&b.scale.length&&c.leads.length,c.name)}
- assert.ok(new Set(all.map(x=>x.book.cls.brand)).size>=3);const seen_=progressOf(all.flatMap(allRecords));assert.ok(REPORT_STATES.every(s=>seen_.n[s]>0),JSON.stringify(seen_.n));assert.ok(seen_.locked>0);assert.equal(Object.values(seen_.n).reduce((a,b)=>a+b),seen_.all);
+ assert.ok(new Set(all.map(x=>x.book.cls.brand)).size>=3);const seen_=progressOf(all.flatMap(x=>x.records));assert.ok(REPORT_STATES.every(s=>seen_.n[s]>0),JSON.stringify(seen_.n));assert.ok(seen_.locked>0);assert.equal(Object.values(seen_.n).reduce((a,b)=>a+b),seen_.all);
  assert.ok(reportBook(classes.find(c=>c.id==='explorers')).term.label.startsWith('Month 12'));
  const names=classes.flatMap(c=>c.children);assert.equal(new Set(names).size,names.length);
 `));
@@ -455,14 +455,15 @@ test('Reports saved with both languages together are split, not lost',()=>run(`
  db.reports[reportKey(b,'Noah Tan')]=old;const r=reportRecord(b,'Noah Tan');
  assert.equal(r.lang,'English');assert.equal(r.summary,'Good');assert.equal(markedCount(r),1);assert.equal(r.kept.Chinese.summary,'好');assert.equal(r.kept.Chinese.goals.length,zh.goals.length);
 `));
-test('A monthly centre has one report per child for each month, grouped under the term',()=>run(`
+test('A monthly centre has one report for each month, and months saved together are split',()=>run(`
  data=setup();role='hqadmin';const list_=openReports().filter(x=>x.book.cls.id==='explorers');
- assert.equal(list_.length,2);const [now_,before]=list_;assert.equal(now_.group.label,'Term 4 · 2026');assert.equal(before.parts.length,3);
- assert.equal(before.parts.map(p=>partName(p.book.term)).join(),'Month 6 report,Month 7 report,Month 8 report');assert.equal(allRecords(before).filter(r=>r.name==='Mabel Low').length,3);
- for(const x of openReports().filter(x=>x.book.type==='Termly'))assert.equal(x.parts.length,1);
- openedPart=before.parts[0].book.term.id;assert.equal(openReports().find(x=>x.entry.id===before.entry.id).book.term.id,openedPart);openedPart='';
- db.classReports=['month-2026-10','month-2026-11'].map(p=>({id:'explorers|2026|'+p,cls:'explorers',period:p,teacher:'Jason Goh',log:[]}));
- const merged=classReports();assert.equal(merged.length,1);assert.equal(merged[0].id,now_.entry.id);
+ assert.equal(list_.map(x=>partName(x.book.term)).join(),'Month 12 report,Month 11 report,Month 10 report');assert.equal(new Set(list_.map(x=>x.entry.id)).size,3);
+ for(const x of openReports())assert.equal(x.records.length,x.book.cls.children.length);
+ const term=termsFor(classes.find(c=>c.id==='explorers')).find(t=>t.year===2026&&t.from<='2026-12-01'&&t.to>='2026-12-01'),months=['month-2026-10','month-2026-11'];
+ const log=[{action:'Created',info:list_[1].book.term.label,at:'01/11/2026, 09:00:00',by:'x'},{action:'Created',info:list_[2].book.term.label,at:'01/10/2026, 09:00:00',by:'x'}];
+ db.classReports=[{id:'explorers|2026|'+term.id,cls:'explorers',year:2026,period:term.id,months,teacher:'Jason Goh',log}];
+ const split=classReports();assert.equal(split.map(e=>e.period).sort().join(),months.join());assert.ok(split.every(e=>e.teachers.length&&!e.months&&e.log.length===1),JSON.stringify(split));
+ db.classReports=split;assert.equal(JSON.stringify(classReports()),JSON.stringify(split));
 `));
 test('One child of ten reports in Chinese and keeps that language in the next report',()=>run(`
  data=setup();const x=openReports.toString()&&(role='lead',openReports().find(x=>x.book.cls.id==='sunbeams'&&x.book.term.id===x.book.terms.at(-1).id));
@@ -565,12 +566,10 @@ test('A released period is view only for every role, and holding it again opens 
 `));
 test('Periods belong to an academic year, and a new report starts empty',()=>run(`
  data=setup();const c=classes.find(c=>c.id==='sunbeams');
- assert.equal(reportGroups(c,2027).map(g=>g.label).join(),'Term 1 · 2027,Term 2 · 2027,Term 3 · 2027,Term 4 · 2027');
- const b=reportBook(c,reportGroups(c,2027)[0].id,2027);assert.equal(b.released,false);assert.match(b.languages[0].name,/N2 Development Checklist v1/);assert.ok(c.children.every(n=>['','Not started'].includes(reportState(reportRecord(b,n)))));
- const g=reportGroups(c)[0],id=groupKey(c,g);db.classReports=[...classReports(),{id,cls:c.id,year:2026,period:g.id,months:[g.id],made:['2026|'+g.id],teacher:'Priya Raman',log:[{action:'Created',at:'23/12/2026, 09:00:00',by:'x'}]}];
- assert.equal(reportState(reportRecord(reportBook(c,g.id),'Mia Wen')),'Not started');assert.equal(reportState(reportRecord(reportBook(c,reportGroups(c)[1].id),'Mia Wen')),'Published');
- const x=classes.find(c=>c.id==='comets')||classes.find(c=>c.id==='demo-orchard'),t4=reportGroups(x).at(-1);assert.equal(t4.parts.length,4);
- db.classReports=[{id:groupKey(x,t4),cls:x.id,year:2026,period:t4.id,months:['month-2026-12'],teacher:'',log:[]}];role='hqadmin';assert.equal(openReports()[0].parts.length,1);
+ assert.equal(periodsOf(c,2027).map(g=>g.label).join(),'Term 1 · 2027,Term 2 · 2027,Term 3 · 2027,Term 4 · 2027');
+ const b=reportBook(c,periodsOf(c,2027)[0].id,2027);assert.equal(b.released,false);assert.match(b.languages[0].name,/N2 Development Checklist v1/);assert.ok(c.children.every(n=>['','Not started'].includes(reportState(reportRecord(b,n)))));
+ const g=periodsOf(c)[0],id=entryKey(c,g);db.classReports=[...classReports(),{id,cls:c.id,year:2026,period:g.id,made:['2026|'+g.id],teachers:['Priya Raman'],log:[{action:'Created',at:'23/12/2026, 09:00:00',by:'x'}]}];
+ assert.equal(reportState(reportRecord(reportBook(c,g.id),'Mia Wen')),'Not started');assert.equal(reportState(reportRecord(reportBook(c,periodsOf(c)[1].id),'Mia Wen')),'Published');
 `));
 test('Release calendars of the samples are added once and keep what the user set',()=>run(`
  const mine={nextId:9,calendars:[{id:1,brand:'small-wonder',centre:'Tampines',year:'2026',type:'Termly',periods:{t16:{released:false,label:'Term 1'}}},{id:2,brand:'odyssey',centre:'Orchard',year:'2026',type:'Termly',periods:{}}]};
@@ -626,7 +625,7 @@ test('The release calendar of the centre decides the periods, whatever the year 
  const store={};localStorage.getItem=k=>store[k]??null;const c=classes.find(c=>c.id==='daisies'),y={id:'yx',name:'School year A',country:'Singapore',brand:'Small Wonder',centre:'Small Wonder Tampines',from:'2027-01-01',to:'2027-04-30',terms:[{id:'tx1',name:'Term 1',from:'2027-01-01',to:'2027-01-22',hours:[]},{id:'tx2',name:'Term 2',from:'2027-01-23',to:'2027-04-30',hours:[]}]};
  const s=Academic.seed();s.years=[...s.years.filter(x=>x.name==='2026'),y];store['academic-years-v1']=JSON.stringify(s);
  store['bba117-release-calendar-v1']=JSON.stringify({reportSamples:2,calendars:[]});data=setup();assert.equal(releaseCalendar(c,2027),undefined);
- const put=type=>{store['bba117-release-calendar-v1']=JSON.stringify({nextId:9,reportSamples:1,calendars:[{id:8,brand:'small-wonder',centre:'Tampines',yearId:'yx',year:'School year A',type,periods:{}}]});return reportGroups(c,2027).flatMap(g=>g.parts.map(partName)).join()};
+ const put=type=>{store['bba117-release-calendar-v1']=JSON.stringify({nextId:9,reportSamples:1,calendars:[{id:8,brand:'small-wonder',centre:'Tampines',yearId:'yx',year:'School year A',type,periods:{}}]});return periodsOf(c,2027).map(partName).join()};
  assert.equal(put('Monthly'),'Month 1 report,Month 2 report,Month 3 report,Month 4 report');assert.equal(put('Termly'),'Term 1,Term 2');assert.equal(put('Semesterly'),'Half-year 1');
 `));
 
@@ -695,26 +694,32 @@ test('Approvals are visible to every role, decided only by the director of the c
  const live=reportBook(c);assert.ok(live.released);assert.ok(editableIn(live)(rec()));role='lead';assert.ok(!editableIn(live)(rec()));
  const back=c.children.find(n=>reportState(reportRecord(live,n))==='Returned');assert.ok(editableIn(live)(structuredClone(reportRecord(live,back))));
 `));
-test('An approved report waits for its release date and is published once that day has come',()=>run(`
- const store={},K='bba117-release-calendar-v1';localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;
- data=setup();role='cd';const c=classes.find(c=>c.id==='sunbeams'),b=()=>reportBook(c),name=c.children.find(n=>reportState(reportRecord(b(),n))==='Submitted');
- assert.equal(b().releaseDate,'2027-01-08');assert.equal(b().released,false);
- assert.equal(commitReports(b(),[structuredClone(reportRecord(b(),name))],(r,o,live)=>approveReport(live,r)),1);assert.equal(reportState(reportRecord(b(),name)),'Approved');assert.equal(releaseText(b()),'Parents see it on 08/01/2027');
- const cal=ReportSamples.addCalendars({calendars:[]}),site_=cal.calendars.find(x=>x.centre==='Tampines'&&x.year==='2026'),put=on=>{site_.periods.t19={released:false,label:'Term 4',...(on?{on}:{})};store[K]=JSON.stringify(cal)};
- put('2026-12-24');assert.equal(b().released,false);assert.equal(reportState(reportRecord(b(),name)),'Approved');put('');assert.equal(releaseText(b()),'When the period is released');
- put('2026-12-23');assert.equal(b().released,true);const r=reportRecord(b(),name);assert.equal(reportState(r),'Published');assert.match(r.log[0].info,/Parents notified/);
+test('The release date is the last day of the period: approved before it waits, approved on it goes out at once',()=>run(`
+ const store={};localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;
+ data=setup();role='cd';const c=classes.find(c=>c.id==='sunbeams'),b=()=>reportBook(c),[one,two]=c.children.filter(n=>reportState(reportRecord(b(),n))==='Submitted'),approve=n=>commitReports(b(),[structuredClone(reportRecord(b(),n))],(r,o,live)=>approveReport(live,r)),is=n=>reportState(reportRecord(b(),n)),was=today;
+ today='2026-12-17';assert.equal(b().term.to,'2026-12-18');assert.equal(b().due,false);assert.equal(approve(one),1);assert.equal(is(one),'Approved');assert.equal(releaseText(b()),'Parents see it on 18/12/2026');
+ today='2026-12-18';assert.equal(b().due,true);assert.equal(b().released,false);assert.equal(is(one),'Published');assert.match(reportRecord(b(),one).log[0].info,/Parents notified/);
+ assert.equal(approve(two),1);assert.equal(is(two),'Published');today=was;
 `));
 test('The class is marked in one language with one rating per objective, within the assigned domains',()=>run(`
  const store={};localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;render=()=>{};toast=()=>{};
  data=setup();role='lead';const c=classes.find(c=>c.id==='sunbeams'),b=reportBook(c),all=()=>c.children.map(n=>reportRecord(b,n)),pick=all().filter(r=>editableIn(b)(r)&&r.lang==='English');
  let html='',run_;openForm=(t,body,s,fn)=>{html=t+body;run_=fn;return {}};bulkMark(b,'English',pick.map(r=>structuredClone(r)));
- assert.match(html,/Mark the class · English/);assert.match(html,/To rate one child separately, save first/);assert.equal((html.match(/name="c/g)||[]).length,b.languages[0].goals.length);assert.match(html,/disabled aria-label="Rating/);
+ assert.match(html,/Mark the class · English/);assert.match(html,/To write for one child separately, save first/);assert.match(html,/Summary for the class \\(English\\)/);assert.equal((html.match(/name="c/g)||[]).length,b.languages[0].goals.length);assert.match(html,/disabled aria-label="Rating/);
  const mine=b.languages[0].goals.find(g=>mayMark(b,g)),other=b.languages[0].goals.find(g=>!mayMark(b,g)),top=b.scale[2].id,rated=pick.filter(r=>r.scores[mine.key]).map(r=>[r.name,r.scores[mine.key]]),otherWas=pick.map(r=>r.scores[other.key]);
- run_({blank:'1',['c'+mine.key]:top,['c'+other.key]:top});const now_=pick.map(r=>reportRecord(b,r.name));
+ const sums=pick.map(r=>r.summary);run_({blank:'1',summary:'A good term.',['c'+mine.key]:top,['c'+other.key]:top});const now_=pick.map(r=>reportRecord(b,r.name));
  assert.ok(now_.every(r=>r.scores[mine.key]));for(const [n,v] of rated)assert.equal(reportRecord(b,n).scores[mine.key],v);assert.equal(JSON.stringify(now_.map(r=>r.scores[other.key])),JSON.stringify(otherWas));
- assert.ok(all().filter(r=>r.lang==='Chinese').every(r=>!r.scores[mine.key]));
+ assert.equal(JSON.stringify(now_.map(r=>r.summary)),JSON.stringify(sums.map(s=>s||'A good term.')));assert.ok(all().filter(r=>r.lang==='Chinese').every(r=>!r.scores[mine.key]&&r.summary!=='A good term.'));
+ bulkMark(b,'English',now_.map(r=>structuredClone(r)));run_({summary:'Marked again.',['c'+mine.key]:b.scale[0].id});assert.ok(pick.every(r=>{const x=reportRecord(b,r.name);return x.scores[mine.key]===b.scale[0].id&&x.summary==='Marked again.'}));
 `));
 test('Reports saved with the earlier statuses keep their place',()=>run(`
- data=setup();const b=reportBook(classes.find(c=>c.id==='sunbeams'));
+ data=setup();today='2026-12-17';const b=reportBook(classes.find(c=>c.id==='sunbeams'));
  for(const [old,now_] of [['With the director','Submitted'],['Sent back','Returned'],['Scheduled','Approved'],['Published','Published']]){const r=structuredClone(reportRecord(b,'Ethan Lim'));r.state=old;db.reports[reportKey(b,'Ethan Lim')]=r;assert.equal(reportState(reportRecord(b,'Ethan Lim')),now_)}
+`));
+test('A report can have several teachers, and each one opens it and rates the assigned part',()=>run(`
+ const store={};localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;
+ data=setup();const c=classes.find(c=>c.id==='daisies'),list_=classReports(),e=list_.find(e=>e.cls==='daisies');e.teachers=[LEAD,ASSISTANT,'Marissa Tay'];db.classReports=list_;
+ role='teacher';const x=openReports().find(x=>x.entry.id===e.id);assert.ok(x);assert.ok(x.book.group);const g=x.book.languages[0].goals;assert.ok(!g.some(g=>mayMark(x.book,g)));
+ db.reportDuties={daisies:{['English|'+g[0].domain]:ASSISTANT}};assert.ok(mayMark(x.book,g[0]));role='lead';assert.ok(!mayMark(x.book,g[0]));assert.ok(mayMark(x.book,g.find(y=>y.domain!==g[0].domain)));
+ e.teachers=[LEAD];db.classReports=list_;const alone=reportBook(c,e.period);assert.equal(ownerOf(alone,g[0]),LEAD);role='teacher';assert.ok(!openReports().some(x=>x.entry.id===e.id));
 `));

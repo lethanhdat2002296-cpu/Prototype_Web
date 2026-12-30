@@ -188,8 +188,6 @@ dialog.wide{width:min(1280px,96vw)}[data-area][hidden]{display:none}.mark-tools{
 .mark-grid table{table-layout:fixed}.mark-grid th:first-child{width:150px}.report-info td{vertical-align:top}
 .session-picker .marked{margin-bottom:9px;font-size:13px;color:#525252}
 .target-table :disabled,.content textarea:disabled{background:#f6f6f6;color:#525252}.content>.two:has([name=lang]){margin-block:12px}
-.part-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.part-bar button{display:flex;gap:8px;align-items:baseline;border:1px solid var(--line);background:#fff;border-radius:6px;padding:8px 13px}.part-bar button.on{border-color:#e6364b;background:#fff1f2;color:#be233a;font-weight:600}.part-bar small{color:#737373;font-weight:400}
-.state-link{border:0;background:none;padding:0;cursor:pointer}.state-link:hover .pill{text-decoration:underline}
 .form-end{margin-top:14px}#mark-reason{margin-top:14px;max-width:560px}
 .test-bar{margin:0 0 14px}.test-bar .bar{align-items:flex-end;flex-wrap:wrap;gap:10px}.test-bar .field{margin:0;flex:0 1 auto}.test-bar .grow{flex:1}
 .register-table .picked{background:#f6f7fa}.register-table input[type=checkbox]{width:16px;height:16px;accent-color:#e83350}.register-table td:last-child{min-width:90px}.register-table .accept{color:#008760}.register-table td:last-child .link{font-size:14px;padding:6px}.register-table .link:disabled{opacity:.65;cursor:default}.register-table [hidden]{display:none!important}
@@ -220,4 +218,6 @@ dialog.wide{width:min(1280px,96vw)}[data-area][hidden]{display:none}.mark-tools{
 .class-schedule .scroll{max-height:480px;overflow:auto}.class-schedule th{position:sticky;top:0;background:#fff;z-index:1}
 .target-table table{table-layout:fixed;min-width:820px}.target-table th:nth-child(1){width:15%}.target-table th:nth-child(3){width:15%}.target-table th:nth-child(4){width:19%}.target-table th:nth-child(5){width:26%}.target-table td{white-space:normal;overflow-wrap:break-word;vertical-align:middle}.target-table :is(input,select){width:100%}.target-table+.field{margin-top:12px}header+.demo,.note+.demo{margin:0 0 14px}
 .state-tiles{grid-template-columns:repeat(6,minmax(0,1fr))}@media(max-width:900px){.state-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.count{font-weight:600;font-variant-numeric:tabular-nums}.count.none{color:#a3a3a3;font-weight:400}.release-text{color:#58677c;font-weight:400}.class-table th:nth-child(4){width:12%}.class-table th:nth-child(5){width:24%}.mark-blank{margin:12px 0}
+.count{font-weight:600;font-variant-numeric:tabular-nums}.count.none{color:#a3a3a3;font-weight:400}.class-table th:nth-child(4){width:12%}.class-table th:nth-child(5){width:24%}.mark-blank{margin:12px 0}
+.class-menu{font-size:18px;line-height:1;padding:8px 14px}
+.release-text{color:#58677c;font-weight:400}

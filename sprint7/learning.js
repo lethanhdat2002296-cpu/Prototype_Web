@@ -153,7 +153,7 @@ function start(){
  db=read(storageKey,null)||createData();
  const roles=ROLES[page];
  roleBox.innerHTML=opts(roles,page==='reports7'?'hqadmin':roles[0][0]);roleBox.hidden=window!==parent;
- roleBox.onchange=()=>{if(role===roleBox.value)return;role=roleBox.value;if(['enrichment','charges'].includes(page)){openedRoom='';previousList=null;markDraft={}}if(page==='reports7'){openedBook='';openedPart='';listBefore=null}tab='';filters={};pageNo=1;sorted={i:-1,dir:1};closeAll();render()};roleBox.onchange();
+ roleBox.onchange=()=>{if(role===roleBox.value)return;role=roleBox.value;if(['enrichment','charges'].includes(page)){openedRoom='';previousList=null;markDraft={}}if(page==='reports7'){openedBook='';listBefore=null}tab='';filters={};pageNo=1;sorted={i:-1,dir:1};closeAll();render()};roleBox.onchange();
  const reload=()=>{
   if(modal.open||askBox.open){
    // A course draft can stay open while the user updates its price book.

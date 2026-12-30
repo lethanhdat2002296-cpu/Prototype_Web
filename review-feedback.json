@@ -2882,6 +2882,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "ffefa0f9-447e-4775-bcfe-bc25f928a611",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 11,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(3) > strong:nth-of-type(1)",
+        "x": 0.4407300718936845,
+        "y": 0.5396458814472671,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": "Chờ duyệt"
+      },
+      "author": "Đạt",
+      "text": "Thêm 1 dòng trong này nữa là loại bài viết (Class Udpate hay Even Update)",
+      "at": "2026-12-30T02:01:02.647Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

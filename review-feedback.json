@@ -2668,6 +2668,30 @@
       ],
       "statusBy": "Claude",
       "statusAt": "2026-12-29T10:26:40.030Z"
+    },
+    {
+      "id": "249a2dbe-6593-4d89-ab96-2a87ed807cae",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 23,
+      "anchor": {
+        "path": "body > dialog:nth-of-type(1) > form:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > label:nth-of-type(4) > select[name=\"teacher\"]",
+        "x": 0.3696369636963696,
+        "y": 0.48681640625,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"all\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "Chọn Elaine Foo"
+      },
+      "author": "Đạt",
+      "text": "Chỗ giáo viên phụ trách này tao nhớ có cmt là có thể 1 lớp có nhiều giáo viên chấm    nên sẽ có nhiều hơn 1 giáo viên ở đây",
+      "at": "2026-12-30T01:23:26.520Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

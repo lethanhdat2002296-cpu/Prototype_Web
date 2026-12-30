@@ -3007,6 +3007,28 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "7940acdd-409d-46fa-8bf0-4501ad31e0d2",
+      "module": "moderation",
+      "pane": "moderation",
+      "number": 12,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(1)",
+        "x": 0.8640699523052464,
+        "y": 0.17755681818181818,
+        "state": {
+          "steps": []
+        },
+        "role": "cd",
+        "label": "Total 5 Filter ⋯"
+      },
+      "author": "Đạt",
+      "text": "CRUD (Nội bộk)",
+      "at": "2026-12-30T03:53:44.899Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

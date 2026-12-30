@@ -3053,6 +3053,30 @@
       "status": "open",
       "version": 0,
       "replies": []
+    },
+    {
+      "id": "738d8d24-3913-4856-8aed-0fbed4f511ab",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 34,
+      "anchor": {
+        "path": "body > main:nth-of-type(1) > section:nth-of-type(1) > div:nth-of-type(3) > table:nth-of-type(1) > tbody:nth-of-type(1) > tr:nth-of-type(1) > td:nth-of-type(7) > button[data-id=\"stars\\|2027\\|month-2027-1\\|Abigail\\ Yong\"]",
+        "x": 0.43408203125,
+        "y": 0.457347275729224,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "hqadmin",
+        "label": "⋯"
+      },
+      "author": "Đạt",
+      "text": "DUyệt từng trẻ",
+      "at": "2026-12-30T04:06:33.278Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

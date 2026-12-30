@@ -3191,6 +3191,30 @@
       "replies": [],
       "statusBy": "Claude",
       "statusAt": "2026-12-30T05:08:33.724Z"
+    },
+    {
+      "id": "e7b3b185-ce5b-4a4a-8ebb-be0f4dbaec0a",
+      "module": "reports7",
+      "pane": "reports7",
+      "number": 38,
+      "anchor": {
+        "path": "#menu > button:nth-of-type(2)",
+        "x": 0.5453330592105263,
+        "y": 0.10836961780358007,
+        "state": {
+          "steps": [
+            "body > main:nth-of-type(1) > nav:nth-of-type(1) > button[data-id=\"children\"]"
+          ]
+        },
+        "role": "cd",
+        "label": "Kiểm tra báo cáo"
+      },
+      "author": "Đạt",
+      "text": "Chỉ có các chức năng như sau:\n1. Chỉnh sửa (Là mở lên xem và có thể chỉnh sửa ngay lập tức)\n2. Duyêt\n3. Trả lại",
+      "at": "2026-12-30T06:49:29.945Z",
+      "status": "open",
+      "version": 0,
+      "replies": []
     }
   ]
 }

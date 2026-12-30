@@ -3298,11 +3298,20 @@
         "label": "Bài cập nhật sự kiện"
       },
       "author": "Đạt",
-      "text": "Lookup value nha",
+      "text": "Lookup value nha (Chọn 1 trong 2)",
       "at": "2026-12-30T08:16:37.038Z",
       "status": "open",
-      "version": 0,
-      "replies": []
+      "version": 1,
+      "replies": [],
+      "history": [
+        {
+          "text": "Lookup value nha",
+          "by": "Đạt",
+          "at": "2026-12-30T08:16:37.038Z"
+        }
+      ],
+      "editedBy": "Đạt",
+      "editedAt": "2026-12-30T08:16:45.094Z"
     }
   ]
 }

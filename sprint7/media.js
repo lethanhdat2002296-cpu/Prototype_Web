@@ -39,8 +39,10 @@ function write(d){localStorage.setItem(key,JSON.stringify(d))}
 const live=p=>p.assets.filter(x=>!x.removed),kids=(p,x)=>x.children??p.children,tags=(p,x)=>x.tags??p.tags,all=p=>[...new Set(live(p).flatMap(x=>kids(p,x)))];
 // Every child tagged in the post or in one of its photos, once each.
 const tagged=p=>[...new Set([...p.children,...all(p)])].sort((a,b)=>a.localeCompare(b));
+// An event update can be for several classes. A class update is for one.
+const rooms=p=>p.classes?.length?p.classes:[p.cls];
 function visible(d,p,child){
- if(p.status!=='Posted'||!classes[p.cls].includes(child)||d.removed.includes(child))return [];
+ if(p.status!=='Posted'||!rooms(p).some(c=>classes[c].includes(child))||d.removed.includes(child))return [];
  return live(p).filter(x=>{const k=kids(p,x);return (!k.length||k.some(c=>!d.removed.includes(c)))&&(p.audience==='Whole class'||k.includes(child))})
 }
 function removalDate(leave,months){
@@ -66,5 +68,5 @@ function media(x,cls=''){
  return '<'+tag+' class="'+cls+'" '+(x.ref?'data-file="'+x.ref+'"':'src="'+x.src+'"')+'>'+(x.kind==='video'?'</video>':'')
 }
 function hydrate(){document.querySelectorAll('[data-file]').forEach(async el=>{const id=el.dataset.file;if(!urls.has(id)){const file=await persistAsset(id);if(!file)return;urls.set(id,URL.createObjectURL(file))}el.src=urls.get(id)})}
-return {read,write,seed,classes,fans,teacher,co,when,sample,live,kids,tags,all,tagged,visible,removalDate,upload,media,hydrate,key}
+return {read,write,seed,classes,fans,teacher,co,when,sample,live,kids,tags,all,tagged,rooms,visible,removalDate,upload,media,hydrate,key}
 })();

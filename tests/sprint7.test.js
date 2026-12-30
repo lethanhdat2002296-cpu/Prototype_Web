@@ -683,13 +683,13 @@ test('Only the levels of the rating scale exist, and an old skip becomes unrated
  let html='';openForm=(t,body)=>{html=body;throw Error('stop')};role='lead';try{openReport(b,now_,true)}catch{}
  assert.doesNotMatch(html,/skip/i);assert.equal((html.match(/<option/g)||[]).length>0,true);assert.equal((html.match(/name="s\\d/g)||[]).length,now_.goals.length);assert.match(html,/<th>Objective<.th><th>Teacher<.th><th>Rating<.th><th>Remarks<.th>/);
 `));
-test('Approvals are visible to every role, decided only by the director of the centre, and finish in a released period',()=>run(`
+test('A child is approved or sent back from the menu in the report, only by the director of the centre, and finish in a released period',()=>run(`
  const store={};localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;toast=()=>{};render=()=>{};notify=()=>{};bindTicks=()=>{};
  data=setup();const c=classes.find(c=>c.id==='sunbeams'),b=reportBook(c),name=c.children.find(n=>reportState(reportRecord(b,n))==='Submitted'),rec=()=>structuredClone(reportRecord(b,name));
- for(const r of ['lead','teacher','hqadmin','view']){role=r;tab='waiting';filters={};reportPage();assert.match(main.innerHTML,/Report approvals/);assert.match(main.innerHTML,new RegExp(name));assert.doesNotMatch(main.innerHTML,/Review report/);assert.ok(!editableIn(b)(rec()))}
- role='cd';tab='';filters={};reportPage();assert.equal(tab,'waiting');assert.match(main.innerHTML,/Review report/);
- filters={director:'Agape Little Uni'};reportPage();assert.equal(directorCentre,'Agape Little Uni');assert.doesNotMatch(main.innerHTML,new RegExp(name));assert.ok(myClasses().every(c=>centreOf(c)==='Agape Little Uni'));
- filters={step:''};reportPage();assert.match(main.innerHTML,/Returned|Approved|Published/);
+ const acts=()=>childActions(b,rec()).filter(Boolean).map(x=>x[1]).join();
+ for(const r of ['lead','teacher','hqadmin','view']){role=r;assert.equal(acts(),'view');assert.ok(!editableIn(b)(rec()));filters={};reportPage();assert.doesNotMatch(main.innerHTML,/Report approvals|data-id="waiting"/)}
+ role='cd';assert.equal(acts(),'view,mark,approve,return');filters={};reportPage();assert.match(main.innerHTML,/Sunbeams/);
+ filters={director:'Agape Little Uni'};reportPage();assert.equal(directorCentre,'Agape Little Uni');assert.doesNotMatch(main.innerHTML,/Sunbeams/);assert.ok(myClasses().every(c=>centreOf(c)==='Agape Little Uni'));
  const cal=ReportSamples.addCalendars({calendars:[]});cal.calendars.find(x=>x.centre==='Tampines'&&x.year==='2026').periods[b.term.id]={released:true,label:'Term 4',date:'2026-12-23'};store['bba117-release-calendar-v1']=JSON.stringify(cal);
  const live=reportBook(c);assert.ok(live.released);assert.ok(editableIn(live)(rec()));role='lead';assert.ok(!editableIn(live)(rec()));
  const back=c.children.find(n=>reportState(reportRecord(live,n))==='Returned');assert.ok(editableIn(live)(structuredClone(reportRecord(live,back))));
@@ -732,4 +732,19 @@ test('A class update shows its type, the day it was created and every tagged chi
  assert.equal(P.tagged(walk).join(),'Emma Tan,Liam Ng');walk.children=['Noah Lee','Liam Ng'];walk.assets.forEach(x=>x.children=['Liam Ng']);assert.equal(P.all(walk).join(),'Liam Ng');assert.equal(P.tagged(walk).join(),'Liam Ng,Noah Lee');
  const back=d.posts.find(p=>p.id==='s2');assert.equal(createdAt(back),'21/12/2026, 16:20:00');assert.equal(back.at,'22/12/2026, 11:02');
  const old=P.seed();for(const p of old.posts)delete p.type;old.posts.push({...structuredClone(old.posts[0]),id:'mine'});localStorage.getItem=()=>JSON.stringify(old);assert.equal(P.read().posts.find(p=>p.id==='s3').type,'Event update');assert.equal(P.read().posts.at(-1).type,'Class update');
+`));
+test('A level can ask for a remark, and the report cannot be sent without it',()=>run(`
+ data=setup();const b=reportBook(classes.find(c=>c.id==='sunbeams')),low=b.scale[0],r=structuredClone(reportRecord(b,'Ethan Lim')),g=r.goals[0];assert.ok(low.remark);assert.ok(!b.scale[1].remark);
+ for(const c of classes){const x=reportBook(c);for(const n of c.children)assert.equal(remarksLeft(reportRecord(x,n)).length,0)}
+ for(const x of r.goals)r.scores[x.key]=b.scale[1].id;r.summary='Good.';r.notes={};assert.ok(reportReady(r));r.scores[g.key]=low.id;assert.ok(!reportReady(r));assert.equal(gapsOf(r).join(),'1 required remark is missing.');r.notes[g.key]='Needs more practice.';assert.ok(reportReady(r));
+ delete r.scale;assert.equal(remarksLeft(r).length,0);
+`));
+test('Every child in a report shows where the child is in the class',()=>run(`
+ data=setup();role='hqadmin';assert.equal(childStatus('Ethan Lim'),'Inprocess');assert.equal(childStatus('Isla Ng'),'Temporary withdrawal');const names=classes.flatMap(c=>c.children);assert.ok(Object.keys(CHILD_STATUS).every(n=>names.includes(n)));
+`));
+test('Teachers manage their own updates, the Centre Director every update except one sent back',()=>run(`
+ const P=ClassPosts,d=P.seed(),by=id=>d.posts.find(p=>p.id===id),can=id=>[canEditPost(by(id)),canDeletePost(by(id))].join();
+ role='priya';assert.equal(can('s2'),'true,true');assert.equal(can('s1'),'true,true');assert.equal(can('s3'),'false,false');role='mei';assert.equal(can('s3'),'true,true');
+ role='cd';assert.equal(can('s1'),'true,true');assert.equal(can('s2'),'false,true');for(const r of ['delegate','view','expired']){role=r;assert.equal(can('s1'),'false,false');assert.ok(!canWrite())}
+ const both={...structuredClone(by('s1')),classes:P.fans.slice(0,2),children:[],assets:[{src:'x'}]};assert.equal(roomsText(both),P.fans.slice(0,2).join(', '));assert.equal(P.visible(d,both,'Ava Ong').length,1);assert.equal(P.visible(d,both,'Ethan Tan').length,0);assert.equal(roomsText(by('s1')),P.fans[0]);
 `));

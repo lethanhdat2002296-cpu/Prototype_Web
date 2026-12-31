@@ -697,9 +697,8 @@ test('A child is approved or sent back from the menu in the report, only by the 
 test('The release date is the last day of the period: approved before it waits, approved on it goes out at once',()=>run(`
  const store={};localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;
  data=setup();role='cd';const c=classes.find(c=>c.id==='sunbeams'),b=()=>reportBook(c),[one,two]=c.children.filter(n=>reportState(reportRecord(b(),n))==='Submitted'),approve=n=>commitReports(b(),[structuredClone(reportRecord(b(),n))],(r,o,live)=>approveReport(live,r)),is=n=>reportState(reportRecord(b(),n)),was=today;
- today='2026-12-17';assert.equal(b().term.to,'2026-12-18');assert.equal(b().due,false);assert.equal(approve(one),1);assert.equal(is(one),'Approved');assert.equal(releaseText(b()),'Held · Waiting for calendar release');
- today='2026-12-18';assert.equal(b().due,false);assert.equal(is(one),'Approved');
- const cal=ReportSamples.addCalendars({calendars:[]});cal.calendars.find(x=>x.centre==='Tampines').periods[b().term.id]={released:true,label:'Term 4',date:today};store['bba117-release-calendar-v1']=JSON.stringify(cal);assert.equal(b().due,true);assert.equal(is(one),'Published');assert.match(reportRecord(b(),one).log[0].info,/Parents notified/);
+ today='2026-12-17';assert.equal(b().term.to,'2026-12-18');assert.equal(b().due,false);assert.equal(approve(one),1);assert.equal(is(one),'Approved');assert.equal(releaseText(b()),'Parents see it on 18/12/2026');
+ today='2026-12-18';assert.equal(b().due,true);assert.equal(b().released,false);assert.equal(is(one),'Published');assert.match(reportRecord(b(),one).log[0].info,/Parents notified/);
  assert.equal(approve(two),1);assert.equal(is(two),'Published');today=was;
 `));
 test('The class is marked in one language with one rating per objective, within the assigned domains',()=>run(`
@@ -753,18 +752,18 @@ test('A release setup decides the date for its classes, the others follow the re
  const store={};localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;data=setup();role='hqadmin';
  const c=id=>classes.find(c=>c.id===id),ex=c('explorers'),sun=c('sunbeams'),label=reportBook(ex).term.label,plan=(o={})=>({id:'x',centres:['*'],classes:['explorers'],periods:[label],date:'2026-12-30',time:'18:00',log:[],...o}),n=()=>progressOf(openReports().find(x=>x.entry.cls==='explorers'&&x.book.term.label===label).records).n;
  db.releasePlans=[];assert.equal(reportBook(ex).releaseDate,'2026-12-31');assert.equal(reportBook(ex).due,false);const was=n();assert.ok(was.Approved>0);
- db.releasePlans=[plan()];assert.equal(reportBook(ex).releaseDate,'2026-12-30');assert.equal(releaseText(reportBook(ex)),'Held · Waiting for calendar release');assert.equal(reportBook(sun).plan,undefined);assert.equal(reportBook(sun).releaseDate,'2026-12-18');assert.equal(JSON.stringify(n()),JSON.stringify(was));
- db.releasePlans=[plan({date:'2026-12-20'})];assert.equal(n().Approved,was.Approved);assert.equal(n().Published,0);assert.equal(n().Submitted,was.Submitted);
+ db.releasePlans=[plan()];assert.equal(reportBook(ex).releaseDate,'2026-12-30');assert.equal(releaseText(reportBook(ex)),'Parents see it on 30/12/2026, 18:00');assert.equal(reportBook(sun).plan,undefined);assert.equal(reportBook(sun).releaseDate,'2026-12-18');assert.equal(JSON.stringify(n()),JSON.stringify(was));
+ db.releasePlans=[plan({date:'2026-12-20'})];assert.equal(n().Approved,0);assert.equal(n().Published,was.Approved);assert.equal(n().Submitted,was.Submitted);
  assert.ok(planCovers(plan({classes:['*']}),sun,label));assert.ok(!planCovers(plan({centres:['Agape Little Uni'],classes:['*']}),sun,label));assert.ok(!planCovers(plan({classes:['*']}),sun,'Term 1 · 2027'));
  // A later date keeps what parents already have, and holds back what is approved from now on.
  const term=reportBook(sun).term.label;db.releasePlans=[];const old=structuredClone(reportRecord(reportBook(c('blossoms')),c('blossoms').children[1]));
  db.releasePlans=[plan({classes:['blossoms','sunbeams'],periods:[term],date:'2027-01-08'})];assert.equal(reportRecord(reportBook(c('blossoms')),old.name).state,old.state);
  role='cd';const name=sun.children.find(n=>reportRecord(reportBook(sun),n).state==='Submitted');store[storageKey]=JSON.stringify(db);commitReports(reportBook(sun),[structuredClone(reportRecord(reportBook(sun),name))],(r,o,live)=>approveReport(live,r));assert.equal(reportRecord(reportBook(sun),name).state,'Approved');
- db.releasePlans=[];assert.equal(reportRecord(reportBook(sun),name).state,'Approved');
+ db.releasePlans=[];assert.equal(reportRecord(reportBook(sun),name).state,'Published');
 `));
 test('Every sample release setup points at existing centres and periods, and no class has two dates',()=>run(`
  data=setup();role='hqadmin';const plans=releasePlans();for(const p of plans){assert.ok(p.centres.every(x=>centreNames().includes(x)));assert.ok(classes.some(c=>periodsOf(c).some(t=>planCovers(p,c,t.label))))}
- for(const c of classes)for(const t of periodsOf(c))assert.ok(plans.filter(p=>planCovers(p,c,t.label)).length<2);assert.equal(plans.map(planState).join(),'Scheduled,Held');
+ for(const c of classes)for(const t of periodsOf(c))assert.ok(plans.filter(p=>planCovers(p,c,t.label)).length<2);assert.equal(plans.map(planState).join(),'Scheduled,Released');
  filters={};tab='releases';reportPage();assert.match(main.innerHTML,/Release setups/);assert.match(main.innerHTML,/plan-new/);role='lead';tab='releases';reportPage();assert.doesNotMatch(main.innerHTML,/Release setups/);role='view';tab='releases';reportPage();assert.doesNotMatch(main.innerHTML,/plan-new|plan-edit/);
 `));
 test('Learning domains come from the checklist templates of the centre, activities from the list of HQ',()=>run(`

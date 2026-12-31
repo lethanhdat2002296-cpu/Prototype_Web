@@ -1419,9 +1419,6 @@ Demo transfer list. Select only students who moved into this class. Original rep
 Recall|Thu hồi
 Report recalled|Báo cáo đã được thu hồi
 No published English checklist.|Chưa có mẫu đánh giá tiếng Anh được phát hành.
-Held · Waiting for calendar release|Đang giữ · Chờ mở kỳ trên lịch phát hành
-Held periods block publication. Without a custom date, the last day of the period applies.|Kỳ đang giữ chưa thể công bố báo cáo. Nếu chưa đặt ngày riêng, hệ thống dùng ngày cuối kỳ.
-Reports are published only after calendar release and the scheduled date.|Báo cáo chỉ được công bố khi kỳ đã mở phát hành và đến ngày đã đặt.
 Checklist changed. Reopen the report.|Mẫu đánh giá đã thay đổi. Vui lòng mở lại báo cáo.
 Signature|Chữ ký
 Minimum months|Số tháng tối thiểu

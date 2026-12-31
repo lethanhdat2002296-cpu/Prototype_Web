@@ -46,15 +46,13 @@ function reportBook(cls,periodId,year=thisYear()){
  const templates=templatesFor(cls,term).filter(t=>t.status!=='Draft'),scale=scaleFor(cls);
  // Each language is a checklist of its own, never a translation of another one (BBA-114 BR-002).
  const languages=templates.map(t=>({lang:t.language,name:t.name+' v'+t.version,goals:t.goals.map(([domain,section,text],i)=>({key:t.id+'_'+i,domain,section,text,lang:t.language}))}));
- return {cls,terms,periods,term,released,releasedOn:release?.date||'',plan,releaseDate:plan?.date||term.to,releaseTime:plan?.time||'',calendarDue:term.to<=today,due:released&&(plan?planDue(plan):term.to<=today),blank,teachers,languages,type:cal?.type||'Termly',scale:scale?.levels||[],scaleName:scale?.scale.name||'',group:teachers.length>1}
+ return {cls,terms,periods,term,released,releasedOn:release?.date||'',plan,releaseDate:plan?.date||term.to,releaseTime:plan?.time||'',calendarDue:term.to<=today,due:plan?planDue(plan):term.to<=today,blank,teachers,languages,type:cal?.type||'Termly',scale:scale?.levels||[],scaleName:scale?.scale.name||'',group:teachers.length>1}
 }
 const PLANS=[{id:'plan-1',centres:['Agape Little Uni'],classes:['*'],periods:['Term 4 · 2026'],date:'2026-12-28',time:'18:00',log:[{action:'Created',by:'HQ Admin',info:'',at:'15/12/2026, 09:30:00'}]},{id:'plan-2',centres:['Small Wonder Bukit Timah'],classes:['*'],periods:['Term 4 · 2026'],date:'2026-12-16',time:'18:00',log:[{action:'Created',by:'HQ Admin',info:'',at:'10/12/2026, 10:05:00'}]}];
 const releasePlans=()=>db.releasePlans||structuredClone(PLANS);
 const planCovers=(p,cls,label)=>p.periods.includes(label)&&(p.centres[0]==='*'||p.centres.includes(centreOf(cls)))&&(p.classes[0]==='*'||p.classes.includes(cls.id));
 const setupFor=(cls,label)=>releasePlans().find(p=>planCovers(p,cls,label));
-// The date has come, but the release calendar still holds a period of the setup, so its reports wait.
-const planHeld=p=>classes.some(c=>p.periods.some(label=>planCovers(p,c,label)&&periodsOf(c,+label.slice(-4)).some(x=>x.label===label&&!reportBook(c,x.id,x.year).released)));
-const planDue=p=>p.date<today||p.date===today&&p.time<=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit'}),planState=p=>!planDue(p)?'Scheduled':planHeld(p)?'Held':'Released';
+const planDue=p=>p.date<today||p.date===today&&p.time<=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit'}),planState=p=>planDue(p)?'Released':'Scheduled';
 const bookKey=book=>[book.cls.id,book.term.year,book.term.id].join('|'),reportKey=(book,name)=>bookKey(book)+'|'+name;
 // Several teachers can work on the reports of a class. Each one rates the domains assigned to them, so one child can be rated by several.
 const teachersOf=cls=>distinct([...cls.leads,cls.co].filter(Boolean));
@@ -79,7 +77,7 @@ function parentReport(r){
  })}
 }
 function publishIfReleased(book,r,at=now(),sample=false){
- if(r.state!=='Approved'||!book.released||!book.due)return false;
+ if(r.state!=='Approved'||!book.due)return false;
  r.state='Published';
  if(!sample){
   const key=reportKey(book,r.name);
@@ -148,7 +146,7 @@ function sampleReport(book,r,step,past){
  r.by='Centre Director';
  if(step==='back'){Object.assign(r,{state:'Returned',feedback:'Please include a recent example of group work.',feedbackBy:director,feedbackAt:'17/12/2026, 14:40:00'});r.by=lead;r.log.unshift({by:'Centre Director',action:'Returned',info:r.feedback,at:r.feedbackAt});return r}
  r.state='Approved';r.log.unshift({by:'Centre Director',action:'Approved',info:'Approved',at:at(past?term.to:'2026-12-18','18:10:00')});// A report that was already with parents stays there when a later release date is set.
- publishIfReleased(book,r,at(book.calendarDue?book.releasedOn||term.to:book.releaseDate,'20:00:00'),true);
+ publishIfReleased(book.calendarDue?{...book,plan:null,due:true}:book,r,at(book.calendarDue?book.releasedOn||term.to:book.releaseDate,'20:00:00'),true);
  return r
 }
 const canEditReport=r=>!r.locked&&r.goals.length&&r.scale.length&&(role==='cd'?reportState(r)==='Submitted':['lead','teacher','hqadmin'].includes(role)&&!['Submitted','Approved','Published'].includes(reportState(r)));
@@ -160,7 +158,7 @@ const mayMark=b=>['cd','hqadmin'].includes(role)||b.teachers.includes(reportUser
 const canBulk=()=>['lead','teacher','hqadmin'].includes(role);
 const maySummarise=mayMark;
 // When parents see an approved report.
-const releaseDay=x=>date(x.date)+(x.time?', '+x.time:''),bookDay=book=>releaseDay({date:book.releaseDate,time:book.releaseTime}),releaseText=book=>!book.released?'Held · Waiting for calendar release':'Parents see it on '+bookDay(book);
+const releaseDay=x=>date(x.date)+(x.time?', '+x.time:''),bookDay=book=>releaseDay({date:book.releaseDate,time:book.releaseTime}),releaseText=book=>'Parents see it on '+bookDay(book);
 const summaryLabel=r=>'Summary ('+r.lang+')';
 // Copies what this user typed onto a record. Only fields that differ from the opened version count, so another teacher's saved part stays.
 function applyReport(r,v,opened){
@@ -296,7 +294,7 @@ function classReportPage({entry,book,records}){
  const {cls,term,released,languages,scale}=book,open=records.filter(editableIn(book)),works=canBulk()||role==='cd';
  if(!['children','history'].includes(tab))tab='children';
  picked=new Set([...picked].filter(n=>open.some(r=>r.name===n)));
- const top=btn('‹ All reports','back','','link')+title(cls.name+' · '+term.label,[centreOf(cls),cls.level,book.type,periodDates(term)].join(' · '),pill(released?'Released':'Held')+(released&&!book.plan?'':'<small class="release-text">Release date · '+bookDay(book)+'</small>')+
+ const top=btn('‹ All reports','back','','link')+title(cls.name+' · '+term.label,[centreOf(cls),cls.level,book.type,periodDates(term)].join(' · '),(released&&!book.plan?pill('Released'):'<small class="release-text">Release date · '+bookDay(book)+'</small>')+
   (works?btn('⋯','menu','class','class-menu','aria-label="Actions for '+esc(cls.name)+'" aria-haspopup="menu" aria-expanded="false" data-items="'+esc(JSON.stringify(classCommands(book,records)))+'"'):''))+tabs([['children','Child list'],['history','History']]);
  if(tab==='history'){
   // Submitted is a status; the step in the history is called by what was done.
@@ -419,11 +417,11 @@ const planNames=(list,all,name=x=>x)=>list[0]==='*'?all:list.map(name).join(', '
 function releasePage(top){
  const mine=releasePlans().filter(p=>role!=='cd'||p.centres[0]==='*'||p.centres.includes(directorCentre)).filter(p=>(!filters.centre||p.centres[0]==='*'||p.centres.includes(filters.centre))&&(!filters.state||planState(p)===filters.state)&&search([planNames(p.centres,'All centres'),planNames(p.classes,'All classes',classOf),...p.periods].join(' ')));
  const names=(list,all,name)=>list[0]==='*'?esc(all):own(planNames(list,all,name));
- main.innerHTML=top+title('Release reports','Learning · Progress reports',setupLinks+(role==='hqadmin'?primary('＋ Set release date','plan-new'):''))+note('Held periods block publication. Without a custom date, the last day of the period applies.')+
+ main.innerHTML=top+title('Release reports','Learning · Progress reports',setupLinks+(role==='hqadmin'?primary('＋ Set release date','plan-new'):''))+note('Classes without a setup here follow the release calendar: parents see approved reports on the last day of the period.')+
  list('Release setups',['Centres','Classes',PERIOD,'Release date','Status','Created by','Created on','Actions'],mine.sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).map(p=>[
   names(p.centres,'All centres'),names(p.classes,'All classes',classOf),p.periods.map(x=>'<span>'+esc(x)+'</span>').join('<br>'),'<span data-order="'+p.date+p.time+'">'+releaseDay(p)+'</span>',pill(planState(p)),...createdCells(p.log),
   actionMenu(planNames(p.centres,'All centres')+' '+releaseDay(p),p.id,[['View','plan-view'],role==='hqadmin'&&['Edit','plan-edit'],role==='hqadmin'&&['Delete','plan-delete']])]),
-  (role==='cd'?'':filter('centre',centreNames().map(n=>[n,n,1]),'All centres'))+filter('state',['Scheduled','Held','Released'],'All statuses'))
+  (role==='cd'?'':filter('centre',centreNames().map(n=>[n,n,1]),'All centres'))+filter('state',['Scheduled','Released'],'All statuses'))
 }
 const planFacts=p=>facts([['Centres',planNames(p.centres,'All centres')],['Classes',planNames(p.classes,'All classes',classOf)],[PERIOD,p.periods.join(', ')],['Release date',releaseDay(p)]]);
 function releaseAction(a,id){
@@ -440,7 +438,7 @@ function releaseAction(a,id){
 // How many reports a setup reaches, said in words before it is saved.
 function planReach(p){
  const hit=openReports().filter(x=>planCovers(p,x.book.cls,x.book.term.label)),all=hit.flatMap(x=>x.records.map(reportState)),n=s=>all.filter(x=>x===s).length,wait=all.length-n('Approved')-n('Published');
- return '<div class="note">'+[hit.length?countText(hit.length,'class report','class reports')+' in this setup.':'No report has been created for this choice yet.',n('Approved')&&n('Approved')+' approved. Publication requires calendar release and the scheduled date.',wait&&wait+' not approved yet. They follow this date once approved.',n('Published')&&n('Published')+' already published. They do not change.'].filter(Boolean).map(t=>'<div>'+esc(t)+'</div>').join('')+'</div>'
+ return '<div class="note">'+[hit.length?countText(hit.length,'class report','class reports')+' in this setup.':'No report has been created for this choice yet.',n('Approved')&&n('Approved')+(planDue(p)?' approved go to parents now.':' approved go to parents on '+releaseDay(p)+'.'),wait&&wait+' not approved yet. They follow this date once approved.',n('Published')&&n('Published')+' already published. They do not change.'].filter(Boolean).map(t=>'<div>'+esc(t)+'</div>').join('')+'</div>'
 }
 function planForm(old){
  const all=[['*','All centres'],...centreNames().map(n=>[n,n])];
@@ -519,7 +517,7 @@ function dutyForm({entry,book}){
 function bulkApprove(items){
  const ready=items.filter(x=>reportReady(x.r));
  openForm('Approve reports',grid(['Child','Class',PERIOD,'Result'],items.map(({book,r})=>[own(r.name),own(book.cls.name),esc(book.term.label),reportReady(r)?pill(book.due?'Published':'Approved')+(book.due?'':'<small>'+esc(releaseText(book))+'</small>'):gapsOf(r).map(t=>'<small>'+t+'</small>').join('')]))+
-  note(ready.length?'Reports are published only after calendar release and the scheduled date.':'No report is ready to approve.',!ready.length),ready.length?'Approve ('+ready.length+')':'',()=>{
+  note(ready.length?'A report approved on or after the release date, the last day of its period, goes to parents at once. One approved earlier waits for that day.':'No report is ready to approve.',!ready.length),ready.length?'Approve ('+ready.length+')':'',()=>{
   let n=0;for(const book of new Set(ready.map(x=>x.book)))n+=commitReports(book,ready.filter(x=>x.book===book).map(x=>structuredClone(x.r)),(r,o,live)=>approveReport(live,r));
   picked=new Set();closeAll();render();toast(countText(n,'report','reports')+' approved.')
  },true)
@@ -594,7 +592,7 @@ function openReport(book,r,edit){
  facts([['Report language',r.lang],['Signature',r.signature||'—']])+
  '<div class="kv"><span>Checklist template</span><strong>'+own(r.template)+'</strong></div>'+facts([['Rating scale',book.scaleName]])+
  (role==='cd'?facts([['Sent by',r.sentBy?r.sentBy+' · '+r.sentAt:''],['Last edited by',r.by],['Reporting period',released?'Released':'Held']]):'')+
- (edit&&!director&&!r.goals.every(g=>mayMark(book,g))?note('You can rate only the domains assigned to you.'+(role==='lead'?' Use Assign teachers in the ⋯ menu of the class to change who rates a domain.':'')):'')+(r.state==='Approved'?note(releaseText(book)):'')+(director?note(book.due?'Approval publishes this report to parents.':releaseText(book)):r.state==='Submitted'&&role!=='cd'?note('Waiting for the Centre Director to approve this report or send it back.')+(role==='hqadmin'?demo(btn('Open as Centre Director','asDirector',id)):''):'')+card+
+ (edit&&!director&&!r.goals.every(g=>mayMark(book,g))?note('You can rate only the domains assigned to you.'+(role==='lead'?' Use Assign teachers in the ⋯ menu of the class to change who rates a domain.':'')):'')+(r.state==='Approved'?note(releaseText(book)):'')+(director?note(book.due?'Approval publishes this report to parents.':'After approval, parents see this report on '+bookDay(book)+'.'):r.state==='Submitted'&&role!=='cd'?note('Waiting for the Centre Director to approve this report or send it back.')+(role==='hqadmin'?demo(btn('Open as Centre Director','asDirector',id)):''):'')+card+
  summary,
  edit?director?'Approve':'Save draft':'',v=>{
  if(!edit)return;const send=form.dataset.send==='yes';form.dataset.send='';

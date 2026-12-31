@@ -1400,6 +1400,33 @@ Already written|Đã viết
 This screen gives the same ratings and summary to the whole class. To write for one child separately, save first, then open the report of that child.|Màn này cho cùng mức điểm và tổng kết cho cả lớp. Muốn viết riêng cho một trẻ, hãy lưu lại rồi mở báo cáo của trẻ đó.
 These children already have a rating or a summary. Untick “Only fill what is still empty” to replace them.|Các trẻ này đã có mức điểm hoặc tổng kết. Bỏ tích “Chỉ điền chỗ còn trống” để thay.
 A report approved on or after the release date, the last day of its period, goes to parents at once. One approved earlier waits for that day.|Duyệt từ ngày phát hành, tức ngày cuối kỳ, trở đi thì báo cáo đến phụ huynh ngay. Duyệt sớm hơn thì chờ đến ngày đó.
+Change template|Đổi mẫu đánh giá
+Clear assessment|Bỏ đánh giá
+Assessment cleared|Đã bỏ đánh giá
+Template changed|Đã đổi mẫu đánh giá
+Clear all ratings, remarks, comments and summary for this child? This cannot be undone.|Xóa toàn bộ điểm, ghi chú, nhận xét và tổng kết của trẻ này? Thao tác này không thể hoàn tác.
+Refresh students|Làm mới danh sách học sinh
+Student added|Đã bổ sung học sinh
+No new students.|Không có học sinh mới.
+Reason for exception|Lý do ngoại lệ
+A reason is required for a centre transfer below the minimum enrolment period.|Phải nhập lý do nếu trẻ chuyển cơ sở chưa đủ thời gian học tối thiểu.
+Enter a reason for the exception.|Nhập lý do ngoại lệ.
+Enter a reason.|Nhập lý do.
+Select students.|Chọn học sinh.
+Duplicate student.|Trẻ đã được chọn.
+Search students|Tìm học sinh
+Demo transfer list. Select only students who moved into this class. Original reports stay with the previous class.|Danh sách chuyển lớp mô phỏng. Chỉ chọn trẻ đã chuyển vào lớp này. Báo cáo cũ vẫn ở lớp trước.
+Recall|Thu hồi
+Report recalled|Báo cáo đã được thu hồi
+No published English checklist.|Chưa có mẫu đánh giá tiếng Anh được phát hành.
+Held · Waiting for calendar release|Đang giữ · Chờ mở kỳ trên lịch phát hành
+Held periods block publication. Without a custom date, the last day of the period applies.|Kỳ đang giữ chưa thể công bố báo cáo. Nếu chưa đặt ngày riêng, hệ thống dùng ngày cuối kỳ.
+Reports are published only after calendar release and the scheduled date.|Báo cáo chỉ được công bố khi kỳ đã mở phát hành và đến ngày đã đặt.
+Checklist changed. Reopen the report.|Mẫu đánh giá đã thay đổi. Vui lòng mở lại báo cáo.
+Signature|Chữ ký
+Minimum months|Số tháng tối thiểu
+Months at centre|Số tháng học tại cơ sở
+Assigned teachers can rate all children and domains.|Giáo viên được phân công có thể chấm mọi trẻ và mọi lĩnh vực.
 Assign teachers|Phân công giáo viên
 Homeroom teacher|Giáo viên chủ nhiệm
 Already rated|Đã chấm

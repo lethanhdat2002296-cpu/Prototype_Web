@@ -24,7 +24,7 @@ function templatesFor(cls,term,pinned){
  const centre=centreOf(cls),day=checklistCutoff(term),families=new Map();
  for(const t of data.templates){
   const from=effective(t.publication);
-  if(t.status==='Draft'||t.brand!==cls.brand||t.level!==cls.level||+t.year!==term.year||!from||from>day)continue;
+  if(t.status!=='Published'||t.brand!==cls.brand||t.level!==cls.level||+t.year!==term.year||!from||from>day)continue;
   if(!(t.centreScope?.all||(t.centreScope?.selected||[]).some(name=>name===centre||
    (centre==='Agape Little Uni'&&name==='Agape Little Uni · Centre A'))))continue;
   const best=families.get(keyOf(t));

@@ -406,11 +406,11 @@ test('Every sample report class has a checklist, a scale and a teacher, and one 
  assert.ok(reportBook(classes.find(c=>c.id==='explorers')).term.label.startsWith('Month 12'));
  const names=classes.flatMap(c=>c.children);assert.equal(new Set(names).size,names.length);
 `));
-test('Each role sees its own classes, and only a homeroom teacher or HQ Admin creates and submits',()=>run(`
+test('Each role sees its own classes, and only HQ creates while assigned teachers submit',()=>run(`
  data=setup();const seen=r=>{role=r;return [...new Set(openReports().map(x=>x.book.cls.name))].sort().join()};
  assert.equal(seen('lead'),'Daisies,Sunbeams');assert.equal(seen('teacher'),'Honeycombs,Sunbeams');assert.equal(seen('cd'),'Acorns,Blossoms,Daisies,Honeycombs,Sunbeams,Sunflowers');assert.ok(seen('view').includes('Explorers'));
  const can=r=>{role=r;return [canCreateReport(),canSubmit(),canBulk()].map(Number).join('')};
- assert.equal(['lead','teacher','cd','hqadmin','view'].map(can).join(),'011,001,000,111,000');
+ assert.equal(['lead','teacher','cd','hqadmin','view'].map(can).join(),'011,011,000,101,000');
 `));
 test('Marking and submitting a class changes only the reports that may change',()=>run(`
  const store={};localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;
@@ -465,12 +465,12 @@ test('A monthly centre has one report for each month, and months saved together 
  const split=classReports();assert.equal(split.map(e=>e.period).sort().join(),months.join());assert.ok(split.every(e=>e.teachers.length&&!e.months&&e.log.length===1),JSON.stringify(split));
  db.classReports=split;assert.equal(JSON.stringify(classReports()),JSON.stringify(split));
 `));
-test('One child of ten reports in Chinese and keeps that language in the next report',()=>run(`
+test('One child of ten reports in Chinese and defaults to English in the next report',()=>run(`
  data=setup();const x=openReports.toString()&&(role='lead',openReports().find(x=>x.book.cls.id==='sunbeams'&&x.book.term.id===x.book.terms.at(-1).id));
  assert.equal(x.records.length,10);assert.equal(x.records.filter(r=>r.lang==='Chinese').length,1);assert.equal(x.records.filter(r=>r.lang==='English').length,9);
  const b=x.book,g=b.languages[1].goals[0];assert.ok(mayMark(b,g));db.reportDuties={sunbeams:{'Chinese|Chinese Language':'Priya Raman'}};assert.ok(mayMark(b,g));role='teacher';assert.ok(mayMark(b,g));delete db.reportDuties;assert.ok(mayMark(b,g));assert.ok(mayMark(b,b.languages[0].goals[0]));
  const cls=classes.find(c=>c.id==='acorns'),k1=classes.find(c=>c.id==='orchids'),now_=reportBook(k1),old=reportBook(k1,now_.terms.at(-2).id);
- db.reports[reportKey(old,'Peter Yeo')]={...structuredClone(reportRecord(old,'Peter Yeo')),lang:'Chinese'};assert.equal(reportRecord(now_,'Peter Yeo').lang,'Chinese');assert.equal(reportRecord(now_,'Olivia Heng').lang,'English');
+ db.reports[reportKey(old,'Peter Yeo')]={...structuredClone(reportRecord(old,'Peter Yeo')),lang:'Chinese'};assert.equal(reportRecord(now_,'Peter Yeo').lang,'English');assert.equal(reportRecord(now_,'Olivia Heng').lang,'English');
 `));
 test('Lists show who created a class or a report',()=>run(`
  assert.match(createdCells([{action:'Edited',at:'02/01/2027, 09:00',by:'B'},{action:'Enrolled',at:'01/01/2027, 09:00:00',by:'Ann'}]).join(),/Ann.*01.01.2027/);
@@ -697,8 +697,9 @@ test('A child is approved or sent back from the menu in the report, only by the 
 test('The release date is the last day of the period: approved before it waits, approved on it goes out at once',()=>run(`
  const store={};localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;
  data=setup();role='cd';const c=classes.find(c=>c.id==='sunbeams'),b=()=>reportBook(c),[one,two]=c.children.filter(n=>reportState(reportRecord(b(),n))==='Submitted'),approve=n=>commitReports(b(),[structuredClone(reportRecord(b(),n))],(r,o,live)=>approveReport(live,r)),is=n=>reportState(reportRecord(b(),n)),was=today;
- today='2026-12-17';assert.equal(b().term.to,'2026-12-18');assert.equal(b().due,false);assert.equal(approve(one),1);assert.equal(is(one),'Approved');assert.equal(releaseText(b()),'Parents see it on 18/12/2026');
- today='2026-12-18';assert.equal(b().due,true);assert.equal(b().released,false);assert.equal(is(one),'Published');assert.match(reportRecord(b(),one).log[0].info,/Parents notified/);
+ today='2026-12-17';assert.equal(b().term.to,'2026-12-18');assert.equal(b().due,false);assert.equal(approve(one),1);assert.equal(is(one),'Approved');assert.equal(releaseText(b()),'Held · Waiting for calendar release');
+ today='2026-12-18';assert.equal(b().due,false);assert.equal(is(one),'Approved');
+ const cal=ReportSamples.addCalendars({calendars:[]});cal.calendars.find(x=>x.centre==='Tampines').periods[b().term.id]={released:true,label:'Term 4',date:today};store['bba117-release-calendar-v1']=JSON.stringify(cal);assert.equal(b().due,true);assert.equal(is(one),'Published');assert.match(reportRecord(b(),one).log[0].info,/Parents notified/);
  assert.equal(approve(two),1);assert.equal(is(two),'Published');today=was;
 `));
 test('The class is marked in one language with one rating per objective, within the assigned domains',()=>run(`
@@ -752,14 +753,14 @@ test('A release setup decides the date for its classes, the others follow the re
  const store={};localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;data=setup();role='hqadmin';
  const c=id=>classes.find(c=>c.id===id),ex=c('explorers'),sun=c('sunbeams'),label=reportBook(ex).term.label,plan=(o={})=>({id:'x',centres:['*'],classes:['explorers'],periods:[label],date:'2026-12-30',time:'18:00',log:[],...o}),n=()=>progressOf(openReports().find(x=>x.entry.cls==='explorers'&&x.book.term.label===label).records).n;
  db.releasePlans=[];assert.equal(reportBook(ex).releaseDate,'2026-12-31');assert.equal(reportBook(ex).due,false);const was=n();assert.ok(was.Approved>0);
- db.releasePlans=[plan()];assert.equal(reportBook(ex).releaseDate,'2026-12-30');assert.equal(releaseText(reportBook(ex)),'Parents see it on 30/12/2026, 18:00');assert.equal(reportBook(sun).plan,undefined);assert.equal(reportBook(sun).releaseDate,'2026-12-18');assert.equal(JSON.stringify(n()),JSON.stringify(was));
- db.releasePlans=[plan({date:'2026-12-20'})];assert.equal(n().Approved,0);assert.equal(n().Published,was.Approved);assert.equal(n().Submitted,was.Submitted);
+ db.releasePlans=[plan()];assert.equal(reportBook(ex).releaseDate,'2026-12-30');assert.equal(releaseText(reportBook(ex)),'Held · Waiting for calendar release');assert.equal(reportBook(sun).plan,undefined);assert.equal(reportBook(sun).releaseDate,'2026-12-18');assert.equal(JSON.stringify(n()),JSON.stringify(was));
+ db.releasePlans=[plan({date:'2026-12-20'})];assert.equal(n().Approved,was.Approved);assert.equal(n().Published,0);assert.equal(n().Submitted,was.Submitted);
  assert.ok(planCovers(plan({classes:['*']}),sun,label));assert.ok(!planCovers(plan({centres:['Agape Little Uni'],classes:['*']}),sun,label));assert.ok(!planCovers(plan({classes:['*']}),sun,'Term 1 · 2027'));
  // A later date keeps what parents already have, and holds back what is approved from now on.
  const term=reportBook(sun).term.label;db.releasePlans=[];const old=structuredClone(reportRecord(reportBook(c('blossoms')),c('blossoms').children[1]));
  db.releasePlans=[plan({classes:['blossoms','sunbeams'],periods:[term],date:'2027-01-08'})];assert.equal(reportRecord(reportBook(c('blossoms')),old.name).state,old.state);
  role='cd';const name=sun.children.find(n=>reportRecord(reportBook(sun),n).state==='Submitted');store[storageKey]=JSON.stringify(db);commitReports(reportBook(sun),[structuredClone(reportRecord(reportBook(sun),name))],(r,o,live)=>approveReport(live,r));assert.equal(reportRecord(reportBook(sun),name).state,'Approved');
- db.releasePlans=[];assert.equal(reportRecord(reportBook(sun),name).state,'Published');
+ db.releasePlans=[];assert.equal(reportRecord(reportBook(sun),name).state,'Approved');
 `));
 test('Every sample release setup points at existing centres and periods, and no class has two dates',()=>run(`
  data=setup();role='hqadmin';const plans=releasePlans();for(const p of plans){assert.ok(p.centres.every(x=>centreNames().includes(x)));assert.ok(classes.some(c=>periodsOf(c).some(t=>planCovers(p,c,t.label))))}
@@ -789,7 +790,34 @@ const d0=P.seed(),room0=P.fans[0],names=P.classes[room0].filter(n=>!d0.denied.in
 
 test('Submission requires a fresh signature and hidden ratings stay private',()=>run(`
  role='lead';const r={state:'Returned',name:'A',goals:[{key:'a'}],scores:{a:'x'},scale:[{id:'x',name:'Secret',show:false}],notes:{},summary:'Ready',log:[]};
- const b={cls:classes[0]};assert.equal(markSubmitted(r,{},b,' '),false);assert.equal(r.state,'Returned');
+ const b={cls:classes[0],teachers:[LEAD]};assert.equal(markSubmitted(r,{},b,' '),false);assert.equal(r.state,'Returned');
  markSubmitted(r,{},b,'Priya Raman');assert.equal(r.signature,'Priya Raman');assert.equal(parentReport(r),null);
  r.state='Published';assert.equal(parentReport(r).objectives[0].rating,'');
+`));
+
+test('Assigned teacher can change a blank template, clear a returned report and sign again',()=>run(`
+ data=setup();role='teacher';
+ const b=reportBook(classes.find(c=>c.id==='sunbeams'));b.teachers=[ASSISTANT];b.released=false;
+ const r={name:'Demo',scale:b.scale,lang:'English',...emptyPart(b.languages[0]),log:[]};
+ assert.ok(canSubmit(b));assert.ok(extraActions(b,r).some(x=>x[1]==='template'));
+ r.summary='Draft';assert.equal(extraActions(b,r)[0][1],'clearAssessment');
+ r.state='Returned';b.released=true;assert.equal(extraActions(b,r)[0][1],'clearAssessment');
+ r.summary='';assert.equal(extraActions(b,r)[0][1],'template');
+ role='hqadmin';assert.equal(canSubmit(b),false);role='lead';assert.equal(canSubmit(b),false);
+`));
+test('Recall removes family access and requires a reason, retains work and reopens the same record',()=>run(`
+ data=setup();role='hqadmin';const b=reportBook(classes[0]),key=reportKey(b,'A');
+ const r={name:'A',state:'Published',log:[],summary:'Keep',signature:'Old'};db.familyReports={[key]:{}};
+ assert.ok(extraActions(b,r).some(a=>a[1]==='recall'));
+ assert.equal(recallReport(r,key,'  '),false);assert.ok(db.familyReports[key]);
+ assert.ok(recallReport(r,key,'Fix'));assert.equal(r.state,'Returned');assert.equal(r.signature,'');assert.equal(r.summary,'Keep');assert.ok(!db.familyReports[key]);assert.equal(r.log[0].action,'Recalled');
+ assert.equal(recallReport(r,key,'Again'),false)
+`));
+test('Refresh adds a separate record and excludes withdrawn children. Limit each field separately',()=>run(`
+ data=setup();role='hqadmin';const b=reportBook(classes[0]),c=transferCandidates(b).find(x=>x.external);
+ assert.ok(c);assert.ok(belowMinimum(b,c));db.extraStudents={[reportKey(b,c.name)]:{source:c.source.id}};
+ assert.ok(reportNames(b).includes(c.name));assert.equal(reportState(reportRecord(b,c.name)),'Not started');
+ assert.ok(!transferCandidates(b).some(x=>x.name===c.name));db.withdrawnStudents=[c.name];assert.ok(!reportNames(b).includes(c.name));
+ const text='中'.repeat(500);assert.ok(withinLimit({summary:text,comments:{a:text},notes:{b:text}}));
+ for(const over of [{summary:text+'x'},{comments:{a:text+'x'}},{notes:{a:text+'x'}}])assert.equal(withinLimit(over),false)
 `));

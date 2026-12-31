@@ -96,13 +96,10 @@
       prepend(page,memory);
       frame.setAttribute('srcdoc',html(page));
     }
-    // The documents and their review comments stay on the site.
-    const shell=[...doc.scripts].find(s=>s.textContent.includes('const sourceRequirements='));
-    shell.textContent=shell.textContent.replace(/^const sourceRequirements=.*$/m,'const sourceRequirements={};').replace(/^\/\*s6\*\/Object\.assign\(sourceRequirements,.*$/m,'');
-    for(const s of doc.scripts)if(/^sourceRequirements\.(enrichment|feeitems|charges|reports7|moderation)=/.test(s.textContent)||s.textContent.includes("const API = '/api/feedback'"))s.remove();
-    doc.querySelector('#requirements-dialog').hidden=true;
+    // The links to the requirement documents stay on the site.
+    for(const s of doc.scripts)if(s.textContent.includes('const sourceRequirements = {'))s.textContent='const sourceRequirements={};';
     const css=doc.createElement('style');
-    css.textContent='.sprint-switch,#requirements-button{display:none!important}';
+    css.textContent='.sprint-switch{display:none!important}';
     doc.head.append(css);
     doc.title='BeeHive · '+title;
     prepend(doc,'window.prototypeExport='+literal({panes:[pane],query})+';'+memory);

@@ -18,7 +18,7 @@ document.head.append(css);
 const tools=document.createElement('div');
 tools.id='review-tools';
 tools.innerHTML='<button class="requirements-trigger" id="fresh-data">Fresh Data</button>';
-document.querySelector('#requirements-button').before(tools);
+document.querySelector('#reset-demo').before(tools);
 const fresh=document.createElement('dialog');
 fresh.id='fresh-panel';
 fresh.lang='vi';

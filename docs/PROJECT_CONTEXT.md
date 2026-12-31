@@ -23,4 +23,4 @@ Lấy phản hồi mới từ `/api/feedback` trên Web hoặc `review-feedback.
 git show origin/feedback:review-feedback.json | node -e "JSON.parse(require('fs').readFileSync(0,'utf8')).pins.filter(p=>p.module==='moderation'&&p.status==='open').forEach(p=>console.log(p.number,p.anchor.role,p.anchor.label,p.text))"
 ```
 
-Khi cần tái hiện, đọc thêm anchor.state.steps, replies và version của đúng ghim. Phân biệt ghim UI với bình luận trong Panel US. [doc-progress.js](../sprint6/doc-progress.js) ánh xạ tài liệu và màn hình. Tránh nạp toàn bộ HTML có ảnh, font nhúng hoặc nội dung FRS khi chỉ cần một hàm.
+Khi cần tái hiện, đọc thêm anchor.state.steps, replies và version của đúng ghim. Panel US (US · FR · BR · VAL) đã bỏ khỏi mọi màn hình theo yêu cầu ngày 31/12/2026, không thêm lại. Các file `sprint7/*-frs.js` chỉ còn là nội dung FRS để tham khảo, trang Web không nạp. Tên và link tài liệu của trang Tiến độ nằm ở [documents.js](../sprint6/documents.js). Bình luận cũ trong panel vẫn lưu ở `comments` của nhánh `feedback`. [doc-progress.js](../sprint6/doc-progress.js) ánh xạ tài liệu và màn hình. Tránh nạp toàn bộ HTML có ảnh, font nhúng hoặc nội dung FRS khi chỉ cần một hàm.

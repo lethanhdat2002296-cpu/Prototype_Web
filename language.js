@@ -2009,12 +2009,11 @@ Published|Đã xuất bản`.split('\n').map(row=>row.split('|')));
     if(!original.has(node))original.set(node,new Map());
     const cache=original.get(node), prior=cache.get(attr);
     const source=prior?.output===value?prior.source:value;
-    const docId=node.parentElement?.closest('#requirement-switch button')?.dataset.doc;
     const childScreen=language==='vi' && (document.body.classList.contains('child-screen') || node.parentElement?.closest('[data-s6nav="child"],#top-crumb.child-trail'));
     const term=childScreen && childTerms.get(source.trim());
     const output=term?source.replace(source.trim(),term):
       childScreen && /^\s*\d+[ym]( \d+m)?\s*$/.test(source)?source.replace('y',' tuổi').replace('m',' tháng'):
-      ['child','pickup'].includes(docId)&&language==='vi'?(docId==='child'?'Hồ sơ trẻ':'Đưa đón trẻ'):translate(source);
+      translate(source);
     cache.set(attr,{source,output});
     if(output===value)return;
     if(attr)node.setAttribute(attr,output);
@@ -2024,7 +2023,7 @@ Published|Đã xuất bản`.split('\n').map(row=>row.split('|')));
       node.data=output;
     }
   }
-  const skip='#requirements-body,script,style,textarea,svg,[contenteditable],[data-no-i18n],#review-panel,#fresh-panel,.review-feedback';
+  const skip='script,style,textarea,svg,[contenteditable],[data-no-i18n],#review-panel,#fresh-panel,.review-feedback';
   const attrs=['title','aria-label','placeholder'];
   function scan(root){
     if(!root.isConnected)return;

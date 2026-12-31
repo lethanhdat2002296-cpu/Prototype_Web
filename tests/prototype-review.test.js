@@ -74,3 +74,12 @@ test('Feedback is read from and saved to a branch that Vercel does not build, mo
   assert.equal(git.deploymentEnabled.main, undefined);
   assert.ok(ignoreCommand.length <= 256);
 });
+
+test('No screen has the US · FR · BR · VAL panel, and the Progress page still links to every document', () => {
+  const fs = require('node:fs'), read = f => fs.readFileSync(__dirname + '/../' + f, 'utf8');
+  for (const f of ['index.html', 'checklist-templates.html', 'release-calendar.html']) {
+    assert.doesNotMatch(read(f), /requirements-button|requirements-dialog|US · FR · BR · VAL|-frs\.js/);
+  }
+  const docs = new Function(read('sprint6/documents.js') + ';return sourceRequirements')();
+  for (const id of ['checklists', 'scales', 'calendar', 'academic', 'pickup', 'child', 'visits', 'comms', 'finance', 'holidays', 'events', 'enrichment', 'charges', 'moderation', 'reports7']) assert.ok(docs[id].title && docs[id].url, id);
+});

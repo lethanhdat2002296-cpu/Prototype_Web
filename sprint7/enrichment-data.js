@@ -175,7 +175,7 @@ function createData(){
    // A few sessions wait for their attendance.
    const saved=data.registers[id];
    if(!kids.length||!saved&&(spread(id)%17===0||n===dates.length-1&&spread(t.id)%3===0))return;
-   const marks=Object.fromEntries(kids.map(r=>[r.id,onLeave(r,d)?'On leave':pause(r,d)||spread(r.id+d)%9===0?'Absent':'Present']));
+   const marks=Object.fromEntries(kids.map(r=>[r.id,spread(r.id+d)%9===0?'Absent':'Present']));
    if(saved){saved.marks={...marks,...saved.marks};return}
    const log=[{action:'Taken',at:day(d)+', '+end+':00',by:trainer,info:kids.map(r=>r.child+' · — → '+marks[r.id]).join(' / ')}],fixed=kids.find(r=>marks[r.id]==='Present');
    if(fixed&&spread(id)%13===1)log.unshift({action:'Edited',at:day(d)+', '+end+':40',by:team,info:fixed.child+' · Absent → Present / Reason · Arrived late.'});
@@ -223,11 +223,10 @@ function stopInfo(r,t=room(r.room)){
  const end=[[r.end,'Removed from the class'],[kid(r.child).left,'Left the school'],[t.closed,'Class closed'],[enrolmentEnd(t),'Term ended']].filter(x=>x[0]).sort((a,b)=>a[0].localeCompare(b[0]))[0]||[];
  return {last:end[0]||'',reason:end[1]||''}
 }
-// A day with an approved leave request is On leave (BBA-77 BR-004, BBA-67 BR-014).
-// A sample class can add its own leave and temporary withdrawal, so both can be tried on any date.
+// Leave metadata is retained for older records, independent of enrichment marks.
 const onLeave=(r,d)=>[...kid(r.child).leaves,...(r.leaves||[])].some(([from,to])=>from<=d&&d<=to);
 const pause=(r,d)=>[...kid(r.child).pauses,...(r.pauses||[])].some(([from,to])=>from<=d&&d<=to);
-function status(r,d=today,t=room(r.room)){const {last,reason}=stopInfo(r,t);return reason==='Class closed'&&d>=last?'Finished':d<r.start?'Not start':last&&d>last?['Class closed','Term ended'].includes(reason)?'Finished':'Withdrawn':pause(r,d)?'Temporary withdrawal':'Inprocess'}
+function status(r,d=today,t=room(r.room)){const {last,reason}=stopInfo(r,t);return reason==='Class closed'&&d>=last?'Finished':d<r.start?'Not start':last&&d>last?['Class closed','Term ended'].includes(reason)?'Finished':'Withdrawn':'Inprocess'}
 function load(){try{return JSON.parse(localStorage.getItem(key))||createData()}catch{return createData()}}
 // Rows for the Enrichment tab of the child record. An older entry for a course managed here is replaced, never repeated.
 function forChild(name,older=[]){

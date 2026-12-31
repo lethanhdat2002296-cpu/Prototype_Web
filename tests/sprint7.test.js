@@ -120,11 +120,11 @@ test('Attendance is session-specific, counts only Present and does not change fe
  assert.equal(count('Emma Tan'),old+1);assert.equal(count('Ethan Tan'),1);
  assert.equal(count('Grace Ho'),3);assert.equal(count('Ava Koh'),2);
  assert.equal(attendanceTotals(room('M2')).size,0);
- role='team';assert.match(sessionList(t),/data-edit-mark/);assert.match(sessionList(t),/data-all/);assert.match(sessionList(t),/data-pick/);assert.match(sessionList(t),/type="submit"/);
+ role='team';assert.match(sessionList(t),/select[^>]*data-mark/);assert.match(sessionList(t),/data-all/);assert.match(sessionList(t),/data-pick/);assert.match(sessionList(t),/type="submit"/);
  assert.doesNotMatch(sessionList(t),/Mei Ling Chua/);
  filters.session='2026-12-21';assert.doesNotMatch(sessionList(t).split("<tbody>")[1],/>On leave</);
  filters.session='2026-12-28';assert.doesNotMatch(sessionList(t),/data-mark|type="submit"/);
- filters.session=today;role='view';assert.match(sessionList(t),/data-mark/);
+ filters.session=today;role='view';assert.doesNotMatch(sessionList(t),/data-mark/);
  db.registers['M1:'+today].marks.en0='Absent';assert.equal(count('Emma Tan'),old);
  assert.equal(fee(),initial);
 `));
@@ -303,10 +303,10 @@ test('BBA-209 has an Invoices tab, BBA-210 has none, and only some roles can cre
  role='trainer';assert.doesNotMatch(html(),/data-id="invoices"|Unconfirmed/);
  role='hq';tab='history';openedRoom='';filters={q:'#0001'};learningPage();assert.match(main.innerHTML,/#0001/);`);
 });
-test('All viewers of a class may correct attendance after class',()=>run(`
+test('Only HQ, the enrichment team and the assigned trainer may correct attendance',()=>run(`
  const t=room('M1'),past='2026-12-21';
  for(const r of ['hq','team']){role=r;assert.ok(canMarkAttendance(t)&&canEditAttendance(t,past))}
- role='view';assert.ok(canMarkAttendance(t)&&canEditAttendance(t,past));
+ role='view';assert.ok(!canMarkAttendance(t)&&!canEditAttendance(t,past));
  role='trainer';assert.ok(canMarkAttendance(t));assert.ok(canEditAttendance(t,past));assert.ok(!canMarkAttendance(room('S1')));
  assert.equal(canEditAttendance({...t,time:'00:00–23:59'},today),true);assert.equal(canEditAttendance({...t,time:'00:00–00:00'},today),true);
 `));
@@ -364,21 +364,21 @@ test('A session lists every child in the class with a status, and a withdrawn ch
  const names=d=>roster('M1',d).map(r=>r.child);assert.ok(names('2026-12-21').includes('Noah Lee')&&names('2026-12-21').includes('Ava Koh'));
  assert.ok(names('2026-12-14').includes('Sofia Ng'));assert.ok(!names('2026-12-16').includes('Sofia Ng'));
  role='hq';filters={month:'2026-12',session:'2026-12-21'};const html=sessionList(room('M1'));
- assert.equal((html.match(/Temporary withdrawal/g)||[]).length,2);assert.match(html,/<th>Status<.th>/);
+ assert.equal((html.match(/Temporary withdrawal/g)||[]).length,0);assert.match(html,/<th>Status<.th>/);
  assert.equal(attendanceTotals(room('M1')).get('Noah Lee'),1);
 `));
-test('Attendance has four statuses, and an approved leave request shows On leave by itself',()=>run(`
- assert.equal(attendanceTypes.join(),'Present,Absent,On leave');assert.equal(NOT_MARKED,'Not Marked');
+test('Centre leave never assigns enrichment marks',()=>run(`
+ assert.equal(attendanceTypes.join(),'Present,Absent');assert.equal(NOT_MARKED,'Not Marked');
  assert.ok(attended('Present')&&!attended('Absent')&&!attended('On leave')&&!attended(''));
  const grace=db.students.find(r=>r.child==='Grace Ho'),emma=db.students.find(r=>r.child==='Emma Tan');
- assert.equal(markOf({},grace,today),'On leave');assert.equal(markOf({[grace.id]:'Present'},grace,today),'Present');assert.equal(markOf({},emma,today),'');
- role='hq';filters={month:'2026-12',session:today};const html=sessionList(room('M1'));assert.match(html,/On leave/);assert.match(html,/Not Marked/);assert.doesNotMatch(html,/Trial|Make-up/);
+ assert.equal(markOf({},grace,today),'');assert.equal(markOf({[grace.id]:'Present'},grace,today),'Present');assert.equal(markOf({},emma,today),'');
+ role='hq';filters={month:'2026-12',session:today};const html=sessionList(room('M1'));assert.doesNotMatch(html,/On leave/);assert.match(html,/Not Marked/);assert.doesNotMatch(html,/Trial|Make-up/);
 `));
 test('The sample data is varied and follows the class rules',()=>run(`
  db=createData();const all=rooms(),seen=x=>new Set(x).size;
  assert.ok(all.length===18&&children.length>=100&&seen(children.map(k=>k.name))===children.length);
  assert.ok(seen(all.map(t=>t.centre))===12&&seen(all.map(t=>modelOf(t)))>=4&&all.some(isShut)&&all.some(t=>t.first>today));
- assert.equal(seen(db.students.map(r=>status(r))),5);assert.ok(all.some(t=>countStudents(t)===t.capacity));
+ assert.equal(seen(db.students.map(r=>status(r))),4);assert.ok(all.some(t=>countStudents(t)===t.capacity));
  for(const t of all){
   const days=classSessions(t);
   if(t.custom){assert.equal(days.length,t.closed?days.length:t.sessionCount,t.name);assert.ok(availableTerms(t.centre).some(q=>q.id===t.term.id&&q.from===t.term.from&&q.to===t.term.to),t.name);assert.ok(Enrichment7.feeChoices(t.centre).includes(t.fee),t.name);assert.equal(modelOf(t),modelFor(t.fee))}
@@ -387,8 +387,8 @@ test('The sample data is varied and follows the class rules',()=>run(`
   assert.equal(seen(members(t).filter(r=>!ended(r)).map(r=>r.child)),countStudents(t));assert.ok(countStudents(t)<=(t.capacity||12));
  }
  const types=new Set();
- for(const [key,x] of Object.entries(db.registers)){const [id,d]=key.split(':');for(const r of roster(id,d)){assert.ok(attendanceTypes.includes(x.marks[r.id]),key);types.add(x.marks[r.id]);if(status(r,d)==='Temporary withdrawal')assert.notEqual(x.marks[r.id],'Present')}}
- assert.equal(types.size,3);
+ for(const [key,x] of Object.entries(db.registers)){const [id,d]=key.split(':');for(const r of roster(id,d)){assert.ok(attendanceTypes.includes(x.marks[r.id]),key);types.add(x.marks[r.id]);assert.notEqual(status(r,d),'Temporary withdrawal')}}
+ assert.equal(types.size,2);
 `));
 test('Data kept in the browser before the new samples is upgraded, not lost',()=>{
  const store={};const ctx={window:{},Date,JSON,localStorage:{getItem:k=>store[k]??null,setItem:(k,v)=>{store[k]=v}}};ctx.window=ctx;ctx.structuredClone=structuredClone;vm.runInNewContext(read('sprint6/academic-data.js'),ctx);
@@ -429,12 +429,12 @@ test('The checklist and scale samples are added once and not brought back after 
  for(const b of new Set(s.map(x=>x.brand))){const own=s.filter(x=>x.brand===b);assert.ok(own.length===1||own.every(x=>x.centre),b);assert.equal(new Set(own.map(x=>x.centre)).size,own.length)}
  for(const t of ReportSamples.templates)assert.ok(t.goals.every(g=>g[0]&&g[1]&&g[2]),t.name);
 `));
-test('A trainer marks children one at a time and needs a reason for every save',()=>run(`
+test('A trainer needs a reason only for corrections',()=>run(`
  const t=room('M1'),d='2026-12-21',key='M1:'+d;let lastToast='',shownAt='';role='trainer';save=()=>{};toast=m=>{lastToast=m};
  delete db.registers[key];const kids=roster('M1',d),ids=kids.map(r=>r.id),now_=()=>Object.fromEntries(ids.map(i=>[i,db.registers[key]?.marks[i]||''])),put=(v,why)=>saveMarks(t,d,v,why,now_(),(n,m)=>{shownAt=n+':'+m});
  filters={month:'2026-12',session:d};assert.equal((sessionList(t).match(/data-mark/g)||[]).length,ids.length);assert.doesNotMatch(sessionList(t),/Not taken|Take attendance/);
  put(Object.fromEntries(ids.map(i=>[i,''])));assert.equal(lastToast,'Mark at least one child.');
- put({[ids[0]]:'Present'});assert.equal(shownAt,'reason:Enter a reason for the change.');put({[ids[0]]:'Present',[ids[1]]:''},'First roll');assert.deepEqual({...db.registers[key].marks},{[ids[0]]:'Present'});
+ put({[ids[0]]:'Present'});assert.equal(shownAt,'');assert.deepEqual({...db.registers[key].marks},{[ids[0]]:'Present'});
  assert.equal((sessionList(t).match(/data-mark/g)||[]).length,ids.length);
  put({[ids[0]]:'Absent'});assert.equal(shownAt,'reason:Enter a reason for the change.');put(Object.fromEntries(ids.slice(1).map(i=>[i,'Absent'])),'Roll');
  assert.match(sessionList(t),/data-mark/);
@@ -508,7 +508,7 @@ test('A sample class follows the class rules on any test date, and shows every s
  assert.ok(made>70,made);
  today='2026-12-23';Enrichment7.setToday(today);
  const {t,kids,registers}=makeSampleClass({centre:centreSG,trainer:trainers[0],state:'In progress',count:6});db.rooms=[...rooms(),t];db.students.push(...kids);Object.assign(db.registers,registers);
- assert.equal([...new Set(kids.map(r=>status(r)))].sort().join(),'Inprocess,Not start,Temporary withdrawal,Withdrawn');filters={month:'2026-12',session:today};const html=sessionList(t);assert.match(html.split("<tbody>")[1],/>On leave</);assert.match(html,/type="submit"/);
+ assert.equal([...new Set(kids.map(r=>status(r)))].sort().join(),'Inprocess,Not start,Withdrawn');filters={month:'2026-12',session:today};const html=sessionList(t);assert.doesNotMatch(html.split("<tbody>")[1],/>On leave</);assert.match(html,/type="submit"/);
  const last=classSessions(t).filter(d=>d<today).at(-1);assert.equal(db.registers[t.id+':'+last],undefined);
 `));
 test('Reset removes what was added on this screen and keeps fee items, invoices and reports',()=>run(`
@@ -605,13 +605,13 @@ test('A trainer cannot teach two classes at once, a changed session time counts,
  a.excludedDates=['2027-01-11'];assert.equal(trainerClash(null,'Daniel Wong',['2027-01-11'],'14:00–15:00'),null);a.closed='2027-01-04';assert.equal(trainerClash(null,'Daniel Wong',['2027-01-18'],'14:00–15:00'),null);
  for(const t of createData()&&classes7)assert.equal(trainerClash(t,t.trainer,classSessions(t),t.time),null,t.name);
 `));
-test('Import tells a double enrolment and a full class from a time clash, which is only a warning',()=>run(`
+test('Import tells a double enrolment and a full class from a time clash, all block enrolment',()=>run(`
  role='hq';db=Enrichment7.baseData();const base={level:ALL,brand:'Small Wonder',centre:centreSG,term:{from:'2027-01-04',to:'2027-03-12'},created:'2026-12-01',startDate:'2027-01-04',first:'2027-01-04',lastSession:'2027-02-22',days:[1],fee:'Mandarin tuition',trainer:'x',classroom:'',log:[]};
- const a={...base,id:'a',name:'A',time:'09:00–10:00',capacity:3},b={...base,id:'b',name:'B',time:'09:30–10:30'};db.rooms=[...rooms(),a,b];
+ const a={...base,id:'a',name:'A',time:'09:00–10:00',capacity:2},b={...base,id:'b',name:'B',time:'09:30–10:30'};db.rooms=[...rooms(),a,b];
  db.students.push({id:'1',room:'a',child:'Emma Tan',start:'2027-01-04',end:''},{id:'2',room:'b',child:'Liam Ng',start:'2027-01-11',end:'2027-01-18'});
  const row=(n,d='2027-01-05')=>[kid(n).code,'A',d],out=validateRows(a,[row('Emma Tan'),row('Liam Ng'),row('Grace Ho'),row('Ella Lim'),row('Grace Ho')]);
- assert.equal(out.map(x=>x.error).join('|'),'This child is already in this class.|||No places left for these dates.|Duplicate child ID.');
- assert.match(out[1].warning,/Liam Ng already has B on 11.01.2027 from 09:30 to 10:30/);assert.equal(out[2].warning,'');
+ assert.equal(out.map(x=>x.error?'blocked':'ok').join(),'blocked,blocked,ok,blocked,blocked');assert.match(out[0].error,/already in/);assert.match(out[3].error,/No places/);assert.match(out[4].error,/Duplicate/);
+ assert.match(out[1].error,/Liam Ng .*B on 11.01.2027 from 09:30 to 10:30/);assert.equal(out[2].warning,'');
  assert.equal(childClash(a,kid('Liam Ng'),'2027-01-19'),null);b.time='10:00–11:00';assert.equal(childClash(a,kid('Liam Ng'),'2027-01-05'),null);
  const rec=addPlace(a,kid('Liam Ng'),'2027-01-05','Imported');assert.equal(rec.start,'2027-01-05');assert.ok(!roster('a','2027-01-04').includes(rec));assert.ok(roster('a','2027-01-11').some(r=>r.id===rec.id));
 `));
@@ -830,4 +830,42 @@ test('Refresh adds a separate record and excludes withdrawn children. Limit each
  assert.ok(!transferCandidates(b).some(x=>x.name===c.name));db.withdrawnStudents=[c.name];assert.ok(!reportNames(b).includes(c.name));
  const text='中'.repeat(500);assert.ok(withinLimit({summary:text,comments:{a:text},notes:{b:text}}));
  for(const over of [{summary:text+'x'},{comments:{a:text+'x'}},{notes:{a:text+'x'}}])assert.equal(withinLimit(over),false)
+`));
+
+test('Multi-centre programmes retain the class link, provider and legacy scope',()=>run(`
+ const t=room('M1'),p=programmeOf(t);assert.equal(siteLabel(p),t.centre);
+ const item=ownProgrammes().find(q=>q.id===p.id);
+ item.centres=[t.centre,centreMY];item.provider='Arts';
+ assert.ok(programmeSites(programmeOf(t)).includes(centreMY));assert.equal(programmeOf(t).provider,'Arts');
+ assert.equal(missingClassPrice('Mandarin tuition',centreSG,ALL),false);
+ db.feeBook={'Mandarin tuition':{...fees['Mandarin tuition'],prices:[],versions:[]}};
+ assert.equal(missingClassPrice('Mandarin tuition',centreSG,ALL),true);
+`));
+test('Only unused classes can be deleted. Empty future classes may also close',()=>run(`
+ role='hq';ownProgrammes();const t={...room('M1'),id:'future',first:'2027-02-01',closed:'',log:[]};
+ db.rooms.push(t);const key=t.id+':2027-02-01';db.registers[key]={marks:{}};
+ assert.ok(canDeleteClass(t));db.registers[key].marks.x='Absent';assert.ok(!canDeleteClass(t));
+ delete db.registers[key];db.students.push({room:t.id,end:'2026-01-01'});assert.ok(!canDeleteClass(t));db.students.pop();
+ let submit;openForm=(title,body,button,fn)=>{submit=fn};save=()=>{};
+ learningAction('shut',t.id);submit({why:'Cancelled'});assert.equal(t.closed,today);
+ assert.ok(!canDeleteClass(t));assert.equal(classSessions(t).length,0);submit=null;
+ learningAction('shut',t.id);assert.equal(submit,null);
+`));
+test('Transfer validation checks both dates, level and seats before changing either class',()=>run(`
+ role='hq';ownProgrammes();const t=room('M1'),r=members(t).find(x=>x.child==='Emma Tan');
+ const target={...t,id:'new',level:ALL,capacity:1,days:[1,3],first:'2026-12-23',lastSession:'2026-12-30'};
+ db.rooms.push(target);
+ const check=()=>transferError(t,r,target,'2026-12-23','2026-12-24');
+ assert.ok(transferError(t,r,target,today,today));
+ target.level='K2';assert.ok(check());target.level=ALL;
+ db.students.push({room:target.id,child:'Ethan Tan',start:'2026-12-24'});assert.match(check(),/No places/);
+ assert.ok(!r.end);db.students.pop();assert.equal(check(),'');
+`));
+test('Suggested Present is unsaved, a saved absence survives reopening and centre leave is independent',()=>run(`
+ role='hq';const t=room('M1'),d='2026-12-21',key=t.id+':'+d;filters={session:d,month:'2026-12'};
+ delete db.registers[key];const r=roster(t.id,d)[0];r.pauses=[[d,d]];r.leaves=[[d,d]];
+ assert.equal(status(r,d),'Inprocess');assert.match(sessionList(t),/Present is suggested/);
+ assert.equal(db.registers[key],undefined);save=()=>{};
+ saveMarks(t,d,{[r.id]:'Absent'},'',{[r.id]:''},()=>assert.fail());
+ assert.equal(savedMark(t,d,r),'Absent');assert.match(sessionList(t),/Absent/);
 `));

@@ -764,7 +764,7 @@ test('A release setup decides the date for its classes, the others follow the re
 `));
 test('Every sample release setup points at existing centres and periods, and no class has two dates',()=>run(`
  data=setup();role='hqadmin';const plans=releasePlans();for(const p of plans){assert.ok(p.centres.every(x=>centreNames().includes(x)));assert.ok(classes.some(c=>periodsOf(c).some(t=>planCovers(p,c,t.label))))}
- for(const c of classes)for(const t of periodsOf(c))assert.ok(plans.filter(p=>planCovers(p,c,t.label)).length<2);assert.equal(plans.map(planState).join(),'Scheduled,Released');
+ for(const c of classes)for(const t of periodsOf(c))assert.ok(plans.filter(p=>planCovers(p,c,t.label)).length<2);assert.equal(plans.map(planState).join(),'Scheduled,Held');
  filters={};tab='releases';reportPage();assert.match(main.innerHTML,/Release setups/);assert.match(main.innerHTML,/plan-new/);role='lead';tab='releases';reportPage();assert.doesNotMatch(main.innerHTML,/Release setups/);role='view';tab='releases';reportPage();assert.doesNotMatch(main.innerHTML,/plan-new|plan-edit/);
 `));
 test('Learning domains come from the checklist templates of the centre, activities from the list of HQ',()=>run(`

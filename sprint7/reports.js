@@ -52,7 +52,9 @@ const PLANS=[{id:'plan-1',centres:['Agape Little Uni'],classes:['*'],periods:['T
 const releasePlans=()=>db.releasePlans||structuredClone(PLANS);
 const planCovers=(p,cls,label)=>p.periods.includes(label)&&(p.centres[0]==='*'||p.centres.includes(centreOf(cls)))&&(p.classes[0]==='*'||p.classes.includes(cls.id));
 const setupFor=(cls,label)=>releasePlans().find(p=>planCovers(p,cls,label));
-const planDue=p=>p.date<today||p.date===today&&p.time<=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit'}),planState=p=>planDue(p)?'Released':'Scheduled';
+// The date has come, but the release calendar still holds a period of the setup, so its reports wait.
+const planHeld=p=>classes.some(c=>p.periods.some(label=>planCovers(p,c,label)&&periodsOf(c,+label.slice(-4)).some(x=>x.label===label&&!reportBook(c,x.id,x.year).released)));
+const planDue=p=>p.date<today||p.date===today&&p.time<=new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit'}),planState=p=>!planDue(p)?'Scheduled':planHeld(p)?'Held':'Released';
 const bookKey=book=>[book.cls.id,book.term.year,book.term.id].join('|'),reportKey=(book,name)=>bookKey(book)+'|'+name;
 // Several teachers can work on the reports of a class. Each one rates the domains assigned to them, so one child can be rated by several.
 const teachersOf=cls=>distinct([...cls.leads,cls.co].filter(Boolean));
@@ -104,8 +106,6 @@ function splitLanguages(book,r){
 const OLD_STATES={'With the director':'Submitted','Sent back':'Returned',Scheduled:'Approved'};
 // Skip was a choice before. Those objectives are unrated now, and their remarks stay.
 function withoutSkips(r){r.state=OLD_STATES[r.state]||r.state;if(!r.state)delete r.state;for(const x of [r,...Object.values(r.kept||{})]){for(const k in x.scores)if(x.scores[k]==='skip')delete x.scores[k];delete x.reasons}return r}
-// A child keeps the language of the latest earlier report.
-const languageOf=(book,name)=>Object.entries(db.reports).filter(([k,r])=>k.startsWith(book.cls.id+'|')&&k.endsWith('|'+name)&&r.lang&&r.from<=book.term.from).sort((a,b)=>b[1].from.localeCompare(a[1].from))[0]?.[1].lang||'';
 function reportRecord(book,name){
  if(db.withdrawnStudents?.includes(name)||childStatus(name)==='Withdrawn')return {name,locked:true};
  const id=reportKey(book,name),saved=db.reports[id]&&withoutSkips(splitLanguages(book,db.reports[id])),{cls,term,scale,languages}=book;
@@ -296,7 +296,7 @@ function classReportPage({entry,book,records}){
  const {cls,term,released,languages,scale}=book,open=records.filter(editableIn(book)),works=canBulk()||role==='cd';
  if(!['children','history'].includes(tab))tab='children';
  picked=new Set([...picked].filter(n=>open.some(r=>r.name===n)));
- const top=btn('‹ All reports','back','','link')+title(cls.name+' · '+term.label,[centreOf(cls),cls.level,book.type,periodDates(term)].join(' · '),(released&&!book.plan?pill('Released'):'<small class="release-text">Release date · '+bookDay(book)+'</small>')+
+ const top=btn('‹ All reports','back','','link')+title(cls.name+' · '+term.label,[centreOf(cls),cls.level,book.type,periodDates(term)].join(' · '),pill(released?'Released':'Held')+(released&&!book.plan?'':'<small class="release-text">Release date · '+bookDay(book)+'</small>')+
   (works?btn('⋯','menu','class','class-menu','aria-label="Actions for '+esc(cls.name)+'" aria-haspopup="menu" aria-expanded="false" data-items="'+esc(JSON.stringify(classCommands(book,records)))+'"'):''))+tabs([['children','Child list'],['history','History']]);
  if(tab==='history'){
   // Submitted is a status; the step in the history is called by what was done.
@@ -423,7 +423,7 @@ function releasePage(top){
  list('Release setups',['Centres','Classes',PERIOD,'Release date','Status','Created by','Created on','Actions'],mine.sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)).map(p=>[
   names(p.centres,'All centres'),names(p.classes,'All classes',classOf),p.periods.map(x=>'<span>'+esc(x)+'</span>').join('<br>'),'<span data-order="'+p.date+p.time+'">'+releaseDay(p)+'</span>',pill(planState(p)),...createdCells(p.log),
   actionMenu(planNames(p.centres,'All centres')+' '+releaseDay(p),p.id,[['View','plan-view'],role==='hqadmin'&&['Edit','plan-edit'],role==='hqadmin'&&['Delete','plan-delete']])]),
-  (role==='cd'?'':filter('centre',centreNames().map(n=>[n,n,1]),'All centres'))+filter('state',['Scheduled','Released'],'All statuses'))
+  (role==='cd'?'':filter('centre',centreNames().map(n=>[n,n,1]),'All centres'))+filter('state',['Scheduled','Held','Released'],'All statuses'))
 }
 const planFacts=p=>facts([['Centres',planNames(p.centres,'All centres')],['Classes',planNames(p.classes,'All classes',classOf)],[PERIOD,p.periods.join(', ')],['Release date',releaseDay(p)]]);
 function releaseAction(a,id){

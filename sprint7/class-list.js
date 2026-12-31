@@ -26,9 +26,9 @@ const classState=t=>t.closed&&t.closed<=today?'Closed':today<(t.startDate||t.fir
 const isShut=t=>['Closed','Ended'].includes(classState(t));
 const trainerName=()=>role==='trainer'?'Mei Ling Chua':role?.startsWith('trainer-')?trainers[+role.slice(8)]:'';
 const visibleClass=t=>!!t&&(!trainerName()||t.trainer===trainerName());
-const canMarkAttendance=t=>visibleClass(t);
+const canMarkAttendance=t=>visibleClass(t)&&(canManage()||!!trainerName());
 const clock=()=>page==='enrichment'?testClock().time:new Date().toLocaleTimeString('en-GB',{timeZone:'Asia/Singapore',hour:'2-digit',minute:'2-digit'});
-const canEditAttendance=(t,d)=>visibleClass(t)&&d<=today;
+const canEditAttendance=(t,d)=>canMarkAttendance(t)&&d<=today;
 const members=t=>db.students.filter(r=>r.room===t.id);
 const presentSeats=(t,d)=>members(t).filter(r=>r.start<=d&&(!stopInfo(r).last||stopInfo(r).last>=d)).length;
 const countStudents=t=>members(t).filter(r=>!ended(r)).length;
@@ -61,12 +61,13 @@ const sessions=(t,start,end)=>{
 };
 const sessionTime=(t,d)=>t.sessionTimes?.[d]||t.patterns?.filter(p=>p.from<=d).at(-1)?.time||t.time;
 const monthEnd=m=>new Date(Date.UTC(+m.slice(0,4),+m.slice(5),0)).toISOString().slice(0,10);
-// Everyone in the class on that day. A child on temporary withdrawal stays in the list with that status (BR-027).
-const roster=(id,d)=>db.students.filter(r=>r.room===id&&(['Inprocess','Temporary withdrawal'].includes(status(r,d))||room(id).closed===d&&r.start<=d&&stopInfo(r).last===d)).sort((a,b)=>a.child.localeCompare(b.child));
+// Everyone in the class on that day. Centre leave is independent.
+const roster=(id,d)=>db.students.filter(r=>r.room===id&&(['Inprocess'].includes(status(r,d))||room(id).closed===d&&r.start<=d&&stopInfo(r).last===d)).sort((a,b)=>a.child.localeCompare(b.child));
 const defaultQueue=[{id:'req1',room:'M1',child:'Oliver Ong',by:'Centre · Serene Koh',at:'21/12/2026, 09:20:00'},{id:'req2',room:'M1',child:'Ella Lim',by:'Parents App · Sarah Lim',at:'22/12/2026, 15:10:00'}];
 const waitingFor=t=>(db.requests||defaultQueue).filter(q=>q.room===t.id&&!q.result);
 function decide(q,result){db.requests??=structuredClone(defaultQueue);db.requests.find(x=>x.id===q.id).result=result}
 // A class in use has an enrolment or attendance.
+const canDeleteClass=t=>!t.closed&&!members(t).length&&!Object.entries(db.registers).some(([key,r])=>key.startsWith(t.id+':')&&Object.values(r.marks||{}).some(Boolean));
 const inUse=t=>members(t).length>0||waitingFor(t).length>0||Object.keys(db.registers).some(k=>k.startsWith(t.id+':'));
 const ownRoom=t=>{db.rooms??=structuredClone(classes7);return room(t.id)};
 function historyRows(t){
@@ -111,17 +112,26 @@ const catalogue=()=>programmesOf().filter(p=>!trainerName()||classesOf(p).some(v
 // no new class and keeps the classes it has; only a programme that was never used can be deleted.
 let openedProgramme='';
 const wasUsed=p=>!!p.used||classesOf(p).length>0;
+const programmeSites=p=>p.centres?.length?p.centres:[p.centre];
+const siteLabel=p=>programmeSites(p).join(', ');
+const siteBrand=centre=>brandOf({centre});
 function programmeForm(p){
- const used=!!p&&wasUsed(p);
+ const sites=Enrichment7.centres,selected=p?programmeSites(p):[];
+ const scope=field('Country',sel('country',[['','All countries'],...distinct(sites.map(c=>c.country))]))+
+ field('Brand',sel('brand',[['','All brands'],...distinct(sites.map(c=>c.brand))]))+
+ '<div class="wide"><label>Centres *</label> <button type="button" class="link" data-sites>Select matching centres</button><div style="max-height:180px;overflow:auto">'+
+ sites.map((c,i)=>'<label class="bar" data-site="'+i+'"><input type="checkbox" name="sites" value="'+esc(c.name)+'" '+(selected.includes(c.name)?'checked':'')+'>'+own(c.name)+'</label>').join('')+'</div><small data-summary></small></div>';
  const f=openForm(p?'Edit enrichment programme':'Add enrichment programme','<div class="two">'+
   field('Programme name *',inp('programmeName',p?.name,'text','required maxlength="150"'))+
-  field('Centre *',sel('centre',[['','Choose'],...Enrichment7.centres.map(x=>[x.name,x.name,1])],p?.centre||'','required '+(used?'disabled':''))+(used?'<small>The centre is fixed because a class uses this programme.</small>':''))+
+  field('Provider',inp('provider',p?.provider,'text','maxlength="150"'))+scope+
   field('Description',area('description',p?.description,'maxlength="500"'),true)+field('Status *',sel('status',['Active','Inactive'],p?.status||'Active','required')+'<small>An inactive programme cannot open new classes.</small>')+'</div>','Save',(v,fd,form)=>{
   if(!canManage())return;
-  const name=v.programmeName.trim().replace(/\s+/g,' '),centre=used?p.centre:v.centre;
-  if(programmesOf().some(x=>x.id!==p?.id&&x.centre===centre&&plain(x.name)===plain(name)))return fieldError(form,'programmeName','This programme already exists at this centre.')?.focus();
-  const next={name,centre,description:v.description.trim(),status:v.status};
-  const diff=differences({name:'Programme name',centre:'Centre',description:'Description',status:'Status'},p||{},next);
+  const name=v.programmeName.trim().replace(/\s+/g,' '),centres=fd.getAll('sites'),centre=centres[0];
+  if(!centre)return fail('Select at least one centre.');
+  if(p&&classesOf(p).some(t=>!centres.includes(t.centre)))return fail('Keep centres with existing classes.');
+  if(programmesOf().some(x=>x.id!==p?.id&&programmeSites(x).some(c=>centres.includes(c))&&plain(x.name)===plain(name)))return fieldError(form,'programmeName','This programme already exists at this centre.')?.focus();
+  const next={name,centre,centres,provider:v.provider.trim(),description:v.description.trim(),status:v.status};
+  const diff=differences({name:'Programme name',centres:'Centres',provider:'Provider',description:'Description',status:'Status'},p?{...p,centres:siteLabel(p)}:{},{...next,centres:centres.join(', ')});
   if(!diff)return nothingChanged();
   const list=ownProgrammes();let item=list.find(x=>x.id===p?.id);
   if(!item)list.push(item={id:uid()});
@@ -130,7 +140,17 @@ function programmeForm(p){
   if(!p){filters={};pageNo=1}save()
  });
  // The name is checked within the centre, so a new centre clears its message.
- f.elements.centre.oninput=()=>{const n=f.elements.programmeName;n.removeAttribute('aria-invalid');n.closest('.field').querySelector('.field-error')?.remove()}
+ const rows=[...f.querySelectorAll('[data-site]')];
+ function refresh(){
+  for(const row of rows){
+   const c=sites[row.dataset.site];
+   row.style.display=['country','brand'].every(key=>!f.elements[key].value||f.elements[key].value===c[key])?'':'none'
+  }
+  f.querySelector('[data-summary]').textContent=new FormData(f).getAll('sites').join(', ')
+ }
+ f.querySelector('[data-sites]').onclick=()=>{for(const row of rows)if(!row.style.display)row.querySelector('input').checked=true;refresh()};
+ f.onchange=refresh;refresh();
+ f.oninput=()=>{const n=f.elements.programmeName;n.removeAttribute('aria-invalid');n.closest('.field').querySelector('.field-error')?.remove()}
 }
 function programmeAction(a,id){
  if(a==='programmeList'){openedProgramme='';tab='programmes';filters={};pageNo=1;sorted={i:-1,dir:1};return render()}
@@ -138,7 +158,7 @@ function programmeAction(a,id){
  if(a==='programme'){openedProgramme=id;tab='programmes';filters={};pageNo=1;sorted={i:-1,dir:1};return render()}
  if(!canManage())return;
  if(a==='editProgramme')return programmeForm(p);
- const who=facts([['Programme name',p.name],['Centre',p.centre]]);
+ const who=facts([['Programme name',p.name],['Centre',siteLabel(p)]]);
  const change_=to=>{const item=ownProgrammes().find(x=>x.id===id),old=item.status;item.status=to;audit(item,'Edited',change('Status',old,to));save()};
  if(a==='stopProgramme'&&p.status==='Active')return openForm('Make programme inactive',who+facts([['Open classes',classesOf(p).filter(t=>!isShut(t)).length]])+note('No new class can be opened from this programme. Its classes, enrolments and attendance continue.',true),'Make inactive',()=>change_('Inactive'));
  if(a==='startProgramme'&&p.status==='Inactive')return openForm('Make programme active',who+note('New classes can be opened from this programme again.'),'Make active',()=>change_('Active'));
@@ -153,29 +173,29 @@ function programmeAction(a,id){
 }
 const programmeMenu=p=>[['View','programme'],canManage()&&['Edit','editProgramme'],canManage()&&(p.status==='Active'?['Make inactive','stopProgramme']:['Make active','startProgramme']),canManage()&&['Delete','dropProgramme']];
 function programmeHistory(items,extra=''){
- const lines=items.flatMap(p=>(p.log||[]).map(l=>({...l,name:p.name,centre:p.centre}))).filter(l=>match('centre',l.centre)&&match('event',l.action)&&search([l.name,l.by,l.info,l.action].join(' '))).sort((a,b)=>stamp(b.at).localeCompare(stamp(a.at)));
+ const lines=items.flatMap(p=>(p.log||[]).map(l=>({...l,name:p.name,centre:siteLabel(p),sites:programmeSites(p)}))).filter(l=>l.sites.some(c=>match('centre',c))&&match('event',l.action)&&search([l.name,l.by,l.info,l.action].join(' '))).sort((a,b)=>stamp(b.at).localeCompare(stamp(a.at)));
  return list('History',['When',...(openedProgramme?[]:['Programme name','Centre']),'Action','Details','By'],lines.map(l=>[timeCell(l.at),...(openedProgramme?[]:[own(l.name),own(l.centre)]),esc(l.action),'<div class="class-log">'+(l.info||'—').split(' / ').map(logLine).join(' / ')+'</div>',own(l.by)]),extra+filter('event',distinct(items.flatMap(p=>(p.log||[]).map(l=>l.action))),'All actions'))
 }
 const programmeTabs=first=>tabs([['programmes',first],['programmeHistory','History']]);
 const tile=(name,n)=>'<div class="tile"><small>'+name+'</small><div class="stat">'+n+'</div></div>';
 function programmePage(){
- const items=catalogue(),p=items.find(x=>x.id===openedProgramme),all=distinct(items.map(x=>x.centre));
+ const items=catalogue(),p=items.find(x=>x.id===openedProgramme),all=distinct(items.flatMap(programmeSites));
  if(p){
   const mine=classesOf(p).filter(visibleClass),open=mine.filter(t=>!isShut(t));
-  const top=btn('‹ All programmes','programmeList','','link')+title(p.name,p.centre,pill(p.status)+(canManage()?btn(p.status==='Active'?'Make inactive':'Make active',p.status==='Active'?'stopProgramme':'startProgramme',p.id)+btn('Edit','editProgramme',p.id):'')).replace('<h1>','<h1 '+RAW+'>')+programmeTabs('Classes');
+  const top=btn('‹ All programmes','programmeList','','link')+title(p.name,siteLabel(p),pill(p.status)+(canManage()?btn(p.status==='Active'?'Make inactive':'Make active',p.status==='Active'?'stopProgramme':'startProgramme',p.id)+btn('Edit','editProgramme',p.id):'')).replace('<h1>','<h1 '+RAW+'>')+programmeTabs('Classes');
   if(tab==='programmeHistory'){main.innerHTML=top+programmeHistory([p]);return}
-  const rows=mine.filter(t=>match('state',classState(t))&&search([t.name,t.trainer].join(' '))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>[btn(t.name,'course',t.id,'link',RAW),esc(termName(classTerm(t))),'<span '+RAW+'>'+esc(classLevel(t))+'</span>',own(t.trainer),weekdays(t),t.time,countStudents(t)+' / '+(t.capacity||12),pill(classState(t)),...createdCells(createdLog(t))]);
+  const rows=mine.filter(t=>match('state',classState(t))&&search([t.name,t.trainer].join(' '))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>[btn(t.name,'course',t.id,'link',RAW),own(t.centre),esc(termName(classTerm(t))),'<span '+RAW+'>'+esc(classLevel(t))+'</span>',own(t.trainer),weekdays(t),t.time,countStudents(t)+' / '+(t.capacity||12),pill(classState(t)),...createdCells(createdLog(t))]);
   main.innerHTML=top+'<div class="grid">'+tile('Classes',mine.length)+tile('Open classes',open.length)+tile('Students',open.reduce((n,t)=>n+countStudents(t),0))+'</div>'+
-   (p.description?'<section class="panel programme-about"><h2>Description</h2><p>'+own(p.description)+'</p></section>':'')+(p.status==='Active'?'':note('An inactive programme cannot open new classes.'))+
-   list('Classes',['Class name','Term','Level','Trainer','Weekdays','Time','Students','Status','Created by','Created on'],rows,filter('state',CLASS_STATES,'All statuses'));return
+   (p.provider?facts([['Provider',p.provider]]):'')+(p.description?'<section class="panel programme-about"><h2>Description</h2><p>'+own(p.description)+'</p></section>':'')+(p.status==='Active'?'':note('An inactive programme cannot open new classes.'))+
+   list('Classes',['Class name','Centre','Term','Level','Trainer','Weekdays','Time','Students','Status','Created by','Created on'],rows,filter('state',CLASS_STATES,'All statuses'));return
  }
  openedProgramme='';
  const top=programmeTabs('Programmes')+title('Internal enrichment programmes','Learning · Enrichment',menuLink('Enrichment classes','courses')+(canManage()&&tab==='programmes'?primary('＋ Add programme','newProgramme'):''));
  if(tab==='programmeHistory'){main.innerHTML=top+programmeHistory([...items,...(trainerName()?[]:db.deletedPrograms||[])],filter('centre',all,'All centres'));return}
- const brands=distinct(items.map(brandOf)),sites=distinct(items.filter(x=>match('brand',brandOf(x))).map(x=>x.centre));
- const rows=items.filter(x=>match('brand',brandOf(x))&&match('centre',x.centre)&&match('state',x.status)&&search([x.name,x.centre,x.description].join(' '))).sort((a,b)=>a.name.localeCompare(b.name)||a.centre.localeCompare(b.centre)).map(x=>{
+ const brands=distinct(all.map(siteBrand)),sites=all.filter(c=>match('brand',siteBrand(c)));
+ const rows=items.filter(x=>programmeSites(x).some(c=>sites.includes(c)&&match('centre',c))&&match('state',x.status)&&search([x.name,siteLabel(x),x.provider,x.description].join(' '))).sort((a,b)=>a.name.localeCompare(b.name)||a.centre.localeCompare(b.centre)).map(x=>{
   const mine=classesOf(x).filter(visibleClass),open=mine.filter(t=>!isShut(t)).length;
-  return [btn(x.name,'programme',x.id,'link',RAW)+(x.description?'<small class="about">'+own(x.description)+'</small>':''),own(brandOf(x)),own(x.centre),'<span data-order="'+mine.length+'">'+mine.length+'</span>',String(open),pill(x.status),...createdCells(x.log),actionMenu(x.name+' '+x.centre,x.id,programmeMenu(x))]
+  return [btn(x.name,'programme',x.id,'link',RAW)+(x.description?'<small class="about">'+own(x.description)+'</small>':''),own(distinct(programmeSites(x).map(siteBrand)).join(', ')),own(siteLabel(x)),'<span data-order="'+mine.length+'">'+mine.length+'</span>',String(open),pill(x.status),...createdCells(x.log),actionMenu(x.name+' '+x.centre,x.id,programmeMenu(x))]
  });
  main.innerHTML=top+list('All programmes',['Programme name','Brand','Centre','Classes','Open classes','Status','Created by','Created on','Actions'],rows,filter('brand',brands,'All brands')+filter('centre',sites,'All centres')+filter('state',['Active','Inactive'],'All statuses'))
 }
@@ -215,8 +235,8 @@ function learningPage(){
   const head=courseTabs()+title('Enrichment classes','Learning · Enrichment',menuLink('Internal enrichment programmes','programmes')+(canManage()&&tab==='courses'?primary('＋ Create course','create'):''))+testBar();
   if(tab==='history'){main.innerHTML=head+historyList(subset,extra);return bindTestBar()}
   const rows=subset.filter(t=>search([t.name,t.trainer,t.centre,brandOf(t),t.classroom].join(' '))&&match('state',classState(t))&&(!filters.level||classLevel(t).split(', ').includes(filters.level))).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>{
-   const open=!isShut(t),[from,to]=t.time.split('–');
-   return [btn(t.name,'course',t.id,'link',RAW),own(t.centre)+'<small>'+esc(brandOf(t))+'</small>',own(t.classroom),esc(termName(classTerm(t))),weekdays(t)+(Object.keys(t.sessionTimes||{}).length?'<small>Custom times</small>':''),from,to,own(t.trainer),classSessions(t).length,String(countStudents(t)),pill(classState(t)),...createdCells(createdLog(t)),actionMenu(t.name,t.id,[['View','course'],canManage()&&open&&['Close class','shut']])]
+   const [from,to]=t.time.split('–');
+   return [btn(t.name,'course',t.id,'link',RAW),own(t.centre)+'<small>'+esc(brandOf(t))+'</small>',own(t.classroom),esc(termName(classTerm(t))),weekdays(t)+(Object.keys(t.sessionTimes||{}).length?'<small>Custom times</small>':''),from,to,own(t.trainer),classSessions(t).length,String(countStudents(t)),pill(classState(t)),...createdCells(createdLog(t)),actionMenu(t.name,t.id,[['View','course'],canManage()&&['Duplicate class','duplicate'],canManage()&&!t.closed&&['Close class','shut'],canManage()&&canDeleteClass(t)&&['Delete class','deleteClass']])]
   });
   main.innerHTML=head+'<div class="course-list">'+list('All courses',['Class name','Centre','Classroom','Term','Weekdays','From','To','Trainer','Sessions','Students','Status','Created by','Created on','Actions'],rows,extra+filter('state',CLASS_STATES,'All statuses')+filter('level',[ALL,...levels].map(x=>[x,x,1]),'Any level'))+'</div>';return bindTestBar()
  }
@@ -255,8 +275,8 @@ function studentsTab(t){
  const edit=canManage()&&!isShut(t),counts=attendanceTotals(t);
  const rows=members(t).filter(r=>match('status',status(r))&&search(r.child+' '+kid(r.child).code)).sort((a,b)=>a.child.localeCompare(b.child)).map(r=>{
  const k=kid(r.child),end=stopInfo(r),can=edit&&!ended(r);
- return [btn(r.child,'student',r.id,'link',RAW)+'<small>'+k.code+'</small>',own(k.home),dayCell(r.start),dayCell(end.last),counts.get(r.child)||0,pill(status(r))+(ended(r)?'<small>'+esc(end.reason)+'</small>':''),...createdCells(r.log),actionMenu(r.child,r.id,[['View','student'],can&&['Edit','enrol'],can&&['End enrolment','end']])]
+ return [btn(r.child,'student',r.id,'link',RAW)+'<small>'+k.code+'</small>',own(k.home),dayCell(r.start),dayCell(end.last),counts.get(r.child)||0,pill(status(r))+(ended(r)?'<small>'+esc(end.reason)+'</small>':''),...createdCells(r.log),actionMenu(r.child,r.id,[['View','student'],can&&['Edit','enrol'],can&&['Transfer class','transfer'],can&&['End enrolment','end']])]
  });
  return '<div class="bar"><h2 class="grow"><span>Students</span> ('+countStudents(t)+' / '+(t.capacity||12)+')</h2>'+(edit?btn('Import','import')+primary('＋ Add child','enrol'):'')+'</div>'+
- list('All enrolments',['Child name','Main class','Start date','End date','Sessions attended in class','Status','Created by','Created on','Actions'],rows,filter('status',['Not start','Inprocess','Temporary withdrawal','Withdrawn','Finished'],'All statuses'))
+ list('All enrolments',['Child name','Main class','Start date','End date','Sessions attended in class','Status','Created by','Created on','Actions'],rows,filter('status',['Not start','Inprocess','Withdrawn','Finished'],'All statuses'))
 }

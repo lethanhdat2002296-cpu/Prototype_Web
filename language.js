@@ -7,6 +7,18 @@ Learning · Enrichment|Học tập · Ngoại khóa
 Enrichment courses|Khóa ngoại khóa
 Courses|Khóa học
 Students|Học viên
+Duplicate class|Nhân bản lớp
+Transfer class|Chuyển lớp
+Delete class|Xóa lớp
+New class *|Lớp mới *
+Select matching centres|Chọn các cơ sở đang hiển thị
+Select at least one centre.|Chọn ít nhất một cơ sở.
+Keep centres with existing classes.|Không thể bỏ cơ sở đã có lớp thuộc chương trình này.
+Choose another open class at this centre.|Chọn một lớp khác còn mở tại cơ sở này.
+Start after the last day in the old class.|Ngày bắt đầu lớp mới phải sau ngày kết thúc lớp cũ.
+Attendance exists outside these dates.|Trẻ đã có điểm danh ngoài khoảng ngày đã chọn.
+Choose a different time.|Vui lòng chọn giờ khác.
+Present is suggested for unmarked students. Save to record attendance.|Hệ thống chọn sẵn Có mặt cho trẻ chưa điểm danh. Bấm Lưu để ghi nhận.
 All courses|Tất cả khóa học
 Course name|Tên khóa học
 Course|Khóa học

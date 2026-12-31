@@ -83,7 +83,7 @@ function makeSampleClass({centre,trainer,state,count}){
  // The latest session before the test date has no attendance yet, so late marking can be tried too.
  const held=dates.filter(d=>d<today),registers={};
  for(const [i,d] of held.slice(0,over?held.length:-1).entries()){
-  const marks=Object.fromEntries(kids.filter(r=>r.start<=d&&(!r.end||r.end>=d)).map((r,j)=>[r.id,Enrichment7.onLeave(r,d)?'On leave':(i+j)%6===5||pause(r,d)?'Absent':'Present']));
+  const marks=Object.fromEntries(kids.filter(r=>r.start<=d&&(!r.end||r.end>=d)).map((r,j)=>[r.id,(i+j)%6===5?'Absent':'Present']));
   registers[t.id+':'+d]={marks,log:[{at:date(d)+', '+endsAt+':00',by:trainer,action:'Taken',info:kids.filter(r=>marks[r.id]).map(r=>r.child+' · — → '+marks[r.id]).join(' / ')}]}
  }
  return {t,kids,registers}

@@ -182,9 +182,9 @@ function bindPricing(form,t,used){
  // Only what needs action is shown under the fee: a missing price or the effect on a saved class.
  function show(){
   const key=selected(),quote=key&&levelQuote(key,centre.value,modelFor(key),form.elements.level.value||ALL);
-  const stopped=used&&!!key&&!keys().includes(key),missing=!stopped&&quote?.reason===NO_PRICE,notes=stopped?[FEE_STOPPED]:[];
+  const stopped=used&&!!key&&!keys().includes(key),missing=!stopped&&key&&missingClassPrice(key,centre.value,form.elements.level.value||ALL),notes=stopped?[FEE_STOPPED]:[];
   form.querySelector('#fee-label').textContent=key?feeTitle(modelFor(key)):'Fee';
-  preview.textContent=quote?quote.reason||currency(quote.amount,moneyCode({centre:centre.value})):'—';
+  preview.textContent=missing?NO_PRICE:quote?quote.reason||currency(quote.amount,moneyCode({centre:centre.value})):'—';
   info.classList.toggle('missing',missing||stopped);
   if(missing)notes.push('Check the price dates and applicable criteria in the price book.');
   if(manualPrice&&!key)notes.push('<span>Legacy fee</span> '+currency(t.price,moneyCode(t)),...(used?[]:['Choose a fee item to replace the manual amount.']));
@@ -217,23 +217,25 @@ function roomClash(t,centre,classroom,dates,time,times={}){
  const name=plain(classroom);return name?firstClash(rooms().filter(x=>x!==t&&x.centre===centre&&plain(x.classroom||'')===name),dates,time,times):null
 }
 // A trainer cannot teach two classes at the same time, in any classroom or centre.
-const trainerClash=(t,trainer,dates,time,times={})=>firstClash(rooms().filter(x=>x!==t&&x.trainer===trainer),dates,time,times);
+const trainerClash=(t,trainer,dates,time,times={})=>firstClash(rooms().filter(x=>x!==t&&plain(x.trainer)===plain(trainer)),dates,time,times);
 const clashWhen=c=>c.cls.name+' on '+date(c.date)+' from '+c.time.replace('–',' to ');
 const NO_SESSIONS='No sessions remain. Choose another term or weekday.';
-function classForm(t){
+const missingClassPrice=(key,centre,level)=>level.split(', ').some(l=>levelQuote(key,centre,modelFor(key),l).reason===NO_PRICE);
+function classForm(t,copy){
+ const seed=t||copy;
  const c=t&&courseFor(t.course),locked=!!t&&inUse(t),legacy=t&&!t.term;
  const selected=t&&classTerm(t);
  const fixed=locked||legacy?'readonly':'',created=t?.created||(legacy&&selected?Academic.addDays(selected.from,-1):today);
- const from=t?.time.split('–')[0],to=t?.time.split('–')[1];
+ const from=seed?.time.split('–')[0],to=seed?.time.split('–')[1];
  const body='<div class="two course-editor">'+
- field('Class name *',inp('name',t?.name,'text','required maxlength="150"'))+field('Course type *',sel('type',['Enrichment'],'Enrichment','required'))+
- lookupField('Centre *','centre',Enrichment7.centres.map(c=>c.name),t?.centre,'required '+fixed)+
+ field('Class name *',inp('name',copy?copy.name+' (2)':seed?.name,'text','required maxlength="150"'))+field('Course type *',sel('type',['Enrichment'],'Enrichment','required'))+
+ lookupField('Centre *','centre',Enrichment7.centres.map(c=>c.name),seed?.centre,'required '+fixed)+
  field('Enrichment programme *',sel('programme',[],'','required'))+
- inp('level',t?classLevel(t):'','hidden')+pickField('Level *','level','findLevel','Search levels',[],[])+
- lookupField('Trainer *','trainer',trainers,t?.trainer)+
- lookupField('Classroom','classroom',[],t?.classroom,'maxlength="100" data-create placeholder="Type or select a classroom"')+
- field('Term *',sel('term',[],null,fixed?'disabled':'required'))+field('Capacity *',inp('capacity',t?.capacity||12,'number','min="1" step="1" required'))+
- weekdayLookup(t?.days)+
+ inp('level',seed?classLevel(seed):'','hidden')+pickField('Level *','level','findLevel','Search levels',[],[])+
+ lookupField('Trainer *','trainer',trainers,seed?.trainer,'required data-create')+
+ lookupField('Classroom','classroom',[],seed?.classroom,'maxlength="100" data-create placeholder="Type or select a classroom"')+
+ field('Term *',sel('term',[],null,fixed?'disabled':'required'))+field('Capacity *',inp('capacity',seed?.capacity||12,'number','min="1" step="1" required'))+
+ weekdayLookup(seed?.days)+
  field('Start time *',inp('from',from,'time','required'))+field('End time *',inp('to',to,'time','required'))+
  inp('created',created,'hidden')+
  field('Start date *',inp('startDate','','date','required '+fixed))+
@@ -254,7 +256,7 @@ function classForm(t){
   if(error){hint.innerHTML='';fieldError(form,'count',error)?.focus();return}
   const customCount=legacy&&count!==initialCount;
   if(locked&&members(t).some(r=>presentSeats(t,r.start)>+v.capacity))return fieldError(form,'capacity','Capacity cannot be lower than existing enrolment.');
-  const next={name,programme:programName,brand:v.brand,centre:v.centre,trainer:v.trainer,classroom:v.classroom.trim(),level:v.level,levels:undefined,time,days,capacity:+v.capacity,schedule:weekdays({days})+' · '+time};
+  const next={name,programme:programName,brand:v.brand,centre:v.centre,trainer:v.trainer.trim(),classroom:v.classroom.trim(),level:v.level,levels:undefined,time,days,capacity:+v.capacity,schedule:weekdays({days})+' · '+time};
   next.excludedDates=e.skip.checked?excluded():undefined;
   next.sessionTimes=activeTimes();
   next.startDate=v.startDate;
@@ -308,7 +310,7 @@ function classForm(t){
   if(centre&&!known)add('centre','Choose a value from the list.');
   if(known&&!programmeChoices().some(x=>x.id===e.programme.value))add('programme',REQUIRED);
   if(!e.level.value)add('findLevel',REQUIRED);else if(!fixed&&known&&!e.level.value.split(', ').every(n=>[ALL,...levelsOf(centre)].includes(n)))add('findLevel','Choose a value from the list.');
-  if(e.trainer.value&&!trainers.includes(e.trainer.value))add('trainer','Choose a value from the list.');
+  if(!e.trainer.value.trim())add('trainer',REQUIRED);
   if(name&&rooms().some(x=>x!==t&&x.centre===centre&&classTerm(x)?.id===e.term.value&&x.name.toLowerCase()===name))add('name','This class already exists for this centre and term.');
   if(!days.length)add('findDay',REQUIRED);
   if(e.from.value&&e.to.value&&e.to.value<=e.from.value)add('to','End time must be after start time.');
@@ -332,6 +334,11 @@ function classForm(t){
   }
   if(taught)add('trainer','This trainer already teaches '+clashWhen(taught)+'. Choose another time or trainer.');
   if(!locked&&!pricing.selected())add('fee',e.fee.value.trim()?'Choose a valid fee item.':REQUIRED);
+  if(!locked&&pricing.selected()&&missingClassPrice(pricing.selected(),centre,e.level.value||ALL))add('fee',NO_PRICE);
+  if(ready&&locked)for(const r of members(t)){
+   const conflict=childClash({...t,days:dayPicks(f),time,sessionTimes:activeTimes()},kid(r.child),r.start,[r.end,kid(r.child).left].filter(Boolean).sort()[0],null,coming);
+   if(conflict){add('from',r.child+' · '+clashWhen(conflict));break}
+  }
   return out
  };
  // Start and end date belong to the same term. Sessions moved from a holiday may still fall after the end date.
@@ -456,7 +463,7 @@ function classForm(t){
   input.previousElementSibling.value=value.split('-').reverse().join('/')
  }
  function refresh(mode){
-  if(!initial&&!legacy){
+  if((!initial||copy)&&!legacy){
    if(mode?.target===e.startDate||mode?.target===e.endDate||mode==='dates'){
     if(mode?.target===e.endDate||mode==='dates')baseline=e.endDate.value;
    }
@@ -493,13 +500,14 @@ function classForm(t){
   e.term.innerHTML=opts([['',terms.length?'Choose':Enrichment7.country[e.centre.value]?'No terms available':'Select a centre first'],...terms.map(q=>[q.id,termName(q)+' · '+date(q.from)+' – '+date(q.to)])],selectedId);
   const open=levelsOf(e.centre.value),known=open.length>0;
   const programmes=programmeChoices();
-  e.programme.innerHTML=opts([['',!known?'Select a centre first':programmes.length?'Choose':'No active programme at this centre'],...programmes.map(x=>[x.id,x.name+(x.status==='Active'?'':' · Inactive'),1])],t?.centre===e.centre.value?programmeOf(t).id:'');
+  e.programme.innerHTML=opts([['',!known?'Select a centre first':programmes.length?'Choose':'No active programme at this centre'],...programmes.map(x=>[x.id,x.name+(x.status==='Active'?'':' · Inactive'),1])],seed?.centre===e.centre.value?programmeOf(seed).id:'');
   e.programme.disabled=!known;
   const values=[ALL,...open],picks=e.level.value.split(', ').filter(v=>values.includes(v));
   e.level.value=picks.join(', ');
   e.findLevel.disabled=!known;e.findLevel.readOnly=!!fixed;e.findLevel.placeholder=!known?'Select a centre first':fixed?'':'Search levels';
   levelPicks.fill(known?values.map(v=>[v,v]):[],picks);
-  setOptions(f,'classroom',distinct(rooms().filter(x=>x.centre===e.centre.value).map(x=>x.classroom).filter(Boolean)).sort());
+  setOptions(f,'classroom',distinct(rooms().filter(x=>programmeSites(x).includes(e.centre.value)).map(x=>x.classroom).filter(Boolean)).sort());
+  if(initial&&copy&&copy.centre===e.centre.value)e.fee.value=itemLabel(defaultFee(copy),Enrichment7.feeChoices(copy.centre,bookOf()));
   pricing.updateChoices();syncDates()
  }
  // Suggest term dates, then allow an explicit count to extend the end.

@@ -869,3 +869,12 @@ test('Suggested Present is unsaved, a saved absence survives reopening and centr
  saveMarks(t,d,{[r.id]:'Absent'},'',{[r.id]:''},()=>assert.fail());
  assert.equal(savedMark(t,d,r),'Absent');assert.match(sessionList(t),/Absent/);
 `));
+test('A programme for several centres belongs to the classes of each of them',()=>run(`
+ db=createData();const owned=ownProgrammes(),p={id:'robots',name:'Robotics',centre:centreSG,centres:[centreSG,bukit],status:'Active',description:'',log:[]};db.programmes=[...owned,p];
+ const t={...structuredClone(rooms()[0]),id:'rob-2',centre:bukit,programme:'Robotics',programmeId:undefined};db.rooms.push(t);
+ assert.equal(programmeOf(t).id,'robots');assert.ok(classesOf(p).some(x=>x.id==='rob-2'));assert.equal(programmesOf().filter(x=>x.name==='Robotics').length,1);
+`));
+test('An earlier On leave counts as not marked and needs no reason',()=>run(`
+ db=createData();const t=rooms()[0],k={id:'kid-1'};db.registers[t.id+':2026-12-01']={marks:{'kid-1':'On leave','kid-2':'Absent'}};
+ assert.equal(savedMark(t,'2026-12-01',k),'');assert.equal(savedMark(t,'2026-12-01',{id:'kid-2'}),'Absent');
+`));

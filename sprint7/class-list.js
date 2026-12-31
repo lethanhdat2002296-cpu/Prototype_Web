@@ -89,13 +89,13 @@ function programmesOf(data=db){
  for(const t of rooms(data)){
   if(list.some(x=>x.id===t.programmeId))continue;
   const c=data.courses.find(x=>x.id==t.course)||{},name=t.programme||c.name;
-  if(list.some(x=>x.centre===t.centre&&x.name===name))continue;
+  if(list.some(x=>programmeSites(x).includes(t.centre)&&x.name===name))continue;
   let id='p:'+t.centre+'|'+name;while(list.some(x=>x.id===id))id+='#';
   list.push({id,centre:t.centre,name,description:t.description??c.description??'',status:c.status||'Active',log:structuredClone(t.custom?(t.log||[]).filter(l=>l.action==='Created').slice(-1):c.log||[])})
  }
  return list
 }
-const programmeOf=(t,list=programmesOf())=>list.find(x=>x.id===t.programmeId)||list.find(x=>x.centre===t.centre&&x.name===(t.programme||courseFor(t.course)?.name));
+const programmeOf=(t,list=programmesOf())=>list.find(x=>x.id===t.programmeId)||list.find(x=>programmeSites(x).includes(t.centre)&&x.name===(t.programme||courseFor(t.course)?.name));
 const classesOf=p=>{const list=programmesOf();return rooms().filter(t=>programmeOf(t,list)?.id===p.id)};
 const describe=t=>t.description??programmeOf(t).description;
 // Writes the programmes and the link of every class before the first change.

@@ -20,7 +20,8 @@ const openSession=t=>{
  const month=filters.month||(all.some(day=>day.startsWith(now_))?now_:(last||today).slice(0,7)),dates=sessions(t,month+'-01',monthEnd(month));
  return {month,dates,d:dates.includes(filters.session)?filters.session:dates.filter(day=>day<=today).at(-1)||dates[0]}
 };
-const savedMark=(t,d,k)=>db.registers[t.id+':'+d]?.marks[k.id]||'';
+// An earlier On leave counts as not marked, so recording it again needs no reason.
+const savedMark=(t,d,k)=>markOf(db.registers[t.id+':'+d]?.marks,k);
 // Attendance remains open for corrections to existing sessions.
 const markLocked=(t,d,k)=>!canEditAttendance(t,d);
 // Choices that are not saved yet stay when another session or tab is opened.

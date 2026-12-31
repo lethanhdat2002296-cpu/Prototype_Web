@@ -523,7 +523,7 @@ function classForm(t,copy){
   refresh();initial=false
  }
  // Active programmes of the centre. A saved class also keeps its own programme when it is inactive.
- function programmeChoices(){const mine=t&&programmeOf(t).id;return programmesOf().filter(x=>x.centre===e.centre.value&&(x.status==='Active'||x.id===mine))}
+ function programmeChoices(){const mine=t&&programmeOf(t).id;return programmesOf().filter(x=>programmeSites(x).includes(e.centre.value)&&(x.status==='Active'||x.id===mine))}
  e.centre.oninput=syncCentre;
  e.term.oninput=syncDates;
  e.startDate.oninput=e.endDate.oninput=e.skip.oninput=refresh;

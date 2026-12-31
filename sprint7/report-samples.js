@@ -44,12 +44,13 @@ const once=(db,key,rows,later=[])=>{
  db[key].push(...structuredClone([...(had<2?rows:[]),...(had<3?later:[]),...(key==='templates'?extraTemplates:extraScales)]).filter(x=>!db[key].some(y=>y.id===x.id||(key==='scales'?y.brand===x.brand&&(!y.centre||!x.centre||y.centre===x.centre):y.brand===x.brand&&y.level===x.level&&y.language===x.language&&+y.year===x.year&&y.publication))));db.reportSamples=4;return db
 };
 // Every centre with sample classes has a release calendar. The periods before the current one are released.
+// The current one is released ahead of its date at Odyssey and Agape Little Uni, and still held at the other centres.
 const live=(label,day)=>({released:true,label,actor:'Priya Nair',date:day}),terms=(...ids)=>Object.fromEntries(ids.map((id,i)=>[id,live('Term '+(i+1),['2026-03-20','2026-06-05','2026-09-11'][i])]));
 const months=Object.fromEntries(Array.from({length:11},(_,i)=>['month-2026-'+(i+1),live('Month '+(i+1)+' report','2026-'+String(i+2).padStart(2,'0')+'-05')]));
 const calendars=[
  {brand:'small-wonder',centre:'Tampines',year:'2026',type:'Termly',periods:terms('t16','t17','t18')},{brand:'small-wonder',centre:'Mountbatten',year:'2026',type:'Termly',periods:terms('t16','t17','t18')},
- {brand:'small-wonder',centre:'Bukit Timah',year:'2026',type:'Termly',periods:terms('t16','t17','t18')},{brand:'agape',centre:'Agape Little Uni',year:'2026',type:'Termly',periods:terms('t3','t4','t5')},
- {brand:'odyssey',centre:'Orchard',year:'2026',type:'Monthly',periods:months}
+ {brand:'small-wonder',centre:'Bukit Timah',year:'2026',type:'Termly',periods:terms('t16','t17','t18')},{brand:'agape',centre:'Agape Little Uni',year:'2026',type:'Termly',periods:{...terms('t3','t4','t5'),t6:live('Term 4','2026-12-10')}},
+ {brand:'odyssey',centre:'Orchard',year:'2026',type:'Monthly',periods:{...months,'month-2026-12':live('Month 12 report','2026-12-01')}}
 ];
 // Adds the missing calendars once, and keeps every release the user has already set.
 const addCalendars=db=>{

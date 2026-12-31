@@ -29,15 +29,28 @@ Trước khi lưu, màn hình cho biết số báo cáo đã duyệt sẽ gửi,
 ## Quy tắc
 
 - BR-001 Lớp và kỳ có cấu hình thì theo ngày giờ của cấu hình, kể cả khi sớm hoặc muộn hơn ngày cuối kỳ.
-- BR-002 Lớp và kỳ không có cấu hình thì theo Lịch phát hành: ngày cuối kỳ, hoặc khi trụ sở phát hành kỳ.
-- BR-003 Chỉ báo cáo đã duyệt mới đến phụ huynh. Duyệt trước giờ phát hành thì Đã duyệt, tới giờ tự thành Đã xuất bản. Duyệt sau giờ phát hành thì Đã xuất bản ngay.
-- BR-004 Ngày giờ đã qua thì báo cáo đã duyệt được gửi ngay khi lưu.
+- BR-002 Không đặt ngày riêng thì dùng cuối kỳ. Held luôn chặn công bố.
+- BR-003 Phải đủ cả ba điều kiện là đã duyệt, kỳ Released và đã đến thời điểm áp dụng.
+- BR-004 Đã qua ngày mà kỳ vẫn Held thì tiếp tục chờ. Khi kỳ Released, công bố báo cáo đã duyệt và đã tới hạn.
 - BR-005 Báo cáo đã xuất bản không bị thu lại khi đặt, sửa hoặc xóa cấu hình.
 - BR-006 Mỗi lớp trong một kỳ chỉ có một cấu hình. Trùng thì không lưu được và báo tên lớp, kỳ bị trùng.
 - BR-007 Chọn Tất cả cơ sở hoặc Tất cả lớp thì lớp tạo sau này cũng theo cấu hình.
 - BR-008 Xóa cấu hình thì lớp theo lại Lịch phát hành.
 
 BR-001, BR-002 và phạm vi cơ sở, lớp theo góp ý #41. Các quy tắc còn lại là đề xuất, chờ xác nhận.
+
+## Từ Approved sang Published · BA chốt 31/12/2026
+
+Ví dụ ngày công bố theo Release calendar là 25/01.
+
+| Trường hợp | Release calendar | Ngày phát hành riêng | Kết quả |
+| --- | --- | --- | --- |
+| 1 | Released | Không có | Duyệt 20/01: Approved, tới 25/01 tự thành Published. Duyệt từ 25/01: Published ngay |
+| 2 | Held | Không có | Duyệt 25/01: vẫn Approved, phụ huynh không thấy. Khi chuyển sang Released: Published |
+| 3 | Released | 20/01 | Từ 20/01 báo cáo đã duyệt thành Published. Tới 25/01 không gửi thông báo lần hai |
+| 4 | Held | 20/01 | Duyệt từ 20/01: vẫn Approved |
+
+Chuyển kỳ từ Released về Held thì phụ huynh không còn thấy báo cáo của kỳ (BBA-117). Báo cáo giữ trạng thái Published và có ghi chú Held.
 
 ## Quyền (đề xuất)
 

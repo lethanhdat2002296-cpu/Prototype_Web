@@ -694,14 +694,25 @@ test('A child is approved or sent back from the menu in the report, only by the 
  const live=reportBook(c);assert.ok(live.released);assert.ok(editableIn(live)(rec()));role='lead';assert.ok(!editableIn(live)(rec()));
  const back=c.children.find(n=>reportState(reportRecord(live,n))==='Returned');assert.ok(editableIn(live)(structuredClone(reportRecord(live,back))));
 `));
-test('The release date is the last day of the period: approved before it waits, approved on it goes out at once',()=>run(`
- const store={};localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;
- data=setup();role='cd';const c=classes.find(c=>c.id==='sunbeams'),b=()=>reportBook(c),[one,two]=c.children.filter(n=>reportState(reportRecord(b(),n))==='Submitted'),approve=n=>commitReports(b(),[structuredClone(reportRecord(b(),n))],(r,o,live)=>approveReport(live,r)),is=n=>reportState(reportRecord(b(),n)),was=today;
- today='2026-12-17';assert.equal(b().term.to,'2026-12-18');assert.equal(b().due,false);assert.equal(approve(one),1);assert.equal(is(one),'Approved');assert.equal(releaseText(b()),'Parents see it on 18/12/2026');
- today='2026-12-18';assert.equal(b().due,true);assert.equal(b().released,false);assert.equal(is(one),'Published');assert.match(reportRecord(b(),one).log[0].info,/Parents notified/);
- assert.equal(approve(two),1);assert.equal(is(two),'Published');today=was;
-`));
-test('The class is marked in one language with one rating per objective, within the assigned domains',()=>run(`
+test('Approved to Published: the period must be released and the release date must have come',()=>run(`
+ const store={},K='bba117-release-calendar-v1';localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;data=setup();role='cd';const was=today;
+ const c=classes.find(c=>c.id==='sunbeams'),b=()=>reportBook(c),names=c.children.filter(n=>reportState(reportRecord(b(),n))==='Submitted'),is=n=>reportState(reportRecord(b(),n)),fresh=()=>{db=createData();db.releasePlans=[];store[storageKey]=JSON.stringify(db);delete store[noticeKey]};
+ const calendar=released=>{const cal=ReportSamples.addCalendars({calendars:[]});cal.calendars.find(x=>x.centre==='Tampines'&&x.year==='2026').periods.t19={released,label:'Term 4',date:'2026-12-01'};store[K]=JSON.stringify(cal)};
+ const plan=date=>{db.releasePlans=[{id:'x',centres:['*'],classes:['sunbeams'],periods:['Term 4 · 2026'],date,time:'00:00',log:[]}];store[storageKey]=JSON.stringify(db)};
+ const approve=n=>assert.equal(commitReports(b(),[structuredClone(reportRecord(b(),n))],(r,o,live)=>approveReport(live,r)),1),told=n=>notices().filter(x=>x.title==='Progress report published'&&x.target===reportKey(b(),n)).length,[one,two]=names;
+ assert.equal(b().term.to,'2026-12-18');
+ // Case 1: released, date of the calendar. Approved before it waits, approved on it goes out at once.
+ fresh();calendar(true);today='2026-12-15';approve(one);assert.equal(is(one),'Approved');assert.equal(releaseText(b()),'Parents see it on 18/12/2026');assert.ok(!b().closed);
+ today='2026-12-18';assert.equal(is(one),'Published');approve(two);assert.equal(is(two),'Published');assert.equal(told(one),1);assert.equal(told(two),1);
+ // Case 2: held. The date changes nothing until the period is released again.
+ fresh();calendar(false);today='2026-12-18';approve(one);assert.equal(is(one),'Approved');assert.equal(releaseText(b()),'Held · Waiting for calendar release');today='2026-12-20';assert.equal(is(one),'Approved');assert.equal(told(one),0);calendar(true);assert.equal(is(one),'Published');assert.equal(told(one),1);
+ // Case 3: released, earlier date for the class. No second message on the date of the calendar.
+ fresh();calendar(true);plan('2026-12-14');today='2026-12-13';approve(one);assert.equal(is(one),'Approved');today='2026-12-14';assert.equal(is(one),'Published');approve(two);assert.equal(is(two),'Published');today='2026-12-18';assert.equal(is(one),'Published');assert.equal(told(one),1);assert.equal(told(two),1);
+ // Case 4: held, earlier date for the class.
+ fresh();calendar(false);plan('2026-12-14');today='2026-12-14';approve(one);assert.equal(is(one),'Approved');today='2026-12-18';assert.equal(is(one),'Approved');assert.equal(told(one),0);assert.equal(planState(db.releasePlans[0]),'Held');
+ // A period can be released ahead of its date without stopping the teachers.
+ fresh();calendar(true);role='lead';today='2026-12-15';const left=c.children.find(n=>is(n)==='Not started');assert.ok(editableIn(b())(reportRecord(b(),left)));today='2026-12-23';assert.ok(b().closed);assert.ok(!editableIn(b())(reportRecord(b(),left)));today=was;
+`));test('The class is marked in one language with one rating per objective, within the assigned domains',()=>run(`
  const store={};localStorage.setItem=(k,v)=>store[k]=v;localStorage.getItem=k=>store[k]??null;render=()=>{};toast=()=>{};
  data=setup();role='lead';const c=classes.find(c=>c.id==='sunbeams'),b=reportBook(c),all=()=>c.children.map(n=>reportRecord(b,n)),pick=all().filter(r=>editableIn(b)(r)&&r.lang==='English');
  let html='',run_;openForm=(t,body,s,fn)=>{html=t+body;run_=fn;return {}};bulkMark(b,'English',pick.map(r=>structuredClone(r)));
@@ -759,11 +770,11 @@ test('A release setup decides the date for its classes, the others follow the re
  const term=reportBook(sun).term.label;db.releasePlans=[];const old=structuredClone(reportRecord(reportBook(c('blossoms')),c('blossoms').children[1]));
  db.releasePlans=[plan({classes:['blossoms','sunbeams'],periods:[term],date:'2027-01-08'})];assert.equal(reportRecord(reportBook(c('blossoms')),old.name).state,old.state);
  role='cd';const name=sun.children.find(n=>reportRecord(reportBook(sun),n).state==='Submitted');store[storageKey]=JSON.stringify(db);commitReports(reportBook(sun),[structuredClone(reportRecord(reportBook(sun),name))],(r,o,live)=>approveReport(live,r));assert.equal(reportRecord(reportBook(sun),name).state,'Approved');
- db.releasePlans=[];assert.equal(reportRecord(reportBook(sun),name).state,'Published');
+ db.releasePlans=[];assert.equal(reportRecord(reportBook(sun),name).state,'Approved');
 `));
 test('Every sample release setup points at existing centres and periods, and no class has two dates',()=>run(`
  data=setup();role='hqadmin';const plans=releasePlans();for(const p of plans){assert.ok(p.centres.every(x=>centreNames().includes(x)));assert.ok(classes.some(c=>periodsOf(c).some(t=>planCovers(p,c,t.label))))}
- for(const c of classes)for(const t of periodsOf(c))assert.ok(plans.filter(p=>planCovers(p,c,t.label)).length<2);assert.equal(plans.map(planState).join(),'Scheduled,Released');
+ for(const c of classes)for(const t of periodsOf(c))assert.ok(plans.filter(p=>planCovers(p,c,t.label)).length<2);assert.equal(plans.map(planState).join(),'Scheduled,Held');
  filters={};tab='releases';reportPage();assert.match(main.innerHTML,/Release setups/);assert.match(main.innerHTML,/plan-new/);role='lead';tab='releases';reportPage();assert.doesNotMatch(main.innerHTML,/Release setups/);role='view';tab='releases';reportPage();assert.doesNotMatch(main.innerHTML,/plan-new|plan-edit/);
 `));
 test('Learning domains come from the checklist templates of the centre, activities from the list of HQ',()=>run(`

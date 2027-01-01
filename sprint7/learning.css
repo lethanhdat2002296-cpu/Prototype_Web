@@ -226,3 +226,4 @@ dialog.wide{width:min(1280px,96vw)}[data-area][hidden]{display:none}.mark-tools{
 dialog .weekday-field+.weekday-field,dialog .weekday-field+.two,.kv+.weekday-field{margin-top:14px}#plan-reach .note{margin-bottom:0}
 dialog .field+.weekday-field{margin-top:14px}dialog .post-fields>.weekday-field.weekday-field{margin-top:0}
 dialog .content>.kv+.field,dialog .content>.field+.field,dialog .content>div+.field{margin-top:12px}
+[data-preview]{margin-top:12px}[data-preview] h3{margin:0 0 4px}[data-preview] img,[data-preview] video{width:100%;height:auto;border-radius:6px;display:block}

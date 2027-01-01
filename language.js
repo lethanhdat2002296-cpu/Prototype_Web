@@ -76,6 +76,7 @@ Sent to invoicing.|Đã chuyển sang lập hóa đơn.
 This charge has already been sent.|Khoản phí này đã được chuyển.
 Waiting for review|Chờ duyệt
 Open Teacher App ↗|Mở ứng dụng giáo viên ↗
+Albums|Album
 Post approval|Duyệt bài viết
 Photo removal policy|Chính sách gỡ ảnh
 Post approval is off for this centre. New updates are posted straight away.|Cơ sở đã tắt duyệt bài. Bài mới sẽ được đăng ngay.
@@ -92,7 +93,6 @@ Parent preview|Xem trước theo phụ huynh
 Not visible to this family.|Gia đình này không được xem bài viết.
 Only parent visibility changes. Albums and staff records are kept.|Chỉ thay đổi quyền xem của phụ huynh. Giữ nguyên album và bản ghi nội bộ.
 Senior Teacher · Tampines|Giáo viên cấp cao · Tampines
-＋ Choose photos or videos|＋ Chọn ảnh hoặc video
 Enter a caption or post content.|Nhập tiêu đề hoặc nội dung bài viết.
 No action applies to this child.|Trẻ này không thuộc diện cần xử lý.
 Run date must be on or after the effective date.|Ngày xử lý phải từ ngày trạng thái có hiệu lực trở đi.

@@ -23,7 +23,7 @@ Tài liệu riêng cho phần nhân viên tự đăng bài trên Web, tách kh�
 | Hoạt động | Không | Chọn nhiều từ danh mục Thẻ hoạt động, không tự thêm |
 | Nội dung bài viết | Không | |
 | Trẻ được gắn thẻ trong bài viết | Không | Ảnh chưa gắn thẻ riêng thì dùng danh sách này |
-| Ảnh, video | Không | Có thể gắn thẻ riêng từng tệp |
+| Ảnh | Không | Chọn từ máy tính, bài có thể chỉ có chữ. Video chỉ đăng từ Teacher App (góp ý #18). Có thể gắn thẻ riêng từng ảnh |
 | Ghi chú riêng cho từng trẻ | Không | |
 
 ## Danh mục Thẻ hoạt động (góp ý #17, đề xuất)

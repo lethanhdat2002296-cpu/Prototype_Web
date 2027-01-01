@@ -905,3 +905,8 @@ test('Group photos remain for other families until the last tag is removed. Unta
  d.removed.push('Liam Ng');assert.equal(P.visible(d,p,'Grace Ho').length,1);
  assert.equal(P.kids(p,p.assets[0]).length,2);
 `));
+test('The author corrects an update that was sent back, also when the Centre Director wrote it',()=>vmRun(`
+ const names={cd:'Centre Director',delegate:'Senior Teacher',priya:ClassPosts.teacher},post=(author,status)=>({author,status});
+ for(const r in names){role=r;for(const author of Object.values(names))assert.equal(canEditPost(post(author,'Sent back')),author===names[r],r+' '+author);assert.ok(!canEditPost(post(names[r],'Posted')))}
+ role='cd';assert.ok(canEditPost(post(ClassPosts.teacher,'Waiting for review')));role='view';assert.ok(!canEditPost(post('','Sent back')));
+`,'moderation'));

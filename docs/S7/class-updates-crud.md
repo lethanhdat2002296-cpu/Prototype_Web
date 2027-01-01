@@ -6,7 +6,7 @@ Tài liệu riêng cho phần nhân viên tự đăng bài trên Web, tách kh�
 
 ## User story
 
-- US-001 Tạo bài: giáo viên hoặc Centre Director tạo bài có ảnh, video để phụ huynh xem.
+- US-001 Tạo bài: giáo viên, CD hoặc Senior Teacher được ủy quyền tạo bài có chữ, ảnh hoặc video để phụ huynh xem.
 - US-002 Sửa bài: người có quyền sửa nội dung, ảnh, thẻ của bài đã tạo.
 - US-003 Xóa bài: người có quyền xóa bài, phụ huynh không còn thấy bài.
 
@@ -23,7 +23,7 @@ Tài liệu riêng cho phần nhân viên tự đăng bài trên Web, tách kh�
 | Hoạt động | Không | Chọn nhiều từ danh mục Thẻ hoạt động, không tự thêm |
 | Nội dung bài viết | Không | |
 | Trẻ được gắn thẻ trong bài viết | Không | Ảnh chưa gắn thẻ riêng thì dùng danh sách này |
-| Ảnh | Có | Ít nhất một ảnh, chọn từ máy tính. Video chỉ đăng từ Teacher App. Gắn thẻ trẻ và thẻ riêng cho từng ảnh |
+| Ảnh, video | Không | Có thể gắn thẻ riêng từng tệp |
 | Ghi chú riêng cho từng trẻ | Không | |
 
 ## Danh mục Thẻ hoạt động (góp ý #17, đề xuất)
@@ -36,19 +36,13 @@ Mục **Thẻ hoạt động** ở thanh bên, cạnh Thư viện ảnh.
 - Đổi tên thì các bài đang dùng thẻ đổi theo.
 - Ngừng dùng thì bài cũ giữ thẻ, bài mới không chọn được. Chỉ xóa được thẻ chưa có bài nào dùng.
 
-## Quy tắc đề xuất, chờ xác nhận
+## Quy tắc theo BBA-211
 
-- Giáo viên tạo bài cho lớp của mình, chỉ sửa và xóa bài của mình.
-- Centre Director tạo, sửa, xóa mọi bài của cơ sở. Bài đã trả lại thì giáo viên sửa, Centre Director chỉ xem hoặc xóa.
-- Photo reviewer và HQ Read only không tạo, sửa, xóa.
-- Khi bật duyệt ảnh, bài giáo viên tạo hoặc sửa vào Chờ duyệt. Bài đã đăng mà giáo viên sửa thì phụ huynh tạm không thấy cho đến khi được duyệt lại.
-- Bài Centre Director tạo được đăng ngay. Centre Director sửa bài thì giữ nguyên trạng thái.
+- Xem [quyết định BA](BBA-211-212.md). Người duyệt sửa bài đang chờ. Khi trả về, chỉ tác giả sửa và gửi lại. Bài đã đăng khóa sửa. Xóa là quyền nội bộ riêng của CD hoặc giáo viên tạo bài.
 - Trẻ không có đồng ý sử dụng ảnh thì không gắn thẻ được, kể cả trong bài viết.
 - Xóa cần xác nhận và không hoàn tác. Hệ thống lưu người xóa và thời điểm xóa.
 - Mỗi lần tạo, sửa ghi vào Change log của bài.
 
 ## Câu hỏi mở
 
-- HQ Admin có được tạo, sửa, xóa bài không? Trang tham khảo cho HQ Admin tạo bài.
-- Có cần Thu hồi (Recall) riêng, ngoài Xóa không?
 - Giáo viên có cần gửi đề xuất thẻ hoạt động mới cho HQ duyệt không?

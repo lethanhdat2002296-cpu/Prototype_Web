@@ -1,5 +1,5 @@
 // BBA-180 declarations use the Rating Scales list and the same row menu.
-const commTitles={download:'Photo downloads',watermark:'Watermark',reactions:'Post likes',expiry:'Photo download period'};
+const commTitles={download:'Photo downloads',watermark:'Watermark',reactions:'Post likes',expiry:'Photo download period',approval:'Post approval',removal:'Photo removal policy'};
 const commKeys=Object.keys(commTitles);
 const commDefault=()=>({key:'download',country:'',brand:'',centre:''});
 let grid=commDefault();
@@ -24,9 +24,11 @@ const canRestore=name=>{const level=commRecord(name).scope;return commManages(na
 const commScope=id=>isBrandId(id)?brandScope(id.slice(6)):isCountryId(id)?countryScope(countryOf(id)):centre(id);
 const commName=id=>id===DEFAULT_SCOPE?defaultName:isCountryId(id)?countryOf(id)+' · '+ALL:id;
 const commRecord=(id,key=grid.key)=>id===DEFAULT_SCOPE?Communication.defaults(key,db):isCountryId(id)?Communication.record(db,ALL,key,countryOf(id)):Communication.record(db,id,key,centre(id)?.country);
-const commLabel=(r,k=grid.key)=>k==='expiry'?r.value+' '+(Number(r.value)===1?r.unit.slice(0,-1):r.unit):r.value?'On':'Off';
+const commLabel=(r,k=grid.key)=>k==='removal'?(+r.value?r.value+' '+(+r.value===1?'month':'months'):'Immediately'):k==='expiry'?r.value+' '+(Number(r.value)===1?r.unit.slice(0,-1):r.unit):r.value?'On':'Off';
 const commTime=at=>at?'<span data-order="'+esc(at)+'">'+dateTime(at)+'</span>':'—';
 const commInfo={
+  approval:'Applies to all new posts, including text. Pending posts still need approval.',
+  removal:'Hide photos and remove tags from parent views on withdrawal or graduation, or after the selected number of months. Staff records are retained.',
   watermark:'A watermark appears only on downloaded copies. The original photo stays unchanged. Turning on watermarks does not enable photo downloads.',
   download:'When on, parents can download photos posted from the activation date. Turning it off disables downloads for all posts.',
   reactions:'When on, parents can like posts published from the activation date. Turning it off hides likes on all posts.',
@@ -71,6 +73,7 @@ function commLogs(centres,countries=[],includeDefaults=false){
 // A saved watermark has no effect while the centre does not allow photo downloads.
 const markIdle=(r,id)=>r.value&&!commRecord(id,'download').value;
 function commValues(r,k){
+  if(k==='removal')return [esc(commLabel(r,k))];
   if(k==='expiry')return ['<span data-order="'+(r.value*(r.unit==='days'?24:1))+'">'+esc(commLabel(r,k))+'</span>'];
   return ['<span class="comm-status '+(r.value?'on':'')+'">'+commLabel(r,k)+'</span>',
     k==='watermark'?markContent(r):r.enabledOn?'<span data-order="'+r.enabledOn+'">'+fmtDate(r.enabledOn)+'</span>':r.value?'All posts':'—'];
@@ -108,7 +111,7 @@ function commList(){
     description:commInfo[k],
     actions:'<div class="comm-page-actions">'+btn('Test settings','comm-test')+(editable&&role==='hq'?btn('＋ Add setting','comm-new','','primary'):'')+'</div>',
     view:commTitles[k],placeholder:'Search centre, value, level or set by...',filters,searchAt:'all',
-    columns:['Centre','Country','Brand',...(expiry?['Photo download period']:['Status',k==='watermark'?'Watermark content':'Enabled on']),'Set at','Set by'],
+    columns:['Centre','Country','Brand',...(k==='removal'?['Removal timing']:expiry?['Photo download period']:['Status',k==='watermark'?'Watermark content':'Enabled on']),'Set at','Set by'],
     rows,empty:'No settings found.',
     compactMenu:true,selectable:true,bulk:editable&&(role==='hq'||rows.some(r=>!r.disabled))?btn('Restore to default','comm-delete','','danger'):'',
     extra:btn('Export','comm-export')
@@ -127,7 +130,7 @@ function commTargets(d){
   return commChoices(d).filter(x=>d.all||d.names.includes(x.name)).map(x=>x.target);
 }
 function commProposal(d,targets){
-  const copy=clone(db),at=now(),value=d.key==='expiry'?Number(d.value):d.value;
+  const copy=clone(db),at=now(),value=['expiry','removal'].includes(d.key)?Number(d.value):d.value;
   if(d.isDefault){
     Communication.setDefault(copy,d.key,value,d.unit,me().label,at,CENTRES,d.image);
   }else{
@@ -154,7 +157,7 @@ function commReview(d){
     if(from.scope===to.scope&&Communication.sameValue(from,to))continue;
     rows.push('<tr><td>'+esc(c.name)+'</td><td>'+esc(c.country)+'</td><td>'+recordValue(from,k)+' '+commLevel(from.scope)+'</td><td>'+recordValue(to,k)+' '+commLevel(to.scope)+'</td></tr>');
   }
-  const next={value:k==='expiry'?Number(d.value):d.value,unit:d.unit,image:d.image};
+  const next={value:['expiry','removal'].includes(k)?Number(d.value):d.value,unit:d.unit,image:d.image};
   const items=d.isDefault?defaultName:d.all?'All':targets.map(t=>t.level==='country'?t.country:t.name).join(', ');
   return shell('Confirm changes',commTitles[k],
     '<div class="comm-default-review"><strong><span>'+(d.isDefault?'Default':{country:'Country',brand:'Brand'}[d.level]||'Centre')+'</span> · <span>'+esc(items)+'</span></strong><span>'+recordValue(next,k)+'</span></div>'+
@@ -195,7 +198,7 @@ function commOverlay(d){
       (all?'<p>'+esc('Applies to every centre in '+scope.country+'.')+'</p>':'')+'<p>'+commInfo[k]+'</p>',
       btn('Close','close')+btn('View history','comm-history',d.name,'title-link'), 'comm-dialog comm-drawer');
   }
-  const control=expiry?'<div class="comm-duration"><label class="field">Photo download period *<input type="number" required min="1" step="1" inputmode="numeric" id="v-num" value="'+esc(d.value)+'">'+commError(d,'value')+'</label><label class="field">Unit'+commSelect('unit',[['hours','Hours'],['days','Days']],d.unit)+'</label></div>':
+  const control=k==='removal'?'<label class="field">Months after status change (0 = immediately)<input id="v-num" type="number" step="1" min="0" value="'+esc(d.value)+'"></label>'+commError(d,'value'):expiry?'<div class="comm-duration"><label class="field">Photo download period *<input type="number" required min="1" step="1" inputmode="numeric" id="v-num" value="'+esc(d.value)+'">'+commError(d,'value')+'</label><label class="field">Unit'+commSelect('unit',[['hours','Hours'],['days','Days']],d.unit)+'</label></div>':
     valueControl(setting(k),d.value)+(k==='watermark'&&d.value?watermarkControl(d):'')+commError(d,'value');
   if(d.isDefault)return shell('Update default',title,
     '<div class="comm-fields"><div><strong>'+defaultName+'</strong><p>'+'Only centres without a country, brand or centre setting use this default.'+'</p></div>'+
@@ -289,8 +292,9 @@ function commSubmit(d,step='review'){
     else if(targets.some(t=>!commManages(commTargetId(t))))err.scope='You do not have access to every selected item.';
   }
   if(d.key==='watermark'&&d.value&&!Communication.isLogo(d.image))err.image='Upload a PNG image.';
+  if(d.key==='removal'&&(!/^\d+$/.test(d.value)||+d.value>95000))err.value='Enter a valid whole number of months.';
   if(d.key==='expiry'&&(!/^\d+$/.test(d.value)||!Communication.expiry(d,now())))err.value='Enter a number greater than 0.';
-  if(d.isDefault&&!Object.keys(err).length&&!Communication.setDefault(clone(db),d.key,d.key==='expiry'?Number(d.value):d.value,d.unit,me().label,now(),CENTRES,d.image))
+  if(d.isDefault&&!Object.keys(err).length&&!Communication.setDefault(clone(db),d.key,['expiry','removal'].includes(d.key)?Number(d.value):d.value,d.unit,me().label,now(),CENTRES,d.image))
     err.value='Choose a different value to update the default.';
   if(Object.keys(err).length){d.expanded=d.review=false;render();return}
   if(preview){d.expanded=true;render();return}
@@ -368,7 +372,7 @@ function commClick(a,id,el){
     if(id&&(!isDefault||id!==DEFAULT_SCOPE))return;
     if(isDefault?!canSetDefault(k):!canEdit(setting(k)))return;
     // A new setting starts with the values of the form in the requirements; an update starts with the current default.
-    const r=isDefault?Communication.defaults(k,db):{value:k==='expiry'?7:k!=='watermark',unit:k==='expiry'?'days':null};
+    const r=isDefault?Communication.defaults(k,db):{value:k==='removal'?0:k==='expiry'?7:k!=='watermark',unit:k==='expiry'?'days':null};
     dialog={kind:'comm-form',isDefault,key:k,level:'',all:false,names:[],
       value:r.value,unit:r.unit,image:Communication.isLogo(r.image)?r.image:null,version:localStorage.getItem(KEY),dirty:false};
   }
@@ -394,6 +398,14 @@ function commShareDialog(d){
 // Read previous releases once, preserving existing centre overrides and audit entries.
 function loadCommPolicy(){
   const data=selectPolicyDate(loadCommunication(),policyDate);
+  if(!data.postPolicySeeded){
+    data.postPolicySeeded=true;
+    data.countryCommunication??={};
+    for(const country of ['Singapore','Malaysia']){
+      const records=data.countryCommunication[country]??={};
+      records.approval??={value:country==='Malaysia',scope:'Country',by:'System',at:''};
+    }
+  }
   if(data.communication)return seedComm(data);
   data.communication={};
   if(!localStorage.getItem(KEY)){data.history=data.history.filter(h=>h.setting!==setting('download').name);return seedComm(data)}

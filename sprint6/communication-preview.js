@@ -70,7 +70,7 @@ function commTestDialog(d){
   clearTimeout(commPreviewTimer);
   if(access.downloads)commPreviewTimer=setTimeout(()=>{if(dialog===d)renderTest()},Math.max(1,Math.min(2147483647,Date.parse(access.downloadUntil)-Date.now())));
   const displayDay=v=>v.split('-').reverse().join('/');
-  const policy=['download','watermark','reactions','expiry'].map(k=>{
+  const policy=['download','watermark','reactions','expiry','approval','removal'].map(k=>{
     const r=commRecord(c.name,k),dated=k==='download'||k==='reactions';
     const brand=r.scope==='Brand'?' · '+esc(c.brand):'';
     const badge='<span class="comm-status '+(r.value?'on':'')+'">'+esc(commLabel(r,k))+'</span>';

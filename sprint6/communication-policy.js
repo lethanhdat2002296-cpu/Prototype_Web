@@ -4,7 +4,7 @@ const Communication = (()=>{
   const day=at=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Singapore'}).format(new Date(at));
   // A legacy text-only setting stays in its scope and history until replaced.
   const activeRecord=(k,r)=>k==='watermark'&&r?.value&&!isLogo(r.image)?{...r,value:false}:r;
-  const defaults=(k,db)=>activeRecord(k,db?.communicationDefaults?.[k])??{value:k==='expiry'?7:false,unit:k==='expiry'?'days':null,enabledOn:null,by:'System',at:'',scope:'Default'};
+  const defaults=(k,db)=>activeRecord(k,db?.communicationDefaults?.[k])??{value:k==='expiry'?7:k==='removal'?0:false,unit:k==='expiry'?'days':null,enabledOn:null,by:'System',at:'',scope:'Default'};
   // Country settings apply to centres without a more specific setting.
   const ALL='All Centres';
   const countryId=country=>'country:'+country;
@@ -41,8 +41,8 @@ const Communication = (()=>{
     const base=defaults(k,db);
     return skip?.country?{...base,by:'System'}:base;
   }
-  const titles={watermark:'Watermark on downloaded photos',download:'Parents can download photos',reactions:'Parents can like posts',expiry:'Photo download period'};
-  const label=(k,r)=>k==='expiry'?r.value+' '+r.unit:r.value?(k==='watermark'?'On · PNG · '+r.image.name:'On'):'Off';
+  const titles={approval:'Post approval',removal:'Photo removal policy',watermark:'Watermark on downloaded photos',download:'Parents can download photos',reactions:'Parents can like posts',expiry:'Photo download period'};
+  const label=(k,r)=>k==='removal'?(r.value?r.value+' months':'Immediately'):k==='expiry'?r.value+' '+r.unit:r.value?(k==='watermark'?'On · PNG · '+r.image.name:'On'):'Off';
   const isLogo=image=>typeof image?.name==='string'&&/\.png$/i.test(image.name)&&
     typeof image.src==='string'&&/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]*={0,2}$/.test(image.src);
   function watermarkFields(k,value,image){
@@ -54,7 +54,7 @@ const Communication = (()=>{
   // Persist the old duration in the existing audit trail for backdated test posts.
   const priorPeriod=(k,r)=>k==='expiry'?{previousPeriod:{value:r.value,unit:r.unit,scope:r.scope}}:{};
   function setDefault(db,k,value,unit,by,at,centres,mark){
-    if(!Object.hasOwn(titles,k)||(k==='expiry'?!expiry({value,unit},at):typeof value!=='boolean'))throw Error('Invalid default');
+    if(!Object.hasOwn(titles,k)||(k==='expiry'?!expiry({value,unit},at):k==='removal'?(!Number.isInteger(value)||value<0||value>95000):typeof value!=='boolean'))throw Error('Invalid default');
     const before=defaults(k,db);
     const after={value,...watermarkFields(k,value,mark),unit:k==='expiry'?unit:null,scope:'Default',by,at,
       enabledOn:k!=='expiry'&&k!=='watermark'&&value?(before.value?before.enabledOn:day(at)):null};
@@ -102,7 +102,7 @@ const Communication = (()=>{
   function change(db,targets,k,value,unit,scope,by,at,remove=false,mark,all=false){
     const level=['country','brand'].includes(targets[0]?.level)?targets[0].level:'centre',shared=level!=='centre';
     if(!targets.length||targets.some(t=>(['country','brand'].includes(t.level)?t.level:'centre')!==level))throw Error('Choose one level');
-    if(!remove&&(!Object.hasOwn(titles,k)||(k==='expiry'?!expiry({value,unit},at):typeof value!=='boolean')))throw Error('Invalid setting');
+    if(!remove&&(!Object.hasOwn(titles,k)||(k==='expiry'?!expiry({value,unit},at):k==='removal'?(!Number.isInteger(value)||value<0||value>95000):typeof value!=='boolean')))throw Error('Invalid setting');
     const fields=remove?{}:watermarkFields(k,value,mark);
     const store=db[{country:'countryCommunication',brand:'brandCommunication',centre:'communication'}[level]]??={};
     db.communication??={};

@@ -35,7 +35,7 @@ test('Two classes of one child share one invoice, and a deleted invoice frees it
  assert.ok(!feeLines(db,{...v,from:'2026-11-01',to:'2026-11-30'}).find(x=>x.ref===gone.lines[0].ref).reason);
 `));
 test('Only posted assets reach their audience, and expiry keeps originals',()=>run(
-"const p=ClassPosts,d=p.seed(),x=d.posts[2];assert.equal(p.visible(d,d.posts[0],'Emma Tan').length,0);assert.equal(p.visible(d,x,'Emma Tan').length,2);d.removed.push('Mia Wong');assert.equal(p.visible(d,x,'Emma Tan').length,1);assert.equal(p.live(x).length,2);x.audience='Tagged children only';assert.equal(p.visible(d,x,'Noah Lee').length,0);assert.equal(p.removalDate('2026-01-31',1),'2026-03-01');assert.equal(p.removalDate('2026-12-31',0),'2027-01-01')"));
+"const p=ClassPosts,d=p.seed(),x=d.posts[2];assert.equal(p.visible(d,d.posts[0],'Emma Tan').length,0);assert.equal(p.visible(d,x,'Emma Tan').length,2);d.removed.push('Mia Wong');assert.equal(p.visible(d,x,'Emma Tan').length,1);assert.equal(p.live(x).length,2);x.audience='Tagged children only';assert.equal(p.visible(d,x,'Noah Lee').length,0);assert.equal(p.removalDate('2026-01-31',1),'2026-02-28');assert.equal(p.removalDate('2026-12-31',0),'2026-12-31')"));
 test('Release periods match the centre release calendar and published checklists',()=>run(
 "data=setup();const c=classes[0],terms=reportingPeriods(c);assert.equal(terms.length,4);assert.equal(reportingPeriods(c,{type:'Semesterly'}).length,2);assert.equal(reportingPeriods(c,{type:'Monthly'}).length,12);assert.ok(templatesFor(c,terms.at(-1)).length);assert.ok(scaleFor(c).levels.length)"));
 test('Course and enrolment menus respect read-only and trainer scope',()=>run(
@@ -753,10 +753,10 @@ test('A level can ask for a remark, and the report cannot be sent without it',()
 test('Every child in a report shows where the child is in the class',()=>run(`
  data=setup();role='hqadmin';assert.equal(childStatus('Ethan Lim'),'Inprocess');assert.equal(childStatus('Isla Ng'),'Temporary withdrawal');const names=classes.flatMap(c=>c.children);assert.ok(Object.keys(CHILD_STATUS).every(n=>names.includes(n)));
 `));
-test('Teachers manage their own updates, the Centre Director every update except one sent back',()=>run(`
+test('Posted updates cannot be edited, sent-back updates are corrected by their author',()=>run(`
  const P=ClassPosts,d=P.seed(),by=id=>d.posts.find(p=>p.id===id),can=id=>[canEditPost(by(id)),canDeletePost(by(id))].join();
- role='priya';assert.equal(can('s2'),'true,true');assert.equal(can('s1'),'true,true');assert.equal(can('s3'),'false,false');role='mei';assert.equal(can('s3'),'true,true');
- role='cd';assert.equal(can('s1'),'true,true');assert.equal(can('s2'),'false,true');for(const r of ['delegate','view','expired']){role=r;assert.equal(can('s1'),'false,false');assert.ok(!canWrite())}
+ role='priya';assert.equal(can('s2'),'true,true');assert.equal(can('s1'),'false,true');assert.equal(can('s3'),'false,false');role='mei';assert.equal(can('s3'),'true,true');
+ role='cd';assert.equal(can('s1'),'false,true');assert.equal(can('s2'),'false,true');for(const r of ['delegate','view','expired']){role=r;assert.equal(can('s1'),'false,false');assert.equal(canWrite(),r==='delegate')}
  const both={...structuredClone(by('s1')),classes:P.fans.slice(0,2),children:[],assets:[{src:'x'}]};assert.equal(roomsText(both),P.fans.slice(0,2).join(', '));assert.equal(P.visible(d,both,'Ava Ong').length,1);assert.equal(P.visible(d,both,'Ethan Tan').length,0);assert.equal(roomsText(by('s1')),P.fans[0]);
 `));
 test('A release setup decides the date for its classes, the others follow the release calendar',()=>run(`
@@ -877,4 +877,31 @@ test('A programme for several centres belongs to the classes of each of them',()
 test('An earlier On leave counts as not marked and needs no reason',()=>run(`
  db=createData();const t=rooms()[0],k={id:'kid-1'};db.registers[t.id+':2026-12-01']={marks:{'kid-1':'On leave','kid-2':'Absent'}};
  assert.equal(savedMark(t,'2026-12-01',k),'');assert.equal(savedMark(t,'2026-12-01',{id:'kid-2'}),'Absent');
+`));
+
+test('Approval follows centre, brand, country and fallback defaults',()=>run(`
+ const P=ClassPosts,site={centre:'A',brand:'B',country:'Malaysia'};
+ assert.equal(P.policy('approval',site,{}),true);assert.equal(P.policy('approval'),false);
+ db={postPolicySeeded:true,countryCommunication:{Malaysia:{approval:{value:false}}},brandCommunication:{B:{approval:{value:true}}},communication:{A:{approval:{value:false}}}};
+ assert.equal(P.policy('approval',site,db),false);delete db.communication.A;assert.equal(P.policy('approval',site,db),true);
+ delete db.brandCommunication.B;assert.equal(P.policy('approval',site,db),false);
+`));
+test('Removal uses status date, snapshots the delay, retries safely and preserves original files',()=>run(`
+ const P=ClassPosts,d=P.seed(),day='2027-01-31',child='Mia Wong',post=d.posts.find(p=>p.id==='s1');
+ assert.equal(P.schedule(d,child,'Transferred',day,day),undefined);
+ assert.equal(P.schedule(d,child,'Temporary withdrawal',day,day),undefined);
+ let months=1;localStorage.getItem=()=>JSON.stringify({communicationDefaults:{removal:{value:months}}});
+ const r=P.schedule(d,child,'Graduated',day,day);months=0;
+ assert.equal(r.cut,'2027-02-28');assert.equal(r.result,'Scheduled');
+ P.execute(d,r,r.cut,true);assert.equal(r.result,'Failed');assert.ok(!d.removed.includes(child));
+ P.execute(d,r,r.cut);P.execute(d,r,r.cut);assert.equal(d.history.filter(x=>x.child===child).length,2);
+ assert.equal(P.visible(d,post,'Emma Tan').length,1);assert.equal(P.live(post).length,2);
+ assert.equal(P.schedule(d,'Emma Tan','Withdrawn',day,day).result,'Completed');
+`));
+test('Group photos remain for other families until the last tag is removed. Untagged photos stay visible',()=>run(`
+ const P=ClassPosts,d=P.seed(),p=d.posts.find(x=>x.id==='s1');
+ p.assets=[{children:['Emma Tan','Liam Ng']},{children:[]}];d.removed.push('Emma Tan');
+ assert.equal(P.visible(d,p,'Emma Tan').length,1);assert.equal(P.visible(d,p,'Liam Ng').length,2);
+ d.removed.push('Liam Ng');assert.equal(P.visible(d,p,'Grace Ho').length,1);
+ assert.equal(P.kids(p,p.assets[0]).length,2);
 `));

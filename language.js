@@ -76,6 +76,27 @@ Sent to invoicing.|Đã chuyển sang lập hóa đơn.
 This charge has already been sent.|Khoản phí này đã được chuyển.
 Waiting for review|Chờ duyệt
 Open Teacher App ↗|Mở ứng dụng giáo viên ↗
+Post approval|Duyệt bài viết
+Photo removal policy|Chính sách gỡ ảnh
+Post approval is off for this centre. New updates are posted straight away.|Cơ sở đã tắt duyệt bài. Bài mới sẽ được đăng ngay.
+Applies to all new posts, including text. Pending posts still need approval.|Áp dụng cho mọi bài mới, kể cả bài chỉ có chữ. Bài đang chờ duyệt vẫn cần được duyệt.
+Hide photos and remove tags from parent views on withdrawal or graduation, or after the selected number of months. Staff records are retained.|Ẩn ảnh và gỡ thẻ phía phụ huynh khi trẻ thôi học, tốt nghiệp hoặc sau số tháng đã chọn. Giữ bản ghi nội bộ.
+Months after status change (0 = immediately)|Số tháng kể từ khi đổi trạng thái (0 = ngay lập tức)
+Removal timing|Thời điểm gỡ ảnh
+Immediately|Ngay lập tức
+Photo removal schedule|Lịch gỡ ảnh
+Removal preview|Xem trước ảnh hưởng
+Remove now|Gỡ ngay
+Retry|Thử lại
+Parent preview|Xem trước theo phụ huynh
+Not visible to this family.|Gia đình này không được xem bài viết.
+Only parent visibility changes. Albums and staff records are kept.|Chỉ thay đổi quyền xem của phụ huynh. Giữ nguyên album và bản ghi nội bộ.
+Senior Teacher · Tampines|Giáo viên cấp cao · Tampines
+＋ Choose photos or videos|＋ Chọn ảnh hoặc video
+Enter a caption or post content.|Nhập tiêu đề hoặc nội dung bài viết.
+No action applies to this child.|Trẻ này không thuộc diện cần xử lý.
+Run date must be on or after the effective date.|Ngày xử lý phải từ ngày trạng thái có hiệu lực trở đi.
+Enter a valid whole number of months.|Nhập số tháng là số nguyên không âm hợp lệ.
 Photo removal history|Lịch sử gỡ ảnh
 Photo retention|Thời hạn lưu ảnh
 All updates|Tất cả bài đăng

@@ -12,9 +12,9 @@ const processed=q=>{closeAll();render();toast('This update has already been proc
 const createdAt=p=>p.log.at(-1)?.at||p.at;
 const roomsText=p=>posts7.rooms(p).join(', ');
 // Teachers write for their own classes and manage their own updates. The Centre Director manages every update of the centre,
-// but an update that was sent back is the teacher's to correct. A reviewer only reviews.
-const canWrite=()=>!!teacherName()||role==='cd';
-const canEditPost=p=>teacherName()?p.author===teacherName():role==='cd'&&p.status!=='Sent back';
+// but an update that was sent back is the teacher's to correct. Delegated reviewers can author posts.
+const canWrite=()=>!!teacherName()||reviewer();
+const canEditPost=p=>p.status!=='Posted'&&(teacherName()?p.author===teacherName():reviewer()&&p.status===WAITING);
 const canDeletePost=p=>teacherName()?p.author===teacherName():role==='cd';
 const postAudit=(p,action,info='')=>p.log.unshift({at:now(),by:teacherName()||roleName(),action,info});
 window.openUpdateView=view=>{
@@ -25,16 +25,16 @@ function reviewPage(){
  const P=posts7,d=P.read(),teacher=teacherName();
  if(role==='expired'){act=()=>{};main.innerHTML=title('Class updates',centreSG)+note('Your permission to review class updates has expired.',true);return}
  if(!localStorage.getItem(P.key))P.write(d);
- tab=teacher?'all':tab==='gallery'||tab==='archive'||tab==='tags'&&seesTags()?tab:'all';
+ tab=teacher?'all':tab==='gallery'||tab==='schedule'||tab==='archive'||tab==='tags'&&seesTags()?tab:'all';
  if(window!==parent&&parent.document?.querySelectorAll)for(const button of parent.document.querySelectorAll('[data-s6nav="moderation"]')){
   const view=button.hasAttribute('data-gallery')?'gallery':button.hasAttribute('data-tags')?'tags':'all';
   // The sidebar sets hidden for every screen, so the role uses its own switch.
   button.style.display=view==='gallery'&&teacher||view==='tags'&&!seesTags()?'none':'';
-  button.classList.toggle('active',view===(tab==='archive'?'gallery':tab))
+  button.classList.toggle('active',view===(['archive','schedule'].includes(tab)?'gallery':tab))
  }
  if(tab==='tags')return tagPage(d);
- const nav=tab==='all'?'':tabs([['gallery','Gallery'],['archive','Photo removal history']]);
- const names={gallery:'Gallery',archive:'Photo retention'};
+ const nav=tab==='all'?'':tabs([['gallery','Gallery'],['schedule','Photo removal schedule'],['archive','Photo removal history']]);
+ const names={schedule:'Photo removal schedule',gallery:'Gallery',archive:'Photo retention'};
  const top=nav+title(names[tab]||'Class updates',centreSG,'<a target="_blank" rel="noopener" href="/parents.html?doc=mobi-235">Open Teacher App ↗</a>'+(tab==='all'&&canWrite()?primary('＋ New update','new'):''));
  const visible=d.posts.filter(p=>!teacher||P.rooms(p).some(c=>teacherClasses().includes(c)));
  const rows=visible.slice().sort(newestFirst).filter(p=>
@@ -46,17 +46,18 @@ function reviewPage(){
   filter('cls',teacher?teacherClasses():P.fans,'All classes')+
   filter('author',[...new Set(visible.map(p=>p.author))],'All teachers')+
   filter('status',[WAITING,'Posted','Sent back'],'All statuses')+btn('Clear filters','clear'));
- main.innerHTML=top+(!d.review&&tab==='all'?note('Photo review is off for this centre. New updates are posted straight away.'):'')+(tab==='archive'?retention(d):tab==='gallery'?gallery(d):updates())+
-  (reviewer()?demo((tab==='archive'?btn('Simulate daily run','retention'):'')+'<label>'+inp('review','1','checkbox',d.review?'checked':'')+' <span>Photo review before posting</span></label>'):'');
- main.onchange=e=>{if(e.target.name!=='review')return;const fresh=P.read();fresh.review=e.target.checked;P.write(fresh);render()};
+ main.innerHTML=top+(!d.review&&tab==='all'?note('Post approval is off for this centre. New updates are posted straight away.'):'')+(tab==='schedule'?queuePage(d):tab==='archive'?retention(d):tab==='gallery'?gallery(d):updates())+
+  (role==='cd'&&tab==='schedule'?demo(btn('Simulate daily run','retention')):'');
+ main.onchange=null;
  P.hydrate();
  act=(a,id)=>{
-  if(a==='retention')return reviewer()&&simulateRemoval();
+  if(['impact','early','retry'].includes(a))return removalAction(a,id);
+  if(a==='retention')return role==='cd'&&simulateRemoval();
   if(a==='collection')return openCollection(P.read(),id);
   if(a==='album')return albumOf(P.read(),id);
   if(a==='new')return canWrite()&&postForm(null);
   const p=P.read().posts.find(p=>p.id===id);if(!p)return;
-  if(a==='approve'&&reviewer()&&p.status===WAITING)return reviewPost(p,false);
+  if(a==='approve'&&reviewer()&&p.status===WAITING)return reviewPost(p,true);
   if(a==='show')reviewPost(p,canEditPost(p));
   if(a==='rework'&&canEditPost(p))postForm(p);
   if(a==='remove'&&canDeletePost(p))deletePost(p)
@@ -65,19 +66,14 @@ function reviewPage(){
 const figure=(p,x,i,extra='')=>'<figure class="tile">'+posts7.media(x)+'<b>'+esc(posts7.kids(p,x).join(', ')||'—')+'</b><small>'+esc(posts7.tags(p,x).join(' · '))+'</small><div class="bar">'+btn('Full screen','full',i,'link')+extra+'</div></figure>';
 const fullScreen=b=>b.closest('figure').querySelector('img,video').requestFullscreen();
 function reviewPost(p,editable){
- const P=posts7,can=reviewer()&&p.status===WAITING,posted=reviewer()&&p.status==='Posted',drop=new Set(),id=p.id;
+ const P=posts7,can=reviewer()&&p.status===WAITING,drop=new Set(),id=p.id;
  const back=p.status==='Sent back'&&p.log.find(l=>l.action==='Sent back');
  // Reads the update again before saving: another reviewer may have finished first.
  function finish(sendBack,comment){
   const fresh=P.read(),q=fresh.posts.find(x=>x.id===id);
   if(!reviewer()||!q||q.status!==p.status||p.at!==q.at||JSON.stringify(q.assets)!==JSON.stringify(p.assets))return processed(q);
-  if(posted){
-   if(!drop.size)return closeAll();
-   for(const i of drop){q.assets[i].removed=true;postAudit(q,'Removed','Media '+(i+1))}
-   if(!P.live(q).length||q.audience!=='Whole class'&&!P.all(q).length)return fail('Keep at least one tagged child.');
-   q.at=P.when();P.write(fresh);closeAll();render();toast('Saved');return
-  }
   if(!can)return;
+  if(!sendBack&&!q.caption?.trim()&&!q.content?.trim()&&drop.size===P.live(q).length)return fail('Enter a caption or post content.');
   for(const i of drop)q.assets[i].removed=!sendBack;
   if(!sendBack){
    const bad=P.tagged(q).find(k=>noConsent(fresh,k));
@@ -92,13 +88,14 @@ function reviewPost(p,editable){
  }
  const plan=()=>P.collections([{...p,assets:p.assets.filter((_,i)=>!drop.has(i))}],true).map(g=>'<span class="pill">'+esc(g.key)+' · '+g.items.length+'</span>').join('');
  const f=openForm(can?'Review update':'Class update',(back?'<div class="note warn"><b>'+own(back.info)+'</b><small>'+esc(back.by+' · '+back.at)+'</small></div>':'')+facts([['Class',roomsText(p)],['Posted by',p.author+' · '+p.at],['Status',p.status],['Post type',p.type],['Audience',p.audience],['Tagged children',P.tagged(p).join(', ')],...(p.content&&p.caption?[['Caption',p.caption]]:[]),['Post content',p.content||p.caption],['Album',p.album],...Object.entries(p.notes).filter(([k,v])=>v&&P.all(p).includes(k)).map(([k,v])=>['Private line · '+k,v])])+
- '<h3>'+(p.status==='Posted'?'Albums':'Albums after posting')+'</h3><div class="bar" data-plan>'+plan()+'</div><div class="shots">'+p.assets.map((x,i)=>figure(p,x,i,x.removed?pill('Removed'):(can||posted)?btn('Remove photo','drop',i):'')).join('')+'</div>',can?'Approve':posted?'Save':'',()=>finish(false,''),true,can?btn('Send back','back','','danger'):editable?btn('Edit','rework',id,posted?'':'primary'):'');
+ '<h3>'+(p.status==='Posted'?'Albums':'Albums after posting')+'</h3><div class="bar" data-plan>'+plan()+'</div><div class="shots">'+p.assets.map((x,i)=>figure(p,x,i,x.removed?pill('Removed'):can?btn('Remove photo','drop',i):'')).join('')+'</div>',can?'Approve':'',()=>finish(false,''),true,(can?btn('Send back','back','','danger'):'')+(editable&&canEditPost(p)?btn('Edit','rework',id):'')+btn('Parent preview','parentPreview'));
  P.hydrate();
  f.onclick=e=>{const b=e.target.closest('[data-act]');if(!b)return;const i=+b.dataset.id,kind=b.dataset.act;
+  if(kind==='parentPreview'){e.stopPropagation();return parentView({...p,assets:p.assets.filter((_,i)=>!drop.has(i))})}
   if(kind==='full')fullScreen(b);
   if(kind==='drop'){
    f.querySelector('.error').textContent='';
-   if(drop.has(i))drop.delete(i);else if(drop.size===P.live(p).length-1)return fail(posted?'Keep at least one photo or video.':'An update needs at least one photo or video. Send it back if none is suitable.');else drop.add(i);
+   if(drop.has(i))drop.delete(i);else if(drop.size===P.live(p).length-1&&!p.caption?.trim()&&!p.content?.trim())return fail('Enter a caption or post content.');else drop.add(i);
    f.querySelector('[data-plan]').innerHTML=plan();b.textContent=drop.has(i)?'Undo':'Remove photo';b.closest('figure').style.opacity=drop.has(i)?.5:1}
   if(kind==='back'){e.stopPropagation();ask('Send back',field('Comment *',area('reason','','required data-required="Enter a comment so the teacher knows what to change."')),'Send back',v=>finish(true,v.reason.trim()))}
  }
@@ -118,8 +115,8 @@ function postForm(p){
  const P=posts7,d=P.read(),isNew=!p,teacher=teacherName(),me=teacher||roleName().split(' · ')[0],mayUse=teacher?teacherClasses():P.fans;
  const draft=isNew?{id:'post-'+Date.now().toString(36),type:'Class update',status:'',caption:'',content:'',author:me,cls:'',classes:mayUse.length===1?[...mayUse]:[],children:[],album:'',audience:'Whole class',tags:[],notes:{},assets:[],at:'',log:[]}:structuredClone(p);
  const back=p?.status==='Sent back'&&p.log.find(l=>l.action==='Sent back'),first=JSON.stringify(draft);
- // A teacher's update goes to the reviewer while photo review is on. The Centre Director posts straight away.
- const review=!!teacher&&d.review,next=isNew||teacher?(review?WAITING:'Posted'):p.status;
+ // Every new submission uses the centre policy. Returned posts stay in review.
+ const review=!isNew||d.review;
  // A tag that is not in use any more stays on the updates that already have it.
  const known=d.activities.map(t=>t.name),used=[...new Set([...draft.tags,...P.live(draft).flatMap(y=>P.tags(draft,y))])];
  let activityTags=[...new Set([...P.activeTags(d,P.rooms(draft)),...used.filter(t=>known.includes(t))])].sort();
@@ -133,14 +130,14 @@ function postForm(p){
   '<div class="post-fields">'+field('Caption *',inp('caption',draft.caption,'text','required data-required="Enter a caption." maxlength="120"'))+'<div class="two">'+field('Audience',sel('audience',['Whole class','Tagged children only'],draft.audience))+field('Album',sel('album',[],''))+'</div><div id="new-album" hidden>'+field('New album name *',inp('newAlbum','','text','maxlength="60"'))+'</div>'+
   pickField('Learning domain','domains','findDomain','Search domains',domains.map(t=>[t,t]),draft.tags)+pickField('Activity','activities','findActivity','Search activities',activityTags.map(t=>[t,t]),draft.tags)+
   field('Post content',area('content',draft.content||''))+group('Children tagged in the post','post-kids')+'</div>'+
-  '<h3 class="post-heading">Photos *</h3><div class="bar"><label class="upload">＋ Choose photos<input type="file" name="file" multiple accept="image/*"></label></div><div class="shots"></div><div class="lines"></div>'+
-  (p?.status==='Posted'&&review?note('Parents will not see this update again until it is approved.'):'')+(isNew?'':historyBox(p)),
- review?(back?'Resubmit':'Send for review'):isNew||back?'Post':'Save',v=>{
+  '<h3 class="post-heading">Photos and videos</h3><div class="bar"><label class="upload">＋ Choose photos or videos<input type="file" name="file" multiple accept="image/*,video/*"></label></div><div class="shots"></div><div class="lines"></div>'+
+  (isNew?'':historyBox(p)),
+ !isNew&&!back?'Save':review?(back?'Resubmit':'Send for review'):'Post',v=>{
   const fresh=P.read(),q=fresh.posts.find(x=>x.id===draft.id);
   if(!isNew&&(!q||!canEditPost(q)||q.at!==p.at))return processed(q);
   draft.caption=draft.caption.trim();draft.content=(draft.content||'').trim();draft.audience=v.audience;draft.album=v.album==='+'?v.newAlbum.trim():v.album;
   if(v.album==='+'&&!draft.album)return showErrors(f,[['newAlbum','Enter a name for the album.']]);
-  if(!P.live(draft).length)return fail('Add at least one photo.');
+  const next=!isNew||fresh.review?WAITING:'Posted';
   const kids=P.tagged(draft),bad=kids.find(n=>noConsent(fresh,n));
   if(bad)return fail(bad+' no longer has media consent. Remove this child to send.');
   if(draft.audience!=='Whole class'&&!P.all(draft).length)return fail('Tag at least one child.');
@@ -159,7 +156,7 @@ function postForm(p){
  function lines(){put('.lines',P.tagged(draft).map(n=>field('Private line · '+n,'<input data-line="'+esc(n)+'" value="'+esc(draft.notes[n]||'')+'">')).join(''))}
  function shots(){
   const here=kidsHere(),tagsUsed=[...domains,...activityTags];
-  put('.shots',draft.assets.map((x,i)=>x.removed?'':'<figure class="tile">'+P.media(x)+'<div class="checks">'+(here.map(n=>box('kid',i,n,P.kids(draft,x).includes(n),noConsent(d,n))).join('')||'<small>Choose a class to tag children.</small>')+'</div><details><summary>Tags</summary><div class="checks">'+tagsUsed.map(t=>box('tag',i,t,P.tags(draft,x).includes(t))).join('')+'</div></details><div class="bar"><label class="upload">Replace<input type="file" data-swap="'+i+'" accept="image/*"></label>'+btn('Remove','cut',i,'danger')+'</div></figure>').join(''));
+  put('.shots',draft.assets.map((x,i)=>x.removed?'':'<figure class="tile">'+P.media(x)+'<div class="checks">'+(here.map(n=>box('kid',i,n,P.kids(draft,x).includes(n),noConsent(d,n))).join('')||'<small>Choose a class to tag children.</small>')+'</div><details><summary>Tags</summary><div class="checks">'+tagsUsed.map(t=>box('tag',i,t,P.tags(draft,x).includes(t))).join('')+'</div></details><div class="bar"><label class="upload">Replace<input type="file" data-swap="'+i+'" accept="image/*,video/*"></label>'+btn('Remove','cut',i,'danger')+'</div></figure>').join(''));
   lines();P.hydrate()
  }
  function draw(){
@@ -199,8 +196,8 @@ function postForm(p){
   const t=e.target,flip=list=>t.checked?[...new Set([...list,t.value])]:list.filter(x=>x!==t.value);f.querySelector('.error').textContent='';
   if(t.type==='file'){
    const files=[...t.files],save=f.querySelector('[type=submit]');save.disabled=true;
-   // A computer only chooses photos. Videos come from the Teacher App.
-   for(const file of files)try{if(!file.type.startsWith('image/'))throw Error('Only photos can be added here.');const x=await P.upload(file);if(t.dataset.swap===undefined)draft.assets.push(x);else{const old=draft.assets[+t.dataset.swap];draft.assets[+t.dataset.swap]={...x,...(old.children&&{children:old.children}),...(old.tags&&{tags:old.tags})}}}catch(err){fail(err.message)}
+
+   for(const file of files)try{const x=await P.upload(file);if(t.dataset.swap===undefined)draft.assets.push(x);else{const old=draft.assets[+t.dataset.swap];draft.assets[+t.dataset.swap]={...x,...(old.children&&{children:old.children}),...(old.tags&&{tags:old.tags})}}}catch(err){fail(err.message)}
    save.disabled=false;return shots()
   }
   if(t.name==='album'){f.querySelector('#new-album').hidden=t.value!=='+';return}
@@ -276,19 +273,58 @@ function albumOf(d,child){
 }
 function retention(d){
  return note('Original photos and tags remain available to authorised staff. Only the parent view changes.')+
- list('Photo removal history',['Run at','Child','Reason','Last day','Retention (months)','Removal date','Untagged','Hidden','Result'],d.history.map(x=>[timeCell(x.at),esc(x.child),esc(x.reason),dayCell(x.leave),x.months??'—',dayCell(x.cut),x.tags,x.hidden,pill(x.result)]),'',false)
+ list('Photo removal history',['Run at','Child','Reason','Effective date','Retention (months)','Removal date','Untagged','Hidden','Result','By'],d.history.map(x=>[timeCell(x.at),esc(x.child),esc(x.reason)+(x.manual?'<small>'+esc(x.manual)+'</small>':''),dayCell(x.leave),x.months??'—',dayCell(x.cut),x.tags,x.hidden,pill(x.result),esc(x.by||'System')]),'',false)
+}
+
+function parentView(p){
+ const P=posts7,d=P.read(),kids=[...new Set(P.rooms(p).flatMap(c=>P.classes[c]))];
+ const f=ask('Parent preview',field('Child',sel('viewer',kids))+'<div data-preview></div>','',null);
+ function show(){
+  const child=f.elements.viewer.value,q={...p,status:'Posted'},shots=P.visible(d,q,child),panel=f.querySelector('[data-preview]');
+  if(!P.showPost(d,q,child)){panel.innerHTML=note('Not visible to this family.');return}
+  const db=JSON.parse(localStorage.getItem(Communication.key)||'{}');
+  const at=stamp(p.status==='Posted'?p.at:P.when()).replace(/^(....)(..)(..) (.*)$/,'$1-$2-$3T$4+08:00');
+  const rights=Communication.postAccess(db,{centre:centreSG,country:'Singapore',publishedAt:at,title:p.caption});
+  const albums=[...new Set(shots.flatMap(x=>P.destinations(p,x,child).map(g=>g.key)))];
+  panel.innerHTML='<h3>'+esc(p.caption)+'</h3><p>'+esc(p.content||'')+'</p>'+
+   (!d.removed.includes(child)&&P.all(q).includes(child)&&p.notes[child]?note(esc(p.notes[child])):'')+
+   (shots.length?'<div class="shots">'+shots.map(x=>P.media(x)).join('')+'</div>'+facts([['Albums',albums.join(', ')],['Photo downloads',rights.downloads?'On':'Off'],['Watermark',rights.watermarked?'On':'Off']]):'');
+  P.hydrate()
+ }
+ f.onchange=show;show()
+}
+function queuePage(d){
+ const rows=(d.queue||[]).filter(r=>match('result',r.result)&&search(r.child)).map(r=>[
+  own(r.child),esc(r.reason),dayCell(r.leave),r.months||'Immediately',dayCell(r.cut),pill(r.result),
+  actionMenu(r.child,r.id||r.child,[['Removal preview','impact'],role==='cd'&&r.result==='Scheduled'&&['Remove now','early'],role==='cd'&&r.result==='Failed'&&['Retry','retry']])]);
+ return note('Only parent visibility changes. Albums and staff records are kept.')+
+ list('Photo removal schedule',['Child','Status','Effective date','Retention (months)','Removal date','Result','Actions'],rows,filter('result',['Scheduled','Completed','Cancelled','Failed'],'All statuses'))
+}
+function removalAction(a,id){
+ const P=posts7,d=P.read(),r=d.queue?.find(x=>(x.id||x.child)===id);if(!r)return;
+ const child=r.child;
+ const stats=r.stats||P.impact(d,child),preview=facts([['Child',child],['Removal date',date(r.cut)],['Photos and videos',stats.tags+stats.hidden],['Hidden from parents',stats.hidden],['Tag removed for parents',stats.tags],['Albums',stats.albums],['Posts',stats.posts]]);
+ if(a==='impact')return openForm('Removal preview',preview);
+ if(role!=='cd'||r.result!==(a==='early'?'Scheduled':'Failed'))return;
+ openForm(a==='early'?'Remove now':'Retry',preview+(a==='early'?field('Reason *',area('reason','','required')):''),'Confirm',v=>{
+  const fresh=P.read(),entry=fresh.queue?.find(x=>(x.id||x.child)===id);
+  if(!entry||entry.result!==r.result||entry.cut!==r.cut)return processed();
+  P.execute(fresh,entry,P.localDay(),false,v.reason?.trim()||'Retry',roleName());
+  P.write(fresh);closeAll();render()
+ })
 }
 function simulateRemoval(){
- const P=posts7;
- const f=openForm('Simulate daily run','<div class="two">'+field('Child',sel('child',P.fans.flatMap(k=>P.classes[k]),'Mia Wong'))+field('Status',sel('reason',['Withdrawn','Graduated','Temporary withdrawal','Transferred']))+field('Last day *',inp('leave','2026-06-30','date','required'))+field('Retention (months) *',inp('months',3,'number','min="0" max="1200" required'))+field('Run date *',inp('run',today,'date','required'))+field('Returned on',inp('returned','','date'))+'</div><div class="note" id="cut"></div><label>'+inp('error','1','checkbox')+' <span>Simulate failure</span></label>','Run',(v,fd,form)=>{
-  if(!/^\d+$/.test(v.months))return showErrors(form,[['months','Enter a whole number of 0 or more.']]);
-  const d=P.read(),cut=P.removalDate(v.leave,+v.months);
-  let tags=0,hidden=0,result='Skipped';
-  if(['Withdrawn','Graduated'].includes(v.reason)&&v.run>=cut&&(!v.returned||v.returned>=cut)&&!d.removed.includes(v.child)){
-   if(v.error)result='Failed';
-   else{for(const p of d.posts.filter(x=>x.status==='Posted'))for(const x of P.live(p)){const k=P.kids(p,x).filter(n=>!d.removed.includes(n));if(k.includes(v.child))k.length===1?hidden++:tags++}
-   d.removed.push(v.child);result='Completed'}
-  }
-  d.history.unshift({at:P.when(),child:v.child,reason:v.reason,leave:v.leave,cut,months:+v.months,returned:v.returned||undefined,tags,hidden,result});P.write(d);closeAll();render();toast(result)
- });f.oninput=()=>{$('#cut').innerHTML='<span>Removal date</span> · '+(f.leave.value?date(P.removalDate(f.leave.value,+f.months.value||0)):'—')};f.oninput()
+ const P=posts7,months=P.policy('removal'),day=P.localDay();
+ const f=openForm('Simulate daily run','<div class="two">'+field('Child',sel('child',P.fans.flatMap(k=>P.classes[k]),'Mia Wong'))+
+ field('Status',sel('reason',['Withdrawn','Graduated','Temporary withdrawal','Transferred']))+
+ field('Effective date *',inp('leave',day,'date','required'))+field('Run date *',inp('run',day,'date','required'))+
+ field('Returned on',inp('returned','','date'))+'</div><div class="note" id="cut"></div><label>'+inp('error','1','checkbox')+' <span>Simulate failure</span></label>','Run',v=>{
+  if(v.returned&&v.returned<v.leave)return fail('Check the return date.');
+  if(v.run<v.leave)return fail('Run date must be on or after the effective date.');
+  const d=P.read(),r=P.schedule(d,v.child,v.reason,v.leave,v.run,v.returned,v.error);
+  if(!r)return fail('No action applies to this child.');
+  P.write(d);closeAll();render();toast(r.result)
+ });
+ f.oninput=()=>{const active=P.read().queue?.find(r=>r.child===f.elements.child.value&&r.result!=='Cancelled');
+  f.querySelector('#cut').textContent=f.elements.leave.value?date(active?.cut||P.removalDate(f.elements.leave.value,months)):''};f.oninput()
 }
